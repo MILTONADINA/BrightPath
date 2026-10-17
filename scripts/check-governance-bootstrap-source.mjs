@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Source-level bootstrap check for the INV-VERIFY-050 required CI context.
+// Source-level bootstrap check for the INV-VERIFY-059 required CI context.
 // Live ruleset, App, and protected-branch state belong to the scheduled verifier.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -146,8 +146,8 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
   }
 
   const clauses = parseClauses(spec);
-  if (!clauses.some((clause) => clause.id === 'INV-VERIFY-050')) {
-    errors.push('INV-VERIFY-050 is absent from the admitted specification');
+  if (!clauses.some((clause) => clause.id === 'INV-VERIFY-059')) {
+    errors.push('INV-VERIFY-059 is absent from the admitted specification');
   }
   for (const clause of clauses) {
     errors.push(...clauseStructureProblems(clause));

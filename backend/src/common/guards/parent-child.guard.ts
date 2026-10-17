@@ -222,7 +222,7 @@ export class ParentChildGuard implements CanActivate {
  * @throws ForbiddenException if the parent is not linked to the student
  */
 export async function validateParentChildAccess(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'students' | 'guardians'>,
   userId: string,
   studentId: string,
   userRoles: string[],

@@ -97,7 +97,8 @@ export function useMFA() {
   return {
     methods: methods || [], isLoading,
     setupMFA: setupMutation.mutate, setupMFAAsync: setupMutation.mutateAsync,
-    verifyMFA: verifyMutation.mutate, removeMFA: removeMutation.mutate,
+    verifyMFA: verifyMutation.mutate, verifyMFAAsync: verifyMutation.mutateAsync,
+    removeMFA: removeMutation.mutate, removeMFAAsync: removeMutation.mutateAsync,
     isSettingUp: setupMutation.isPending, isVerifying: verifyMutation.isPending, isRemoving: removeMutation.isPending,
   };
 }

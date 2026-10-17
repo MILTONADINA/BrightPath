@@ -5,6 +5,9 @@ import { OwnerAnalyticsService } from './owner-analytics.service';
 import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
 import { OwnerContextService } from './owner-context.service';
+import type { CreateInstitutionDto } from './dto/create-institution.dto';
+import type { CreateSchoolDto } from './dto/create-school.dto';
+import type { UpdateSchoolDto } from './dto/update-school.dto';
 
 @Injectable()
 export class OwnerService {
@@ -31,8 +34,6 @@ export class OwnerService {
     return this.schoolsSvc.findOrganizationSchools(organizationId, tenantId);
   }
 
-  // ========== NETWORK STATS ==========
-
   getNetworkStats(tenantId: string) {
     return this.networkSvc.getNetworkStats(tenantId);
   }
@@ -46,8 +47,6 @@ export class OwnerService {
   findSchoolById(schoolId: string, tenantId: string) {
     return this.schoolsSvc.findSchoolById(schoolId, tenantId);
   }
-
-  // ========== SUBSCRIPTION ==========
 
   getNetworkSubscription(tenantId: string) {
     return this.networkSvc.getNetworkSubscription(tenantId);
@@ -68,16 +67,7 @@ export class OwnerService {
     return this.networkSvc.getInstitutions(tenantId);
   }
 
-  createInstitution(
-    data: {
-      name: string;
-      slug?: string;
-      admin_email: string;
-      admin_name: string;
-      plan_id?: string;
-    },
-    parentTenantId: string,
-  ) {
+  createInstitution(data: CreateInstitutionDto, parentTenantId: string) {
     return this.networkSvc.createInstitution(data, parentTenantId);
   }
 
@@ -86,29 +76,36 @@ export class OwnerService {
   createSchool(
     organizationId: string,
     tenantId: string,
-    data: {
-      name: string;
-      address?: string;
-      phone?: string;
-      email?: string;
-      type?: string;
-    },
+    data: CreateSchoolDto,
+    actorUserId: string,
+    operationKey: string,
   ) {
-    return this.schoolsSvc.createSchool(organizationId, tenantId, data);
+    return this.schoolsSvc.createSchool(
+      organizationId,
+      tenantId,
+      data,
+      actorUserId,
+      operationKey,
+    );
   }
 
-  updateSchool(
-    schoolId: string,
-    data: {
-      name?: string;
-      address?: string;
-      phone?: string;
-      email?: string;
-      type?: string;
-      is_active?: boolean;
-    },
+  findSchoolProvisioning(
+    organizationId: string,
     tenantId: string,
+    actorUserId: string,
+    operationKey: string,
+    data: CreateSchoolDto,
   ) {
+    return this.schoolsSvc.findSchoolProvisioning(
+      organizationId,
+      tenantId,
+      actorUserId,
+      operationKey,
+      data,
+    );
+  }
+
+  updateSchool(schoolId: string, data: UpdateSchoolDto, tenantId: string) {
     return this.schoolsSvc.updateSchool(schoolId, data, tenantId);
   }
 
@@ -141,46 +138,54 @@ export class OwnerService {
       tenantId,
     );
   }
-
-  // ========== ANALYTICS ==========
-
   getSchoolComparison(
     tenantId: string,
     dateRange?: { start: string; end: string },
+    actorUserId?: string,
   ) {
-    return this.analyticsSvc.getSchoolComparison(tenantId, dateRange);
+    return this.analyticsSvc.getSchoolComparison(
+      tenantId,
+      dateRange,
+      actorUserId,
+    );
   }
 
   getSharedResources(_tenantId: string): unknown[] {
     return [];
   }
-
-  // ========== OWNER CONTEXT ==========
-
-  getOwnerContext(userId: string) {
-    return this.contextSvc.getOwnerContext(userId);
+  getOwnerContext(userId: string, tenantId?: string) {
+    return this.contextSvc.getOwnerContext(userId, tenantId);
   }
 
-  // ========== DASHBOARD ==========
-
-  getDashboardSchools(tenantId: string, search?: string) {
-    return this.dashboardSvc.getDashboardSchools(tenantId, search);
+  getDashboardSchools(
+    tenantId: string,
+    search?: string,
+    organizationId?: string,
+    actorUserId?: string,
+  ) {
+    return this.dashboardSvc.getDashboardSchools(
+      tenantId,
+      search,
+      organizationId,
+      actorUserId,
+    );
   }
 
   getDashboardMetrics(tenantId: string) {
     return this.dashboardSvc.getDashboardMetrics(tenantId);
   }
 
-  // ========== ANALYTICS AGGREGATED REPORT ==========
-
   getAggregatedReport(
     tenantId: string,
     dateRange?: { start: string; end: string },
+    actorUserId?: string,
   ) {
-    return this.aggregatedReportSvc.getAggregatedReport(tenantId, dateRange);
+    return this.aggregatedReportSvc.getAggregatedReport(
+      tenantId,
+      dateRange,
+      actorUserId,
+    );
   }
-
-  // ========== SCHOOLS WITH PRINCIPALS ==========
 
   getSchoolsWithPrincipals(tenantId: string) {
     return this.dashboardSvc.getSchoolsWithPrincipals(tenantId);

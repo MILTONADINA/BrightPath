@@ -115,10 +115,27 @@ describe('SubscriptionPlanCard', () => {
     expect(badge.getAttribute('data-variant')).toBe('destructive');
   });
 
-  it('shows Started date label + the formatted start_date', () => {
-    render(wrap(<SubscriptionPlanCard plan={activePlan} />));
-    expect(screen.getByText('Started:')).toBeTruthy();
-    expect(screen.getByText(/Jan 01, 2024/)).toBeTruthy();
+  // start_date is plan_instances.started_at (@db.Timestamptz(6)) — a real
+  // instant, not a calendar date (listPlanInstances maps started_at ->
+  // start_date). So the card renders it in the VIEWER's zone, and the expected
+  // string only exists relative to a zone: '2024-01-01T00:00:00Z' really is the
+  // evening of 31 Dec in Chicago. The old bare `/Jan 01, 2024/` silently
+  // assumed the runner sat at or east of UTC.
+  it('shows Started date label + the start_date in the viewer local zone', () => {
+    const previousTimezone = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    try {
+      process.env.TZ = 'Africa/Nairobi'; // UTC+3 -> 01 Jan 2024, 03:00
+      const nairobi = render(wrap(<SubscriptionPlanCard plan={activePlan} />));
+      expect(nairobi.getByText('Started:')).toBeTruthy();
+      expect(nairobi.getByText('Jan 01, 2024')).toBeTruthy();
+      nairobi.unmount();
+
+      process.env.TZ = 'America/Chicago'; // UTC-6 -> 31 Dec 2023, 18:00
+      const chicago = render(wrap(<SubscriptionPlanCard plan={activePlan} />));
+      expect(chicago.getByText('Dec 31, 2023')).toBeTruthy();
+    } finally {
+      process.env.TZ = previousTimezone;
+    }
   });
 
   it('shows end date when set', () => {

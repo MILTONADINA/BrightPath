@@ -18,8 +18,10 @@ import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { sumPaymentAmounts } from './mpesa-payment-totals';
 
-interface Payment { id: string; amount: number; status: string; method?: string; phone_number?: string; transaction_ref?: string; created_at: string; paid_at?: string }
+interface Payment { id: string; amount: unknown; currency?: string | null; status: string; method?: string; phone_number?: string; transaction_ref?: string; created_at: string; paid_at?: string }
 
 export default function MpesaPaymentsPage() {
   const [searchParams] = useSearchParams();
@@ -44,7 +46,8 @@ export default function MpesaPaymentsPage() {
   const typedPayments = (payments || []) as Payment[];
   const completed = typedPayments.filter(p => p.status === "completed" || p.status === "paid");
   const pending = typedPayments.filter(p => p.status === "pending");
-  const totalAmount = completed.reduce((s, p) => s + (p.amount || 0), 0);
+  const totalAmount = sumPaymentAmounts(completed);
+  const completedCurrency = resolveFeeAggregateCurrency(completed);
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { completed: "success", paid: "success", pending: "warning", failed: "destructive" };
 
@@ -79,7 +82,7 @@ export default function MpesaPaymentsPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Amount</CardTitle>
             <PhoneAndroidIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>KES {totalAmount.toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{totalAmount === null ? "Amount unavailable" : formatFeeAggregate(totalAmount, completedCurrency)}</Box></CardContent>
         </Card>
       </Box>
 
@@ -94,7 +97,7 @@ export default function MpesaPaymentsPage() {
                   <TableRow key={p.id}>
                     <TableCell>{format(new Date(p.created_at), "MMM d, h:mm a")}</TableCell>
                     <TableCell>{p.phone_number || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>KES {p.amount.toLocaleString()}</TableCell>
+                  <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>{typeof p.amount === "string" || typeof p.amount === "number" ? formatStoredFeeMoney(p.amount, p.currency) : "Amount unavailable"}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{p.transaction_ref || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[p.status] || "outline"}>{p.status}</Badge></TableCell>
                   </TableRow>

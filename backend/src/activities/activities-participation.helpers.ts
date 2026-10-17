@@ -46,7 +46,7 @@ export function reviveParticipation(
         activity?.max_members ?? null,
       );
       return tx.activity_participation.update({
-        where: { id },
+        where: { id, tenant_id: tenantId, activity_id: activityId },
         data: { ...data, updated_at: new Date() },
       });
     },

@@ -3,9 +3,9 @@
  * Platform Admin - Internal notes, tags, and custom fields per tenant
  */
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { onActivate } from "@/lib/a11y/activate";
-import { IconButton, Tooltip } from "@mui/material";
+import { Alert, AlertTitle, IconButton, Tooltip } from "@mui/material";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
 import AddIcon from "@mui/icons-material/Add";
@@ -19,43 +19,27 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
 import { useTenantCRMData, useSaveTenantCRM } from "@/hooks/usePlatformSettings";
 import type { TenantCRM } from "@/lib/api/platform";
+import {
+  TENANT_CRM_TAGS,
+  tenantCrmStatusColor,
+  useQueuedTenantCrmSave,
+} from './tenant-notes-crm-helper';
 
 import Box from "@mui/material/Box";
 
-const AVAILABLE_TAGS = ["high-value", "needs-attention", "upsell-opportunity", "at-risk", "trial", "partner", "vip"];
-
 export default function TenantNotesCRM() {
 
-  const [selectedTenant, setSelectedTenant] = useState<TenantCRM | null>(null);
   const [newNote, setNewNote] = useState("");
   const [filterTag, setFilterTag] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
-  const selectedTenantRef = useRef<TenantCRM | null>(null);
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const { data: crmData, isLoading, error, } = useTenantCRMData();
   const saveMutation = useSaveTenantCRM();
-
-  const selectTenant = (tenant: TenantCRM) => {
-    selectedTenantRef.current = tenant;
-    setSelectedTenant(tenant);
-  };
-
-  const updateSelectedTenant = (update: (tenant: TenantCRM) => TenantCRM) => {
-    const current = selectedTenantRef.current;
-    if (!current) return;
-
-    const updated = update(current);
-    selectedTenantRef.current = updated;
-    setSelectedTenant(updated);
-    saveQueueRef.current = saveQueueRef.current
-      .then(() => saveMutation.mutateAsync(updated))
-      .then(() => undefined)
-      .catch(() => undefined);
-  };
+  const { selectedTenant, saveError, selectTenant, updateSelectedTenant } =
+    useQueuedTenantCrmSave(saveMutation.mutateAsync);
 
   const addNote = () => {
-    if (!selectedTenantRef.current || !newNote.trim()) return;
+    if (!selectedTenant || !newNote.trim()) return;
 
     const note = {
       id: `note-${Date.now()}`,
@@ -83,17 +67,6 @@ export default function TenantNotesCRM() {
 
   const updateStatus = (status: TenantCRM["status"]) => {
     updateSelectedTenant((tenant) => ({ ...tenant, status }));
-  };
-
-  const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
-    switch (status) {
-      case "lead": return "outline";
-      case "prospect": return "secondary";
-      case "customer": return "success";
-      case "enterprise": return "secondary";
-      case "churned": return "destructive";
-      default: return "outline";
-    }
   };
 
   const filteredData = crmData?.filter(t => {
@@ -153,7 +126,7 @@ export default function TenantNotesCRM() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Tags</SelectItem>
-              {AVAILABLE_TAGS.map(tag => (
+              {TENANT_CRM_TAGS.map(tag => (
                 <SelectItem key={tag} value={tag}>{tag}</SelectItem>
               ))}
             </SelectContent>
@@ -177,7 +150,7 @@ export default function TenantNotesCRM() {
                     onClick={() => selectTenant(tenant)} role="button" tabIndex={0} onKeyDown={onActivate(() => { selectTenant(tenant) })}>
                     <Box sx={{ fontWeight: 500 }}>{tenant.tenant_name}</Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-                      <Badge variant={getStatusColor(tenant.status)}>
+                      <Badge variant={tenantCrmStatusColor(tenant.status)}>
                         {tenant.status}
                       </Badge>
                       {tenant.tags.slice(0, 2).map(tag => (
@@ -205,6 +178,12 @@ export default function TenantNotesCRM() {
             <CardContent>
               {selectedTenant ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  {saveError && (
+                    <Alert severity="error">
+                      <AlertTitle>Changes were not saved</AlertTitle>
+                      {saveError.message}
+                    </Alert>
+                  )}
                   {/* Status & Tags */}
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -229,7 +208,7 @@ export default function TenantNotesCRM() {
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label>Tags:</Label>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                        {AVAILABLE_TAGS.map(tag => (
+                        {TENANT_CRM_TAGS.map(tag => (
                           <Badge
                             key={tag}
                             variant={selectedTenant.tags.includes(tag) ? "default" : "outline"}

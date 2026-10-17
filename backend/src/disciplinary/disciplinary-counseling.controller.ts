@@ -21,11 +21,20 @@ import {
 import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { toValidDate } from '../common/date-query.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { COUNSELING_ROLES } from '../counseling/counseling.access';
+import { Roles } from '../auth/roles.decorator';
+import {
+  COUNSELING_ROLES,
+  auditCounseling,
+} from '../counseling/counseling.access';
+import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
+import {
+  resolveCounselorStaffId,
+  resolveStatsDateRange,
+} from './disciplinary-counseling-request.helper';
 import {
   CreateCounselingSessionDto,
   UpdateCounselingSessionDto,
@@ -39,42 +48,37 @@ export class DisciplinaryCounselingController {
   constructor(
     private readonly disciplinaryService: DisciplinaryService,
     private readonly prisma: PrismaService,
+    private readonly auditService: AuditService,
   ) {}
 
   // ========== COUNSELING ==========
   @Post('counseling')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Create a counseling session' })
-  @ApiResponse({ status: 201, description: 'Counseling session created' })
   async createCounselingSession(
     @Body() data: CreateCounselingSessionDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    // counselor_id is an FK to staff.id (nullable), NOT the auth-user id. Resolve
-    // the caller's staff row from their JWT sub; stamping sub directly violated
-    // the FK and 409'd every create. Falls back to null when the caller has no
-    // staff row (e.g. platform admin).
-    const staff = await this.prisma.staff.findFirst({
-      where: {
-        user_id: req.user?.sub ?? '',
-        tenant_id: tenantId,
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
+    auditCounseling(this.auditService, req, 'CREATE', 'create');
+    // counselor_id is an FK to staff.id (nullable), NOT the auth-user id —
+    // see resolveCounselorStaffId for why the JWT sub must not be stamped.
+    const counselorId = await resolveCounselorStaffId(
+      this.prisma,
+      tenantId,
+      req.user?.sub ?? '',
+    );
     return this.disciplinaryService.createCounselingSession({
       ...data,
       tenant_id: tenantId,
-      counselor_id: staff?.id ?? null,
+      counselor_id: counselorId,
     });
   }
 
   @Get('counseling')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'List counseling sessions' })
-  @ApiResponse({ status: 200, description: 'List of counseling sessions' })
   findCounselingSessions(
     @Req() req: Request,
     @Query('studentId') studentId?: string,
@@ -84,6 +88,7 @@ export class DisciplinaryCounselingController {
     @Query('toDate') toDate?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    auditCounseling(this.auditService, req, 'READ', 'list');
     return this.disciplinaryService.findCounselingSessions(tenantId, {
       studentId,
       counselorId,
@@ -97,13 +102,13 @@ export class DisciplinaryCounselingController {
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Update a counseling session' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Counseling session updated' })
   updateCounselingSession(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateCounselingSessionDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    auditCounseling(this.auditService, req, 'UPDATE', 'update', id);
     return this.disciplinaryService.updateCounselingSession(id, tenantId, data);
   }
 
@@ -125,7 +130,7 @@ export class DisciplinaryCounselingController {
   }
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Get disciplinary statistics' })
   @ApiResponse({ status: 200, description: 'Disciplinary statistics' })
   getStats(
@@ -134,9 +139,7 @@ export class DisciplinaryCounselingController {
     @Query('toDate') toDate?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    const from = toValidDate(fromDate, 'fromDate');
-    const to = toValidDate(toDate, 'toDate');
-    const dateRange = from && to ? { from, to } : undefined;
+    const dateRange = resolveStatsDateRange(fromDate, toDate);
     return this.disciplinaryService.getDisciplinaryStats(tenantId, dateRange);
   }
 }

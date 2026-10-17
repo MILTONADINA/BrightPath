@@ -7,9 +7,30 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Box from "@mui/material/Box";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPlatformSubscriptionSummary } from "@/lib/api/platform";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { useAuth } from "@/contexts/AuthContext";
+
+const TIER_LABELS: Record<string, string> = {
+  enterprise: "Enterprise",
+  professional: "Professional",
+  basic: "Basic",
+  trial: "Trial",
+};
 
 const PlatformSubscriptions = () => {
   const navigate = useNavigate();
+  const canManageEntitlements = useAuth().hasRole("platform_admin");
+  // These two cards used to state their figures as literals typed into the
+  // JSX — 12 / 45 / 128 subscriptions and 28 renewals — while the component
+  // issued no query at all. Every deployment showed the same numbers under
+  // "Active subscriptions by tier" and "Upcoming renewals".
+  const { data: summary, isLoading: summaryLoading, error: summaryError, refetch: refetchSummary } = useQuery({
+    queryKey: ["platform-subscription-summary"],
+    queryFn: fetchPlatformSubscriptionSummary,
+    staleTime: 5 * 60 * 1000,
+  });
   // R6-28: the platform dashboard's "View All Payment Issues" drill-down lands
   // here with ?filter=issues. Honour that contextual link by surfacing a
   // billing-issues banner that routes to the revenue dashboard, where the real
@@ -18,10 +39,13 @@ const PlatformSubscriptions = () => {
   const [searchParams] = useSearchParams();
   const showIssues = searchParams.get("filter") === "issues";
 
+  // INV-TRUTH-001: a summary outage is not an empty plan mix or zero renewals.
+  if (summaryError) return <ErrorState error={summaryError} retry={() => refetchSummary()} />;
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscriptions & Entitlements</Box>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscriptions &amp; Entitlements</Box>
         <Box component="p" sx={{ color: 'text.secondary' }}>
           Platform view of tenant plans and billing status
         </Box>
@@ -57,18 +81,20 @@ const PlatformSubscriptions = () => {
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                <span>Enterprise</span>
-                <Box component="span" sx={{ fontWeight: 600 }}>12</Box>
-              </Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                <span>Professional</span>
-                <Box component="span" sx={{ fontWeight: 600 }}>45</Box>
-              </Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                <span>Basic</span>
-                <Box component="span" sx={{ fontWeight: 600 }}>128</Box>
-              </Box>
+              {summaryLoading ? (
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading…</Box>
+              ) : !summary || summary.planMix.length === 0 ? (
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }} data-testid="plan-mix-empty">
+                  No subscription data
+                </Box>
+              ) : (
+                summary.planMix.map((row) => (
+                  <Box key={row.tier} sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                    <span>{TIER_LABELS[row.tier] ?? row.tier}</span>
+                    <Box component="span" sx={{ fontWeight: 600 }}>{row.count}</Box>
+                  </Box>
+                ))
+              )}
             </Box>
           </CardContent>
         </Card>
@@ -82,7 +108,9 @@ const PlatformSubscriptions = () => {
             <CardDescription>Upcoming renewals</CardDescription>
           </CardHeader>
           <CardContent>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>28</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }} data-testid="renewals-this-month">
+              {summaryLoading ? "…" : (summary?.renewalsThisMonth ?? 0)}
+            </Box>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Renewals this month</Box>
           </CardContent>
         </Card>
@@ -96,13 +124,19 @@ const PlatformSubscriptions = () => {
             <CardDescription>Feature toggles</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button
-              variant="outline"
-              sx={{ width: '100%' }}
-              onClick={() => navigate("/platform/plans")}
-            >
-              Manage Features
-            </Button>
+            {canManageEntitlements ? (
+              <Button
+                variant="outline"
+                sx={{ width: '100%' }}
+                onClick={() => navigate("/platform/plans")}
+              >
+                Manage Features
+              </Button>
+            ) : (
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                Read-only subscription access
+              </Box>
+            )}
           </CardContent>
         </Card>
       </Box>

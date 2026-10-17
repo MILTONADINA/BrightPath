@@ -16,19 +16,21 @@ describe('MiscAuthOtpChallengeService', () => {
   const IDENT = `phone-otp:${USER}:${TENANT}:${PHONE}`;
 
   beforeEach(async () => {
+    const verificationCodes = {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findUnique: jest.fn(),
+      create: jest.fn().mockResolvedValue({ id: 'vc-1' }),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    };
     const tx = {
-      verification_codes: { update: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+      verification_codes: verificationCodes,
       public_users: { updateMany: jest.fn() },
       user_phone_verifications: { create: jest.fn() },
     };
     prisma = {
-      verification_codes: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        findUnique: jest.fn(),
-        create: jest.fn().mockResolvedValue({ id: 'vc-1' }),
-        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
-        update: jest.fn(),
-      },
+      verification_codes: verificationCodes,
       public_users: { updateMany: jest.fn() },
       user_phone_verifications: { create: jest.fn() },
       $transaction: jest.fn(async (cb: any) => cb(tx)),
@@ -59,6 +61,25 @@ describe('MiscAuthOtpChallengeService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('send (happy path)', () => {
+    it('carries a classified SMS governance context in production', async () => {
+      const previousNodeEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        await service.send(USER, TENANT, PHONE);
+        const governance = sms.sendSms.mock.calls[0][4];
+        expect(governance).toMatchObject({
+          channel: 'sms',
+          audience: 'send',
+          actorId: `otp:user:${USER}`,
+          actorKind: 'otp',
+          permissionVerified: true,
+        });
+      } finally {
+        if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = previousNodeEnv;
+      }
+    });
+
     it('mints a 6-digit code, scopes the identifier to the caller, dispatches SMS, returns the row id', async () => {
       const res = await service.send(USER, TENANT, PHONE);
       expect(res).toEqual({ id: 'vc-1' });
@@ -75,10 +96,50 @@ describe('MiscAuthOtpChallengeService', () => {
         undefined,
         TENANT,
       );
-      // Prior unexpired challenge for this caller+phone was replaced.
+      // Every prior unverified challenge for this actor is replaced, including
+      // a challenge for a different destination phone after the cooldown.
       expect(prisma.verification_codes.deleteMany).toHaveBeenCalledWith({
-        where: { identifier: IDENT, verified: false },
+        where: {
+          identifier: { startsWith: `phone-otp:${USER}:${TENANT}:` },
+          verified: false,
+        },
       });
+      expect(prisma.__tx.$queryRaw).toHaveBeenCalled();
+    });
+
+    it('database-serializes concurrent sends so only one live challenge is dispatched', async () => {
+      let current: any = null;
+      let tail = Promise.resolve();
+      prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) => {
+        const run = tail.then(() => cb(prisma.__tx));
+        tail = run.then(
+          () => undefined,
+          () => undefined,
+        );
+        return run;
+      });
+      prisma.verification_codes.findFirst.mockImplementation(async () =>
+        current
+          ? { created_at: current.created_at, expires_at: current.expires_at }
+          : null,
+      );
+      prisma.verification_codes.create.mockImplementation(
+        async ({ data }: any) => {
+          current = { id: 'winner', created_at: new Date(), ...data };
+          return current;
+        },
+      );
+
+      const results = await Promise.all([
+        service.send(USER, TENANT, PHONE),
+        service.send(USER, TENANT, PHONE),
+      ]);
+
+      expect(results).toEqual(
+        expect.arrayContaining([{ id: 'winner' }, { tooSoon: true }]),
+      );
+      expect(prisma.verification_codes.create).toHaveBeenCalledTimes(1);
+      expect(sms.sendSms).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -168,9 +229,15 @@ describe('MiscAuthOtpChallengeService', () => {
       prisma.verification_codes.findUnique.mockResolvedValue(fresh());
       const res = await service.verify(USER, TENANT, '123456', 'vc-1');
       expect(res).toEqual({ success: true });
-      expect(prisma.__tx.verification_codes.update).toHaveBeenCalledWith({
-        where: { id: 'vc-1' },
-        data: { verified: true },
+      expect(prisma.__tx.verification_codes.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'vc-1',
+          identifier: IDENT,
+          code: '123456',
+          verified: false,
+          expires_at: { gt: expect.any(Date) },
+        },
+        data: { verified: true, updated_at: expect.any(Date) },
       });
       expect(prisma.__tx.public_users.updateMany).toHaveBeenCalledWith({
         where: { id: USER },
@@ -236,6 +303,29 @@ describe('MiscAuthOtpChallengeService', () => {
       expect(where.identifier).toEqual({
         startsWith: `phone-otp:${USER}:${TENANT}:`,
       });
+    });
+
+    it('lets exactly one concurrent verifier consume and audit the challenge', async () => {
+      prisma.verification_codes.findUnique.mockImplementation(async () =>
+        fresh(),
+      );
+      let consumed = false;
+      prisma.__tx.verification_codes.updateMany.mockImplementation(async () => {
+        if (consumed) return { count: 0 };
+        consumed = true;
+        return { count: 1 };
+      });
+
+      const results = await Promise.all([
+        service.verify(USER, TENANT, '123456', 'vc-1'),
+        service.verify(USER, TENANT, '123456', 'vc-1'),
+      ]);
+
+      expect(results.filter((result) => result.success)).toHaveLength(1);
+      expect(results.filter((result) => !result.success)).toHaveLength(1);
+      expect(prisma.__tx.user_phone_verifications.create).toHaveBeenCalledTimes(
+        1,
+      );
     });
   });
 });

@@ -1,18 +1,22 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { TransportRoutesController } from './transport-routes.controller';
+import { TransportCreationController } from './transport-creation.controller';
 import { TransportService } from './transport.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('TransportRoutesController', () => {
   let controller: TransportRoutesController;
+  let creation: TransportCreationController;
 
   const mockTransportService = {
     createRoute: jest.fn(),
     findAllRoutes: jest.fn(),
+    findAssignedRoutePage: jest.fn(),
     findRouteById: jest.fn(),
     updateRoute: jest.fn(),
     deleteRoute: jest.fn(),
@@ -22,6 +26,12 @@ describe('TransportRoutesController', () => {
   // client omits it (resolveTenantOrganizationId → organizations.findFirst).
   const mockPrisma = {
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: 'org-1' }]),
+    },
+    driver_vehicle_assignments: { findMany: jest.fn() },
   };
 
   const mockReq = (
@@ -34,7 +44,7 @@ describe('TransportRoutesController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [TransportRoutesController],
+      controllers: [TransportRoutesController, TransportCreationController],
       providers: [
         { provide: TransportService, useValue: mockTransportService },
         { provide: PrismaService, useValue: mockPrisma },
@@ -49,6 +59,9 @@ describe('TransportRoutesController', () => {
     controller = module.get<TransportRoutesController>(
       TransportRoutesController,
     );
+    creation = module.get<TransportCreationController>(
+      TransportCreationController,
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -60,26 +73,26 @@ describe('TransportRoutesController', () => {
   describe('createRoute', () => {
     it('should call service with tenant_id + server-resolved organization_id', async () => {
       const data = { route_name: 'Route A' } as any;
-      await controller.createRoute(data, mockReq());
-      expect(mockTransportService.createRoute).toHaveBeenCalledWith({
-        ...data,
-        organization_id: 'org-1',
-        tenant_id: 'tenant-1',
-      });
+      await creation.createRoute(data, mockReq());
+      expect(mockTransportService.createRoute).toHaveBeenCalledWith(
+        { ...data, organization_id: 'org-1', tenant_id: 'tenant-1' },
+        'user-1',
+      );
     });
 
     it('should use a client-supplied organization_id when present', async () => {
       const data = { route_name: 'Route A', organization_id: 'org-x' } as any;
-      await controller.createRoute(data, mockReq());
+      await creation.createRoute(data, mockReq());
       expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
       expect(mockTransportService.createRoute).toHaveBeenCalledWith(
         expect.objectContaining({ organization_id: 'org-x' }),
+        'user-1',
       );
     });
 
     it('should throw BadRequestException when tenant_id is empty', async () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      await expect(controller.createRoute({} as any, req)).rejects.toThrow(
+      await expect(creation.createRoute({} as any, req)).rejects.toThrow(
         BadRequestException,
       );
     });
@@ -87,18 +100,23 @@ describe('TransportRoutesController', () => {
 
   describe('findAllRoutes', () => {
     it('should call service with tenant_id and filters', () => {
-      controller.findAllRoutes(mockReq(), 'KAA 123A', 'true');
+      controller.findAllRoutes(mockReq(), {
+        vehicleRegistration: 'KAA 123A',
+        active: true,
+      });
       expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
         { vehicleRegistration: 'KAA 123A', active: true },
       );
     });
 
     it('should parse active=false correctly', () => {
-      controller.findAllRoutes(mockReq(), undefined, 'false');
+      controller.findAllRoutes(mockReq(), { active: false });
       expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith(
         'tenant-1',
-        { vehicleRegistration: undefined, active: false },
+        'user-1',
+        { active: false },
       );
     });
 
@@ -106,9 +124,51 @@ describe('TransportRoutesController', () => {
       controller.findAllRoutes(mockReq());
       expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith(
         'tenant-1',
-        { vehicleRegistration: undefined, active: undefined },
+        'user-1',
+        {},
       );
     });
+
+    it('returns only a DRIVER caller’s assigned routes without a roster', async () => {
+      mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValue([
+        { vehicle_id: 'vehicle-own', route_id: 'route-own-tag' },
+      ]);
+      mockTransportService.findAssignedRoutePage.mockResolvedValue({
+        data: [{ id: 'route-own-tag' }],
+        meta: { total: 1, limit: 25, hasMore: false, nextCursor: null },
+      });
+      const driverReq = {
+        user: { tenant_id: 'tenant-1', sub: 'driver-user' },
+        userRoles: ['driver'],
+        authorizedRoles: ['driver'],
+      } as unknown as Request;
+
+      await expect(controller.findAllRoutes(driverReq)).resolves.toMatchObject({
+        data: [{ id: 'route-own-tag' }],
+      });
+      expect(mockTransportService.findAllRoutes).not.toHaveBeenCalled();
+      expect(mockTransportService.findAssignedRoutePage).toHaveBeenCalledWith(
+        'tenant-1',
+        ['route-own-tag'],
+        {},
+      );
+    });
+  });
+
+  it('declares TRANSPORT_OFFICER and DRIVER on route reads only', () => {
+    const readRoles = Reflect.getMetadata(
+      ROLES_KEY,
+      TransportRoutesController.prototype.findAllRoutes,
+    );
+    const writeRoles = Reflect.getMetadata(
+      ROLES_KEY,
+      TransportRoutesController.prototype.updateRoute,
+    );
+    expect(readRoles).toEqual(
+      expect.arrayContaining([UserRole.TRANSPORT_OFFICER, UserRole.DRIVER]),
+    );
+    expect(writeRoles).not.toContain(UserRole.DRIVER);
+    expect(writeRoles).not.toContain(UserRole.TRANSPORT_OFFICER);
   });
 
   describe('findRoute', () => {
@@ -118,6 +178,7 @@ describe('TransportRoutesController', () => {
         'r1',
         'tenant-1',
         true,
+        'user-1',
       );
     });
 
@@ -134,6 +195,7 @@ describe('TransportRoutesController', () => {
         'r1',
         'tenant-1',
         false,
+        'p1',
       );
     });
 
@@ -147,6 +209,7 @@ describe('TransportRoutesController', () => {
         'r1',
         'tenant-1',
         true,
+        't1',
       );
     });
   });
@@ -159,6 +222,7 @@ describe('TransportRoutesController', () => {
         'r1',
         'tenant-1',
         data,
+        'user-1',
       );
     });
   });
@@ -169,6 +233,7 @@ describe('TransportRoutesController', () => {
       expect(mockTransportService.deleteRoute).toHaveBeenCalledWith(
         'r1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -178,28 +243,31 @@ describe('TransportRoutesController', () => {
 
     it('createRoute with missing tenant_id should throw', async () => {
       await expect(
-        controller.createRoute({} as any, reqNoTenant()),
+        creation.createRoute({} as any, reqNoTenant()),
       ).rejects.toThrow(BadRequestException);
     });
     it('findAllRoutes with missing tenant_id', () => {
       controller.findAllRoutes(reqNoTenant());
-      expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith('', {
-        vehicleRegistration: undefined,
-        active: undefined,
-      });
-    });
-    it('findAllRoutes with active=true', () => {
-      controller.findAllRoutes(mockReq(), undefined, 'true');
       expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith(
-        'tenant-1',
-        { vehicleRegistration: undefined, active: true },
+        '',
+        'u1',
+        {},
       );
     });
-    it('findAllRoutes with active=other string', () => {
-      controller.findAllRoutes(mockReq(), undefined, 'maybe');
+    it('findAllRoutes with active=true', () => {
+      controller.findAllRoutes(mockReq(), { active: true });
       expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith(
         'tenant-1',
-        { vehicleRegistration: undefined, active: undefined },
+        'user-1',
+        { active: true },
+      );
+    });
+    it('findAllRoutes passes the validated query object', () => {
+      controller.findAllRoutes(mockReq(), {});
+      expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        {},
       );
     });
     it('findRoute with missing tenant_id', () => {
@@ -208,6 +276,7 @@ describe('TransportRoutesController', () => {
         'r1',
         '',
         false,
+        'u1',
       );
     });
     it('updateRoute with missing tenant_id', () => {
@@ -216,18 +285,23 @@ describe('TransportRoutesController', () => {
         'r1',
         '',
         {},
+        'u1',
       );
     });
     it('deleteRoute with missing tenant_id', () => {
       controller.deleteRoute('r1', reqNoTenant());
-      expect(mockTransportService.deleteRoute).toHaveBeenCalledWith('r1', '');
+      expect(mockTransportService.deleteRoute).toHaveBeenCalledWith(
+        'r1',
+        '',
+        'u1',
+      );
     });
   });
 
   describe('null/empty user coverage', () => {
     it('createRoute null user', async () => {
       try {
-        await controller.createRoute({} as any, {} as any);
+        await creation.createRoute({} as any, {} as any);
       } catch {}
     });
     it('findAllRoutes null user', async () => {

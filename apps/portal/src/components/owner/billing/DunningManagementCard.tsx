@@ -11,7 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Box } from "@mui/material";
+import { Box, CircularProgress } from "@mui/material";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   fetchDunningSettings,
@@ -35,7 +35,7 @@ export function DunningManagementCard() {
   const queryClient = useQueryClient();
   const [settings, setSettings] = useState<DunningSettings>(DEFAULT_DUNNING);
 
-  const { data: loaded } = useQuery({
+  const { data: loaded, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["dunning-settings", profile?.tenant_id],
     queryFn: fetchDunningSettings,
     enabled: !!profile?.tenant_id,
@@ -74,6 +74,28 @@ export function DunningManagementCard() {
   const handleSave = () => {
     save.mutate();
   };
+
+  if (isLoading) {
+    return (
+      <Card><CardHeader><CardTitle>Dunning Management</CardTitle></CardHeader>
+        <CardContent><CircularProgress size={24} aria-label="Loading dunning settings" /></CardContent>
+      </Card>
+    );
+  }
+
+  if (isError || !loaded) {
+    return (
+      <Card>
+        <CardHeader><CardTitle>Dunning Management</CardTitle></CardHeader>
+        <CardContent role="alert" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <Box>Could not load this organisation's dunning schedule. Saved settings have not been replaced by defaults.</Box>
+          {error instanceof Error && <Box sx={{ color: "text.secondary" }}>{error.message}</Box>}
+          <Button variant="outline" onClick={() => { void refetch(); }}>Retry</Button>
+          <Button disabled>Save Dunning Settings</Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -234,7 +256,7 @@ export function DunningManagementCard() {
 
         <Button
           onClick={handleSave}
-          disabled={save.isPending}
+          disabled={save.isPending || !loaded}
           sx={{ width: '100%' }}
         >
           {save.isPending ? 'Saving…' : 'Save Dunning Settings'}

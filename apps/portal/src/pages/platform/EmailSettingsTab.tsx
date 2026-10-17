@@ -1,40 +1,38 @@
 /**
- * Email settings tab for EmailSmsConfiguration
+ * Transient SMTP connection probe.
+ *
+ * INV-TRUTH-003: production email delivery is configured by the edge-function
+ * RESEND_API_KEY / SENDGRID_API_KEY / FROM_EMAIL secrets. The old page saved a
+ * separate `email_settings` JSON object that no sender consumed, so its Save,
+ * Enabled, From-address and provider controls looked operational but could not
+ * affect a delivery. This component exposes only the one real operation the
+ * backend supports here: an SMTP connection probe. Probe credentials stay in
+ * component memory and are never represented as production configuration.
  */
 
-import CircularProgress from "@mui/material/CircularProgress";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
 import SendIcon from "@mui/icons-material/Send";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import Box from "@mui/material/Box";
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CircularProgress,
+  TextField,
+  Typography,
+} from "@mui/material";
 
 export interface EmailSettings {
-  provider: "smtp" | "sendgrid" | "mailgun" | "ses";
-  smtp_host?: string;
-  smtp_port?: number;
-  smtp_user?: string;
-  smtp_password?: string;
-  smtp_secure?: boolean;
-  from_email: string;
-  from_name: string;
-  api_key?: string;
-  enabled: boolean;
+  smtp_host: string;
+  smtp_port: number;
+  smtp_user: string;
+  smtp_password: string;
 }
 
 interface EmailSettingsTabProps {
   settings: EmailSettings;
   onSettingsChange: (settings: EmailSettings) => void;
-  onSave: () => void;
-  isSaving: boolean;
-  testEmail: string;
-  onTestEmailChange: (value: string) => void;
   onTestEmail: () => void;
   testingEmail: boolean;
 }
@@ -42,159 +40,84 @@ interface EmailSettingsTabProps {
 export function EmailSettingsTab({
   settings,
   onSettingsChange,
-  onSave,
-  isSaving,
-  testEmail,
-  onTestEmailChange,
   onTestEmail,
   testingEmail,
 }: EmailSettingsTabProps) {
+  const canProbe =
+    settings.smtp_host.trim().length > 0 &&
+    settings.smtp_user.trim().length > 0 &&
+    Number.isInteger(settings.smtp_port) &&
+    settings.smtp_port > 0 &&
+    settings.smtp_port <= 65_535;
+
   return (
-    <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' }, display: 'grid', gap: 3 }}>
-      <Card>
-        <CardHeader>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <CardTitle>Email Provider</CardTitle>
-              <CardDescription>Configure how emails are sent</CardDescription>
-            </div>
-            <Switch
-              checked={settings.enabled}
-              onCheckedChange={(v) => onSettingsChange({ ...settings, enabled: v })}
-            />
-          </Box>
-        </CardHeader>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label>Provider</Label>
-            <Select
-              value={settings.provider}
-              onValueChange={(v) => onSettingsChange({ ...settings, provider: v as EmailSettings["provider"] })}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="smtp">SMTP Server</SelectItem>
-                <SelectItem value="sendgrid">SendGrid</SelectItem>
-                <SelectItem value="mailgun">Mailgun</SelectItem>
-                <SelectItem value="ses">Amazon SES</SelectItem>
-              </SelectContent>
-            </Select>
-          </Box>
-
-          {settings.provider === "smtp" ? (
-            <>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>SMTP Host</Label>
-                  <Input
-                    value={settings.smtp_host || ""}
-                    onChange={(e) => onSettingsChange({ ...settings, smtp_host: e.target.value })}
-                    placeholder="smtp.example.com"
-                  />
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Port</Label>
-                  <Input
-                    type="number"
-                    value={settings.smtp_port || 587}
-                    onChange={(e) => onSettingsChange({ ...settings, smtp_port: parseInt(e.target.value) })}
-                  />
-                </Box>
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>Username</Label>
-                <Input
-                  value={settings.smtp_user || ""}
-                  onChange={(e) => onSettingsChange({ ...settings, smtp_user: e.target.value })}
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>Password</Label>
-                <Input
-                  type="password"
-                  value={settings.smtp_password || ""}
-                  onChange={(e) => onSettingsChange({ ...settings, smtp_password: e.target.value })}
-                />
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Switch
-                  checked={settings.smtp_secure}
-                  onCheckedChange={(v) => onSettingsChange({ ...settings, smtp_secure: v })}
-                />
-                <Label>Use TLS/SSL</Label>
-              </Box>
-            </>
-          ) : (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>API Key</Label>
-              <Input
-                type="password"
-                value={settings.api_key || ""}
-                onChange={(e) => onSettingsChange({ ...settings, api_key: e.target.value })}
-                placeholder="Enter API key"
-              />
-            </Box>
-          )}
-
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>From Email</Label>
-              <Input
-                value={settings.from_email}
-                onChange={(e) => onSettingsChange({ ...settings, from_email: e.target.value })}
-                placeholder="noreply@example.com"
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>From Name</Label>
-              <Input
-                value={settings.from_name}
-                onChange={(e) => onSettingsChange({ ...settings, from_name: e.target.value })}
-              />
-            </Box>
-          </Box>
-
-          <Button onClick={onSave} disabled={isSaving}>
-            {isSaving ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
-            Save Email Settings
-          </Button>
-        </CardContent>
-      </Card>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <Alert severity="warning" data-testid="email-probe-not-configuration">
+        This is a one-time SMTP connection probe. The values are not saved and
+        do not configure BrightPath email delivery; production delivery uses
+        deployment secrets managed outside this screen.
+      </Alert>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Test Email</CardTitle>
-          <CardDescription>Send a test email to verify configuration</CardDescription>
-        </CardHeader>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label>Test Email Address</Label>
-            <Input
-              value={testEmail}
-              onChange={(e) => onTestEmailChange(e.target.value)}
-              placeholder="test@example.com"
-            />
-          </Box>
-          <Button onClick={onTestEmail} disabled={testingEmail || !settings.enabled}>
-            {testingEmail ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />}
-            Send Test Email
-          </Button>
+        <CardHeader
+          title="SMTP connection probe"
+          subheader="Verify that the backend can authenticate to an SMTP endpoint"
+        />
+        <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <TextField
+            label="SMTP host"
+            value={settings.smtp_host}
+            onChange={(event) =>
+              onSettingsChange({ ...settings, smtp_host: event.target.value })
+            }
+            placeholder="smtp.example.com"
+            fullWidth
+          />
+          <TextField
+            label="Port"
+            type="number"
+            value={settings.smtp_port}
+            onChange={(event) =>
+              onSettingsChange({
+                ...settings,
+                smtp_port: Number.parseInt(event.target.value, 10) || 0,
+              })
+            }
+            inputProps={{ min: 1, max: 65_535 }}
+            fullWidth
+          />
+          <TextField
+            label="Username"
+            value={settings.smtp_user}
+            onChange={(event) =>
+              onSettingsChange({ ...settings, smtp_user: event.target.value })
+            }
+            fullWidth
+          />
+          <TextField
+            label="Password"
+            type="password"
+            value={settings.smtp_password}
+            onChange={(event) =>
+              onSettingsChange({ ...settings, smtp_password: event.target.value })
+            }
+            fullWidth
+          />
 
-          <Alert>
-            <AlertDescription>
-              {settings.enabled ? (
-                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'success.main' }}>
-                  <CheckCircleIcon sx={{ height: 16, width: 16 }} /> Email is enabled
-                </Box>
-              ) : (
-                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.dark' }}>
-                  <ErrorIcon sx={{ height: 16, width: 16 }} /> Email is disabled
-                </Box>
-              )}
-            </AlertDescription>
-          </Alert>
+          <Button
+            variant="contained"
+            onClick={onTestEmail}
+            disabled={testingEmail || !canProbe}
+            startIcon={
+              testingEmail ? <CircularProgress size={16} color="inherit" /> : <SendIcon />
+            }
+          >
+            Test SMTP connection
+          </Button>
+          <Typography variant="caption" color="text.secondary">
+            A successful probe confirms connectivity only. It does not send a
+            message or change the sender used by BrightPath.
+          </Typography>
         </CardContent>
       </Card>
     </Box>

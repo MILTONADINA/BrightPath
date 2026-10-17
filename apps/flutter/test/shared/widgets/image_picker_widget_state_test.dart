@@ -3,11 +3,12 @@ import 'package:brightpath/shared/widgets/image_picker_widget_state.dart';
 
 void main() {
   group('PickUploadStatus enum', () {
-    test('has the expected 5 values in order', () {
+    test('has the expected 6 values in order', () {
       expect(PickUploadStatus.values, [
         PickUploadStatus.idle,
         PickUploadStatus.picking,
         PickUploadStatus.uploading,
+        PickUploadStatus.queued,
         PickUploadStatus.done,
         PickUploadStatus.error,
       ]);
@@ -27,8 +28,15 @@ void main() {
       const state = PickUploadState();
       expect(state.isIdle, isTrue);
       expect(state.isUploading, isFalse);
+      expect(state.isQueued, isFalse);
       expect(state.isDone, isFalse);
       expect(state.isError, isFalse);
+    });
+
+    test('queued state blocks a second pick', () {
+      const state = PickUploadState(status: PickUploadStatus.queued);
+      expect(state.isQueued, isTrue);
+      expect(state.blocksNewPick, isTrue);
     });
 
     test('isUploading is true only for uploading status', () {

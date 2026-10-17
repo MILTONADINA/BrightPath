@@ -121,11 +121,11 @@ describe('useTeacher Mutation Hooks', () => {
       const { result } = renderHook(() => useDeleteCourseMaterial(), { wrapper: createWrapper() });
 
       await act(async () => {
-        result.current.mutate({ materialId: 'mat1', courseId: 'c1' });
+        result.current.mutate({ materialId: 'mat1', tenantId: 'tenant1' });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(teacherApi.deleteCourseMaterial).toHaveBeenCalledWith({ materialId: 'mat1', courseId: 'c1' });
+      expect(teacherApi.deleteCourseMaterial).toHaveBeenCalledWith({ materialId: 'mat1', tenantId: 'tenant1' });
     });
 
     it('should show error toast on failure', async () => {
@@ -134,7 +134,7 @@ describe('useTeacher Mutation Hooks', () => {
       const { result } = renderHook(() => useDeleteCourseMaterial(), { wrapper: createWrapper() });
 
       await act(async () => {
-        result.current.mutate({ materialId: 'mat1', courseId: 'c1' });
+        result.current.mutate({ materialId: 'mat1', tenantId: 'tenant1' });
       });
 
       await waitFor(() => expect(result.current.isError).toBe(true));
@@ -193,8 +193,6 @@ describe('useTeacher Mutation Hooks', () => {
           subject_id: 's1',
           max_marks: 50,
           date: '2026-04-10',
-          tenant_id: 'tenant1',
-          term_id: 'term1',
         });
       });
 
@@ -215,8 +213,6 @@ describe('useTeacher Mutation Hooks', () => {
           subject_id: 's1',
           max_marks: 50,
           date: '2026-04-10',
-          tenant_id: 'tenant1',
-          term_id: 'term1',
         });
       });
 
@@ -297,7 +293,6 @@ describe('useTeacher Mutation Hooks', () => {
           class_id: 'c1',
           subject_id: 's1',
           due_date: '2026-04-15',
-          tenant_id: 'tenant1',
           description: 'Chapter 5',
         });
       });
@@ -317,7 +312,6 @@ describe('useTeacher Mutation Hooks', () => {
           class_id: 'c1',
           subject_id: 's1',
           due_date: '2026-04-15',
-          tenant_id: 'tenant1',
         });
       });
 

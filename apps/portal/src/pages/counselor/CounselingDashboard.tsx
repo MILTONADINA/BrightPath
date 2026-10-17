@@ -16,15 +16,16 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCounselingSessions, useWelfareRecords } from "@/hooks/useCounseling";
 import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 
-interface CounselingSession { id: string; student_id: string; date: string; type: string; status: string; notes?: string; student?: { first_name: string; last_name: string } }
+interface CounselingSession { id: string; student_id: string; date: string; session_date: string; type: string; status: string; notes?: string; student?: { first_name: string; last_name: string } }
 interface WelfareRecord { id: string; student_id: string; category: string; severity: string; status: string; description: string; reported_at: string; student?: { first_name: string; last_name: string } }
 
 export default function CounselingDashboard() {
-  const { data: sessions, isLoading: sessionsLoading, error, } = useCounselingSessions();
-  const { data: welfareRecords, isLoading: welfareLoading } = useWelfareRecords();
+  const { data: sessions, isLoading: sessionsLoading, error: sessionsError, refetch: refetchSessions } = useCounselingSessions();
+  const { data: welfareRecords, isLoading: welfareLoading, error: welfareError, refetch: refetchWelfare } = useWelfareRecords();
 
   const isLoading = sessionsLoading || welfareLoading;
 
@@ -33,13 +34,16 @@ export default function CounselingDashboard() {
   }
 
 
-  // Error state
-  if (error) {
+  // INV-TRUTH-001: failed session or welfare reads must not become zero cards
+  // or genuine-looking empty counseling tables.
+  const readError = sessionsError ?? welfareError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchSessions(), refetchWelfare()]); }}
       />
     );
   }
@@ -101,7 +105,7 @@ export default function CounselingDashboard() {
                   <TableBody>
                     {typedSessions.slice(0, 15).map((s) => (
                       <TableRow key={s.id}>
-                        <TableCell>{format(new Date(s.date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(s.session_date, "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{s.student ? `${s.student.first_name} ${s.student.last_name}` : s.student_id}</TableCell>
                         <TableCell><Badge variant={typeVariants[s.type] || "outline"}>{s.type}</Badge></TableCell>
                         <TableCell>{s.notes?.slice(0, 30) || "-"}</TableCell>

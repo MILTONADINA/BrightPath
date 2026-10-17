@@ -31,6 +31,13 @@ class MessageRecipient {
       email: json['email'] as String? ?? '',
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'first_name': firstName,
+        'last_name': lastName,
+        'email': email,
+      };
 }
 
 class PaginatedMessages {

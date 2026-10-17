@@ -1,7 +1,7 @@
 // ── State for image_picker_widget.dart ───────────────────────────────────────
 
 /// Tracks the lifecycle of a single image pick + upload action.
-enum PickUploadStatus { idle, picking, uploading, done, error }
+enum PickUploadStatus { idle, picking, uploading, queued, done, error }
 
 class PickUploadState {
   final PickUploadStatus status;
@@ -32,6 +32,8 @@ class PickUploadState {
 
   bool get isIdle => status == PickUploadStatus.idle;
   bool get isUploading => status == PickUploadStatus.uploading;
+  bool get isQueued => status == PickUploadStatus.queued;
   bool get isDone => status == PickUploadStatus.done;
   bool get isError => status == PickUploadStatus.error;
+  bool get blocksNewPick => isUploading || isQueued;
 }

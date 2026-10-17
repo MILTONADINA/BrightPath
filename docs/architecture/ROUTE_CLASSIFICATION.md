@@ -177,7 +177,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/admin/subjects` | SubjectCatalog.tsx | **PRT** | desktop-heavy | Subject catalog |
 | `/admin/automation` | AutomationWorkflows.tsx | **PRT** | desktop-heavy | Workflow automation |
 | `/admin/webhooks` | WebhooksManagement.tsx | **PRT** | desktop-heavy | Webhook config |
-| `/admin/api-keys` | APIKeysManagement.tsx | **PRT** | desktop-heavy | API key management |
+| `/admin/api-keys` | APIKeysManagement.tsx | **PRT** | desktop-heavy | Legacy API-key metadata review and tenant-scoped revocation; no issuance or authentication |
 | `/admin/error-logs` | ErrorLogs.tsx | **PRT** | desktop-heavy | Error monitoring |
 | `/admin/templates` | CommunicationTemplates.tsx | **PRT** | desktop-heavy | Message templates |
 | `/admin/report-templates` | ReportTemplates.tsx | **PRT** | desktop-heavy | Report templates |
@@ -259,7 +259,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/platform-admin/revenue` | PlatformRevenueDashboard.tsx | **PLT** | desktop-heavy | Revenue analytics |
 | `/platform-admin/email-sms` | EmailSmsConfiguration.tsx | **PLT** | desktop-heavy | Email/SMS config |
 | `/platform-admin/database` | DatabaseBrowser.tsx | **PLT** | desktop-heavy | Database browser |
-| `/platform-admin/api-keys` | ApiKeysManagement.tsx | **PLT** | desktop-heavy | API key management |
+| `/platform-admin/api-keys` | ApiKeysManagement.tsx | **PLT** | desktop-heavy | Read-only legacy API-key metadata diagnostic; no issuance or authentication |
 | `/platform-admin/backups` | BackupRestoreConsole.tsx | **PLT** | desktop-heavy | Backup/restore |
 | `/platform-admin/support` | SupportTicketsDashboard.tsx | **PLT** | desktop-heavy | Support tickets |
 | `/platform-admin/email-templates` | EmailTemplatesManager.tsx | **PLT** | desktop-heavy | Email templates |
@@ -287,9 +287,13 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/platform-admin/reports` | CustomReportBuilder.tsx | **PLT** | desktop-heavy | Report builder |
 | `/platform-admin/crm` | TenantNotesCRM.tsx | **PLT** | desktop-heavy | Tenant CRM |
 | `/platform-admin/invoices` | InvoiceManagement.tsx | **PLT** | desktop-heavy | Invoice management |
-| `/platform-admin/deployments` | PlatformDeployments.tsx | **PLT** | desktop-heavy | Deployment management |
 | `/platform-admin/audit-logs` | PlatformAuditLogs.tsx | **PLT** | desktop-heavy | Audit logs |
 | `/platform-admin/health` | SystemHealthDashboard.tsx | **PLT** | desktop-heavy | System health |
+
+No portal route is registered for deployment history, maintenance-mode control,
+or editable live throttles. Deployments remain an external release-operations
+workflow; maintenance enforcement and runtime-adjustable throttling require an
+accepted product and architecture contract before they may be published.
 
 ---
 
@@ -457,7 +461,7 @@ to be authored with that portal work.
 | `mpesa-webhook.ts` | Deleted from `src/lib/payments/` | Moved to edge function |
 | `supabase-query.ts` | Deleted from `src/lib/` | Direct Supabase access — removed |
 | `_refactor1.mjs` | Deleted | Utility script |
-| GraphQL server (`server/`) | `server/package.json` | Appears unused/experimental — evaluate for removal |
+| Legacy GraphQL/E2E server | Removed | Bypassed the canonical NestJS API and called Supabase business tables directly |
 
 ---
 

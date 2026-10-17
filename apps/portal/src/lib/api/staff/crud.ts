@@ -3,6 +3,8 @@
  */
 
 import { backendApi } from '../backendApi';
+import { assertWithinMaterializationLimit, fetchAllNumberedRows } from '@/lib/api/pagination';
+export * from './leave';
 
 // ============================================
 // Types
@@ -40,11 +42,21 @@ export interface Staff {
   tax_pin?: string;
   nssf_number?: string;
   nhif_number?: string;
-  salary?: number;
+  salary?: string | null;
   created_at: string;
   updated_at: string;
-  users?: { first_name?: string; last_name?: string; avatar_url?: string; email?: string; phone?: string } | null;
-  profiles?: { full_name?: string | null; avatar_url?: string | null; email?: string | null } | null;
+  users?: {
+    first_name?: string;
+    last_name?: string;
+    avatar_url?: string;
+    email?: string;
+    phone?: string;
+  } | null;
+  profiles?: {
+    full_name?: string | null;
+    avatar_url?: string | null;
+    email?: string | null;
+  } | null;
   subject_assignments?: StaffAssignment[];
 }
 
@@ -59,26 +71,6 @@ export interface StaffAssignment {
   created_at: string;
   subjects?: { id: string; name: string; code: string };
   classes?: { id: string; name: string; level: number; stream: string };
-}
-
-export interface LeaveRequest {
-  id: string;
-  staff_id: string;
-  leave_type: 'annual' | 'sick' | 'maternity' | 'paternity' | 'bereavement' | 'study' | 'unpaid' | 'other';
-  start_date: string;
-  end_date: string;
-  // R58: the backend `staff_leave_requests` row's day-count column is
-  // `total_days`; the leave pages render `days_count`. fetchLeaveRequests remaps
-  // total_days -> days_count at the boundary so both read fields stay populated.
-  days_count: number;
-  total_days?: number;
-  reason: string;
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
-  approved_by?: string;
-  approved_at?: string;
-  rejection_reason?: string;
-  created_at: string;
-  staff?: Staff;
 }
 
 // ============================================
@@ -108,6 +100,25 @@ export interface StaffPage {
   meta: { total: number; page: number; limit: number };
 }
 
+function requireStaffPage(value: unknown): StaffPage {
+  const page = value as Partial<StaffPage> | null;
+  const meta = page?.meta;
+  if (
+    !page ||
+    !Array.isArray(page.data) ||
+    !meta ||
+    !Number.isInteger(meta.total) ||
+    meta.total < 0 ||
+    !Number.isInteger(meta.page) ||
+    meta.page < 1 ||
+    !Number.isInteger(meta.limit) ||
+    meta.limit < 1
+  ) {
+    throw new Error('Staff directory response omitted authoritative pagination metadata');
+  }
+  return { data: page.data, meta };
+}
+
 // PATCH /staff/:id whitelists the REAL snake_case `staff` columns (see
 // UpdateStaffDto). updateStaff() PATCHes a Partial<Staff>, so the edit-staff
 // dialog must send that same snake_case column shape — not a {staff,profile}
@@ -121,18 +132,18 @@ export async function fetchStaffPage(params: StaffListParams): Promise<StaffPage
   const { data } = await backendApi.get('/staff', {
     params: { page, limit, search: params.search, isTeachingStaff },
   });
-  if (Array.isArray(data)) {
-    return { data, meta: { total: data.length, page, limit } };
-  }
-  const response = data as Partial<StaffPage>;
-  return {
-    data: response.data ?? [],
-    meta: response.meta ?? { total: response.data?.length ?? 0, page, limit },
-  };
+  return requireStaffPage(data);
 }
 
 export async function fetchStaff(params: StaffListParams): Promise<Staff[]> {
   return (await fetchStaffPage(params)).data;
+}
+
+export async function fetchAllStaff(params: StaffListParams = {}): Promise<Staff[]> {
+  return fetchAllNumberedRows<Staff>((page) => fetchStaffPage({ ...params, page, limit: 100 }), {
+    maxRows: 10_000,
+    resource: 'Staff directory',
+  });
 }
 
 export async function fetchStaffById(id: string): Promise<Staff> {
@@ -165,9 +176,7 @@ export interface CreateStaffResult {
   user_id: string;
 }
 
-export async function createStaff(
-  input: CreateStaffPayload,
-): Promise<CreateStaffResult> {
+export async function createStaff(input: CreateStaffPayload): Promise<CreateStaffResult> {
   const { data } = await backendApi.post<CreateStaffResult>('/staff', input);
   return data;
 }
@@ -178,7 +187,8 @@ export async function updateStaff(id: string, input: UpdateStaffInput) {
 }
 
 export async function deleteStaff(id: string) {
-  return updateStaff(id, { employment_status: 'terminated', termination_date: new Date().toISOString() });
+  const { data } = await backendApi.delete(`/staff/${id}`);
+  return data;
 }
 
 // ============================================
@@ -186,7 +196,11 @@ export async function deleteStaff(id: string) {
 // ============================================
 
 export async function assignSubjectToStaff(input: {
-  staffId: string; subjectId: string; classId: string; academicYearId: string; isClassTeacher?: boolean;
+  staffId: string;
+  subjectId: string;
+  classId: string;
+  academicYearId: string;
+  isClassTeacher?: boolean;
 }) {
   const { data } = await backendApi.post('/staff/assignments', input);
   return data;
@@ -197,74 +211,22 @@ export async function removeSubjectAssignment(assignmentId: string) {
   return data;
 }
 
-export async function fetchStaffAssignments(staffId: string, academicYearId?: string): Promise<StaffAssignment[]> {
-  const { data } = await backendApi.get<StaffAssignment[]>(`/staff/${staffId}/assignments`, { params: { academicYearId } });
-  return data;
-}
-
-// ============================================
-// Leave Management
-// ============================================
-
-export async function createLeaveRequest(input: {
-  leave_type: string; start_date: string; end_date: string; reason: string;
-}): Promise<LeaveRequest> {
-  // R49-02: the backend CreateLeaveRequestDto whitelists SNAKE_CASE fields plus
-  // a REQUIRED total_days. The previous camelCase body (staffId/leaveType/…)
-  // with no total_days was rejected by forbidNonWhitelisted -> 400 on every
-  // submit (the dead "Request Leave" form). Send the DTO shape and derive
-  // total_days from the inclusive date range (mirrors the LeaveRequestDialog).
-  // staff_id is NOT sent: the @SkipRoles create endpoint is self-service and
-  // resolves the caller's own staff PK server-side from the JWT (the client has
-  // no valid staff UUID — the Supabase User has no staff_id, so any value sent
-  // would be an empty string that @IsUUID rejected with a 400).
-  const start = new Date(input.start_date);
-  const end = new Date(input.end_date);
-  const total_days =
-    Math.ceil(Math.abs(end.getTime() - start.getTime()) / 86_400_000) + 1;
-  const { data } = await backendApi.post<LeaveRequest>('/staff/leave/requests', {
-    leave_type: input.leave_type,
-    start_date: input.start_date,
-    end_date: input.end_date,
-    total_days,
-    reason: input.reason,
+export async function fetchStaffAssignments(
+  staffId: string,
+  academicYearId?: string
+): Promise<StaffAssignment[]> {
+  const { data } = await backendApi.get<StaffAssignment[]>(`/staff/${staffId}/assignments`, {
+    params: { academicYearId },
   });
   return data;
 }
 
-export async function approveLeaveRequest(requestId: string, _approvedBy?: string): Promise<LeaveRequest> {
-  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${requestId}/approve`);
-  return data;
-}
-
-export async function rejectLeaveRequest(requestId: string, _approvedBy: string, reason: string): Promise<LeaveRequest> {
-  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${requestId}/reject`, { reason });
-  return data;
-}
-
-// R58: map the raw backend row (day count column `total_days`) to `days_count`,
-// the field every leave page renders. Single-sourced here so both render sites
-// (LeaveManagementComponents + LeaveManagement) stay in lockstep.
-function mapLeaveDays(r: LeaveRequest): LeaveRequest {
-  return { ...r, days_count: r.days_count ?? r.total_days ?? 0 };
-}
-
-export async function fetchLeaveRequests(params: { staffId?: string; status?: LeaveRequest['status']; year?: number }): Promise<LeaveRequest[]> {
-  // Defence-in-depth: 'all' is a UI sentinel for "no filter"; never forward it as
-  // a literal status or the backend matches zero rows.
-  const status = params.status && (params.status as string) !== 'all' ? params.status : undefined;
-  if (params.staffId) {
-    const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests/staff/${params.staffId}`);
-    const rows = data.map(mapLeaveDays);
-    if (status) return rows.filter((r) => r.status === status);
-    return rows;
-  } else {
-    const { data } = await backendApi.get<LeaveRequest[]>('/staff/leave/requests', { params: { status } });
-    return data.map(mapLeaveDays);
-  }
-}
-
-export async function getStaffLeaveBalance(staffId: string, _year?: number) {
-  const { data } = await backendApi.get(`/staff/leave/balance/${staffId}`);
-  return data;
+export async function fetchAllStaffAssignments(staff: Staff[]): Promise<StaffAssignment[]> {
+  const pages = await Promise.all(staff.map((member) => fetchStaffAssignments(member.id)));
+  const rows = pages.flat();
+  assertWithinMaterializationLimit(rows.length, {
+    maxRows: 10_000,
+    resource: 'Teacher assignments',
+  });
+  return rows;
 }

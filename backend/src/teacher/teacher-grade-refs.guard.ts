@@ -4,6 +4,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
+import { assertCanMutateAssessment } from '../assessments/assessment-ownership';
 import {
   GradeAssessmentContext,
   resolveAssessmentGradeSections,
@@ -38,27 +39,17 @@ export const ROSTER_STUDENT_INCLUDE = {
  */
 export async function assertClassSubjectAccess(
   prisma: PrismaService,
-  ownership: GradesOwnershipService,
+  _ownership: GradesOwnershipService,
   classId: string,
   subjectId: string,
   tenantId: string,
   userId?: string,
   roles?: string[],
 ): Promise<void> {
-  const taught = userId
-    ? await prisma.class_subjects.findFirst({
-        where: {
-          tenant_id: tenantId,
-          subject_id: subjectId,
-          teacher_id: userId,
-          class_sections: { class_id: classId },
-        },
-        select: { class_section_id: true },
-      })
-    : null;
-  await ownership.assertCanImport(
-    taught?.class_section_id ?? '',
-    subjectId,
+  if (!userId) return;
+  await assertCanMutateAssessment(
+    prisma,
+    { class_section_id: classId, subject_id: subjectId },
     tenantId,
     userId,
     roles,

@@ -79,13 +79,12 @@ export function splitFullName(fullName: string): {
  * Drops empty optional fields so the payload stays minimal and never carries
  * unknown keys (the backend uses forbidNonWhitelisted).
  */
-export function toCreateStudentInput(
-  values: StudentFormValues,
-): CreateStudentInput {
+export function toCreateStudentInput(values: StudentFormValues): CreateStudentInput {
   const { first_name, last_name } = splitFullName(values.full_name);
-  const guardian = values.guardian_name
-    ? splitFullName(values.guardian_name)
-    : null;
+  const guardian = values.guardian_name ? splitFullName(values.guardian_name) : null;
+  if (Boolean(values.class_section_id) !== Boolean(values.academic_year_id)) {
+    throw new Error('Class section and academic year must be provided together');
+  }
   const input: CreateStudentInput = {
     first_name,
     last_name,
@@ -101,9 +100,10 @@ export function toCreateStudentInput(
   if (guardian?.last_name) input.guardian_last_name = guardian.last_name;
   if (values.guardian_phone) input.guardian_phone = values.guardian_phone;
   if (values.guardian_email) input.guardian_email = values.guardian_email;
-  if (values.guardian_relationship)
-    input.guardian_relationship = values.guardian_relationship;
-  if (values.class_section_id) input.class_section_id = values.class_section_id;
-  if (values.academic_year_id) input.academic_year_id = values.academic_year_id;
+  if (values.guardian_relationship) input.guardian_relationship = values.guardian_relationship;
+  if (values.class_section_id && values.academic_year_id) {
+    input.class_section_id = values.class_section_id;
+    input.academic_year_id = values.academic_year_id;
+  }
   return input;
 }

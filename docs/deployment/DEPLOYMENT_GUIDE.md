@@ -1,8 +1,13 @@
 # BrightPath — Production Deployment Guide
 
-> Last updated: 2026-06-12
+> Last updated: 2026-09-04
 > Covers: NestJS backend (Vercel), React/Vite portal (Vercel), Next.js marketing site (Vercel)
-> Skipped: iOS (requires macOS build machine)
+
+> **Release state:** no production profile is approved and ADR-007 remains
+> Proposed. These steps can deploy an artifact; they do not activate product
+> authority. The checked-in Edge no-profile boundary is `FIXED_NOT_LIVE` until
+> every retained function is redeployed and the measured live/source inventory
+> mismatch is reconciled under `docs/OWNER_ACTIONS.md`.
 
 ---
 
@@ -31,7 +36,8 @@
 | React/Vite portal + PWA | `/` (root) | Vercel | `bright-path-ten.vercel.app` |
 | Next.js marketing site | `apps/marketing/` | Vercel | `marketing-plum-sigma.vercel.app` |
 | Database | Supabase (managed) | Supabase cloud | *(internal)* |
-| Redis / queues | Upstash (managed) | Upstash cloud | *(internal)* |
+| Best-effort cache | Process-local bounded LRU | Vercel function instance | *(internal)* |
+| Durable job queue | PostgreSQL-backed | Supabase cloud | *(internal)* |
 | Search | Meilisearch cloud | Meilisearch | *(internal)* |
 | Android app | `apps/flutter/` | Google Play | Play Store |
 
@@ -43,11 +49,15 @@ SSL is handled automatically by Vercel (automatic TLS) — no manual certificate
 
 Before beginning, ensure you have:
 
-- [ ] Vercel account (free hobby tier is sufficient for all three Vercel projects)
+- [ ] Vercel Pro or Enterprise account for the backend project, **or** an
+      approved replacement scheduler. The checked-in backend schedule contains
+      per-minute and hourly jobs; Vercel Hobby permits cron jobs only once per
+      day and will reject those expressions at deployment. See Vercel's
+      [Cron Jobs usage and pricing](https://vercel.com/docs/cron-jobs/usage-and-pricing).
 - [ ] Domain `marketing-plum-sigma.vercel.app` registered and DNS manageable
 - [ ] Supabase project already provisioned and migrations applied
-- [ ] Upstash Redis database created
-- [ ] Meilisearch Cloud instance created (or self-hosted URL ready)
+- [ ] Meilisearch endpoint ready if the approved release scope requires search;
+      otherwise the capability is explicitly disabled with a visible degraded state
 - [ ] Africa's Talking account (for SMS; can be added post-launch)
 - [ ] SMTP credentials (Resend/SendGrid/AWS SES)
 - [ ] GitHub repository connected to Vercel
@@ -67,8 +77,8 @@ All DNS changes are made at your domain registrar or DNS provider (Cloudflare, R
 | `CNAME` | `app` | `cname.vercel-dns.com` | 300 | Portal SPA |
 | `CNAME` | `api` | `cname.vercel-dns.com` | 300 | Backend API |
 
-> **Cloudflare users:** Set the `api` CNAME proxy status to **DNS only** (grey cloud), not proxied.
-> Vercel's health checks and WebSocket connections require a direct connection.
+> **Cloudflare users:** Set the `api` CNAME proxy status to **DNS only** (grey cloud), not proxied,
+> and verify the resulting Vercel TLS and health responses before promotion.
 
 ### 3.2 Vercel domain assignment
 
@@ -106,7 +116,8 @@ Vercel provisions TLS automatically within a few minutes.
    - **Production Branch:** `main`
    - **Auto-Deploy:** Yes (Git push to `main` triggers a production deploy)
 
-Health is verified via the `/api/v1/health` endpoint (see Section 8).
+Health and exact artifact identity are verified via both health endpoints and
+the repository verifier in Section 8.
 
 ### 4.2 Set environment variables
 
@@ -120,17 +131,18 @@ from the repo.
 
 ```
 NODE_ENV=production
-PORT=3000
 DATABASE_URL=...
 SUPABASE_URL=...
 SUPABASE_SERVICE_ROLE_KEY=...
 SUPABASE_JWT_SECRET=...
 FRONTEND_URL=https://bright-path-ten.vercel.app
-REDIS_ENABLED=true
-REDIS_HOST=...
-REDIS_PORT=6379
-REDIS_PASSWORD=...
 ENCRYPTION_KEY=...
+APP_VERSION_ANDROID_CURRENT=...
+APP_VERSION_ANDROID_MINIMUM=...
+APP_VERSION_IOS_CURRENT=...
+APP_VERSION_IOS_MINIMUM=...
+APP_STORE_URL_ANDROID=...
+APP_STORE_URL_IOS=...
 ```
 
 > **Generate ENCRYPTION_KEY:**
@@ -140,7 +152,9 @@ ENCRYPTION_KEY=...
 
 ### 4.3 First deploy
 
-Push to `main` or click **Redeploy** in the Vercel dashboard.
+Promote an approved `dev` commit to protected `main` through the governed pull
+request path. Vercel's Git integration deploys that exact production commit.
+Do not use an unbound dashboard redeploy as release evidence.
 
 Watch the build log. A successful deploy ends with the serverless function
 bundled and the deployment promoted to production.
@@ -150,7 +164,15 @@ bundled and the deployment promoted to production.
 ```bash
 curl https://brightpath-backend-delta.vercel.app/api/v1/health
 # Expected: {"status":"ok","timestamp":"..."}
+
+node scripts/verify-vercel-deployment.mjs \
+  --expected-sha "$(git rev-parse HEAD)"
+# Expected: status=verified and observed_sha exactly equals the approved SHA
 ```
+
+The basic health response proves liveness only. While no profile is approved,
+`GET /api/v1/health/detailed` MUST return `503` with `releaseAuthority: down`;
+neither a successful deploy nor basic liveness is release readiness.
 
 ---
 
@@ -166,8 +188,8 @@ the project root configures the build, SPA rewrites, and security headers.
 3. Configure:
    - **Framework Preset:** Vite *(auto-detected)*
    - **Root Directory:** `.` *(repository root)*
-   - **Build Command:** `pnpm run build`
-   - **Output Directory:** `dist`
+   - **Build Command:** *(use the checked-in root `vercel.json` command)*
+   - **Output Directory:** `apps/portal/dist`
 4. Set **Production Branch** to `main`
 
 ### 5.2 Set environment variables in Vercel
@@ -185,7 +207,7 @@ In the project → **Settings → Environment Variables**, add:
 | `VITE_ENV` | `production` | Sentry environment tag |
 | `VITE_APP_VERSION` | `1.0.0` | Shown in Sentry releases |
 | `VITE_ENABLE_PWA` | `true` | Enables service worker |
-| `VITE_STORAGE_ENCRYPTION_KEY` | *(base64 32-byte key)* | Required for secure storage |
+| `VITE_STORAGE_ENCRYPTION_KEY` | *(random 32+ character value)* | Required by the current storage-obfuscation compatibility layer; this value is public in the bundle and provides no confidentiality against XSS or bundle readers |
 | `VITE_RECAPTCHA_SITE_KEY` | `6L...` | Optional anti-bot on forms |
 
 **Generate VITE_STORAGE_ENCRYPTION_KEY:**
@@ -193,25 +215,10 @@ In the project → **Settings → Environment Variables**, add:
 openssl rand -base64 32
 ```
 
-**African payment gateways (add as needed):**
-
-| Variable | Notes |
-|----------|-------|
-| `VITE_MPESA_CONSUMER_KEY` | Safaricom Daraja API |
-| `VITE_MPESA_CONSUMER_SECRET` | Safaricom Daraja API |
-| `VITE_MPESA_PASSKEY` | |
-| `VITE_MPESA_SHORTCODE` | |
-| `VITE_MPESA_ENVIRONMENT` | `production` or `sandbox` |
-| `VITE_MPESA_CALLBACK_URL` | `https://brightpath-backend-delta.vercel.app/webhooks/mpesa` |
-| `VITE_MTN_SUBSCRIPTION_KEY` | MTN MoMo API |
-| `VITE_MTN_API_USER` | |
-| `VITE_MTN_API_KEY` | |
-| `VITE_MTN_ENVIRONMENT` | `production` or `sandbox` |
-| `VITE_MTN_CALLBACK_URL` | `https://brightpath-backend-delta.vercel.app/webhooks/mtn` |
-| `VITE_AIRTEL_CLIENT_ID` | Airtel Money API |
-| `VITE_AIRTEL_CLIENT_SECRET` | |
-| `VITE_AIRTEL_ENVIRONMENT` | `production` or `sandbox` |
-| `VITE_AIRTEL_CALLBACK_URL` | `https://brightpath-backend-delta.vercel.app/webhooks/airtel` |
+> **Never use a `VITE_` variable for payment credentials.** Vite compiles every
+> such value into the public browser bundle. M-Pesa, MTN, Airtel, Stripe secret,
+> and webhook credentials belong only in the backend or approved edge-function
+> environment. A browser may receive only explicitly publishable provider keys.
 
 ### 5.3 Assign the custom domain
 
@@ -341,9 +348,10 @@ Run through this checklist after every production deploy.
 curl https://brightpath-backend-delta.vercel.app/api/v1/health
 # Expected: {"status":"ok","timestamp":"..."}
 
-# Database connectivity (unauthenticated endpoint)
-curl https://brightpath-backend-delta.vercel.app/api/v1/health/database/connectivity
-# Expected: {"connected":true}
+# Exact artifact + dependency readiness (run from the approved checkout)
+node scripts/verify-vercel-deployment.mjs \
+  --expected-sha "$(git rev-parse HEAD)"
+# Expected: verified, provider=vercel, exact approved/observed SHA match
 
 # CORS — confirm the portal origin is allowed
 curl -H "Origin: https://bright-path-ten.vercel.app" \
@@ -356,9 +364,9 @@ curl -H "Origin: https://bright-path-ten.vercel.app" \
 curl -I https://brightpath-backend-delta.vercel.app/api/v1/health | grep -iE "x-frame|hsts|x-content"
 # Expected: X-Frame-Options: DENY, Strict-Transport-Security, X-Content-Type-Options
 
-# Swagger docs accessible (not auth-gated)
+# Swagger is intentionally disabled in production unless explicitly enabled.
 curl -o /dev/null -s -w "%{http_code}" https://brightpath-backend-delta.vercel.app/api/v1/docs
-# Expected: 200
+# Expected: 404
 ```
 
 ### 8.2 Web Portal
@@ -417,9 +425,9 @@ curl -o /dev/null -s -w "%{http_code}" -L https://www.marketing-plum-sigma.verce
 3. Set `VITE_SENTRY_DSN=***REMOVED***` in Vercel env vars
 4. Set `VITE_APP_VERSION` to match the current release tag
 
-**Backend (add when needed):**
-Install `@sentry/nestjs` and initialise in `backend/src/main.ts` before
-`NestFactory.create()`. Add `SENTRY_DSN` to the backend (Vercel) env vars.
+**Backend:** `@sentry/node` and `SentryService` are already wired in both the
+serverless and local entry points. Add `SENTRY_DSN` to the backend Vercel
+environment and verify a non-sensitive test event in staging before promotion.
 
 ### 9.3 UptimeRobot / Better Uptime (external ping)
 
@@ -445,9 +453,16 @@ Configure in the team **Settings → Log Drains** (Pro plan).
 1. Go to Vercel → backend project → **Deployments**
 2. Find the last known-good deployment
 3. Click the **...** menu → **Promote to Production**
+4. Verify that the production alias resolves to that exact deployment and run
+   the Section 8 health and smoke checks.
+5. Inspect the project's active cron jobs and reconcile them with the intended
+   rollback state. Vercel does **not** update active cron jobs during Instant
+   Rollback, so a code rollback alone is incomplete when schedules changed.
 
 Vercel swaps the production alias to the previous build without a new git push.
-Rollback is near-instant.
+Alias rollback is near-instant; cron reconciliation and post-rollback evidence
+remain mandatory. See Vercel's
+[cron rollback behavior](https://vercel.com/docs/cron-jobs/manage-cron-jobs#rollbacks-with-cron-jobs).
 
 ### Frontend / Marketing (Vercel)
 
@@ -474,7 +489,6 @@ Rotate these secrets periodically or immediately if a breach is suspected.
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Dashboard → API → regenerate | All backend service calls fail until the Vercel env is updated |
 | `SUPABASE_JWT_SECRET` | Supabase Dashboard → API → regenerate | All active user sessions are invalidated (forced re-login) |
 | `ENCRYPTION_KEY` | Generate new key; decrypt + re-encrypt all rows in `integration_credentials` table before switching | Do NOT change without data migration |
-| `REDIS_PASSWORD` | Upstash Dashboard → reset auth | Update Vercel env var; brief queue interruption |
 | `SMTP_PASS` | SMTP provider dashboard | No active session impact |
 | `AFRICASTALKING_API_KEY` | Africa's Talking console | SMS delivery stops until updated |
 
@@ -494,17 +508,12 @@ Use this checklist when setting up a new environment (staging, production).
 | Variable | Required | Where to get it |
 |----------|----------|----------------|
 | `NODE_ENV` | Yes | Set to `production` |
-| `PORT` | Yes | `3000` |
+| `PORT` | No | Local long-lived server only; the Vercel adapter does not listen on a port |
 | `DATABASE_URL` | Yes | Supabase → Settings → Database → Connection string |
 | `SUPABASE_URL` | Yes | Supabase → Settings → API → URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase → Settings → API → service_role key |
 | `SUPABASE_JWT_SECRET` | Yes | Supabase → Settings → API → JWT Secret |
 | `FRONTEND_URL` | Yes | `https://bright-path-ten.vercel.app` |
-| `REDIS_ENABLED` | Yes | `true` |
-| `REDIS_HOST` | Yes | Upstash → Database → Endpoint |
-| `REDIS_PORT` | Yes | `6379` |
-| `REDIS_PASSWORD` | Yes | Upstash → Database → Password |
-| `REDIS_TLS` | Yes | `true` |
 | `ENCRYPTION_KEY` | Yes | `openssl rand -hex 16` |
 | `MEILISEARCH_HOST` | No | Meilisearch Cloud → Instance URL |
 | `MEILISEARCH_API_KEY` | No | Meilisearch Cloud → API Key |
@@ -515,7 +524,7 @@ Use this checklist when setting up a new environment (staging, production).
 | `EMAIL_FROM` | No | `onboarding@resend.dev` |
 | `AFRICASTALKING_API_KEY` | No | Africa's Talking console |
 | `AFRICASTALKING_USERNAME` | No | Africa's Talking console |
-| `SWAGGER_EXPORT` | No | `false` (set `true` only to regenerate openapi.json) |
+| `SWAGGER_EXPORT` | No | Never set on Vercel. Use `true` only through the local non-serving `npm run swagger:export` entry to regenerate `openapi.json`; it cannot enable deployed docs. |
 | `APP_VERSION_ANDROID_CURRENT` | No | Current Play Store version |
 | `APP_VERSION_ANDROID_MINIMUM` | No | Minimum supported version |
 | `APP_VERSION_IOS_CURRENT` | No | Current App Store version |
@@ -532,13 +541,10 @@ Use this checklist when setting up a new environment (staging, production).
 | `VITE_BACKEND_URL` | Yes | `https://brightpath-backend-delta.vercel.app` |
 | `VITE_ENV` | Yes | `production` |
 | `VITE_ENABLE_PWA` | Yes | `true` |
-| `VITE_STORAGE_ENCRYPTION_KEY` | Yes | `openssl rand -base64 32` |
+| `VITE_STORAGE_ENCRYPTION_KEY` | Yes | Random 32+ character public bundle value for compatibility obfuscation only; never treat it as a secret |
 | `VITE_SENTRY_DSN` | No | Sentry → Project → DSN |
 | `VITE_APP_VERSION` | No | Current release tag |
 | `VITE_RECAPTCHA_SITE_KEY` | No | Google reCAPTCHA console |
-| `VITE_MPESA_*` | No | Safaricom Daraja portal (6 vars) |
-| `VITE_MTN_*` | No | MTN MoMo portal (5 vars) |
-| `VITE_AIRTEL_*` | No | Airtel Money portal (4 vars) |
 
 ### A.3 Marketing Site (Vercel)
 

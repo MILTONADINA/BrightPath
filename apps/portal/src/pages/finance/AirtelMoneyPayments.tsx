@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useInitiateAirtelPayment, useAirtelPaymentStatus } from "@/hooks/useAirtelMoney";
+import { isExactMoneyAtLeast, normalizeExactMoney } from "@/lib/exact-money";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
@@ -27,14 +29,21 @@ export default function AirtelMoneyPayments() {
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateAirtelPayment();
-  const { data: paymentStatus, isLoading: statusLoading } = useAirtelPaymentStatus(paymentId);
+  const {
+    data: paymentStatus,
+    isLoading: statusLoading,
+    error: statusError,
+    refetch: refetchStatus,
+  } = useAirtelPaymentStatus(paymentId);
 
-  const amountValue = Number(amount);
-  const canInitiate = !!invoiceId && !!phoneNumber && amountValue >= 1;
+  // INV-MONEY-002: the operator's typed text IS the wire value — it is
+  // validated as an exact decimal, never re-parsed into a float.
+  const canInitiate = !!invoiceId && !!phoneNumber && isExactMoneyAtLeast(amount, "1");
 
   const handleInitiate = () => {
-    if (canInitiate) {
-      initiatePayment.mutate({ invoiceId, phoneNumber, amount: amountValue }, {
+    const exactAmount = normalizeExactMoney(amount);
+    if (canInitiate && exactAmount !== null) {
+      initiatePayment.mutate({ invoiceId, phoneNumber, amount: exactAmount }, {
         onSuccess: (data) => {
           if (data?.paymentId) {
             setPaymentId(data.paymentId);
@@ -43,6 +52,18 @@ export default function AirtelMoneyPayments() {
       });
     }
   };
+
+  if (paymentId && statusError) {
+    return (
+      <ErrorState
+        error={statusError}
+        title="Payment status unavailable"
+        message="The payment may still be processing. Do not start another charge; retry this status check."
+        retry={() => void refetchStatus()}
+        retryLabel="Retry status"
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -65,10 +86,10 @@ export default function AirtelMoneyPayments() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Currency</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Charge currency</CardTitle>
             <ReceiptIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'blue.600' }}>UGX</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'blue.600' }}>{paymentStatus?.currency ?? "From invoice"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -92,11 +113,11 @@ export default function AirtelMoneyPayments() {
               <Input value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="+256 ..." />
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Amount (UGX)</Label>
+              <Label>Amount (invoice currency)</Label>
               <Input type="number" inputMode="numeric" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Enter amount..." />
             </Box>
           </Box>
-          <Button onClick={handleInitiate} disabled={!canInitiate || initiatePayment.isPending}>
+          <Button onClick={handleInitiate} disabled={!canInitiate || initiatePayment.isPending || !!paymentId}>
             {initiatePayment.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <PaymentIcon sx={{ mr: 1, height: 16, width: 16 }} />}
             Send Payment Request
           </Button>
@@ -112,7 +133,7 @@ export default function AirtelMoneyPayments() {
             ) : paymentStatus ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Box component="span" sx={{ color: 'text.secondary' }}>Status:</Box><Box component="span" sx={{ fontWeight: 700 }}>{paymentStatus.status}</Box></Box>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Box component="span" sx={{ color: 'text.secondary' }}>Amount:</Box><Box component="span" sx={{ fontWeight: 700 }}>{paymentStatus.amount}</Box></Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Box component="span" sx={{ color: 'text.secondary' }}>Amount:</Box><Box component="span" sx={{ fontWeight: 700 }}>{paymentStatus.currency ? `${paymentStatus.currency} ${paymentStatus.amount}` : "Currency unavailable"}</Box></Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}><Box component="span" sx={{ color: 'text.secondary' }}>Reference:</Box><Box component="span" sx={{ fontWeight: 700 }}>{paymentStatus.payment_reference || "-"}</Box></Box>
               </Box>
             ) : (<Box component="p" sx={{ color: 'text.secondary' }}>No payment data</Box>)}

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransportFuelService } from './transport-fuel.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -9,7 +9,8 @@ describe('TransportFuelService', () => {
 
   const prisma = {
     profiles: { findUnique: jest.fn() },
-    transport_vehicles: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    transport_vehicles: { findFirst: jest.fn(), findMany: jest.fn() },
     fuel_logs: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -24,6 +25,14 @@ describe('TransportFuelService', () => {
       ],
     }).compile();
     service = module.get(TransportFuelService);
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'org-1' },
+    ]);
+    prisma.transport_vehicles.findMany.mockResolvedValue([{ id: 'v1' }]);
+    prisma.transport_vehicles.findFirst.mockResolvedValue({
+      id: 'v1',
+      organization_id: 'org-1',
+    });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -52,21 +61,27 @@ describe('TransportFuelService', () => {
   it('is defined', () => expect(service).toBeDefined());
 
   describe('list', () => {
-    it('returns [] with no tenant', async () => {
+    it('fails distinctly with no tenant', async () => {
       noTenant();
-      expect(await service.list('u1')).toEqual([]);
+      await expect(service.list('u1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.fuel_logs.findMany).not.toHaveBeenCalled();
     });
 
-    it('scopes by tenant, caps take, and coerces Decimals to numbers', async () => {
+    it('scopes by tenant, caps take, and keeps fuel cost exact', async () => {
       withTenant();
       prisma.fuel_logs.findMany.mockResolvedValue([row()]);
       const res = await service.list('u1', 9999);
       const arg = prisma.fuel_logs.findMany.mock.calls[0][0];
-      expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.where).toEqual({
+        tenant_id: 'tenant-1',
+        vehicle_id: { in: ['v1'] },
+      });
       expect(arg.take).toBe(200);
       expect(typeof res[0].liters).toBe('number');
       expect(res[0].liters).toBe(45.5);
-      expect(res[0].cost).toBe(6800);
+      expect(res[0].cost).toBe('6800.00');
     });
   });
 
@@ -78,7 +93,7 @@ describe('TransportFuelService', () => {
           vehicle_id: 'v1',
           date: '2026-07-14',
           liters: 1,
-          cost: 2,
+          cost: '2.00',
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
@@ -91,13 +106,13 @@ describe('TransportFuelService', () => {
           vehicle_id: 'v-other',
           date: '2026-07-14',
           liters: 1,
-          cost: 2,
+          cost: '2.00',
         }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.fuel_logs.create).not.toHaveBeenCalled();
     });
 
-    it('stamps tenant_id + recorded_by, coerces date, returns numbers', async () => {
+    it('stamps tenant_id + recorded_by, coerces date, and returns exact cost', async () => {
       withTenant();
       prisma.transport_vehicles.findFirst.mockResolvedValue({ id: 'v1' });
       prisma.fuel_logs.create.mockResolvedValue(row());
@@ -105,7 +120,7 @@ describe('TransportFuelService', () => {
         vehicle_id: 'v1',
         date: '2026-07-14',
         liters: 45.5,
-        cost: 6800,
+        cost: '6800.00',
         odometer_reading: 84210,
         fuel_type: 'diesel',
         station: 'Total',
@@ -116,7 +131,7 @@ describe('TransportFuelService', () => {
       expect(data.recorded_by).toBe('u1');
       expect(data.date).toBeInstanceOf(Date);
       expect(res.liters).toBe(45.5);
-      expect(res.cost).toBe(6800);
+      expect(res.cost).toBe('6800.00');
     });
 
     it('nulls optional fields when omitted', async () => {
@@ -127,7 +142,7 @@ describe('TransportFuelService', () => {
         vehicle_id: 'v1',
         date: '2026-07-14',
         liters: 10,
-        cost: 100,
+        cost: '100.00',
       });
       const data = prisma.fuel_logs.create.mock.calls[0][0].data;
       expect(data.fuel_type).toBeNull();

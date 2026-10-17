@@ -14,6 +14,7 @@ interface ClientOutcomes {
     error: unknown;
   };
   send?: { data: unknown; error: unknown };
+  sendThrows?: Error;
 }
 
 function fakeClient(outcomes: ClientOutcomes = {}) {
@@ -40,6 +41,7 @@ function fakeClient(outcomes: ClientOutcomes = {}) {
     functions: {
       invoke(name, options) {
         calls.push({ name, value: options });
+        if (outcomes.sendThrows) return Promise.reject(outcomes.sendThrows);
         return Promise.resolve(
           outcomes.send ?? { data: { success: true }, error: null },
         );
@@ -50,13 +52,15 @@ function fakeClient(outcomes: ClientOutcomes = {}) {
 }
 
 const params = {
+  accountId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+  tenantId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
   email: " STAFF@Example.org ",
   role: "teacher",
   frontendUrl: "https://app.example.org/",
   serviceKey: "service-secret",
 };
 
-Deno.test("account setup generates a recovery link and sends it with service authorization", async () => {
+Deno.test("account setup sends one stable, tenant-scoped delivery operation", async () => {
   const { client, calls } = fakeClient();
   let rollbacks = 0;
 
@@ -78,8 +82,13 @@ Deno.test("account setup generates a recovery link and sends it with service aut
     {
       name: "send-invitation-email",
       value: {
-        headers: { Authorization: "Bearer service-secret" },
+        headers: {
+          Authorization: "Bearer service-secret",
+          "x-idempotency-key":
+            "account-setup:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        },
         body: {
+          tenant_id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
           email: "staff@example.org",
           invitation_url:
             "https://project.supabase.co/auth/v1/verify?type=recovery&token=abc",
@@ -90,7 +99,7 @@ Deno.test("account setup generates a recovery link and sends it with service aut
   ]);
 });
 
-Deno.test("recovery-link generation failure rolls back before rejecting", async () => {
+Deno.test("recovery-link generation failure is definite and rolls back", async () => {
   const { client, calls } = fakeClient({
     link: { data: { properties: null }, error: { message: "auth down" } },
   });
@@ -107,13 +116,14 @@ Deno.test("recovery-link generation failure rolls back before rejecting", async 
   );
 
   assertEquals(error.stage, "link");
+  assertEquals(error.certainty, "definite");
   assertEquals(rollbacks, 1);
   assertEquals(calls.map((call) => call.name), ["generateLink"]);
 });
 
-Deno.test("resolved mailer failure rolls back before rejecting", async () => {
-  const { client } = fakeClient({
-    send: { data: null, error: { message: "provider unavailable" } },
+Deno.test("resolved invoke transport failure preserves an ambiguous account", async () => {
+  const { client, calls } = fakeClient({
+    send: { data: null, error: { message: "provider response lost" } },
   });
   let rollbacks = 0;
 
@@ -128,19 +138,21 @@ Deno.test("resolved mailer failure rolls back before rejecting", async () => {
   );
 
   assertEquals(error.stage, "delivery");
-  assertEquals(rollbacks, 1);
+  assertEquals(error.certainty, "in_doubt");
+  assertEquals(rollbacks, 0);
+  assertEquals(calls.map((call) => call.name), [
+    "generateLink",
+    "send-invitation-email",
+  ]);
 });
 
-Deno.test("simulated email is not secure delivery and rolls back", async () => {
-  const { client } = fakeClient({
-    send: {
-      data: { success: true, simulation: true },
-      error: null,
-    },
+Deno.test("thrown invoke response loss preserves an account behind a delivered link", async () => {
+  const { client, calls } = fakeClient({
+    sendThrows: new Error("connection lost after dispatch"),
   });
   let rollbacks = 0;
 
-  await assertRejects(
+  const error = await assertRejects(
     () =>
       deliverAccountSetupOrRollback(client, params, () => {
         rollbacks += 1;
@@ -149,14 +161,106 @@ Deno.test("simulated email is not secure delivery and rolls back", async () => {
     AccountSetupDeliveryError,
     "email delivery failed",
   );
+
+  assertEquals(error.certainty, "in_doubt");
+  assertEquals(rollbacks, 0);
+  assertEquals(calls.length, 2);
+});
+
+Deno.test("raw mailer 409 in_doubt replay never deletes the target account", async () => {
+  const { client } = fakeClient({
+    send: {
+      data: null,
+      error: {
+        context: new Response(
+          JSON.stringify({ success: false, in_doubt: true }),
+          { status: 409 },
+        ),
+      },
+    },
+  });
+  let rollbacks = 0;
+
+  const error = await assertRejects(
+    () =>
+      deliverAccountSetupOrRollback(client, params, () => {
+        rollbacks += 1;
+        return Promise.resolve();
+      }),
+    AccountSetupDeliveryError,
+  );
+  assertEquals(error.certainty, "in_doubt");
+  assertEquals(rollbacks, 0);
+});
+
+Deno.test("explicit provider rejection is definite and rolls back", async () => {
+  const { client } = fakeClient({
+    send: {
+      data: null,
+      error: {
+        context: new Response(
+          JSON.stringify({ success: false, error: "provider rejected" }),
+          { status: 502 },
+        ),
+      },
+    },
+  });
+  let rollbacks = 0;
+
+  const error = await assertRejects(
+    () =>
+      deliverAccountSetupOrRollback(client, params, () => {
+        rollbacks += 1;
+        return Promise.resolve();
+      }),
+    AccountSetupDeliveryError,
+  );
+  assertEquals(error.certainty, "definite");
   assertEquals(rollbacks, 1);
 });
 
-Deno.test("missing frontend configuration rolls back without inventing a redirect", async () => {
+Deno.test("simulated email is definite nondelivery and rolls back", async () => {
+  const { client } = fakeClient({
+    send: {
+      data: { success: true, simulation: true },
+      error: null,
+    },
+  });
+  let rollbacks = 0;
+
+  const error = await assertRejects(
+    () =>
+      deliverAccountSetupOrRollback(client, params, () => {
+        rollbacks += 1;
+        return Promise.resolve();
+      }),
+    AccountSetupDeliveryError,
+  );
+  assertEquals(error.certainty, "definite");
+  assertEquals(rollbacks, 1);
+});
+
+Deno.test("missing mailer acknowledgement is ambiguous and preserves rows", async () => {
+  const { client } = fakeClient({ send: { data: null, error: null } });
+  let rollbacks = 0;
+
+  const error = await assertRejects(
+    () =>
+      deliverAccountSetupOrRollback(client, params, () => {
+        rollbacks += 1;
+        return Promise.resolve();
+      }),
+    AccountSetupDeliveryError,
+  );
+  assertEquals(error.certainty, "in_doubt");
+  assertEquals(rollbacks, 0);
+});
+
+Deno.test("missing frontend configuration rolls back without sending", async () => {
   const { client, calls } = fakeClient();
   let rollbacks = 0;
 
-  await assertRejects(
+  const error = await assertRejects(
     () =>
       deliverAccountSetupOrRollback(
         client,
@@ -169,6 +273,7 @@ Deno.test("missing frontend configuration rolls back without inventing a redirec
     AccountSetupDeliveryError,
     "redirect URL is unavailable",
   );
+  assertEquals(error.certainty, "definite");
   assertEquals(rollbacks, 1);
   assertEquals(calls, []);
 });

@@ -3,7 +3,6 @@
  */
 
 import { backendApi } from '../backendApi';
-import { prodConsole } from "@/lib/production-logger";
 import type {
   OwnerContext,
   Organization,
@@ -22,13 +21,10 @@ import type {
  * Backend endpoint: GET /owner/context
  */
 export async function fetchOwnerContext(): Promise<OwnerContext | null> {
-  try {
-    const { data } = await backendApi.get<OwnerContext>('/owner/context');
-    return data;
-  } catch (error) {
-    prodConsole.warn('[OwnerAPI] Failed to fetch owner context:', error);
-    return null;
-  }
+  // Missing context is a valid null response; a rejected read is an outage and
+  // must reach the caller's error branch instead of looking missing (INV-TRUTH-001).
+  const { data } = await backendApi.get<OwnerContext>('/owner/context');
+  return data;
 }
 
 // ============================================================================

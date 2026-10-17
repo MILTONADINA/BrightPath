@@ -56,7 +56,7 @@ export class UsersNotificationPreferencesController {
   })
   @ApiResponse({ status: 200, description: 'Preferences returned' })
   getMine(@CurrentUser() user: AuthenticatedUser) {
-    return this.service.getForUser(user.sub);
+    return this.service.getForUser(user.sub, user.tenant_id);
   }
 
   @Post('notification-preferences')

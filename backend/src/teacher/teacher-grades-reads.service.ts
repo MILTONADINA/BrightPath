@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadTeacherAssignmentStats } from './teacher-grade-refs.guard';
+import type { TeacherCaller } from './teacher-caller';
+import { teacherAssessmentReadWhere } from './teacher-assessment-read-scope.helper';
 
 /**
  * TeacherGradesReadsService — lightweight grade-adjacent read helpers
@@ -17,10 +19,14 @@ export class TeacherGradesReadsService {
     classId: string | undefined,
     termId: string | undefined,
     tenantId: string,
+    caller?: TeacherCaller,
   ) {
+    const authorization = caller
+      ? await teacherAssessmentReadWhere(this.prisma, tenantId, caller)
+      : null;
     return this.prisma.assessments.findMany({
       where: {
-        tenant_id: tenantId,
+        ...(authorization ? { AND: [authorization] } : { tenant_id: tenantId }),
         type: 'CAT',
         ...(classId ? { class_section_id: classId } : {}),
         ...(termId ? { term_id: termId } : {}),

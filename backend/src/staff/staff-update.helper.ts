@@ -12,8 +12,9 @@ import {
  *
  * Only REAL `staff` columns are copied through — no raw DTO spread — and ISO
  * date strings are coerced to Date for the DateTime/Date columns (Prisma
- * rejects bare strings on those). `salary` is a Decimal column; Prisma accepts
- * a number for it. updated_at is bumped on every write.
+ * rejects bare strings on those). `salary` stays a canonical fixed-point string
+ * until Prisma constructs the Decimal, avoiding a binary-float boundary.
+ * updated_at is bumped on every write.
  */
 
 // String/Decimal columns copied verbatim when present.

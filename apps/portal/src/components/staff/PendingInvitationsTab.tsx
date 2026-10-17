@@ -1,15 +1,15 @@
-import { useState } from "react";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import CancelIcon from "@mui/icons-material/Cancel";
-import MailIcon from "@mui/icons-material/Mail";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/useToast";
-import { resendInvitation, cancelInvitation } from "@/lib/api/invitations";
-import { fetchPendingInvitations } from "@/lib/api/staff";
+import { useState } from 'react';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import CancelIcon from '@mui/icons-material/Cancel';
+import MailIcon from '@mui/icons-material/Mail';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/useToast';
+import { resendInvitation, cancelInvitation } from '@/lib/api/invitations';
+import { fetchPendingInvitations } from '@/lib/api/staff';
 import {
   Table,
   TableBody,
@@ -17,18 +17,27 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { formatDistanceToNow } from "date-fns";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import { Box } from "@mui/material";
+} from '@/components/ui/table';
+import { formatDistanceToNow } from 'date-fns';
+import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { Box } from '@mui/material';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 export function PendingInvitationsTab() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [cancelConfirmation, setCancelConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
+  const [cancelConfirmation, setCancelConfirmation] = useState<{
+    open: boolean;
+    id: string | null;
+  }>({ open: false, id: null });
 
-  const { data: invitations, isLoading } = useQuery({
-    queryKey: ["staff-invitations"],
+  const {
+    data: invitations,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['staff-invitations'],
     queryFn: () => fetchPendingInvitations(),
   });
 
@@ -39,17 +48,18 @@ export function PendingInvitationsTab() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
+      queryClient.invalidateQueries({ queryKey: ['staff-invitations'] });
       toast({
-        title: "Invitation Resent",
-        description: "Expiry extended by 72 hours",
+        title: 'Invitation Resent',
+        description: 'Expiry extended by 72 hours',
       });
     },
     onError: (error: unknown) => {
       toast({
-        title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to resend invitation",
-        variant: "destructive",
+        title: 'Error',
+        description:
+          (error instanceof Error ? error.message : String(error)) || 'Failed to resend invitation',
+        variant: 'destructive',
       });
     },
   });
@@ -61,29 +71,36 @@ export function PendingInvitationsTab() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
+      queryClient.invalidateQueries({ queryKey: ['staff-invitations'] });
       toast({
-        title: "Invitation Cancelled",
-        description: "The invitation has been cancelled",
+        title: 'Invitation Cancelled',
+        description: 'The invitation has been cancelled',
       });
     },
     onError: (error: unknown) => {
       toast({
-        title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to cancel invitation",
-        variant: "destructive",
+        title: 'Error',
+        description:
+          (error instanceof Error ? error.message : String(error)) || 'Failed to cancel invitation',
+        variant: 'destructive',
       });
     },
   });
 
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
-      case "principal": return "destructive";
-      case "admin": return "default";
-      case "hod": return "secondary";
-      case "finance": return "outline";
-      case "exam_officer": return "outline";
-      default: return "outline";
+      case 'principal':
+        return 'destructive';
+      case 'admin':
+        return 'default';
+      case 'hod':
+        return 'secondary';
+      case 'finance':
+        return 'outline';
+      case 'exam_officer':
+        return 'outline';
+      default:
+        return 'outline';
     }
   };
 
@@ -98,11 +115,34 @@ export function PendingInvitationsTab() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Loading invitations...</Box>
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              Loading invitations...
+            </Box>
+          ) : error ? (
+            <ErrorState
+              error={error}
+              title="Failed to load pending invitations"
+              retry={() => {
+                void refetch();
+              }}
+            />
           ) : !invitations || invitations.length === 0 ? (
-            <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
-              <MailIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
-              <Box component="p" sx={{ color: 'text.secondary' }}>No pending invitations</Box>
+            <Box
+              sx={{
+                textAlign: 'center',
+                py: 6,
+                borderRadius: 2,
+                border: 2,
+                borderStyle: 'dashed',
+                borderColor: 'divider',
+              }}
+            >
+              <MailIcon
+                sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }}
+              />
+              <Box component="p" sx={{ color: 'text.secondary' }}>
+                No pending invitations
+              </Box>
             </Box>
           ) : (
             <Table>
@@ -125,24 +165,38 @@ export function PendingInvitationsTab() {
                   return (
                     <TableRow key={invite.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{invite.display_name}</TableCell>
-                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{invite.username}</TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
+                        {invite.username}
+                      </TableCell>
                       <TableCell>
                         <Badge variant={getRoleBadgeColor(invite.role)}>
                           {invite.role.replace('_', ' ')}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Box sx={{ fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                        <Box
+                          sx={{
+                            fontSize: '0.875rem',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 0.5,
+                          }}
+                        >
                           {invite.email && <div>{invite.email}</div>}
-                          {invite.phone && <Box sx={{ color: 'text.secondary' }}>{invite.phone}</Box>}
+                          {invite.phone && (
+                            <Box sx={{ color: 'text.secondary' }}>{invite.phone}</Box>
+                          )}
                         </Box>
                       </TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                          <Box component="span" sx={{ color: isExpired ? 'error.main' : 'text.secondary' }}>
+                          <Box
+                            component="span"
+                            sx={{ color: isExpired ? 'error.main' : 'text.secondary' }}
+                          >
                             {isExpired
-                              ? "Expired"
+                              ? 'Expired'
                               : formatDistanceToNow(expiresAt, { addSuffix: true })}
                           </Box>
                         </Box>

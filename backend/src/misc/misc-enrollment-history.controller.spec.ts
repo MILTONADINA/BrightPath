@@ -3,6 +3,8 @@ import { MiscEnrollmentHistoryController } from './misc-enrollment-history.contr
 import { MiscEnrollmentHistoryService } from './misc-enrollment-history.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Reflector } from '@nestjs/core';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('MiscEnrollmentHistoryController', () => {
   let controller: MiscEnrollmentHistoryController;
@@ -68,5 +70,20 @@ describe('MiscEnrollmentHistoryController', () => {
     service.currentForStudent.mockReturnValue({ id: 'cur1' });
     expect(controller.currentForStudent('s1', user)).toEqual({ id: 'cur1' });
     expect(service.currentForStudent).toHaveBeenCalledWith('u1', 's1');
+  });
+
+  it.each([
+    'transfer',
+    'repeat',
+    'exit',
+    'historyForStudent',
+    'historyForClass',
+    'currentForStudent',
+  ] as const)('keeps REGISTRAR on the %s lifecycle route', (handler) => {
+    const roles = new Reflector().get<string[]>(
+      ROLES_KEY,
+      MiscEnrollmentHistoryController.prototype[handler],
+    );
+    expect(roles).toContain(UserRole.REGISTRAR);
   });
 });

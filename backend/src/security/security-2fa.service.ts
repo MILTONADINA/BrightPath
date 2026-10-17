@@ -23,6 +23,7 @@ export interface TwoFactorStatusView {
   id: string;
   user_id: string;
   enabled: boolean;
+  method: string;
   verified: boolean;
   created_at: Date | null;
   updated_at: Date | null;
@@ -68,6 +69,7 @@ export class Security2faService {
         id: true,
         user_id: true,
         is_enabled: true,
+        method: true,
         verified_at: true,
         created_at: true,
         updated_at: true,
@@ -78,6 +80,7 @@ export class Security2faService {
       id: row.id,
       user_id: row.user_id,
       enabled: !!row.is_enabled,
+      method: row.method,
       verified: !!row.verified_at,
       created_at: row.created_at ?? null,
       updated_at: row.updated_at ?? null,

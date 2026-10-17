@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -25,10 +26,18 @@ export interface ActivePlanInstanceResult {
   tenant_id: string;
   status: string;
   cadence: string;
-  monthly_price: number; // justified: wire DTO — serialized number to match portal PlanInstance; Decimal kept in DB/Prisma
-  annual_price?: number; // justified: wire DTO — serialized number to match portal PlanInstance; Decimal kept in DB/Prisma
+  monthly_price: string;
+  annual_price?: string;
+  /**
+   * The TENANT's billing currency (`tenants.currency`, `VarChar(3)` default
+   * 'KES'). `plan_definitions` has no currency column, so the portal had
+   * nothing to label the price with and printed a "KES" literal for all 54
+   * markets.
+   */
+  currency: string;
   start_date: string;
   end_date?: string;
+  expires_at?: string;
   template_snapshot?: Record<string, unknown>;
   template?: { name?: string };
 }
@@ -42,6 +51,10 @@ export class AuthCalendarBillingService {
   private readonly logger = new Logger(AuthCalendarBillingService.name);
 
   constructor(private readonly prisma: PrismaService) {}
+
+  private exactPrice(value: Prisma.Decimal | string | number): string {
+    return new Prisma.Decimal(value).toFixed(2);
+  }
 
   /** Resolve the caller's tenant id from their profile row. */
   async getTenantId(userId: string): Promise<string | null> {
@@ -88,13 +101,21 @@ export class AuthCalendarBillingService {
     if (!tenant) return null;
 
     const cal = this.extractCalendarOverrides(tenant.settings);
+    const preset =
+      cal.academic_year_start_month === undefined
+        ? await this.prisma.country_presets.findUnique({
+            where: { id: tenant.country_code },
+            select: { academic_year_start: true },
+          })
+        : null;
     return {
       id: tenant.id,
       tenant_id: tenant.id,
       country_code: tenant.country_code,
       weekend_days: cal.weekend_days ?? [0, 6],
       work_week_start: cal.work_week_start ?? 1,
-      academic_year_start_month: cal.academic_year_start_month ?? 1,
+      academic_year_start_month:
+        cal.academic_year_start_month ?? preset?.academic_year_start ?? 1,
       created_at: tenant.created_at.toISOString(),
       updated_at: tenant.updated_at.toISOString(),
     };
@@ -144,20 +165,33 @@ export class AuthCalendarBillingService {
           select: { name: true, monthly_price: true, yearly_price: true },
         })
       : null;
+    // plan_definitions carries the amounts but no unit; the tenant carries the
+    // unit. Same read owner-invoice.helper.ts already does.
+    const tenant = await this.prisma.tenants.findUnique({
+      where: { id: tenantId },
+      select: { currency: true },
+    });
 
     return {
       id: instance.id,
       tenant_id: instance.tenant_id,
       status: instance.status ?? 'active',
       cadence: instance.billing_cycle ?? 'monthly',
-      monthly_price: definition ? Number(definition.monthly_price) : 0,
-      annual_price: definition ? Number(definition.yearly_price) : undefined,
+      monthly_price: definition
+        ? this.exactPrice(definition.monthly_price)
+        : '0.00',
+      annual_price: definition
+        ? this.exactPrice(definition.yearly_price)
+        : undefined,
+      // A stored NULL is a legacy row from before the column had a default.
+      currency: tenant?.currency ?? 'KES',
       start_date: (instance.started_at ?? instance.created_at ?? new Date())
         .toISOString()
         .slice(0, 10),
-      end_date: instance.expires_at
-        ? instance.expires_at.toISOString().slice(0, 10)
+      end_date: instance.next_billing_date
+        ? instance.next_billing_date.toISOString().slice(0, 10)
         : undefined,
+      expires_at: instance.expires_at?.toISOString(),
       template: definition?.name ? { name: definition.name } : undefined,
     };
   }

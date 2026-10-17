@@ -21,10 +21,11 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDistanceToNow } from "date-fns";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function BroadcastCenter() {
-  const { logs, isLoading, createBroadcast } = useBroadcastLogs();
-  const { templates } = useCommunicationTemplates();
+  const { logs, isLoading: logsLoading, error: logsError, refetch: refetchLogs, createBroadcast } = useBroadcastLogs();
+  const { templates, isLoading: templatesLoading, error: templatesError, refetch: refetchTemplates } = useCommunicationTemplates();
   const [selectedTab, setSelectedTab] = useState("compose");
   const [formData, setFormData] = useState({
     broadcast_type: "single_tenant" as const,
@@ -65,6 +66,11 @@ export default function BroadcastCenter() {
     }
     return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
   };
+
+  if (logsLoading || templatesLoading) return <Box sx={{ textAlign: "center", py: 8 }}>Loading broadcasts...</Box>;
+  const error = logsError || templatesError;
+  // INV-TRUTH-001: failed log/template reads must not become empty history or a template-less send form.
+  if (error) return <ErrorState error={error} retry={() => { void Promise.all([refetchLogs(), refetchTemplates()]); }} />;
 
   return (
     <Box sx={{ maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
@@ -208,9 +214,7 @@ export default function BroadcastCenter() {
         </TabsContent>
 
         <TabsContent value="history" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 3 }}>
-          {isLoading ? (
-            <Box sx={{ textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>Loading history...</Box>
-          ) : logs.length === 0 ? (
+          {logs.length === 0 ? (
             <Card>
               <CardContent sx={{ textAlign: 'center', py: 6 }}>
                 <HistoryIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />

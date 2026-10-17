@@ -14,6 +14,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 // ============================================================================
 // TYPES
@@ -22,10 +23,13 @@ import { backendApi } from './backendApi';
 export interface PurchaseRequisition {
   id: string;
   tenant_id: string;
+  organization_id: string | null;
   title: string;
   category?: string | null;
   description?: string | null;
-  estimated_cost: number;
+  estimated_cost: string | null;
+  /** Null only for a legacy row whose historical denomination is unknowable. */
+  currency: string | null;
   priority: 'low' | 'normal' | 'high' | 'urgent';
   status: 'pending' | 'approved' | 'rejected' | 'processing' | 'completed';
   requested_by?: string | null;
@@ -36,9 +40,12 @@ export interface PurchaseRequisition {
 export interface PurchaseOrder {
   id: string;
   tenant_id: string;
+  organization_id: string | null;
   po_number: string;
   supplier_id?: string | null;
-  total_amount: number;
+  total_amount: string;
+  /** Null only for a legacy row whose historical denomination is unknowable. */
+  currency: string | null;
   status: 'pending' | 'processing' | 'delivered' | 'completed' | 'cancelled';
   order_date: string;
   expected_delivery?: string | null;
@@ -48,6 +55,7 @@ export interface PurchaseOrder {
 export interface Supplier {
   id: string;
   tenant_id: string;
+  organization_id: string | null;
   name: string;
   category?: string | null;
   contact_email?: string | null;
@@ -61,13 +69,27 @@ export interface ProcurementStats {
   approvedRequisitions: number;
   activePOs: number;
   suppliers: number;
+  /** Current setting used solely for a future requisition input. */
+  creationCurrency: string | null;
+  /** Exact row-currency totals for this tenant-local calendar month. */
+  monthlySpendByCurrency: Array<{ currency: string; amount: string }>;
+  /** Legacy monthly orders excluded because their historical unit is unknown. */
+  unmeasuredMonthlyOrders: number;
+  /** Mean days from requisition to approval; null when nothing was approved. */
+  avgApprovalDays: number | null;
+  /** Most-requested category with its real share; null when there are none. */
+  topCategory: { category: string; count: number; percentage: number } | null;
+  totalRequisitions: number;
 }
 
 export interface CreateRequisitionInput {
+  clientRequestId: string;
+  organizationId?: string;
   title: string;
   category: string;
   description?: string;
-  estimatedCost: number;
+  /** Exact decimal text; never parsed through an IEEE-754 number. */
+  estimatedCost: string;
   priority: PurchaseRequisition['priority'];
 }
 
@@ -79,10 +101,10 @@ export interface CreateRequisitionInput {
  * Fetch procurement stats.
  */
 export async function fetchProcurementStats(
-  _tenantId: string
+  _tenantId: string,
 ): Promise<ProcurementStats> {
   const { data } = await backendApi.get<ProcurementStats>(
-    '/finance/procurement/stats'
+    '/finance/procurement/stats',
   );
   return data;
 }
@@ -96,11 +118,11 @@ export async function fetchProcurementStats(
  */
 export async function fetchRequisitions(
   _tenantId: string,
-  limit = 20
+  limit = 20,
 ): Promise<PurchaseRequisition[]> {
   const { data } = await backendApi.get<PurchaseRequisition[]>(
     '/finance/procurement/requisitions',
-    { params: { limit } }
+    { params: { limit } },
   );
   return data;
 }
@@ -110,17 +132,21 @@ export async function fetchRequisitions(
  */
 export async function createRequisition(
   _tenantId: string,
-  input: CreateRequisitionInput
+  input: CreateRequisitionInput,
 ): Promise<PurchaseRequisition> {
   const { data } = await backendApi.post<PurchaseRequisition>(
     '/finance/procurement/requisitions',
     {
+      client_request_id: input.clientRequestId,
       title: input.title,
+      ...(input.organizationId
+        ? { organization_id: input.organizationId }
+        : {}),
       category: input.category,
       description: input.description,
-      estimated_cost: input.estimatedCost,
+      estimated_cost: toExactMoneyString(input.estimatedCost, 'estimated_cost'),
       priority: input.priority,
-    }
+    },
   );
   return data;
 }
@@ -130,11 +156,11 @@ export async function createRequisition(
  */
 export async function updateRequisitionStatus(
   reqId: string,
-  status: 'approved' | 'rejected'
+  status: 'approved' | 'rejected',
 ): Promise<PurchaseRequisition> {
   const { data } = await backendApi.patch<PurchaseRequisition>(
     `/finance/procurement/requisitions/${reqId}`,
-    { status }
+    { status },
   );
   return data;
 }
@@ -148,11 +174,11 @@ export async function updateRequisitionStatus(
  */
 export async function fetchPurchaseOrders(
   _tenantId: string,
-  limit = 15
+  limit = 15,
 ): Promise<PurchaseOrder[]> {
   const { data } = await backendApi.get<PurchaseOrder[]>(
     '/finance/procurement/orders',
-    { params: { limit } }
+    { params: { limit } },
   );
   return data;
 }
@@ -166,7 +192,7 @@ export async function fetchPurchaseOrders(
  */
 export async function fetchSuppliers(_tenantId: string): Promise<Supplier[]> {
   const { data } = await backendApi.get<Supplier[]>(
-    '/finance/procurement/suppliers'
+    '/finance/procurement/suppliers',
   );
   return data;
 }

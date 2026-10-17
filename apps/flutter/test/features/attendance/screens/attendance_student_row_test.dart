@@ -13,6 +13,7 @@ void main() {
   Widget buildRow({
     AttendanceStudent? s,
     bool isPresent = true,
+    String? status,
     VoidCallback? onToggle,
   }) {
     return MaterialApp(
@@ -20,6 +21,7 @@ void main() {
         body: AttendanceStudentRow(
           student: s ?? student,
           isPresent: isPresent,
+          status: status,
           onToggle: onToggle ?? () {},
         ),
       ),
@@ -54,32 +56,49 @@ void main() {
       expect(find.text('ABSENT'), findsOneWidget);
     });
 
-    testWidgets('does not show ABSENT badge when student is present', (tester) async {
+    testWidgets('preserves valid non-present attendance statuses',
+        (tester) async {
+      await tester.pumpWidget(buildRow(isPresent: false, status: 'late'));
+      expect(find.text('LATE'), findsOneWidget);
+      expect(find.text('ABSENT'), findsNothing);
+
+      await tester.pumpWidget(buildRow(isPresent: false, status: 'excused'));
+      expect(find.text('EXCUSED'), findsOneWidget);
+      expect(find.text('ABSENT'), findsNothing);
+    });
+
+    testWidgets('does not show ABSENT badge when student is present',
+        (tester) async {
       await tester.pumpWidget(buildRow(isPresent: true));
       expect(find.text('ABSENT'), findsNothing);
     });
 
     testWidgets('calls onToggle when row is tapped', (tester) async {
       var toggled = false;
-      await tester.pumpWidget(buildRow(
-        isPresent: true,
-        onToggle: () => toggled = true,
-      ),);
+      await tester.pumpWidget(
+        buildRow(
+          isPresent: true,
+          onToggle: () => toggled = true,
+        ),
+      );
       await tester.tap(find.byType(InkWell).first);
       expect(toggled, isTrue);
     });
 
     testWidgets('calls onToggle when absent row is tapped', (tester) async {
       var toggled = false;
-      await tester.pumpWidget(buildRow(
-        isPresent: false,
-        onToggle: () => toggled = true,
-      ),);
+      await tester.pumpWidget(
+        buildRow(
+          isPresent: false,
+          onToggle: () => toggled = true,
+        ),
+      );
       await tester.tap(find.byType(InkWell).first);
       expect(toggled, isTrue);
     });
 
-    testWidgets('absent student name has line-through decoration', (tester) async {
+    testWidgets('absent student name has line-through decoration',
+        (tester) async {
       await tester.pumpWidget(buildRow(isPresent: false));
       final texts = tester.widgetList<Text>(find.text('Alice Mwangi')).toList();
       expect(texts, isNotEmpty);
@@ -98,10 +117,12 @@ void main() {
     testWidgets('row has fixed height of 56', (tester) async {
       await tester.pumpWidget(buildRow());
       final container = tester.widget<Container>(
-        find.ancestor(
-          of: find.byType(Row),
-          matching: find.byType(Container),
-        ).first,
+        find
+            .ancestor(
+              of: find.byType(Row),
+              matching: find.byType(Container),
+            )
+            .first,
       );
       expect(container.constraints?.maxHeight, 56.0);
     });

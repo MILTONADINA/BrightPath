@@ -4,6 +4,7 @@ import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('StudentsController', () => {
   let controller: StudentsController;
@@ -19,7 +20,13 @@ describe('StudentsController', () => {
   };
 
   const mockReqSub = (sub = 'user-1', tenantId = 'tenant-1') =>
-    ({ user: { sub, tenant_id: tenantId } }) as any;
+    ({
+      user: { sub, tenant_id: tenantId },
+      organizationScope: {
+        tenantWide: false,
+        organizationIds: ['organization-1'],
+      },
+    }) as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -43,6 +50,14 @@ describe('StudentsController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('admits a standalone WARDEN to the organization-scoped picker', () => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      StudentsController.prototype.findAll,
+    ) as UserRole[];
+    expect(roles).toContain(UserRole.WARDEN);
   });
 
   // ========== CREATE ==========
@@ -73,6 +88,11 @@ describe('StudentsController', () => {
         classId: 'c1',
         page: 1,
         limit: 25,
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['organization-1'],
+        },
+        identityOnly: false,
       });
       // F-043: controller lifts the service { data, meta } into a single
       // envelope { success, data, meta } so the interceptor doesn't double-nest.
@@ -97,7 +117,78 @@ describe('StudentsController', () => {
         classId: undefined,
         page: 1,
         limit: 25,
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['organization-1'],
+        },
+        identityOnly: false,
       });
+    });
+
+    it('selects identity-only output for a standalone WARDEN', async () => {
+      mockStudentsService.findAll.mockResolvedValue({ data: [], meta: {} });
+      const request = {
+        ...mockReqSub('warden-1'),
+        authorizedRoles: ['warden'],
+      } as any;
+      await controller.findAll(request, {});
+      expect(mockStudentsService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({
+          identityOnly: true,
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['organization-1'],
+          },
+        }),
+      );
+    });
+
+    it('clamps TEACHER@school A plus WARDEN@school B to identity-only', async () => {
+      mockStudentsService.findAll.mockResolvedValue({ data: [], meta: {} });
+      const request = {
+        ...mockReqSub('mixed-role-1'),
+        authorizedRoles: [UserRole.TEACHER, UserRole.WARDEN],
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a', 'school-b'],
+        },
+      } as any;
+
+      await controller.findAll(request, {});
+
+      expect(mockStudentsService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({
+          identityOnly: true,
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a', 'school-b'],
+          },
+        }),
+      );
+    });
+
+    it('preserves the broader projection when no WARDEN authorized the route', async () => {
+      mockStudentsService.findAll.mockResolvedValue({ data: [], meta: {} });
+      const request = {
+        ...mockReqSub('teacher-1'),
+        authorizedRoles: [UserRole.TEACHER],
+      } as any;
+
+      await controller.findAll(request, {});
+
+      expect(mockStudentsService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({ identityOnly: false }),
+      );
+    });
+
+    it('fails closed when RolesGuard scope is absent', async () => {
+      mockStudentsService.findAll.mockResolvedValue({ data: [], meta: {} });
+      await controller.findAll({ user: { sub: 'warden-1' } } as any, {});
+      expect(mockStudentsService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationScope: { tenantWide: false, organizationIds: [] },
+        }),
+      );
     });
   });
 
@@ -128,6 +219,7 @@ describe('StudentsController', () => {
         's1',
         data,
         'user-1',
+        { tenantWide: false, organizationIds: ['organization-1'] },
       );
     });
   });

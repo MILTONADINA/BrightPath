@@ -122,14 +122,14 @@ describe('GradeEntryForm', () => {
     expect(screen.getAllByText('Awaiting HOD verification').length).toBeGreaterThan(0);
   });
 
-  it('shows HOD Verified status text', () => {
-    wrap(<GradeEntryForm assessment={makeAssessment('hod_verified')} assessmentId="a1" />);
+  it('shows the canonical verified status text', () => {
+    wrap(<GradeEntryForm assessment={makeAssessment('verified')} assessmentId="a1" />);
     expect(screen.getAllByText('HOD Verified').length).toBeGreaterThan(0);
   });
 
-  it('shows Exam Verified status text', () => {
-    wrap(<GradeEntryForm assessment={makeAssessment('exam_verified')} assessmentId="a1" />);
-    expect(screen.getAllByText('Exam Verified').length).toBeGreaterThan(0);
+  it('maps the backend published state to the submitted workflow view', () => {
+    wrap(<GradeEntryForm assessment={makeAssessment('published')} assessmentId="a1" />);
+    expect(screen.getAllByText('Submitted').length).toBeGreaterThan(0);
   });
 
   it('shows Released status text', () => {
@@ -139,7 +139,7 @@ describe('GradeEntryForm', () => {
 
   it('shows Released description', () => {
     wrap(<GradeEntryForm assessment={makeAssessment('released')} assessmentId="a1" />);
-    expect(screen.getByText('Visible to students and parents')).toBeTruthy();
+    expect(screen.getByText('Visible to students')).toBeTruthy();
   });
 
   it('hides workflow actions when status is released', () => {
@@ -158,8 +158,8 @@ describe('GradeEntryForm', () => {
     expect(screen.getByTestId('card-content')).toBeTruthy();
   });
 
-  it('shows Awaiting Exam Officer verification for hod_verified', () => {
-    wrap(<GradeEntryForm assessment={makeAssessment('hod_verified')} assessmentId="a1" />);
-    expect(screen.getAllByText('Awaiting Exam Officer verification').length).toBeGreaterThan(0);
+  it('states that verified grades await an authorized release action', () => {
+    wrap(<GradeEntryForm assessment={makeAssessment('verified')} assessmentId="a1" />);
+    expect(screen.getAllByText('Awaiting authorized verification and release').length).toBeGreaterThan(0);
   });
 });

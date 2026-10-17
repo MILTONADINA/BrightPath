@@ -11,52 +11,85 @@ part 'create_competency_unit_dto.g.dart';
 /// CreateCompetencyUnitDto
 ///
 /// Properties:
-/// * [name] - Unit name
-/// * [code] - Unit code
-/// * [description] - Description
 /// * [programId] - Program ID
+/// * [unitCode] - Unit code
+/// * [unitTitle] - Unit title
+/// * [description] - Description
+/// * [theoryHours] - Theory hours
+/// * [practicalHours] - Practical hours
+/// * [totalHours] - Total hours
 /// * [level] - Level (1-5)
-/// * [creditHours] - Credit hours
+/// * [isCore] - Whether the unit is core
+/// * [learningOutcomes] - Learning outcomes
+/// * [assessmentCriteria] - Assessment criteria
 @BuiltValue()
-abstract class CreateCompetencyUnitDto implements Built<CreateCompetencyUnitDto, CreateCompetencyUnitDtoBuilder> {
-  /// Unit name
-  @BuiltValueField(wireName: r'name')
-  String get name;
+abstract class CreateCompetencyUnitDto
+    implements Built<CreateCompetencyUnitDto, CreateCompetencyUnitDtoBuilder> {
+  /// Program ID
+  @BuiltValueField(wireName: r'program_id')
+  String get programId;
 
   /// Unit code
-  @BuiltValueField(wireName: r'code')
-  String? get code;
+  @BuiltValueField(wireName: r'unit_code')
+  String get unitCode;
+
+  /// Unit title
+  @BuiltValueField(wireName: r'unit_title')
+  String get unitTitle;
 
   /// Description
   @BuiltValueField(wireName: r'description')
   String? get description;
 
-  /// Program ID
-  @BuiltValueField(wireName: r'program_id')
-  String? get programId;
+  /// Theory hours
+  @BuiltValueField(wireName: r'theory_hours')
+  num? get theoryHours;
+
+  /// Practical hours
+  @BuiltValueField(wireName: r'practical_hours')
+  num? get practicalHours;
+
+  /// Total hours
+  @BuiltValueField(wireName: r'total_hours')
+  num get totalHours;
 
   /// Level (1-5)
   @BuiltValueField(wireName: r'level')
-  num? get level;
+  num get level;
 
-  /// Credit hours
-  @BuiltValueField(wireName: r'credit_hours')
-  num? get creditHours;
+  /// Whether the unit is core
+  @BuiltValueField(wireName: r'is_core')
+  bool? get isCore;
+
+  /// Learning outcomes
+  @BuiltValueField(wireName: r'learning_outcomes')
+  String? get learningOutcomes;
+
+  /// Assessment criteria
+  @BuiltValueField(wireName: r'assessment_criteria')
+  String? get assessmentCriteria;
 
   CreateCompetencyUnitDto._();
 
-  factory CreateCompetencyUnitDto([void updates(CreateCompetencyUnitDtoBuilder b)]) = _$CreateCompetencyUnitDto;
+  factory CreateCompetencyUnitDto([
+    void updates(CreateCompetencyUnitDtoBuilder b),
+  ]) = _$CreateCompetencyUnitDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateCompetencyUnitDtoBuilder b) => b;
+  static void _defaults(CreateCompetencyUnitDtoBuilder b) => b..isCore = true;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateCompetencyUnitDto> get serializer => _$CreateCompetencyUnitDtoSerializer();
+  static Serializer<CreateCompetencyUnitDto> get serializer =>
+      _$CreateCompetencyUnitDtoSerializer();
 }
 
-class _$CreateCompetencyUnitDtoSerializer implements PrimitiveSerializer<CreateCompetencyUnitDto> {
+class _$CreateCompetencyUnitDtoSerializer
+    implements PrimitiveSerializer<CreateCompetencyUnitDto> {
   @override
-  final Iterable<Type> types = const [CreateCompetencyUnitDto, _$CreateCompetencyUnitDto];
+  final Iterable<Type> types = const [
+    CreateCompetencyUnitDto,
+    _$CreateCompetencyUnitDto,
+  ];
 
   @override
   final String wireName = r'CreateCompetencyUnitDto';
@@ -66,18 +99,21 @@ class _$CreateCompetencyUnitDtoSerializer implements PrimitiveSerializer<CreateC
     CreateCompetencyUnitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'name';
+    yield r'program_id';
     yield serializers.serialize(
-      object.name,
+      object.programId,
       specifiedType: const FullType(String),
     );
-    if (object.code != null) {
-      yield r'code';
-      yield serializers.serialize(
-        object.code,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'unit_code';
+    yield serializers.serialize(
+      object.unitCode,
+      specifiedType: const FullType(String),
+    );
+    yield r'unit_title';
+    yield serializers.serialize(
+      object.unitTitle,
+      specifiedType: const FullType(String),
+    );
     if (object.description != null) {
       yield r'description';
       yield serializers.serialize(
@@ -85,25 +121,49 @@ class _$CreateCompetencyUnitDtoSerializer implements PrimitiveSerializer<CreateC
         specifiedType: const FullType(String),
       );
     }
-    if (object.programId != null) {
-      yield r'program_id';
+    if (object.theoryHours != null) {
+      yield r'theory_hours';
       yield serializers.serialize(
-        object.programId,
+        object.theoryHours,
+        specifiedType: const FullType(num),
+      );
+    }
+    if (object.practicalHours != null) {
+      yield r'practical_hours';
+      yield serializers.serialize(
+        object.practicalHours,
+        specifiedType: const FullType(num),
+      );
+    }
+    yield r'total_hours';
+    yield serializers.serialize(
+      object.totalHours,
+      specifiedType: const FullType(num),
+    );
+    yield r'level';
+    yield serializers.serialize(
+      object.level,
+      specifiedType: const FullType(num),
+    );
+    if (object.isCore != null) {
+      yield r'is_core';
+      yield serializers.serialize(
+        object.isCore,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.learningOutcomes != null) {
+      yield r'learning_outcomes';
+      yield serializers.serialize(
+        object.learningOutcomes,
         specifiedType: const FullType(String),
       );
     }
-    if (object.level != null) {
-      yield r'level';
+    if (object.assessmentCriteria != null) {
+      yield r'assessment_criteria';
       yield serializers.serialize(
-        object.level,
-        specifiedType: const FullType(num),
-      );
-    }
-    if (object.creditHours != null) {
-      yield r'credit_hours';
-      yield serializers.serialize(
-        object.creditHours,
-        specifiedType: const FullType(num),
+        object.assessmentCriteria,
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -114,7 +174,11 @@ class _$CreateCompetencyUnitDtoSerializer implements PrimitiveSerializer<CreateC
     CreateCompetencyUnitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -129,19 +193,26 @@ class _$CreateCompetencyUnitDtoSerializer implements PrimitiveSerializer<CreateC
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'name':
+        case r'program_id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.name = valueDes;
+          result.programId = valueDes;
           break;
-        case r'code':
+        case r'unit_code':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.code = valueDes;
+          result.unitCode = valueDes;
+          break;
+        case r'unit_title':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.unitTitle = valueDes;
           break;
         case r'description':
           final valueDes = serializers.deserialize(
@@ -150,12 +221,26 @@ class _$CreateCompetencyUnitDtoSerializer implements PrimitiveSerializer<CreateC
           ) as String;
           result.description = valueDes;
           break;
-        case r'program_id':
+        case r'theory_hours':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.programId = valueDes;
+            specifiedType: const FullType(num),
+          ) as num;
+          result.theoryHours = valueDes;
+          break;
+        case r'practical_hours':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.practicalHours = valueDes;
+          break;
+        case r'total_hours':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.totalHours = valueDes;
           break;
         case r'level':
           final valueDes = serializers.deserialize(
@@ -164,12 +249,26 @@ class _$CreateCompetencyUnitDtoSerializer implements PrimitiveSerializer<CreateC
           ) as num;
           result.level = valueDes;
           break;
-        case r'credit_hours':
+        case r'is_core':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.creditHours = valueDes;
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.isCore = valueDes;
+          break;
+        case r'learning_outcomes':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.learningOutcomes = valueDes;
+          break;
+        case r'assessment_criteria':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.assessmentCriteria = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -199,4 +298,3 @@ class _$CreateCompetencyUnitDtoSerializer implements PrimitiveSerializer<CreateC
     return result.build();
   }
 }
-

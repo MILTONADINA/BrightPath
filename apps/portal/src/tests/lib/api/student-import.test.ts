@@ -41,6 +41,7 @@ const onePageClasses = (rows: Array<{ id: string; name: string }>) => ({
 describe('api/student-import', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
     mockGet.mockResolvedValue({ data: {} });
     mockPost.mockResolvedValue({ data: { id: 'new' } });
     mockPatch.mockResolvedValue({});
@@ -94,6 +95,22 @@ describe('api/student-import', () => {
     expect(result.map((c) => c.name)).toEqual(['A', 'B']);
   });
 
+  it('fails closed instead of returning a silently capped class reference list', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: Array.from({ length: 10_001 }, (_, index) => ({
+          id: `class-${index}`,
+          name: `Class ${index}`,
+        })),
+        meta: { hasMore: false },
+      },
+    });
+
+    await expect(getClassSectionsForStudentImport()).rejects.toThrow(
+      'Student import class reference list has more than 10000 matching rows',
+    );
+  });
+
   it('getClassesWithPrograms returns class names with null program (no backend relation)', async () => {
     mockGet.mockResolvedValue(onePageClasses([{ id: 'c1', name: 'Form 2A' }]));
     const result = await getClassesWithPrograms();
@@ -129,10 +146,9 @@ describe('api/student-import', () => {
     expect(result?.id).toBe('cs1');
   });
 
-  it('getClassSectionByName returns null when the class name is unknown', async () => {
+  it('getClassSectionByName rejects when a requested class is unknown', async () => {
     mockGet.mockResolvedValue(onePageClasses([{ id: 'cs1', name: 'Form 1A' }]));
-    const result = await getClassSectionByName('Form 9Z', 't1');
-    expect(result).toBeNull();
+    await expect(getClassSectionByName('Form 9Z', 't1')).rejects.toThrow('Class "Form 9Z" was not found');
   });
 
   // ---- Student Creation (atomic, routed) ----
@@ -143,13 +159,14 @@ describe('api/student-import', () => {
       full_name: 'Jane Doe',
       email: 'jane@example.com',
       admission_number: 'A001',
-    });
+    }, '2031-07-09');
     expect(mockPost).toHaveBeenCalledWith(
       '/students/create-with-profile',
       expect.objectContaining({
         p_full_name: 'Jane Doe',
         p_email: 'jane@example.com',
         p_admission_number: 'A001',
+        p_admission_date: '2031-07-09',
       })
     );
     expect(result).toEqual({ id: 'stu1', profile_id: 'pr1' });
@@ -157,7 +174,10 @@ describe('api/student-import', () => {
 
   it('createStudentWithProfileFromImport synthesizes an email when none is given', async () => {
     mockPost.mockResolvedValue({ data: { id: 'stu2' } });
-    await createStudentWithProfileFromImport({ full_name: 'No Email', admission_number: 'NE01' });
+    await createStudentWithProfileFromImport(
+      { full_name: 'No Email', admission_number: 'NE01' },
+      '2031-07-09',
+    );
     const body = mockPost.mock.calls[0][1] as { p_email: string };
     expect(body.p_email).toBe('NE01@students.local');
   });
@@ -166,5 +186,31 @@ describe('api/student-import', () => {
     mockPatch.mockResolvedValue({});
     await assignStudentToClass('pr1', 'cs1');
     expect(mockPatch).toHaveBeenCalledWith('/students/pr1/class', { class_id: 'cs1' });
+  });
+
+  it('resumes class assignment after a committed create and failed class PATCH', async () => {
+    mockGet.mockResolvedValueOnce({ data: { tenant_id: 't1' } });
+    await getStudentImportContext();
+    mockPost.mockResolvedValueOnce({ data: { id: 'student-resume', profile_id: 'profile-resume' } });
+
+    const input = { full_name: 'Resume Tagged', admission_number: 'RESUME-009' };
+    const created = await createStudentWithProfileFromImport(input, '2031-07-09');
+    expect(created.id).toBe('student-resume');
+
+    mockPatch.mockRejectedValueOnce(new Error('class patch unavailable'));
+    await expect(assignStudentToClass('profile-resume', 'class-tagged')).rejects.toThrow('class patch unavailable');
+
+    mockGet.mockResolvedValueOnce({ data: [{ id: 'student-resume', admission_number: 'RESUME-009' }] });
+    await expect(checkDuplicateAdmissionNumber('RESUME-009')).resolves.toBeNull();
+    await expect(createStudentWithProfileFromImport(input, '2031-07-09')).resolves.toEqual({
+      id: 'student-resume',
+      profile_id: 'profile-resume',
+    });
+    expect(mockPost).toHaveBeenCalledTimes(1);
+
+    mockPatch.mockResolvedValueOnce({});
+    await assignStudentToClass('profile-resume', 'class-tagged');
+    expect(mockPatch).toHaveBeenLastCalledWith('/students/profile-resume/class', { class_id: 'class-tagged' });
+    expect(sessionStorage.getItem('brightpath:student-import:resume')).toBeNull();
   });
 });

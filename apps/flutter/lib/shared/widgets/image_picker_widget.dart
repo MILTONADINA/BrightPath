@@ -6,6 +6,7 @@ import '../../core/services/file_upload_service.dart';
 import 'image_picker_widget_content.dart';
 import 'image_picker_widget_parts.dart';
 import 'image_picker_widget_state.dart';
+import 'image_picker_upload_failure.dart';
 
 /// Reusable widget that lets the user pick an image from the camera or gallery,
 /// uploads it via [FileUploadService], shows progress, and calls [onUploaded]
@@ -134,26 +135,15 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
       );
 
       widget.onUploaded(result.fileUrl);
-    } on FileUploadOfflineException {
-      _updateState(
-        const PickUploadState(
-          status: PickUploadStatus.error,
-          errorMessage:
-              'You are offline. Upload queued — will retry when connected.',
-        ),
-      );
+    } catch (error) {
+      final failure = pickUploadFailureState(error);
+      _updateState(failure);
+      // Offline/rate-limit/account-change exceptions all mean the operation is
+      // already durable; preserve the service's real recovery guidance.
       _showErrorSnackbar(
-        'No internet connection. Upload will retry automatically.',
-        duration: const Duration(seconds: 5),
+        failure.errorMessage ?? 'Upload failed. Tap to retry.',
+        duration: failure.isQueued ? const Duration(seconds: 5) : null,
       );
-    } on FileUploadException catch (e) {
-      _updateState(
-        PickUploadState(
-          status: PickUploadStatus.error,
-          errorMessage: e.message,
-        ),
-      );
-      _showErrorSnackbar('Upload failed. Tap to retry.');
     }
   }
 
@@ -180,7 +170,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
     final size = widget.thumbnailSize;
 
     return GestureDetector(
-      onTap: _state.isUploading
+      onTap: _state.blocksNewPick
           ? null
           : (_state.isDone ? _reset : _showSourceSheet),
       child: SizedBox(

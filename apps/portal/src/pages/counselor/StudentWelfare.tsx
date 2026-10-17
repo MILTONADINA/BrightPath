@@ -15,9 +15,21 @@ import { useWelfareRecords, useCreateWelfareRecord, useUpdateWelfareStatus } fro
 import { useStudents } from "@/hooks/useStudents";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 type WelfareCategory = 'mental_health' | 'family' | 'financial' | 'social' | 'health' | 'other';
 type WelfareSeverity = 'low' | 'medium' | 'high' | 'critical';
+
+const WELFARE_CATEGORIES: WelfareCategory[] = [
+    'mental_health', 'family', 'financial', 'social', 'health', 'other',
+];
+const WELFARE_SEVERITIES: WelfareSeverity[] = ['low', 'medium', 'high', 'critical'];
+const isWelfareCategory = (value: string): value is WelfareCategory =>
+    WELFARE_CATEGORIES.some((category) => category === value);
+const isWelfareSeverity = (value: string): value is WelfareSeverity =>
+    WELFARE_SEVERITIES.some((severity) => severity === value);
 
 interface WelfareRecordWithStudent {
     id: string;
@@ -28,19 +40,27 @@ interface WelfareRecordWithStudent {
     student?: { first_name?: string; last_name?: string };
 }
 
+interface NewWelfareCase {
+    studentId: string;
+    category: WelfareCategory;
+    severity: WelfareSeverity;
+    description: string;
+    reportedBy: string;
+}
+
 export default function StudentWelfare() {
-    const { data: records = [] } = useWelfareRecords();
+    const { data: records = [], error: recordsError, refetch: refetchRecords } = useWelfareRecords();
     const { mutate: createRecord } = useCreateWelfareRecord();
     const { mutate: updateStatus } = useUpdateWelfareStatus();
-    const { data: students } = useStudents();
+    const { data: students, error: studentsError, refetch: refetchStudents } = useStudents();
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
 
-    const [newCase, setNewCase] = useState({
+    const [newCase, setNewCase] = useState<NewWelfareCase>({
         studentId: "",
-        category: "mental_health" as const,
-        severity: "low" as const,
+        category: "mental_health",
+        severity: "low",
         description: "",
         reportedBy: ""
     });
@@ -70,7 +90,7 @@ export default function StudentWelfare() {
         return `${r.student.first_name} ${r.student.last_name}`;
     };
 
-    const getSeverityColor = (severity: string) => {
+    const getSeverityColor = (severity: string): 'destructive' | 'warning' | 'secondary' => {
         switch (severity) {
             case "critical": return "destructive";
             case "high": return "destructive";
@@ -84,6 +104,11 @@ export default function StudentWelfare() {
         return studentName.includes(searchTerm.toLowerCase()) ||
             r.category.includes(searchTerm.toLowerCase());
     });
+
+    // INV-TRUTH-001: welfare/student-directory outages must not become an
+    // empty case table or an empty report-concern selector.
+    const readError = recordsError ?? studentsError;
+    if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchRecords(), refetchStudents()]); }} />;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -114,45 +139,56 @@ export default function StudentWelfare() {
                             <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
                                 <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Student</Label>
-                                    <select
-                                        sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
+                                    <TextField
+                                        select
+                                        size="small"
                                         onChange={(e) => setNewCase({ ...newCase, studentId: e.target.value })}
                                         value={newCase.studentId}
                                     >
-                                        <option value="">Select Student</option>
+                                        <MenuItem value="">Select Student</MenuItem>
                                         {students?.map(s => (
-                                            <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>
+                                            <MenuItem key={s.id} value={s.id}>{s.first_name} {s.last_name}</MenuItem>
                                         ))}
-                                    </select>
+                                    </TextField>
                                 </Box>
                                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                                     <Box sx={{ display: 'grid', gap: 1 }}>
                                         <Label>Category</Label>
-                                        <select
-                                            sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
-                                            onChange={(e) => setNewCase({ ...newCase, category: e.target.value as WelfareCategory })}
+                                        <TextField
+                                            select
+                                            size="small"
+                                            onChange={(e) => {
+                                                if (isWelfareCategory(e.target.value)) {
+                                                    setNewCase({ ...newCase, category: e.target.value });
+                                                }
+                                            }}
                                             value={newCase.category}
                                         >
-                                            <option value="mental_health">Mental Health</option>
-                                            <option value="family">Family / Home</option>
-                                            <option value="financial">Financial Hardship</option>
-                                            <option value="social">Social / Bullying</option>
-                                            <option value="health">Health Issue</option>
-                                            <option value="other">Other</option>
-                                        </select>
+                                            <MenuItem value="mental_health">Mental Health</MenuItem>
+                                            <MenuItem value="family">Family / Home</MenuItem>
+                                            <MenuItem value="financial">Financial Hardship</MenuItem>
+                                            <MenuItem value="social">Social / Bullying</MenuItem>
+                                            <MenuItem value="health">Health Issue</MenuItem>
+                                            <MenuItem value="other">Other</MenuItem>
+                                        </TextField>
                                     </Box>
                                     <Box sx={{ display: 'grid', gap: 1 }}>
                                         <Label>Severity</Label>
-                                        <select
-                                            sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
-                                            onChange={(e) => setNewCase({ ...newCase, severity: e.target.value as WelfareSeverity })}
+                                        <TextField
+                                            select
+                                            size="small"
+                                            onChange={(e) => {
+                                                if (isWelfareSeverity(e.target.value)) {
+                                                    setNewCase({ ...newCase, severity: e.target.value });
+                                                }
+                                            }}
                                             value={newCase.severity}
                                         >
-                                            <option value="low">Low (Monitor)</option>
-                                            <option value="medium">Medium (Intervene)</option>
-                                            <option value="high">High (Urgent)</option>
-                                            <option value="critical">Critical (Immediate)</option>
-                                        </select>
+                                            <MenuItem value="low">Low (Monitor)</MenuItem>
+                                            <MenuItem value="medium">Medium (Intervene)</MenuItem>
+                                            <MenuItem value="high">High (Urgent)</MenuItem>
+                                            <MenuItem value="critical">Critical (Immediate)</MenuItem>
+                                        </TextField>
                                     </Box>
                                 </Box>
                                 <Box sx={{ display: 'grid', gap: 1 }}>
@@ -207,7 +243,7 @@ export default function StudentWelfare() {
                                     <TableCell sx={{ fontWeight: 500 }}>{getStudentName(record)}</TableCell>
                                     <TableCell sx={{ textTransform: 'capitalize' }}>{record.category.replace("_", " ")}</TableCell>
                                     <TableCell>
-                                        <Badge variant={getSeverityColor(record.severity) as 'default' | 'destructive' | 'secondary' | 'outline'}>
+                                        <Badge variant={getSeverityColor(record.severity)}>
                                             {record.severity}
                                         </Badge>
                                     </TableCell>

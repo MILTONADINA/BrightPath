@@ -19,7 +19,7 @@ import { GradesTeacherResolverService } from '../grades/grades-teacher-resolver.
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { AppRole, APP_ROLES } from '../auth/app-roles';
 
 /**
@@ -59,13 +59,20 @@ export class TeacherStatsController {
   private async assertCanViewTeacher(
     teacherId: string,
     tenantId: string,
-    req: AuthenticatedRequest,
+    req: RoleScopedRequest,
   ): Promise<void> {
-    const roles = req.userRoles ?? [];
+    const roles = req.authorizedRoles ?? req.userRoles ?? [];
     const isPrivileged = roles.some((r) =>
       TeacherStatsController.CROSS_TEACHER_ROLES.includes(r),
     );
-    if (isPrivileged) return;
+    if (isPrivileged) {
+      await this.resolver.assertCrossTeacherScope(
+        req.user.sub,
+        teacherId,
+        tenantId,
+      );
+      return;
+    }
 
     const own = await this.resolver.isSameStaff(
       req.user.sub,
@@ -88,7 +95,7 @@ export class TeacherStatsController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async getAssignmentStats(
     @Param('teacherId', ParseUUIDPipe) teacherId: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     const tenantId = req.tenantId ?? req.user.tenant_id ?? '';
     await this.assertCanViewTeacher(teacherId, tenantId, req);

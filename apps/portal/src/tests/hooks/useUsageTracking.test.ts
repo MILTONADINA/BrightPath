@@ -1,11 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/lib/api/analytics', () => ({
-  fetchCurrentUsage: vi.fn().mockResolvedValue({ sms: 10, whatsapp: 5, api_calls: 100 }),
-}));
+const fetchCurrentUsageMock = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/analytics', () => ({ fetchCurrentUsage: fetchCurrentUsageMock }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -24,10 +23,20 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useUsageTracking', () => {
+  beforeEach(() => {
+    fetchCurrentUsageMock.mockReset();
+    fetchCurrentUsageMock.mockResolvedValue({
+      seats_used: 11, staff_count: 22, sms_sent: 33, whatsapp_sent: 44,
+      storage_gb: 5.5, api_calls: null,
+    });
+  });
+
   it('returns expected shape', () => {
     const { result } = renderHook(() => useUsageTracking(), { wrapper });
     expect(result.current).toHaveProperty('currentUsage');
     expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('refetch');
     expect(result.current).toHaveProperty('trackUsage');
   });
 
@@ -44,5 +53,14 @@ describe('useUsageTracking', () => {
   it('trackUsage resolves without throwing', async () => {
     const { result } = renderHook(() => useUsageTracking(), { wrapper });
     await expect(result.current.trackUsage('sms')).resolves.toBeUndefined();
+  });
+
+  it('exposes a rejected usage request to the page', async () => {
+    fetchCurrentUsageMock.mockRejectedValue(new Error('usage unavailable'));
+    const { result } = renderHook(() => useUsageTracking(), { wrapper });
+
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+
+    expect(result.current.currentUsage).toBeUndefined();
   });
 });

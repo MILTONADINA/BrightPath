@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { markPasswordChanged } from "@/lib/api/profile";
+import { strongPasswordSchema } from "@/lib/auth/password-schema";
 
 interface ChangePasswordPromptProps {
   onPasswordChanged: () => void;
@@ -33,21 +34,11 @@ export function ChangePasswordPrompt({
       return;
     }
 
-    // Validate password strength
-    if (newPassword.length < 12) {
+    const passwordResult = strongPasswordSchema.safeParse(newPassword);
+    if (!passwordResult.success) {
       toast({
         title: "Weak Password",
-        description: "Password must be at least 12 characters long",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (!/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) ||
-        !/\d/.test(newPassword) || !/[!@#$%^&*(),.?":{}|<>]/.test(newPassword)) {
-      toast({
-        title: "Weak Password",
-        description: "Password must contain uppercase, lowercase, number, and special character",
+        description: passwordResult.error.issues[0]?.message ?? "Password does not meet policy",
         variant: "destructive"
       });
       return;

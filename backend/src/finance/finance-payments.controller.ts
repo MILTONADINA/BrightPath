@@ -16,12 +16,12 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { PaymentsService } from './payments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
 import { PaymentsQueryDto } from './dto/payments-query.dto';
+import { ApiFinancePaymentList } from './finance-list-docs.decorator';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -29,39 +29,45 @@ import { PaymentsQueryDto } from './dto/payments-query.dto';
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancePaymentsController {
   constructor(private readonly paymentService: PaymentsService) {}
-
   @Post('payments')
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   createPayment(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: CreatePaymentDto,
   ) {
     return this.paymentService.create(
       req.user.sub,
       data as unknown as Prisma.paymentsUncheckedCreateInput,
+      req.organizationScope,
     );
   }
 
   @Post('payments/:id/reconcile')
   @ApiOperation({ summary: 'Reconcile a payment with a receipt' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   reconcilePayment(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReconcileWithReceiptDto,
   ) {
-    return this.paymentService.reconcile(req.user.sub, id, dto.receiptNumber);
+    return this.paymentService.reconcile(
+      req.user.sub,
+      id,
+      dto.receiptNumber,
+      req.organizationScope,
+    );
   }
 
   @Get('payments')
-  @ApiOperation({ summary: 'List all payments' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @ApiFinancePaymentList()
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   findAllPayments(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query() query: PaymentsQueryDto,
   ) {
+    const pagination = { limit: query.limit ?? 100, after: query.after };
     return this.paymentService.findAll(
       req.user.sub,
       query.student_id,
@@ -69,37 +75,28 @@ export class FinancePaymentsController {
       query.method,
       query.start_date,
       query.end_date,
+      pagination,
+      req.organizationScope,
+    );
+  }
+  @Get('payments/recent')
+  @ApiOperation({ summary: 'Get recent payments' })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  getRecentPayments(
+    @Request() req: RoleScopedRequest,
+    @Query('limit') limit?: number,
+  ) {
+    return this.paymentService.findRecent(
+      req.user.sub,
+      Number(limit) || 10, // justified: bounded recent-row query limit, not money.
+      req.organizationScope,
     );
   }
 
-  // Specific routes MUST come before :id to avoid matching 'recent' as an ID
-  @Get('payments/recent')
-  @ApiOperation({ summary: 'Get recent payments' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  getRecentPayments(
-    @Request() req: AuthenticatedRequest,
-    @Query('limit') limit?: number,
-  ) {
-    return this.paymentService.findRecent(req.user.sub, Number(limit) || 10);
-  }
-
-  @Get('payments/unmatched')
-  @ApiOperation({ summary: 'Get unmatched payments' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  getUnmatchedPayments(@Request() req: AuthenticatedRequest) {
-    return this.paymentService.findUnmatched(req.user.sub);
-  }
-
-  // Static routes declared before payments/:id so the literal segments aren't
-  // captured by the :id param route (which would hit ParseUUIDPipe → 400).
   @Get('payments/by-invoices')
   @ApiOperation({
     summary: 'Payments across a comma-separated invoiceIds list',
   })
-  // STUDENT/PARENT are allowed but the service filters the resulting payments
-  // to invoices belonging to the caller's OWN/CHILD students (no :studentId
-  // param here for ParentChildGuard to act on), so a family cannot read
-  // another family's payments by guessing invoice ids in the same tenant.
   @Roles(
     UserRole.ADMIN,
     UserRole.FINANCE,
@@ -108,41 +105,44 @@ export class FinancePaymentsController {
     UserRole.PARENT,
   )
   getPaymentsByInvoices(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('invoiceIds') invoiceIds?: string,
   ) {
     const ids = (invoiceIds ?? '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    // Reject malformed ids with a clean 400 instead of leaking a Prisma 500.
     if (ids.some((id) => !isUUID(id))) {
       throw new BadRequestException('invoiceIds must be a list of UUIDs');
     }
     return this.paymentService.findByInvoiceIds(
       req.user.sub,
       ids,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
+      req.organizationScope,
     );
   }
-
   @Get('invoices/:id/payments')
   @ApiOperation({ summary: 'Payments recorded against an invoice' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   getInvoicePayments(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.paymentService.findByInvoice(req.user.sub, id);
+    return this.paymentService.findByInvoice(
+      req.user.sub,
+      id,
+      req.organizationScope,
+    );
   }
 
   @Get('payments/:id')
   @ApiOperation({ summary: 'Get a payment by ID' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findOnePayment(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.paymentService.findOne(req.user.sub, id);
+    return this.paymentService.findOne(req.user.sub, id, req.organizationScope);
   }
 }

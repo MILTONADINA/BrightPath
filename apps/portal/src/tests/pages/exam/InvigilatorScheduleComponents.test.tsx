@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -18,7 +18,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.f
 vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
   // R59: a controllable mock — AllInvigilationAssignments renders the name via
   // the child InvigilatorsList, which reads this hook (NOT the timetable prop).
-  useInvigilatorAssignments: vi.fn(() => ({ data: [], isLoading: false })),
+  useInvigilatorAssignments: vi.fn(() => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() })),
   useAssignInvigilator: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
 }));
 
@@ -94,6 +94,12 @@ const mockAssignment = {
   room: 'Room 1',
 };
 
+beforeEach(() => {
+  vi.mocked(useInvigilatorAssignments).mockReturnValue({
+    data: [], isLoading: false, isError: false, refetch: vi.fn(),
+  } as never);
+});
+
 describe('MyInvigilationSchedule', () => {
   it('renders empty state when no schedule', () => {
     const { getByTestId } = wrap(<MyInvigilationSchedule schedule={[]} />);
@@ -104,6 +110,18 @@ describe('MyInvigilationSchedule', () => {
     const { getByText } = wrap(<MyInvigilationSchedule schedule={[mockAssignment as any]} />);
     expect(getByText('Mathematics')).toBeTruthy();
     expect(getByText('Mar 10, 2025')).toBeTruthy();
+  });
+
+  // `exam_date` is `DateTime @db.Date` (backend/prisma/schema.prisma:2111), and
+  // Prisma serialises a calendar day to UTC midnight. Rendering it must NOT
+  // convert to the viewer's timezone: west of UTC that showed the day before.
+  it('renders the Prisma @db.Date wire value on its own calendar day', () => {
+    const utcMidnight = {
+      ...mockAssignment,
+      exam_timetable_entries: { ...mockEntry, exam_date: '2025-03-10T00:00:00.000Z' },
+    };
+    const { getByText } = wrap(<MyInvigilationSchedule schedule={[utcMidnight as any]} />);
+    expect(getByText('Mar 10, 2025')).toBeInTheDocument();
   });
 
   // Regression: a row without the timetable relation must render an em-dash,
@@ -121,9 +139,29 @@ describe('AllInvigilationAssignments', () => {
     expect(container).toBeTruthy();
   });
 
-  it('renders empty list', () => {
-    const { container } = wrap(<AllInvigilationAssignments timetable={[]} />);
-    expect(container).toBeTruthy();
+  it('labels a successfully empty timetable without claiming assignment completeness', () => {
+    wrap(<AllInvigilationAssignments timetable={[]} />);
+    expect(screen.getByText('No exams are scheduled')).toBeInTheDocument();
+    expect(screen.queryByText('No invigilators assigned')).not.toBeInTheDocument();
+  });
+
+  it('renders a per-entry outage with retry instead of No invigilators assigned', () => {
+    const refetch = vi.fn();
+    vi.mocked(useInvigilatorAssignments).mockReturnValue({
+      data: undefined, isLoading: false, isError: true, error: new Error('entry-offline-tagged'), refetch,
+    } as never);
+
+    wrap(<AllInvigilationAssignments timetable={[mockEntry as any]} />);
+
+    expect(screen.getByText('Unable to load invigilators')).toBeInTheDocument();
+    expect(screen.queryByText('No invigilators assigned')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry invigilators' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves No invigilators assigned after a successful empty response', () => {
+    wrap(<AllInvigilationAssignments timetable={[mockEntry as any]} />);
+    expect(screen.getByText('No invigilators assigned')).toBeInTheDocument();
   });
 
   // Regression: InvigilatorsList resolves the name from the REAL backend shape
@@ -164,9 +202,15 @@ describe('AllInvigilationAssignments', () => {
 
 describe('UnassignedExams', () => {
   it('renders all assigned message when all have invigilators', () => {
-    const assigned = { ...mockEntry, invigilator_assignments: [mockAssignment as any] };
-    const { getByTestId } = wrap(<UnassignedExams timetable={[assigned as any]} onAssign={vi.fn()} />);
-    expect(getByTestId('card')).toBeTruthy();
+    const assigned = { ...mockEntry, invigilator_assignments: { count: 1 } };
+    wrap(<UnassignedExams timetable={[assigned as any]} onAssign={vi.fn()} />);
+    expect(screen.getByText('All exams have invigilators assigned')).toBeInTheDocument();
+  });
+
+  it('does not claim all exams are assigned when no exams exist', () => {
+    wrap(<UnassignedExams timetable={[]} onAssign={vi.fn()} />);
+    expect(screen.getByText('No exams are scheduled')).toBeInTheDocument();
+    expect(screen.queryByText('All exams have invigilators assigned')).not.toBeInTheDocument();
   });
 
   it('renders unassigned exam cards', () => {

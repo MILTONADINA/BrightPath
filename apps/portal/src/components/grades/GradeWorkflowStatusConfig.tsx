@@ -2,13 +2,11 @@ import { SvgIconComponent } from "@mui/icons-material";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import SendIcon from "@mui/icons-material/Send";
-import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 
 export type GradeStatus =
   | "draft"
   | "submitted"
-  | "hod_verified"
-  | "exam_verified"
+  | "verified"
   | "released";
 
 export const STATUS_CONFIG: Record<
@@ -32,17 +30,11 @@ export const STATUS_CONFIG: Record<
     icon: SendIcon,
     description: "Awaiting HOD verification",
   },
-  hod_verified: {
+  verified: {
     label: "HOD Verified",
     color: "secondary.main",
     icon: CheckCircleIcon,
-    description: "Awaiting Exam Officer verification",
-  },
-  exam_verified: {
-    label: "Exam Verified",
-    color: "warning.main",
-    icon: VerifiedUserIcon,
-    description: "Awaiting Principal release",
+    description: "Awaiting authorized verification and release",
   },
   released: {
     label: "Released",

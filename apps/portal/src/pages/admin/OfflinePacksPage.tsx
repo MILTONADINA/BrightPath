@@ -20,7 +20,7 @@ import Box from "@mui/material/Box";
 interface OfflinePack { id: string; name: string; description?: string; size_bytes?: number; file_count?: number; is_published?: boolean; download_count?: number; created_at?: string }
 
 export default function OfflinePacksPage() {
-  const { packs, isLoading, downloadPack, isDownloading, error } = useOfflinePacks();
+  const { packs, isLoading, canDownload, error } = useOfflinePacks();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -49,7 +49,7 @@ export default function OfflinePacksPage() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Offline Packs" description="Download content for offline access" />
+      <PageHeader title="Offline Packs" description="Review planned offline content packs" />
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
@@ -97,8 +97,8 @@ export default function OfflinePacksPage() {
                     <TableCell sx={{ textAlign: 'right' }}>{formatSize(p.size_bytes || 0)}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{p.download_count || 0}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Button size="sm" variant="outline" onClick={() => downloadPack({ packId: p.id, deviceInfo: {} })} disabled={isDownloading}>
-                        <CloudDownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Download
+                      <Button size="sm" variant="outline" disabled={!canDownload}>
+                        <CloudDownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Content unavailable
                       </Button>
                     </TableCell>
                   </TableRow>

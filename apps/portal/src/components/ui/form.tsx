@@ -73,8 +73,8 @@ const useFormField = () => {
 
 // ── FormItem ──────────────────────────────────────────────────────────────────
 
-export interface FormItemProps {
-  children: React.ReactNode;
+export interface FormItemProps
+  extends React.ComponentPropsWithoutRef<typeof MuiFormControl> {
   className?: string;
 }
 
@@ -186,8 +186,8 @@ FormDescription.displayName = "FormDescription";
 
 // ── FormMessage ───────────────────────────────────────────────────────────────
 
-export interface FormMessageProps {
-  children?: React.ReactNode;
+export interface FormMessageProps
+  extends React.ComponentPropsWithoutRef<typeof MuiFormHelperText> {
   className?: string;
 }
 

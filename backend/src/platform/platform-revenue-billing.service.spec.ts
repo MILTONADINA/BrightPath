@@ -10,6 +10,8 @@ describe('PlatformRevenueBillingService', () => {
     $queryRaw: jest.Mock;
     tenants: { findMany: jest.Mock };
     invoices: { findMany: jest.Mock };
+    subscription_invoices: { findMany: jest.Mock };
+    subscription_payments: { groupBy: jest.Mock };
     country_presets: { findMany: jest.Mock };
   };
   // The REAL fx service is used (only its rate SOURCE is mocked) so the ranking
@@ -19,11 +21,19 @@ describe('PlatformRevenueBillingService', () => {
   beforeEach(async () => {
     prisma = {
       $queryRaw: jest.fn(),
-      tenants: { findMany: jest.fn() },
+      tenants: { findMany: jest.fn().mockResolvedValue([]) },
       invoices: { findMany: jest.fn() },
+      subscription_invoices: { findMany: jest.fn().mockResolvedValue([]) },
+      subscription_payments: { groupBy: jest.fn().mockResolvedValue([]) },
       country_presets: { findMany: jest.fn() },
     };
-    rates = { getRate: jest.fn().mockResolvedValue({ rate: null }) };
+    rates = {
+      getRate: jest.fn().mockImplementation(({ from, to }) =>
+        Promise.resolve({
+          rate: from === 'USD' && to === 'KES' ? '1' : null,
+        }),
+      ),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -42,8 +52,8 @@ describe('PlatformRevenueBillingService', () => {
   describe('getTopTenants', () => {
     it('ranks tenants by completed payments', async () => {
       prisma.$queryRaw.mockResolvedValue([
-        { tenant_id: 't1', currency: 'KES', revenue: 500 },
-        { tenant_id: 't2', currency: 'KES', revenue: 200 },
+        { tenant_id: 't1', currency: 'KES', revenue: '500.00' },
+        { tenant_id: 't2', currency: 'KES', revenue: '200.00' },
       ]);
       prisma.tenants.findMany.mockResolvedValue([
         {
@@ -76,14 +86,14 @@ describe('PlatformRevenueBillingService', () => {
           name: 'Acme',
           country: 'Kenya',
           level: 'primary',
-          monthlyRevenue: 500,
+          monthlyRevenue: '500.00',
           tenant_id: 't1',
           tenant_name: 'Acme',
-          revenue: 500,
+          revenue: '500.00',
           plan: 'Pro',
           joined_date: '2026-01-01T00:00:00.000Z',
           currency: 'KES',
-          byCurrency: [{ currency: 'KES', revenue: 500 }],
+          byCurrency: [{ currency: 'KES', revenue: '500.00' }],
           unconvertedCurrencies: [],
         },
         {
@@ -91,23 +101,23 @@ describe('PlatformRevenueBillingService', () => {
           name: 'Beta',
           country: '',
           level: 'university',
-          monthlyRevenue: 200,
+          monthlyRevenue: '200.00',
           tenant_id: 't2',
           tenant_name: 'Beta',
-          revenue: 200,
+          revenue: '200.00',
           plan: '',
           joined_date: '2026-02-01T00:00:00.000Z',
           currency: 'KES',
-          byCurrency: [{ currency: 'KES', revenue: 200 }],
+          byCurrency: [{ currency: 'KES', revenue: '200.00' }],
           unconvertedCurrencies: [],
         },
       ]);
       const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
       expect(sql.strings.join(' ')).toContain(
-        'GROUP BY p.tenant_id, p.currency',
+        'GROUP BY sp.tenant_id, sp.currency',
       );
-      expect(sql.strings.join(' ')).toContain("p.status = 'completed'");
-      expect(sql.strings.join(' ')).toContain('p.deleted_at IS NULL');
+      expect(sql.strings.join(' ')).toContain("sp.status = 'completed'");
+      expect(sql.strings.join(' ')).toContain('FROM subscription_payments sp');
     });
 
     it('ranks by CONVERTED revenue, not by the raw cross-currency sum', async () => {
@@ -115,8 +125,8 @@ describe('PlatformRevenueBillingService', () => {
       // that collected 500,000 NGN (~USD 320) outranked one that collected
       // 100,000 KES (~USD 770) and tied one that collected 500,000 KES.
       prisma.$queryRaw.mockResolvedValue([
-        { tenant_id: 'ng', currency: 'NGN', revenue: 500000 },
-        { tenant_id: 'ke', currency: 'KES', revenue: 100000 },
+        { tenant_id: 'ng', currency: 'NGN', revenue: '500000.00' },
+        { tenant_id: 'ke', currency: 'KES', revenue: '100000.00' },
       ]);
       prisma.tenants.findMany.mockResolvedValue([
         {
@@ -139,23 +149,23 @@ describe('PlatformRevenueBillingService', () => {
       prisma.country_presets.findMany.mockResolvedValue([]);
       // 1 NGN = 0.0836 KES -> 500,000 NGN = 41,800 KES < 100,000 KES.
       rates.getRate.mockImplementation(({ from }: { from: string }) =>
-        Promise.resolve({ rate: from === 'NGN' ? 0.0836 : null }),
+        Promise.resolve({ rate: from === 'NGN' ? '0.0836' : null }),
       );
 
       const result = await service.getTopTenants();
 
       expect(result.map((r) => r.id)).toEqual(['ke', 'ng']);
-      expect(result[0].monthlyRevenue).toBe(100000);
-      expect(result[1].monthlyRevenue).toBe(41800);
+      expect(result[0].monthlyRevenue).toBe('100000.00');
+      expect(result[1].monthlyRevenue).toBe('41800.00');
       expect(result[1].byCurrency).toEqual([
-        { currency: 'NGN', revenue: 500000 },
+        { currency: 'NGN', revenue: '500000.00' },
       ]);
     });
 
     it('never ranks an unconvertible currency at parity — it is excluded and named', async () => {
       prisma.$queryRaw.mockResolvedValue([
-        { tenant_id: 'gh', currency: 'GHS', revenue: 900000 },
-        { tenant_id: 'ke', currency: 'KES', revenue: 10 },
+        { tenant_id: 'gh', currency: 'GHS', revenue: '900000.00' },
+        { tenant_id: 'ke', currency: 'KES', revenue: '10.00' },
       ]);
       prisma.tenants.findMany.mockResolvedValue([]);
       prisma.country_presets.findMany.mockResolvedValue([]);
@@ -166,15 +176,17 @@ describe('PlatformRevenueBillingService', () => {
       // 900,000 GHS must NOT be ranked as 900,000 KES.
       expect(result.map((r) => r.id)).toEqual(['ke', 'gh']);
       const ghana = result.find((r) => r.id === 'gh');
-      expect(ghana?.monthlyRevenue).toBe(0);
+      expect(ghana?.monthlyRevenue).toBe('0.00');
       expect(ghana?.unconvertedCurrencies).toEqual(['GHS']);
-      expect(ghana?.byCurrency).toEqual([{ currency: 'GHS', revenue: 900000 }]);
+      expect(ghana?.byCurrency).toEqual([
+        { currency: 'GHS', revenue: '900000.00' },
+      ]);
     });
 
     it('sums a tenants OWN multi-currency collections into the reporting currency', async () => {
       prisma.$queryRaw.mockResolvedValue([
-        { tenant_id: 't1', currency: 'KES', revenue: 1000 },
-        { tenant_id: 't1', currency: 'UGX', revenue: 2000 },
+        { tenant_id: 't1', currency: 'KES', revenue: '1000.00' },
+        { tenant_id: 't1', currency: 'UGX', revenue: '2000.00' },
       ]);
       prisma.tenants.findMany.mockResolvedValue([]);
       prisma.country_presets.findMany.mockResolvedValue([]);
@@ -182,18 +194,18 @@ describe('PlatformRevenueBillingService', () => {
       // usually populated; it must be inverted rather than dropped.
       rates.getRate.mockImplementation(({ from, to }: Record<string, string>) =>
         Promise.resolve({
-          rate: from === 'KES' && to === 'UGX' ? 4 : null,
+          rate: from === 'KES' && to === 'UGX' ? '4' : null,
         }),
       );
 
       const result = await service.getTopTenants();
 
       // 2000 UGX / 4 = 500 KES, plus 1000 KES.
-      expect(result[0].monthlyRevenue).toBe(1500);
+      expect(result[0].monthlyRevenue).toBe('1500.00');
       expect(result[0].unconvertedCurrencies).toEqual([]);
       expect(result[0].byCurrency).toEqual([
-        { currency: 'KES', revenue: 1000 },
-        { currency: 'UGX', revenue: 2000 },
+        { currency: 'KES', revenue: '1000.00' },
+        { currency: 'UGX', revenue: '2000.00' },
       ]);
     });
 
@@ -202,7 +214,7 @@ describe('PlatformRevenueBillingService', () => {
         Array.from({ length: 14 }, (_, i) => ({
           tenant_id: `t${i}`,
           currency: 'KES',
-          revenue: i,
+          revenue: String(i),
         })),
       );
       prisma.tenants.findMany.mockResolvedValue([]);
@@ -233,14 +245,14 @@ describe('PlatformRevenueBillingService', () => {
           name: '',
           country: '',
           level: '',
-          monthlyRevenue: 0,
+          monthlyRevenue: '0.00',
           tenant_id: 't9',
           tenant_name: '',
-          revenue: 0,
+          revenue: '0.00',
           plan: '',
           joined_date: '',
           currency: 'KES',
-          byCurrency: [{ currency: 'KES', revenue: 0 }],
+          byCurrency: [{ currency: 'KES', revenue: '0.00' }],
           unconvertedCurrencies: [],
         },
       ]);
@@ -248,25 +260,90 @@ describe('PlatformRevenueBillingService', () => {
   });
 
   describe('getOutstanding', () => {
+    it('converts subscription receivables into the platform reporting currency', async () => {
+      prisma.subscription_invoices.findMany.mockResolvedValue([
+        {
+          id: 'si-usd',
+          tenant_id: 't1',
+          total_amount: '100.00',
+          currency: 'USD',
+          due_date: new Date(),
+        },
+      ]);
+      rates.getRate.mockImplementation(({ from, to }: Record<string, string>) =>
+        Promise.resolve({
+          rate: from === 'USD' && to === 'KES' ? '130' : null,
+        }),
+      );
+
+      const [result] = await service.getOutstanding();
+
+      expect(result).toMatchObject({
+        amount: '13000.00',
+        currency: 'KES',
+        byCurrency: [{ currency: 'USD', revenue: '100.00' }],
+        unconvertedCurrencies: [],
+      });
+    });
+
+    it('does not treat an unknown subscription currency as KES at parity', async () => {
+      prisma.subscription_invoices.findMany.mockResolvedValue([
+        {
+          id: 'si-ghs',
+          tenant_id: 't1',
+          total_amount: '900000.00',
+          currency: 'GHS',
+          due_date: new Date(),
+        },
+      ]);
+      rates.getRate.mockResolvedValue({ rate: null });
+
+      const [result] = await service.getOutstanding();
+
+      expect(result).toMatchObject({
+        amount: '0.00',
+        currency: 'KES',
+        byCurrency: [{ currency: 'GHS', revenue: '900000.00' }],
+        unconvertedCurrencies: ['GHS'],
+      });
+    });
+
+    it('never reports parent fee invoices as BrightPath receivables', async () => {
+      prisma.invoices.findMany.mockResolvedValue([
+        {
+          tenant_id: 'school-1',
+          total_amount: 1_000_000,
+          amount_paid: 0,
+          due_date: new Date(),
+          tenants: { name: 'School fees' },
+        },
+      ]);
+      prisma.subscription_invoices.findMany.mockResolvedValue([]);
+
+      await expect(service.getOutstanding()).resolves.toEqual([]);
+      expect(prisma.invoices.findMany).not.toHaveBeenCalled();
+    });
+
     it('rolls up unpaid invoices per tenant with days overdue', async () => {
       const due = new Date(Date.now() - 1000 * 60 * 60 * 24 * 3);
       const olderDue = new Date(Date.now() - 1000 * 60 * 60 * 24 * 10);
-      prisma.invoices.findMany.mockResolvedValue([
+      prisma.subscription_invoices.findMany.mockResolvedValue([
         {
+          id: 'si-1',
           tenant_id: 't1',
-          total_amount: 100,
-          amount_paid: 0,
+          total_amount: '100.00',
+          currency: 'USD',
           due_date: due,
-          tenants: { name: 'Acme' },
         },
         {
+          id: 'si-2',
           tenant_id: 't1',
-          total_amount: 50,
-          amount_paid: 0,
+          total_amount: '50.00',
+          currency: 'USD',
           due_date: olderDue,
-          tenants: { name: 'Acme' },
         },
       ]);
+      prisma.tenants.findMany.mockResolvedValue([{ id: 't1', name: 'Acme' }]);
 
       const result = await service.getOutstanding();
 
@@ -274,65 +351,69 @@ describe('PlatformRevenueBillingService', () => {
       expect(result[0]).toMatchObject({
         tenant_id: 't1',
         tenant_name: 'Acme',
-        amount: 150,
+        amount: '150.00',
         invoice_count: 2,
       });
       expect(result[0].days_overdue).toBeGreaterThanOrEqual(10);
     });
 
     it('computes outstanding from total_amount minus amount_paid', async () => {
-      prisma.invoices.findMany.mockResolvedValue([
+      prisma.subscription_invoices.findMany.mockResolvedValue([
         {
+          id: 'si-1',
           tenant_id: 't1',
-          total_amount: 200,
-          amount_paid: 120,
+          total_amount: '200.00',
+          currency: 'USD',
           due_date: new Date(),
-          tenants: null,
         },
+      ]);
+      prisma.subscription_payments.groupBy.mockResolvedValue([
+        { invoice_id: 'si-1', currency: 'USD', _sum: { amount: '120.00' } },
       ]);
       const result = await service.getOutstanding();
       // 200 - 120 = 80, NOT the full 200.
-      expect(result[0].amount).toBe(80);
+      expect(result[0].amount).toBe('80.00');
       expect(result[0].tenant_name).toBe('');
     });
 
-    it('reduces outstanding by payments even when a stale balance column exists', async () => {
-      // The `balance` column is a create-time DEFAULT that payment paths never
-      // decrement: here it is stale at the full 500 while amount_paid is 300.
-      // Outstanding must reflect the maintained amount_paid (500 - 300 = 200),
-      // NOT the overstated stale balance of 500.
-      prisma.invoices.findMany.mockResolvedValue([
+    it('reduces subscription receivables by completed subscription payments', async () => {
+      prisma.subscription_invoices.findMany.mockResolvedValue([
         {
+          id: 'si-1',
           tenant_id: 't1',
-          balance: 500,
-          total_amount: 500,
-          amount_paid: 300,
+          total_amount: '500.00',
+          currency: 'USD',
           due_date: new Date(),
-          tenants: { name: 'Partly Paid' },
         },
+      ]);
+      prisma.subscription_payments.groupBy.mockResolvedValue([
+        { invoice_id: 'si-1', currency: 'USD', _sum: { amount: '300.00' } },
       ]);
       const result = await service.getOutstanding();
       expect(result).toHaveLength(1);
-      expect(result[0].amount).toBe(200);
+      expect(result[0].amount).toBe('200.00');
     });
 
     it('skips fully-paid invoices and clamps overdue to 0 for future dates', async () => {
       const future = new Date(Date.now() + 1000 * 60 * 60 * 24 * 5);
-      prisma.invoices.findMany.mockResolvedValue([
+      prisma.subscription_invoices.findMany.mockResolvedValue([
         {
+          id: 'si-paid',
           tenant_id: 't1',
-          total_amount: 100,
-          amount_paid: 100,
+          total_amount: '100.00',
+          currency: 'USD',
           due_date: future,
-          tenants: { name: 'Paid' },
         },
         {
+          id: 'si-future',
           tenant_id: 't2',
-          total_amount: 40,
-          amount_paid: 0,
+          total_amount: '40.00',
+          currency: 'USD',
           due_date: future,
-          tenants: { name: 'Future' },
         },
+      ]);
+      prisma.subscription_payments.groupBy.mockResolvedValue([
+        { invoice_id: 'si-paid', currency: 'USD', _sum: { amount: '100.00' } },
       ]);
       const result = await service.getOutstanding();
       expect(result).toHaveLength(1);
@@ -341,20 +422,23 @@ describe('PlatformRevenueBillingService', () => {
     });
 
     it('clamps overpaid invoices (amount_paid > total) to zero outstanding', async () => {
-      prisma.invoices.findMany.mockResolvedValue([
+      prisma.subscription_invoices.findMany.mockResolvedValue([
         {
+          id: 'si-1',
           tenant_id: 't1',
-          total_amount: 100,
-          amount_paid: 150,
+          total_amount: '100.00',
+          currency: 'USD',
           due_date: new Date(),
-          tenants: { name: 'Overpaid' },
         },
+      ]);
+      prisma.subscription_payments.groupBy.mockResolvedValue([
+        { invoice_id: 'si-1', currency: 'USD', _sum: { amount: '150.00' } },
       ]);
       expect(await service.getOutstanding()).toEqual([]);
     });
 
     it('returns empty when no unpaid invoices', async () => {
-      prisma.invoices.findMany.mockResolvedValue([]);
+      prisma.subscription_invoices.findMany.mockResolvedValue([]);
       expect(await service.getOutstanding()).toEqual([]);
     });
   });

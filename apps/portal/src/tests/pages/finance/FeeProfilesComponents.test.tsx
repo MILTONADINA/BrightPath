@@ -9,14 +9,14 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (val: number) => `KES ${val.toLocaleString()}`,
+  formatCurrency: (val: number, currency = 'KES') => `${currency} ${val.toLocaleString()}`,
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
 }));
 
@@ -74,7 +74,7 @@ vi.mock('@/components/ui/select', () => ({
   SelectValue: (props: any) => <div data-testid="selectvalue" {...props} />,
 }));
 
-import { FeeStructureTable, FeeStructureDialog } from '@/pages/finance/FeeProfilesComponents';
+import { FeeStructureTable, FeeStructureDialog, type FeeStructureForm } from '@/pages/finance/FeeProfilesComponents';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -91,9 +91,11 @@ const mockStructure = {
   is_mandatory: true,
 };
 
-const defaultFormData = {
+const defaultFormData: FeeStructureForm = {
   name: '',
-  amount: 0,
+  // INV-MONEY-002: FeeStructureForm.amount is the exact decimal STRING that goes
+  // on the wire (@IsExactMoney rejects a JSON number).
+  amount: '0',
   category: 'tuition',
   billing_frequency: 'per_term',
   academic_year_id: '',
@@ -107,6 +109,7 @@ describe('FeeStructureTable', () => {
       <FeeStructureTable
         isLoading={true}
         filteredStructures={[]}
+        feeCurrency={{ kind: 'unavailable' }}
         searchQuery=""
         setSearchQuery={vi.fn()}
         onEdit={vi.fn()}
@@ -121,6 +124,7 @@ describe('FeeStructureTable', () => {
       <FeeStructureTable
         isLoading={false}
         filteredStructures={[]}
+        feeCurrency={{ kind: 'unavailable' }}
         searchQuery=""
         setSearchQuery={vi.fn()}
         onEdit={vi.fn()}
@@ -130,18 +134,19 @@ describe('FeeStructureTable', () => {
     expect(getByTestId('table')).toBeTruthy();
   });
 
-  it('renders fee structures', () => {
-    const { getByTestId } = wrap(
+  it('renders fee structures in the tenant-resolved currency (INV-MONEY-001)', () => {
+    const { getByText } = wrap(
       <FeeStructureTable
         isLoading={false}
         filteredStructures={[mockStructure as any]}
+        feeCurrency={{ kind: 'single', currency: 'NGN' }}
         searchQuery=""
         setSearchQuery={vi.fn()}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
       />
     );
-    expect(getByTestId('table')).toBeTruthy();
+    expect(getByText('NGN 15000.00')).toBeInTheDocument();
   });
 
   it('renders without crashing', () => {
@@ -149,6 +154,7 @@ describe('FeeStructureTable', () => {
       <FeeStructureTable
         isLoading={false}
         filteredStructures={undefined}
+        feeCurrency={{ kind: 'unavailable' }}
         searchQuery=""
         setSearchQuery={vi.fn()}
         onEdit={vi.fn()}
@@ -192,6 +198,23 @@ describe('FeeStructureDialog', () => {
     expect(getByTestId('dialog')).toBeTruthy();
   });
 
+  it('names the resolved tenant currency beside the editable amount (INV-MONEY-001)', () => {
+    const { getByText } = wrap(
+      <FeeStructureDialog
+        isOpen={true}
+        setIsOpen={vi.fn()}
+        editingId="fee-1"
+        formData={{ ...defaultFormData, amount: '15000.00' }}
+        setFormData={vi.fn()}
+        onSubmit={vi.fn()}
+        isBusy={false}
+        feeCurrency={{ kind: 'single', currency: 'NGN' }}
+        academicYears={[{ id: 'ay1', name: '2025', is_current: true }]}
+      />
+    );
+    expect(getByText('Amount (NGN)')).toBeInTheDocument();
+  });
+
   it('shows the min-0.01 inline error when amount is the default 0 (mirrors backend @Min(0.01))', () => {
     const { getByText } = wrap(
       <FeeStructureDialog
@@ -208,13 +231,29 @@ describe('FeeStructureDialog', () => {
     expect(getByText('Amount must be at least 0.01')).toBeTruthy();
   });
 
+  it('shows the min-0.01 inline error when the amount field is empty', () => {
+    const { getByText } = wrap(
+      <FeeStructureDialog
+        isOpen={true}
+        setIsOpen={vi.fn()}
+        editingId={null}
+        formData={{ ...defaultFormData, amount: '' }}
+        setFormData={vi.fn()}
+        onSubmit={vi.fn()}
+        isBusy={false}
+        academicYears={[{ id: 'ay1', name: '2025', is_current: true }]}
+      />
+    );
+    expect(getByText('Amount must be at least 0.01')).toBeTruthy();
+  });
+
   it('hides the inline error once amount is at least 0.01', () => {
     const { queryByText } = wrap(
       <FeeStructureDialog
         isOpen={true}
         setIsOpen={vi.fn()}
         editingId={null}
-        formData={{ ...defaultFormData, amount: 15000 }}
+        formData={{ ...defaultFormData, amount: '15000.00' }}
         setFormData={vi.fn()}
         onSubmit={vi.fn()}
         isBusy={false}

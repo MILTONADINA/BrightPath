@@ -3,6 +3,7 @@ import { StudentsTranscriptController } from './students-transcript.controller';
 import { StudentsTranscriptService } from './students-transcript.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('StudentsTranscriptController', () => {
   let controller: StudentsTranscriptController;
@@ -33,15 +34,53 @@ describe('StudentsTranscriptController', () => {
 
   it('getInfo forwards student id and sub', () => {
     service.getInfo.mockReturnValue({ id: 's-1' });
-    const req = { user: { sub: 'u-1' } } as never;
+    const organizationScope = {
+      tenantWide: false,
+      organizationIds: ['org-1'],
+    };
+    const req = { user: { sub: 'u-1' }, organizationScope } as never;
     controller.getInfo('s-1', req);
-    expect(service.getInfo).toHaveBeenCalledWith('s-1', 'u-1');
+    expect(service.getInfo).toHaveBeenCalledWith(
+      's-1',
+      'u-1',
+      organizationScope,
+    );
   });
 
   it('getHistory forwards student id and sub', () => {
     service.getHistory.mockReturnValue([]);
-    const req = { user: { sub: 'u-2' } } as never;
+    const organizationScope = {
+      tenantWide: false,
+      organizationIds: ['org-2'],
+    };
+    const req = { user: { sub: 'u-2' }, organizationScope } as never;
     controller.getHistory('s-2', req);
-    expect(service.getHistory).toHaveBeenCalledWith('s-2', 'u-2');
+    expect(service.getHistory).toHaveBeenCalledWith(
+      's-2',
+      'u-2',
+      organizationScope,
+    );
+  });
+
+  it.each(['getInfo', 'getHistory'] as const)(
+    '%s admits exam officers without dropping existing transcript roles',
+    (method) => {
+      expect(Reflect.getMetadata(ROLES_KEY, controller[method])).toEqual([
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+        UserRole.TEACHER,
+        UserRole.HOD,
+        UserRole.EXAM_OFFICER,
+      ]);
+    },
+  );
+
+  it('fails closed when the roles guard did not attach organization scope', () => {
+    service.getInfo.mockReturnValue({ id: 's-1' });
+    controller.getInfo('s-1', { user: { sub: 'u-1' } } as never);
+    expect(service.getInfo).toHaveBeenCalledWith('s-1', 'u-1', {
+      tenantWide: false,
+      organizationIds: [],
+    });
   });
 });

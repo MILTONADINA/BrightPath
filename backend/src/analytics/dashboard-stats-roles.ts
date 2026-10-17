@@ -20,9 +20,13 @@ import { UserRole } from '../auth/roles.decorator';
 export const DASHBOARD_STATS_ROLES = [
   UserRole.PLATFORM_ADMIN,
   UserRole.OWNER,
+  UserRole.ORG_ADMIN,
   UserRole.ADMIN,
   UserRole.SCHOOL_ADMIN,
   UserRole.PRINCIPAL,
+  UserRole.DEPUTY_PRINCIPAL,
+  UserRole.DEPUTY_ACADEMICS,
+  UserRole.DIRECTOR_OF_STUDIES,
   UserRole.REGISTRAR,
   UserRole.EXAM_OFFICER,
   UserRole.FINANCE,

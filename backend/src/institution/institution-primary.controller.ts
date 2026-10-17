@@ -19,10 +19,11 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { requireStudentId } from './require-student-id.util';
 import { PrimaryService } from './services/primary.service';
+import { getScopedKcpeProgress } from './institution-primary.helper';
 import {
   UpdateKCPEProgressDto,
+  KCPEStatsQueryDto,
   RecordReadingAssessmentDto,
 } from './dto/institution.dto';
 
@@ -71,16 +72,11 @@ export class InstitutionPrimaryController {
     @Request() req: AuthenticatedRequest,
     @Query('student_id') studentId?: string,
   ) {
-    // ParentChildGuard only constrains a student_id that IS supplied; when a
-    // parent/student-only caller omits it the service drops the student filter
-    // and would return EVERY child's progress tenant-wide. Require a student_id
-    // for non-staff callers so that whole-tenant leak is closed.
-    requireStudentId(req.authorizedRoles ?? req.userRoles, studentId);
-    return this.primaryService.getProgress(req.user.sub, studentId);
+    return getScopedKcpeProgress(this.primaryService, req, studentId);
   }
 
   @Patch('primary/kcpe-progress')
-  @Roles(UserRole.STUDENT, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.STUDENT, UserRole.TEACHER, UserRole.PRINCIPAL)
   // Horizontal IDOR guard: upsert keys on body student_id which the service
   // only checks is in-tenant (not owned); ParentChildGuard reads it + enforces
   // isStudentSelf, mirroring the sibling GET so a STUDENT can't clobber a peer.
@@ -110,12 +106,15 @@ export class InstitutionPrimaryController {
     description: 'KCPE statistics returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getKCPEStats(@Request() req: AuthenticatedRequest) {
-    return this.primaryService.getStats(req.user.sub);
+  getKCPEStats(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: KCPEStatsQueryDto = new KCPEStatsQueryDto(),
+  ) {
+    return this.primaryService.getStats(req.user.sub, query.student_id);
   }
 
   @Get('primary/reading-levels')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get reading levels' })
   @ApiResponse({
     status: 200,

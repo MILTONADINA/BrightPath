@@ -91,6 +91,7 @@ describe('Integrations API', () => {
         consumer_secret: 'secret',
         passkey: 'passkey',
         environment: 'sandbox',
+        is_enabled: true,
       });
     });
 
@@ -99,14 +100,18 @@ describe('Integrations API', () => {
 
       // Backend exposes a single upsert route (POST /settings/integrations/mpesa)
       // keyed by tenant; there is no per-id PATCH route, so existingId is ignored.
-      await saveMpesaSettings('tenant-1', {
-        shortcode: '174379',
-        consumer_key: 'key',
-        consumer_secret: 'secret',
-        passkey: 'passkey',
-        is_sandbox: false,
-        is_enabled: true,
-      }, 'existing-id');
+      await saveMpesaSettings(
+        'tenant-1',
+        {
+          shortcode: '174379',
+          consumer_key: 'key',
+          consumer_secret: 'secret',
+          passkey: 'passkey',
+          is_sandbox: false,
+          is_enabled: true,
+        },
+        'existing-id'
+      );
 
       expect(mockPatch).not.toHaveBeenCalled();
       expect(mockPost).toHaveBeenCalledWith('/settings/integrations/mpesa', {
@@ -115,6 +120,7 @@ describe('Integrations API', () => {
         consumer_secret: 'secret',
         passkey: 'passkey',
         environment: 'production',
+        is_enabled: true,
       });
     });
 
@@ -137,11 +143,12 @@ describe('Integrations API', () => {
         shortcode: '174379',
         consumer_key: 'key',
         environment: 'sandbox',
+        is_enabled: true,
       });
       const payload = mockPost.mock.calls[0][1] as Record<string, unknown>;
       expect(payload).not.toHaveProperty('consumer_secret');
       expect(payload).not.toHaveProperty('passkey');
-      expect(payload).not.toHaveProperty('is_enabled');
+      expect(payload.is_enabled).toBe(true);
     });
 
     it('saveMpesaSettings trims whitespace from fields', async () => {
@@ -212,6 +219,7 @@ describe('Integrations API', () => {
           bank_name: 'KCB',
           bank_code: 'Westlands',
           swift_code: 'KCBLKENX',
+          currency: 'USD',
           is_primary: true,
         },
       ];
@@ -228,14 +236,27 @@ describe('Integrations API', () => {
         account_number: '123456789',
         swift_code: 'KCBLKENX',
         branch_name: 'Westlands',
+        currency: 'USD',
         is_default: true,
       });
     });
 
     it('fetchBankAccountSettings picks the primary account when several exist', async () => {
       const rows = [
-        { id: 'a', account_name: 'Secondary', account_number: '111', bank_name: 'Equity', is_primary: false },
-        { id: 'b', account_name: 'Primary', account_number: '222', bank_name: 'KCB', is_primary: true },
+        {
+          id: 'a',
+          account_name: 'Secondary',
+          account_number: '111',
+          bank_name: 'Equity',
+          is_primary: false,
+        },
+        {
+          id: 'b',
+          account_name: 'Primary',
+          account_number: '222',
+          bank_name: 'KCB',
+          is_primary: true,
+        },
       ];
       mockGet.mockResolvedValue({ data: rows });
 
@@ -302,6 +323,103 @@ describe('Integrations API', () => {
       expect(payload).not.toHaveProperty('country_code');
       expect(payload).not.toHaveProperty('is_active');
       expect(payload).not.toHaveProperty('is_default');
+      // PRESERVATION (F0228): a FIRST-TIME save has no id, so it must still be
+      // a create — never a PATCH to an undefined path.
+      expect(mockPatch).not.toHaveBeenCalled();
+    });
+
+    // REGRESSION (F0228). Pre-fix this path was `backendApi.post(...)` with no
+    // id, which inserted a SECOND row flagged primary while the stale account
+    // stayed active and payer-facing.
+    it('saveBankAccountSettings UPDATES the existing account in place instead of inserting a second primary', async () => {
+      mockPatch.mockResolvedValue({ data: {} });
+
+      await saveBankAccountSettings({
+        id: 'acc-existing-1',
+        tenant_id: 't-1',
+        bank_name: 'Equity Bank',
+        account_name: 'BrightPath School',
+        account_number: '999888777',
+        branch_name: 'Kilimani',
+        swift_code: 'EQBLKENA',
+        currency: 'KES',
+        country_code: 'KE',
+        is_active: true,
+        is_default: true,
+      });
+
+      expect(mockPatch).toHaveBeenCalledTimes(1);
+      expect(mockPatch).toHaveBeenCalledWith('/finance/bank-accounts/acc-existing-1', {
+        account_name: 'BrightPath School',
+        account_number: '999888777',
+        bank_name: 'Equity Bank',
+        is_primary: true,
+        bank_code: 'Kilimani',
+        swift_code: 'EQBLKENA',
+        currency: 'KES',
+      });
+      // The create route must NOT be hit — that is the duplicate-primary defect.
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    // REGRESSION (F0228). The payer-facing dialog reads
+    // GET /finance/bank-transfer/accounts, ordered `is_primary DESC,
+    // created_at ASC` → it shows the OLDEST primary. The admin list route is
+    // ordered created_at DESC, so the pre-fix `accounts.find(a => a.is_primary)`
+    // returned the NEWEST primary: the administrator edited a different row from
+    // the one parents were told to pay into.
+    it('fetchBankAccountSettings resolves the same row the payer dialog shows when duplicate primaries exist', async () => {
+      const rows = [
+        {
+          id: 'acc-newer-primary',
+          account_name: 'Newer Primary',
+          account_number: '222',
+          bank_name: 'Equity',
+          is_primary: true,
+          created_at: '2026-05-01T00:00:00.000Z',
+        },
+        {
+          id: 'acc-older-primary',
+          account_name: 'Older Primary (payer-facing)',
+          account_number: '111',
+          bank_name: 'KCB',
+          is_primary: true,
+          created_at: '2026-01-01T00:00:00.000Z',
+        },
+      ];
+      mockGet.mockResolvedValue({ data: rows });
+
+      const result = await fetchBankAccountSettings();
+      expect(result).not.toBeNull();
+      expect(result?.id).toBe('acc-older-primary');
+      expect(result?.account_name).toBe('Older Primary (payer-facing)');
+    });
+
+    // PRESERVATION: a non-primary row never outranks a primary one, however old.
+    it('fetchBankAccountSettings still prefers a primary account over an older non-primary one', async () => {
+      const rows = [
+        {
+          id: 'acc-old-secondary',
+          account_name: 'Old Secondary',
+          account_number: '111',
+          bank_name: 'Equity',
+          is_primary: false,
+          created_at: '2020-01-01T00:00:00.000Z',
+        },
+        {
+          id: 'acc-primary',
+          account_name: 'The Primary',
+          account_number: '222',
+          bank_name: 'KCB',
+          is_primary: true,
+          created_at: '2026-06-01T00:00:00.000Z',
+        },
+      ];
+      mockGet.mockResolvedValue({ data: rows });
+
+      const result = await fetchBankAccountSettings();
+      expect(result?.id).toBe('acc-primary');
+      expect(result?.account_name).toBe('The Primary');
     });
   });
 
@@ -336,7 +454,9 @@ describe('Integrations API', () => {
 
     it('syncClassroomCourses posts courses', async () => {
       mockPost.mockResolvedValue({ data: {} });
-      const courses = [{ id: 'c1', name: 'Math 101', section: 'A', courseState: 'ACTIVE', enrollmentCode: 'XYZ' }];
+      const courses = [
+        { id: 'c1', name: 'Math 101', section: 'A', courseState: 'ACTIVE', enrollmentCode: 'XYZ' },
+      ];
 
       await syncClassroomCourses(courses, 'tenant-1');
       expect(mockPost).toHaveBeenCalledWith('/integrations/google-classroom/sync', { courses });
@@ -418,7 +538,7 @@ describe('Integrations API', () => {
 
     it('upsertSsoSettings fails closed without firing a dead 404 POST', async () => {
       await expect(
-        upsertSsoSettings({ tenant_id: 't1', provider_type: 'oauth', is_enabled: true }),
+        upsertSsoSettings({ tenant_id: 't1', provider_type: 'oauth', is_enabled: true })
       ).rejects.toThrow(/not available/i);
       expect(mockPost).not.toHaveBeenCalled();
     });
@@ -433,15 +553,17 @@ describe('Integrations API', () => {
 
     it('propagates post errors', async () => {
       mockPost.mockRejectedValue(new Error('Server error'));
-      await expect(saveBankAccountSettings({
-        bank_name: 'Test',
-        account_name: 'Test',
-        account_number: '123',
-        currency: 'KES',
-        country_code: 'KE',
-        is_active: true,
-        is_default: true,
-      })).rejects.toThrow('Server error');
+      await expect(
+        saveBankAccountSettings({
+          bank_name: 'Test',
+          account_name: 'Test',
+          account_number: '123',
+          currency: 'KES',
+          country_code: 'KE',
+          is_active: true,
+          is_default: true,
+        })
+      ).rejects.toThrow('Server error');
     });
   });
 });

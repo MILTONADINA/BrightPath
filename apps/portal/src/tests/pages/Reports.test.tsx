@@ -2,7 +2,7 @@
  * Tests for Reports page
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 vi.mock('react-router-dom', () => ({
@@ -17,7 +17,23 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: [], isLoading: false }),
+  useQuery: ({ queryKey }: { queryKey: string[] }) => {
+    if (queryKey[0] === 'students-for-reports') {
+      return {
+        data: [{ id: 'student-row-uuid', admission_number: 'ADM-1', profiles: { full_name: 'Tagged Learner' } }],
+        isLoading: false,
+        isError: false,
+      };
+    }
+    if (queryKey[0] === 'report-terms') {
+      return {
+        data: [{ id: 'term-row-uuid', name: 'Real Term Row', start_date: '2026-01-05', end_date: '2026-04-02' }],
+        isLoading: false,
+        isError: false,
+      };
+    }
+    throw new Error(`unexpected query: ${queryKey[0]}`);
+  },
   // R66: Reports.tsx now calls useQueryClient() to refresh the report card
   // after a Generate Report — the mock must provide it.
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
@@ -27,8 +43,18 @@ vi.mock('@/lib/api/students', () => ({
   fetchStudentsBasicList: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock('@/lib/api/settings', () => ({
-  fetchAcademicYears: vi.fn().mockResolvedValue([]),
+vi.mock('@/lib/api/reports', () => ({
+  fetchReportTerms: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ value, onValueChange, children }: any) => (
+    <select value={value} onChange={(event) => onValueChange(event.target.value)}>{children}</select>
+  ),
+  SelectTrigger: () => null,
+  SelectValue: () => null,
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ value, children }: any) => <option value={value}>{children}</option>,
 }));
 
 vi.mock('@/components/DashboardLayout', () => ({
@@ -36,7 +62,9 @@ vi.mock('@/components/DashboardLayout', () => ({
 }));
 
 vi.mock('@/components/reports/TermReportCard', () => ({
-  TermReportCard: () => <div data-testid="term-report">Term Report</div>,
+  TermReportCard: ({ studentId, termId }: { studentId: string; termId: string }) => (
+    <div data-testid="term-report">{studentId}|{termId}</div>
+  ),
 }));
 
 vi.mock('@/components/reports/BulkReportGenerator', () => ({
@@ -95,5 +123,23 @@ describe('Reports page', () => {
     render(<Reports />);
     expect(screen.getAllByText('Student').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Term').length).toBeGreaterThan(0);
+    expect(screen.getByRole('option', { name: 'Real Term Row' })).toHaveValue('term-row-uuid');
+  });
+
+  it('requires both tagged row IDs and passes the real term UUID to the report card', () => {
+    render(<Reports />);
+    const [studentSelect, termSelect] = screen.getAllByRole('combobox');
+    const generate = screen.getByRole('button', { name: /Generate Report/ });
+
+    expect(generate).toBeDisabled();
+    expect(screen.queryByTestId('term-report')).toBeNull();
+
+    fireEvent.change(studentSelect, { target: { value: 'student-row-uuid' } });
+    expect(generate).toBeDisabled();
+    expect(screen.queryByTestId('term-report')).toBeNull();
+
+    fireEvent.change(termSelect, { target: { value: 'term-row-uuid' } });
+    expect(generate).toBeEnabled();
+    expect(screen.getByTestId('term-report')).toHaveTextContent('student-row-uuid|term-row-uuid');
   });
 });

@@ -5,6 +5,7 @@ import { AnnouncementsService } from './announcements.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
+import { BROADCAST_ADMIN_CAPABILITY_ROLES } from './communication-broadcast-scope.helper';
 
 describe('CommunicationService', () => {
   let service: CommunicationService;
@@ -34,6 +35,12 @@ describe('CommunicationService', () => {
   };
 
   const mockPrismaService = {
+    user_roles: {
+      findMany: jest.fn(),
+    },
+    broadcast_logs: {
+      findMany: jest.fn(),
+    },
     messages: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -263,6 +270,7 @@ describe('CommunicationService', () => {
         10,
         'students',
         false,
+        [],
       );
     });
 
@@ -280,6 +288,7 @@ describe('CommunicationService', () => {
         25,
         undefined,
         true,
+        [],
       );
     });
 
@@ -319,6 +328,7 @@ describe('CommunicationService', () => {
           priority: 'high',
         }),
         'user-1',
+        [],
       );
     });
 
@@ -353,6 +363,7 @@ describe('CommunicationService', () => {
           priority: 'normal',
         }),
         'user-1',
+        [],
       );
     });
 
@@ -459,7 +470,10 @@ describe('CommunicationService', () => {
         recipient_type: 'all',
       };
       const result = await service.sendBroadcast(input);
-      expect(mockBroadcastDispatch.dispatch).toHaveBeenCalledWith(input);
+      expect(mockBroadcastDispatch.dispatch).toHaveBeenCalledWith({
+        ...input,
+        capability_roles: BROADCAST_ADMIN_CAPABILITY_ROLES,
+      });
       expect(result).toEqual({ id: 'b-1', status: 'sent', recipientCount: 3 });
     });
   });
@@ -468,14 +482,38 @@ describe('CommunicationService', () => {
   // getBroadcasts
   // =========================================================================
   describe('getBroadcasts', () => {
-    it('should return broadcast logs for a tenant', async () => {
-      (mockPrismaService as any).broadcast_logs = {
-        findMany: jest.fn().mockResolvedValue([{ id: 'bl-1' }]),
-      };
+    it('uses only ADMIN/PRINCIPAL role rows to scope school broadcast history', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.broadcast_logs.findMany.mockResolvedValueOnce([
+        { id: 'bl-1' },
+      ]);
 
-      const result = await service.getBroadcasts('tenant-1');
+      const result = await service.getBroadcasts('tenant-1', 'admin-1');
 
       expect(result).toHaveLength(1);
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'admin-1', tenant_id: 'tenant-1' },
+        select: { role: true, organization_id: true },
+        distinct: ['role', 'organization_id'],
+      });
+      expect(mockPrismaService.broadcast_logs.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          AND: [
+            {
+              OR: [
+                { organization_id: { in: ['school-a'] } },
+                { organization_id: null },
+              ],
+            },
+          ],
+        },
+        orderBy: { created_at: 'desc' },
+        take: 50,
+      });
     });
   });
 
@@ -497,6 +535,7 @@ describe('CommunicationService', () => {
         't1',
         false,
         'u1',
+        [],
       );
     });
 
@@ -508,6 +547,7 @@ describe('CommunicationService', () => {
         't1',
         true,
         'u1',
+        [],
       );
     });
   });
@@ -523,6 +563,7 @@ describe('CommunicationService', () => {
         'a1',
         { is_published: false },
         't1',
+        [],
       );
     });
   });

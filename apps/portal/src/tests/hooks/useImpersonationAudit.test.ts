@@ -1,22 +1,30 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const state = vi.hoisted(() => ({
+  role: 'admin',
+  fetchImpersonationLogs: vi.fn(),
+  fetchImpersonationStats: vi.fn(),
+}));
+
 vi.mock('@/lib/api/sessions', () => ({
-  fetchImpersonationLogs: vi.fn().mockResolvedValue([]),
-  fetchImpersonationStats: vi.fn().mockResolvedValue({ total: 0, active: 0 }),
+  fetchImpersonationLogs: state.fetchImpersonationLogs,
+  fetchImpersonationStats: state.fetchImpersonationStats,
   endImpersonationSession: vi.fn().mockResolvedValue({ success: true }),
   logImpersonationAction: vi.fn().mockResolvedValue({ success: true }),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    profile: { id: 'u1', tenant_id: 't1', school_id: 's1', role: 'admin' },
+    // Matches /users/me/profile: identity/tenant fields only, never role.
+    profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
-    roles: [{ role: 'admin' }],
-    hasRole: () => true,
+    tenantId: 't1', getCurrentTenantId: () => 't1',
+    roles: [{ role: state.role }],
+    hasRole: (role: string) => role === state.role,
+    hasAnyRole: (roles: string[]) => roles.includes(state.role),
   }),
 }));
 
@@ -48,11 +56,23 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
   return React.createElement(QueryClientProvider, { client: qc }, children);
 };
 
+beforeEach(() => {
+  state.role = 'admin';
+  state.fetchImpersonationLogs.mockReset().mockResolvedValue([]);
+  state.fetchImpersonationStats.mockReset().mockResolvedValue({
+    total_sessions: 0,
+    active_sessions: 0,
+    unique_impersonators: 0,
+    unique_targets: 0,
+    avg_session_duration_minutes: 0,
+  });
+});
+
 describe('useImpersonationAudit', () => {
-  it('useImpersonationAudit returns a query', () => {
+  it('loads audit rows for an admin role even though the profile payload has no role field', async () => {
     const { result } = renderHook(() => useImpersonationAudit(), { wrapper });
-    expect(result.current).toBeDefined();
-    expect(typeof result.current.isLoading).toBe('boolean');
+    expect(result.current.canAudit).toBe(true);
+    await waitFor(() => expect(state.fetchImpersonationLogs).toHaveBeenCalledTimes(1));
   });
 
   it('useImpersonationAudit accepts filters', () => {

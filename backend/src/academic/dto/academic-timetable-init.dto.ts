@@ -5,12 +5,12 @@ import { IsOptional, IsUUID } from 'class-validator';
  * Query filters for the timetable auto-generator bootstrap
  * (GET /academic/timetable/init-data). Both filters are optional; the caller's
  * tenant is always resolved server-side from the JWT and never trusted from the
- * client. `schoolId` maps to staff.organization_id (class_sections carry no
- * organization column, so it only narrows the teacher list).
+ * client. `schoolId` is the authorized organization scope for every returned
+ * aggregate; class sections are resolved through their class/program owner.
  */
 export class TimetableInitQueryDto {
   @ApiPropertyOptional({
-    description: 'Organization/school id — narrows the assignable teacher list',
+    description: 'Organization/school id for the complete generator payload',
     format: 'uuid',
   })
   @IsOptional()

@@ -1,11 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
 import { FinanceInvoiceOpsController } from './finance-invoice-ops.controller';
 import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const req = {
+  user: { sub: 'u-1' },
+  authorizedRoleRows: [{ role: 'finance', organization_id: 'school-1' }],
+  organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+} as unknown as RoleScopedRequest;
 
 describe('FinanceInvoiceOpsController', () => {
   let controller: FinanceInvoiceOpsController;
@@ -40,6 +44,7 @@ describe('FinanceInvoiceOpsController', () => {
       'u-1',
       '2026-01-01',
       '2026-12-31',
+      req.organizationScope,
     );
   });
 
@@ -55,16 +60,29 @@ describe('FinanceInvoiceOpsController', () => {
       'u-1',
       dto,
       expect.any(Number),
+      req.authorizedRoleRows,
     );
   });
 
   it('pdfData delegates by id', async () => {
     await controller.pdfData(req, 'inv-1');
-    expect(ops.getPdfData).toHaveBeenCalledWith('u-1', 'inv-1');
+    expect(ops.getPdfData).toHaveBeenCalledWith(
+      'u-1',
+      'inv-1',
+      req.organizationScope,
+    );
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.exportInvoices({ user: {} } as unknown as Request, {});
-    expect(ops.exportInvoices).toHaveBeenCalledWith('', undefined, undefined);
+    await controller.exportInvoices(
+      { user: {} } as unknown as RoleScopedRequest,
+      {},
+    );
+    expect(ops.exportInvoices).toHaveBeenCalledWith(
+      '',
+      undefined,
+      undefined,
+      undefined,
+    );
   });
 });

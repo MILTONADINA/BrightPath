@@ -34,7 +34,6 @@ interface AuthenticatedUser {
   tenant_id?: string;
   sessionId?: string | null;
 }
-
 @ApiTags('Users')
 @ApiBearerAuth('supabase-jwt')
 @Controller('users')
@@ -139,7 +138,9 @@ export class UsersController {
     // now it would sign the user out the instant they set a new password.
     await terminateOtherSessionsPreservingCaller(this.securityService, {
       userId: user.sub,
-      rowId: body?.currentSessionId ?? null,
+      // Never preserve a client-selected row id: the JWT session_id is the
+      // only identifier proven to represent this bearer session.
+      rowId: null,
       sessionToken: user.sessionId ?? null,
     });
 

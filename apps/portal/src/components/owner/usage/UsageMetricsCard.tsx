@@ -2,14 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import PeopleIcon from "@mui/icons-material/People";
 import StorageIcon from "@mui/icons-material/Storage";
 import TimelineIcon from "@mui/icons-material/Timeline";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchTenantPlanCode, fetchUsageMetrics, fetchLatestUsageSnapshot } from "@/lib/api/owner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { getUsageSummary } from "@/lib/features/usageTracking";
 import { getPlanLimit, type PlanCode } from "@/lib/features/planMatrix";
 import { Box } from "@mui/material";
@@ -27,7 +26,7 @@ type UsageMetric = {
 export function UsageMetricsCard({ organizationId }: { organizationId: string }) {
   const { profile } = useAuth();
 
-  const { data: tenantPlan } = useQuery({
+  const { data: tenantPlan, error: planError, refetch: refetchPlan } = useQuery({
     queryKey: ["tenant-plan", profile?.tenant_id],
     queryFn: async (): Promise<PlanCode | null> => {
       const code = await fetchTenantPlanCode();
@@ -37,7 +36,7 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
     staleTime: QUERY_STALE_TIME,
   });
 
-  const { data: metrics, isLoading, isError, error } = useQuery({
+  const { data: metrics, isLoading, error, refetch } = useQuery({
     queryKey: ["usage-metrics", organizationId, profile?.tenant_id, tenantPlan],
     queryFn: async (): Promise<UsageMetric[]> => {
       if (!profile?.tenant_id || !tenantPlan) return [];
@@ -124,24 +123,10 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
     );
   }
 
-  if (isError) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Usage Metrics</CardTitle>
-          <CardDescription>Current usage against plan limits</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Alert variant="destructive">
-            <ErrorOutlineIcon sx={{ height: 16, width: 16 }} />
-            <AlertDescription>
-              Failed to load usage metrics: {error instanceof Error ? error.message : "Unknown error"}
-            </AlertDescription>
-          </Alert>
-        </CardContent>
-      </Card>
-    );
-  }
+  // INV-TRUTH-001: a failed plan-code read is not "No usage data available".
+  const readError = planError || error;
+  if (readError) return <ErrorState error={readError} title="Failed to load usage metrics"
+    retry={() => void Promise.all([refetchPlan(), refetch()])} />;
 
   if (!metrics || metrics.length === 0) {
     return (

@@ -22,7 +22,8 @@ part 'create_sanction_dto.g.dart';
 /// * [notes] - Notes
 /// * [conditions] - Conditions of sanction
 @BuiltValue()
-abstract class CreateSanctionDto implements Built<CreateSanctionDto, CreateSanctionDtoBuilder> {
+abstract class CreateSanctionDto
+    implements Built<CreateSanctionDto, CreateSanctionDtoBuilder> {
   /// Related incident ID
   @BuiltValueField(wireName: r'incident_id')
   String get incidentId;
@@ -65,16 +66,19 @@ abstract class CreateSanctionDto implements Built<CreateSanctionDto, CreateSanct
 
   CreateSanctionDto._();
 
-  factory CreateSanctionDto([void updates(CreateSanctionDtoBuilder b)]) = _$CreateSanctionDto;
+  factory CreateSanctionDto([void updates(CreateSanctionDtoBuilder b)]) =
+      _$CreateSanctionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSanctionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateSanctionDto> get serializer => _$CreateSanctionDtoSerializer();
+  static Serializer<CreateSanctionDto> get serializer =>
+      _$CreateSanctionDtoSerializer();
 }
 
-class _$CreateSanctionDtoSerializer implements PrimitiveSerializer<CreateSanctionDto> {
+class _$CreateSanctionDtoSerializer
+    implements PrimitiveSerializer<CreateSanctionDto> {
   @override
   final Iterable<Type> types = const [CreateSanctionDto, _$CreateSanctionDto];
 
@@ -156,7 +160,11 @@ class _$CreateSanctionDtoSerializer implements PrimitiveSerializer<CreateSanctio
     CreateSanctionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -269,4 +277,3 @@ class _$CreateSanctionDtoSerializer implements PrimitiveSerializer<CreateSanctio
     return result.build();
   }
 }
-

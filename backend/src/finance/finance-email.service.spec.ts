@@ -12,6 +12,7 @@ const T = 'tenant-1';
 const pay = {
   receipt_number: 'RCT1',
   amount: 3000,
+  currency: 'NGN',
   payment_method: 'cash',
   status: 'completed',
 };
@@ -24,14 +25,28 @@ describe('FinanceEmailService', () => {
 
   const subInvoice = {
     invoice_number: 'SUB-INV-1',
+    amount: 10000,
+    tax_amount: 2000,
     total_amount: 12000,
     currency: 'KES',
+    billing_period_start: new Date('2026-06-01T00:00:00.000Z'),
+    billing_period_end: new Date('2026-06-30T00:00:00.000Z'),
     due_date: new Date('2026-07-01T00:00:00.000Z'),
     status: 'pending',
+    line_items: [
+      { description: 'Platform plan', amount: '10000.00' },
+      { description: 'Tax', amount: '2000.00' },
+    ],
   };
 
   beforeEach(async () => {
     prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       payments: { findFirst: jest.fn().mockResolvedValue(pay) },
       subscription_invoices: {
@@ -86,6 +101,44 @@ describe('FinanceEmailService', () => {
         where: expect.objectContaining({ deleted_at: null }),
       }),
     );
+  });
+
+  // The emailed receipt printed a bare `3000.00`. A parent cannot tell KES
+  // 3,000 from USD 3,000 from that, and payments.currency was already on the
+  // row — it simply was not selected.
+  it("REGRESSION: names the payment's own currency in the receipt body", async () => {
+    process.env.SMTP_HOST = 'smtp.example.com';
+    await service.sendReceiptEmail(U, 'pay-1', 'a@x.com');
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('NGN 3000.00') }),
+    );
+    expect(prisma.payments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({ currency: true }),
+      }),
+    );
+  });
+
+  it('falls back to the SCHOOL default (KES), never the platform USD default', async () => {
+    process.env.SMTP_HOST = 'smtp.example.com';
+    prisma.payments.findFirst.mockResolvedValue({ ...pay, currency: null });
+    await service.sendReceiptEmail(U, 'pay-1', 'a@x.com');
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('KES 3000.00') }),
+    );
+  });
+
+  it('rejects malformed stored receipt money instead of emailing zero', async () => {
+    process.env.SMTP_HOST = 'smtp.example.com';
+    prisma.payments.findFirst.mockResolvedValue({
+      ...pay,
+      amount: { corrupted: true },
+    });
+
+    await expect(
+      service.sendReceiptEmail(U, 'pay-1', 'a@x.com'),
+    ).rejects.toThrow('Payment contains malformed stored money');
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
   it('throws Forbidden without a tenant, NotFound for a missing payment', async () => {
@@ -149,6 +202,29 @@ describe('FinanceEmailService', () => {
         expect.objectContaining({
           to: 'billing@school.io',
           subject: 'Subscription Invoice SUB-INV-1',
+          text: expect.stringContaining(
+            'Billing period: 2026-06-01 — 2026-06-30',
+          ),
+        }),
+      );
+      expect(sendMail.mock.calls[0][0].text).toContain(
+        '- Platform plan — KES 10000.00',
+      );
+      expect(sendMail.mock.calls[0][0].text).toContain('- Tax — KES 2000.00');
+    });
+
+    it('uses an already-authorized platform target instead of the actor profile', async () => {
+      delete process.env.SMTP_HOST;
+      await service.resendSubscriptionInvoice(U, 'inv-1', 'tenant-customer');
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(prisma.subscription_invoices.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'inv-1', tenant_id: 'tenant-customer' },
+        }),
+      );
+      expect(prisma.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-customer', is_active: true },
         }),
       );
     });

@@ -6,7 +6,7 @@ import {
 } from "@/lib/api/classes-import";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
-import { exportAOAToExcel } from "@/lib/excel-utils";
+import { downloadWorkbook } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
 import { validateRow, parseCSV, parseExcel } from "./classesImportParsers";
@@ -43,7 +43,9 @@ export function useClassesImport(correlationId: string, onComplete: () => void) 
 
       try {
         const { profile } = await getClassImportContext();
-        const programs = await getProgramsForClassImport(profile.tenant_id);
+        const programs = await getProgramsForClassImport(
+          profile.organization_id ?? profile.school_id,
+        );
 
         if (programs && programs.length > 0) {
           const programNames = programs.map(p => p.name).join(",");
@@ -64,7 +66,7 @@ export function useClassesImport(correlationId: string, onComplete: () => void) 
         prodConsole.warn("Could not add program dropdown:", error);
       }
 
-      await exportAOAToExcel(data, "classes_template", "Classes");
+      await downloadWorkbook(workbook, "classes_template.xlsx");
     } else {
       const csv = data.map((row) => row.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });

@@ -46,4 +46,67 @@ describe('useImportWizard', () => {
       variant: 'destructive',
     }));
   });
+
+  it('round-trips canonical optional template columns into the import payload', async () => {
+    mocks.readExcelFile.mockResolvedValueOnce({
+      sheetNames: ['Sheet1'],
+      data: [{ full_name: 'Alice Example', email: 'alice@example.test', phone: '+254700000001' }],
+    });
+    const onImport = vi.fn().mockResolvedValue({ success: 1, failed: 0 });
+    const { result } = renderHook(() => useImportWizard({
+      title: 'Staff Import',
+      requiredFields: ['full_name'],
+      optionalFields: ['email', 'phone'],
+      onImport,
+    }));
+
+    await act(async () => result.current.handleFileUpload(new File(['data'], 'staff.xlsx')));
+    expect(result.current.mapping).toEqual({
+      full_name: 'full_name',
+      email: 'email',
+      phone: 'phone',
+    });
+    act(() => result.current.handleMappingNext());
+    act(() => result.current.handleValidate());
+    await act(async () => result.current.handleImport());
+
+    expect(onImport).toHaveBeenCalledWith([expect.objectContaining({
+      full_name: 'Alice Example',
+      email: 'alice@example.test',
+      phone: '+254700000001',
+      _rowNumber: 2,
+    })]);
+  });
+
+  it('preserves original spreadsheet coordinates after filtering an invalid row', async () => {
+    mocks.readExcelFile.mockResolvedValueOnce({
+      sheetNames: ['Sheet1'],
+      data: [
+        { full_name: '' },
+        { full_name: 'Backend Invalid' },
+        { full_name: 'Valid Person' },
+      ],
+    });
+    const onImport = vi.fn().mockImplementation(async (rows: Array<Record<string, unknown>>) => ({
+      success: 1,
+      failed: 1,
+      errors: [{ row: rows[0]._rowNumber, error: 'Backend rejected row' }],
+    }));
+    const { result } = renderHook(() => useImportWizard({
+      title: 'Staff Import',
+      requiredFields: ['full_name'],
+      onImport,
+    }));
+
+    await act(async () => result.current.handleFileUpload(new File(['data'], 'staff.xlsx')));
+    act(() => result.current.handleMappingNext());
+    act(() => result.current.handleValidate());
+    await act(async () => result.current.handleImport());
+
+    expect(onImport).toHaveBeenCalledWith([
+      expect.objectContaining({ full_name: 'Backend Invalid', _rowNumber: 3 }),
+      expect.objectContaining({ full_name: 'Valid Person', _rowNumber: 4 }),
+    ]);
+    expect(result.current.importResult?.errors?.[0]?.row).toBe(3);
+  });
 });

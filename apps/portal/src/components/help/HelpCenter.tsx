@@ -7,7 +7,6 @@
 import { useState } from "react";
 import DescriptionIcon from "@mui/icons-material/Description";
 
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import SearchIcon from "@mui/icons-material/Search";
 import VideocamIcon from "@mui/icons-material/Videocam";
 import { Input } from "@/components/ui/input";
@@ -24,7 +23,6 @@ interface HelpArticle {
   category: string;
   tags: string[];
   content?: string;
-  videoUrl?: string;
   externalLink?: string;
   type: "article" | "video" | "external";
 }
@@ -32,7 +30,7 @@ interface HelpArticle {
 const HELP_ARTICLES: HelpArticle[] = [
   {
     id: "getting-started",
-    title: "Getting Started with SchoolHub",
+    title: "Getting Started with BrightPath",
     description: "Learn the basics of setting up your school on the platform",
     category: "Getting Started",
     tags: ["onboarding", "setup", "basics"],
@@ -85,7 +83,6 @@ const HELP_ARTICLES: HelpArticle[] = [
     category: "Tutorials",
     tags: ["video", "dashboard", "tutorial"],
     type: "video",
-    videoUrl: "https://example.com/video/dashboard-overview",
   },
 ];
 
@@ -112,7 +109,7 @@ export function HelpCenter() {
       <Box>
         <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Help Center</Box>
         <Box component="p" sx={{ color: 'text.secondary' }}>
-          Find answers to common questions and learn how to use SchoolHub
+          Find answers to common questions and learn how to use BrightPath
         </Box>
       </Box>
 
@@ -149,10 +146,7 @@ export function HelpCenter() {
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
         {filteredArticles.map((article) => (
-          <Card
-            key={article.id}
-            sx={{ cursor: 'pointer', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}
-          >
+          <Card key={article.id}>
             <CardHeader>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                 <Box sx={{ flex: 1 }}>
@@ -160,15 +154,13 @@ export function HelpCenter() {
                   <CardDescription sx={{ mt: 1 }}>{article.description}</CardDescription>
                 </Box>
                 {article.type === "video" && <VideocamIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />}
-                {article.type === "external" && (
-                  <OpenInNewIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
-                )}
                 {article.type === "article" && <DescriptionIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />}
               </Box>
             </CardHeader>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Badge variant="outline">{article.category}</Badge>
+                <Badge variant="secondary">Summary only</Badge>
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
                   {article.tags.slice(0, 2).map((tag) => (
                     <Badge key={tag} variant="secondary" sx={{ fontSize: '0.75rem' }}>
@@ -193,4 +185,3 @@ export function HelpCenter() {
     </Box>
   );
 }
-

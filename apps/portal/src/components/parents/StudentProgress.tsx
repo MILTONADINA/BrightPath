@@ -19,6 +19,7 @@ import { useStudentStats } from "@/hooks/useStudentStats";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchStudentSubjectPerformance } from "@/lib/api/parent";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface StudentProgressProps {
   studentId: string;
@@ -201,7 +202,7 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {new Date(assessment.date).toLocaleDateString()} • {assessment.courseName}
+                          {formatDbDate(assessment.date, "P")} • {assessment.courseName}
                         </Box>
                       </div>
                       <Box sx={{ textAlign: 'right' }}>

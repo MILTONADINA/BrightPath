@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -59,7 +59,7 @@ vi.mock('@/components/ui/select', () => ({
 vi.mock('@/components/ui/calendar', () => ({
   Calendar: ({ onSelect, selected, mode }: any) => (
     <div data-testid="calendar">
-      <button onClick={() => onSelect && onSelect(new Date('2024-06-01'))}>Pick Date</button>
+      <button onClick={() => onSelect && onSelect(new Date(2024, 5, 1))}>Pick Date</button>
     </div>
   ),
 }));
@@ -87,6 +87,13 @@ let mockIsCreating = false;
 vi.mock('@/hooks/usePaymentPlans', () => ({
   usePaymentPlans: () => ({ createPlan: mockCreatePlan, isCreating: mockIsCreating }),
 }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Pacific/Kiritimati' },
+    currency: { code: 'GHS' },
+    availability: 'ready',
+  }),
+}));
 
 const mockStudents = [
   { id: '11111111-1111-4111-8111-111111111111', first_name: 'John', last_name: 'Kamau', admission_number: '2024/001' },
@@ -108,9 +115,16 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 describe('CreatePaymentPlanDialog', () => {
+  const originalTz = process.env.TZ;
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsCreating = false;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    process.env.TZ = originalTz;
   });
 
   it('renders without crashing when open', () => {
@@ -202,6 +216,8 @@ describe('CreatePaymentPlanDialog', () => {
   });
 
   it('calls createPlan with the camelCase CreatePaymentPlanInput when submitted', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
     const onOpenChange = vi.fn();
     mockCreatePlan.mockImplementation((_payload, opts) => opts?.onSuccess?.());
     wrap(<CreatePaymentPlanDialog open={true} onOpenChange={onOpenChange} />);
@@ -222,18 +238,32 @@ describe('CreatePaymentPlanDialog', () => {
     const [payload] = mockCreatePlan.mock.calls[0];
     expect(payload).toMatchObject({
       studentId: '11111111-1111-4111-8111-111111111111',
-      totalAmount: 150000,
+      // INV-MONEY-002: totalAmount is @IsExactMoney — the typed text leaves as
+      // an exact decimal string, never a float.
+      totalAmount: '150000.00',
       installmentsCount: 1,
       frequency: 'monthly',
-      currency: 'KES',
+      currency: 'GHS',
     });
-    expect(payload.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(payload.startDate).toBe('2026-08-22');
     // Must be camelCase only — no snake_case keys the ValidationPipe would reject.
     expect(payload).not.toHaveProperty('student_id');
     expect(payload).not.toHaveProperty('total_amount');
     expect(payload).not.toHaveProperty('tenant_id');
     // Dialog closes on success.
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('serializes a picked DATE from local calendar fields, not UTC (INV-TIME-001)', () => {
+    process.env.TZ = 'Pacific/Kiritimati';
+    wrap(<CreatePaymentPlanDialog open={true} onOpenChange={vi.fn()} />);
+    fireEvent.change(screen.getAllByRole('combobox')[0], {
+      target: { value: '11111111-1111-4111-8111-111111111111' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('150000'), { target: { value: '150000' } });
+    fireEvent.click(screen.getByText('Pick Date'));
+    fireEvent.click(screen.getByRole('button', { name: /Create Payment Plan/i }));
+    expect(mockCreatePlan.mock.calls[0][0].startDate).toBe('2024-06-01');
   });
 
   it('does not submit when isCreating (button shows Creating...)', () => {

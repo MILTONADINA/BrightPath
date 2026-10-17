@@ -2,8 +2,10 @@ import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
-
-const round2 = (n: unknown): number => Math.round((Number(n) || 0) * 100) / 100;
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 /**
  * Pre-write guard for an invoice-linked payment (fast-fail, UX message). Runs
@@ -39,12 +41,16 @@ export async function assertInvoicePayable(
       'Cannot record a payment against a terminal invoice',
     );
   }
-  const outstanding = round2(
-    round2(invoice.total_amount ?? 0) - round2(invoice.amount_paid ?? 0),
-  );
-  if (round2(amount) > outstanding && outstanding >= 0) {
+  const paymentMinor = minorUnitsFromMoney(amount);
+  const totalMinor = minorUnitsFromMoney(invoice.total_amount ?? 0);
+  const paidMinor = minorUnitsFromMoney(invoice.amount_paid ?? 0);
+  if (paymentMinor === null || totalMinor === null || paidMinor === null) {
+    throw new BadRequestException('Invoice or payment money is malformed');
+  }
+  const outstanding = totalMinor - paidMinor;
+  if (paymentMinor > outstanding && outstanding >= 0n) {
     throw new BadRequestException(
-      `Payment amount (${Number(amount)}) exceeds outstanding balance (${outstanding}). Maximum payable: ${outstanding}`,
+      `Payment amount (${fixedMoneyFromMinorUnits(paymentMinor)}) exceeds outstanding balance (${fixedMoneyFromMinorUnits(outstanding)}). Maximum payable: ${fixedMoneyFromMinorUnits(outstanding)}`,
     );
   }
   // The payment row must inherit the invoice denomination. Letting Prisma apply

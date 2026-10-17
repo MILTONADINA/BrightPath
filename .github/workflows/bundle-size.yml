@@ -2,7 +2,7 @@ name: Bundle Size Check
 
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main, dev]
     paths:
       - 'apps/portal/**'
       - 'apps/marketing/**'
@@ -82,6 +82,11 @@ jobs:
             echo "Total size: ${total_size}KB"
             echo "Limit: ${MAX_SIZE}KB"
             echo "Largest JavaScript/CSS files:"
+            asset_count=$(find "$@" -type f \( -name '*.js' -o -name '*.css' \) -print | wc -l | tr -d ' ')
+            if [ "$asset_count" -lt 1 ]; then
+              echo "::error::$label bundle contains no JavaScript or CSS assets"
+              return 1
+            fi
             find "$@" -type f \( -name '*.js' -o -name '*.css' \) -exec du -k {} \; | sort -rn | sed -n '1,10p'
 
             if [ "$total_size" -gt "$MAX_SIZE" ]; then

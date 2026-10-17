@@ -18,7 +18,9 @@ part 'update_counseling_session_dto.g.dart';
 /// * [reason] - Reason
 /// * [status] - Status
 @BuiltValue()
-abstract class UpdateCounselingSessionDto implements Built<UpdateCounselingSessionDto, UpdateCounselingSessionDtoBuilder> {
+abstract class UpdateCounselingSessionDto
+    implements
+        Built<UpdateCounselingSessionDto, UpdateCounselingSessionDtoBuilder> {
   /// Session type
   @BuiltValueField(wireName: r'session_type')
   String? get sessionType;
@@ -45,18 +47,25 @@ abstract class UpdateCounselingSessionDto implements Built<UpdateCounselingSessi
 
   UpdateCounselingSessionDto._();
 
-  factory UpdateCounselingSessionDto([void updates(UpdateCounselingSessionDtoBuilder b)]) = _$UpdateCounselingSessionDto;
+  factory UpdateCounselingSessionDto([
+    void updates(UpdateCounselingSessionDtoBuilder b),
+  ]) = _$UpdateCounselingSessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateCounselingSessionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateCounselingSessionDto> get serializer => _$UpdateCounselingSessionDtoSerializer();
+  static Serializer<UpdateCounselingSessionDto> get serializer =>
+      _$UpdateCounselingSessionDtoSerializer();
 }
 
-class _$UpdateCounselingSessionDtoSerializer implements PrimitiveSerializer<UpdateCounselingSessionDto> {
+class _$UpdateCounselingSessionDtoSerializer
+    implements PrimitiveSerializer<UpdateCounselingSessionDto> {
   @override
-  final Iterable<Type> types = const [UpdateCounselingSessionDto, _$UpdateCounselingSessionDto];
+  final Iterable<Type> types = const [
+    UpdateCounselingSessionDto,
+    _$UpdateCounselingSessionDto,
+  ];
 
   @override
   final String wireName = r'UpdateCounselingSessionDto';
@@ -116,7 +125,11 @@ class _$UpdateCounselingSessionDtoSerializer implements PrimitiveSerializer<Upda
     UpdateCounselingSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -201,4 +214,3 @@ class _$UpdateCounselingSessionDtoSerializer implements PrimitiveSerializer<Upda
     return result.build();
   }
 }
-

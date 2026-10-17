@@ -81,7 +81,10 @@ describe('TransferAssetsDto array caps (F-020)', () => {
 
 // R14-07: inventory quantity/unit_price/reorder_level (and asset purchase_price/
 // current_value) must reject negatives so stock-level and value rollups cannot be
-// corrupted. quantity/reorder_level are whole counts (@IsInt); unit_price is money.
+// corrupted. quantity/reorder_level are whole counts (@IsInt); unit_price is
+// money and therefore an exact decimal STRING (@IsExactMoney) — a JSON number
+// would be parsed through IEEE-754 before any validator sees it, so it is
+// rejected outright rather than bounded.
 describe('CreateInventoryItemDto numeric bounds (R14-07)', () => {
   const base = { item_name: 'Reams' };
 
@@ -89,10 +92,21 @@ describe('CreateInventoryItemDto numeric bounds (R14-07)', () => {
     const dto = plainToInstance(CreateInventoryItemDto, {
       ...base,
       quantity: 50,
-      unit_price: 450,
+      unit_price: '450.00',
       reorder_level: 10,
     });
     expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects a float unit_price — money never rides in as a number', async () => {
+    const dto = plainToInstance(CreateInventoryItemDto, {
+      ...base,
+      quantity: 50,
+      unit_price: 450,
+      reorder_level: 10,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'unit_price')).toBe(true);
   });
 
   it('rejects a negative quantity', async () => {
@@ -116,7 +130,7 @@ describe('CreateInventoryItemDto numeric bounds (R14-07)', () => {
   it('rejects a negative unit_price', async () => {
     const dto = plainToInstance(CreateInventoryItemDto, {
       ...base,
-      unit_price: -0.01,
+      unit_price: '-0.01',
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'unit_price')).toBe(true);
@@ -136,7 +150,7 @@ describe('UpdateInventoryItemDto numeric bounds (R14-07)', () => {
   it('rejects negative quantity / unit_price / reorder_level', async () => {
     const dto = plainToInstance(UpdateInventoryItemDto, {
       quantity: -1,
-      unit_price: -1,
+      unit_price: '-1',
       reorder_level: -1,
     });
     const errors = await validate(dto);
@@ -155,8 +169,8 @@ describe('CreateAssetDto money bounds (R14-07 sweep)', () => {
   it('rejects negative purchase_price and current_value', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
-      purchase_price: -100,
-      current_value: -1,
+      purchase_price: '-100',
+      current_value: '-1',
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
@@ -168,8 +182,8 @@ describe('CreateAssetDto money bounds (R14-07 sweep)', () => {
   it('rejects sub-cent purchase_price and current_value (>2 decimals)', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
-      purchase_price: 12.345,
-      current_value: 9.999,
+      purchase_price: '12.345',
+      current_value: '9.999',
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
@@ -179,10 +193,21 @@ describe('CreateAssetDto money bounds (R14-07 sweep)', () => {
   it('accepts purchase_price/current_value with exactly 2 decimals', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
+      purchase_price: '12.34',
+      current_value: '9.50',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects float purchase_price/current_value (money is a decimal string)', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
       purchase_price: 12.34,
       current_value: 9.5,
     });
-    expect(await validate(dto)).toHaveLength(0);
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
+    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
   });
 });
 

@@ -5,7 +5,8 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
+import { notifyFinanceAuthorityChanged } from "@/lib/finance-authority-cache";
 
 export interface ImpersonationSession {
   id: string;
@@ -29,7 +30,8 @@ export async function startImpersonation(
   metadata?: Record<string, unknown>
 ): Promise<{ session: ImpersonationSession; token: string }> {
   // Get current admin user (auth stays with Supabase)
-  const { data: { user: adminUser } } = await supabase.auth.getUser();
+  const { data: { user: adminUser }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
   if (!adminUser) {
     throw new Error("Not authenticated");
   }
@@ -53,6 +55,7 @@ export async function startImpersonation(
   sessionStorage.setItem("impersonation_token", data.token);
   sessionStorage.setItem("impersonation_session_id", data.session.id);
   sessionStorage.setItem("original_user_id", adminUser.id);
+  notifyFinanceAuthorityChanged();
 
   return data;
 }
@@ -61,27 +64,23 @@ export async function startImpersonation(
  * End an impersonation session
  */
 export async function endImpersonation(sessionId: string): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!user) throw new Error("Not authenticated");
 
   const originalUserId = sessionStorage.getItem("original_user_id");
-  if (!originalUserId) return;
+  if (!originalUserId) throw new Error("Impersonation session state is missing");
 
-  try {
-    // EndImpersonationDto whitelists only an optional `notes` string; the admin is
-    // derived server-side from the JWT. Sending `adminUserId` (non-whitelisted)
-    // would 400. We still gate on a stored original_user_id above to avoid a stray
-    // end call, but send an empty body.
-    await backendApi.post(`/auth/impersonation/${sessionId}/end`, {});
-  } catch (error) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error("Failed to end impersonation session:", error);
-  }
+  // EndImpersonationDto whitelists only an optional `notes` string; the admin is
+  // derived server-side from the JWT. Keep local impersonation state until the
+  // authoritative end transition succeeds so a failed request remains retryable.
+  await backendApi.post(`/auth/impersonation/${sessionId}/end`, {});
 
   // Clear session storage
   sessionStorage.removeItem("impersonation_token");
   sessionStorage.removeItem("impersonation_session_id");
   sessionStorage.removeItem("original_user_id");
+  notifyFinanceAuthorityChanged();
 }
 
 /**

@@ -11,16 +11,17 @@ part 'update_partner_dto.g.dart';
 /// UpdatePartnerDto
 ///
 /// Properties:
-/// * [companyName] 
-/// * [industrySector] 
-/// * [contactPerson] 
-/// * [contactEmail] 
-/// * [contactPhone] 
-/// * [city] 
-/// * [maxAttachmentSlots] 
-/// * [isActive] 
+/// * [companyName]
+/// * [industrySector]
+/// * [contactPerson]
+/// * [contactEmail]
+/// * [contactPhone]
+/// * [city]
+/// * [maxAttachmentSlots]
+/// * [isActive]
 @BuiltValue()
-abstract class UpdatePartnerDto implements Built<UpdatePartnerDto, UpdatePartnerDtoBuilder> {
+abstract class UpdatePartnerDto
+    implements Built<UpdatePartnerDto, UpdatePartnerDtoBuilder> {
   @BuiltValueField(wireName: r'company_name')
   String? get companyName;
 
@@ -47,16 +48,19 @@ abstract class UpdatePartnerDto implements Built<UpdatePartnerDto, UpdatePartner
 
   UpdatePartnerDto._();
 
-  factory UpdatePartnerDto([void updates(UpdatePartnerDtoBuilder b)]) = _$UpdatePartnerDto;
+  factory UpdatePartnerDto([void updates(UpdatePartnerDtoBuilder b)]) =
+      _$UpdatePartnerDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdatePartnerDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdatePartnerDto> get serializer => _$UpdatePartnerDtoSerializer();
+  static Serializer<UpdatePartnerDto> get serializer =>
+      _$UpdatePartnerDtoSerializer();
 }
 
-class _$UpdatePartnerDtoSerializer implements PrimitiveSerializer<UpdatePartnerDto> {
+class _$UpdatePartnerDtoSerializer
+    implements PrimitiveSerializer<UpdatePartnerDto> {
   @override
   final Iterable<Type> types = const [UpdatePartnerDto, _$UpdatePartnerDto];
 
@@ -132,7 +136,11 @@ class _$UpdatePartnerDtoSerializer implements PrimitiveSerializer<UpdatePartnerD
     UpdatePartnerDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -231,4 +239,3 @@ class _$UpdatePartnerDtoSerializer implements PrimitiveSerializer<UpdatePartnerD
     return result.build();
   }
 }
-

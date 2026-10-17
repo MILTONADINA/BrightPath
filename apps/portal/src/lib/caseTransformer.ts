@@ -144,11 +144,14 @@ export type ToCamelCase<T> = SnakeToCamelObject<T>;
 export type ToSnakeCase<T> = CamelToSnakeObject<T>;
 
 /**
- * Wrapper for Supabase queries that automatically converts responses to camelCase
+ * Wrapper for legacy `{ data, error }` results that converts data to camelCase.
+ * Browser business-data callers must obtain the result through `backendApi`;
+ * this shape helper is not permission to query Supabase directly.
  *
  * @example
+ * const response = await backendApi.get('/academic-years');
  * const { data } = await withCamelCase(
- *   supabase.from('academic_years').select('*')
+ *   Promise.resolve({ data: response.data, error: null })
  * );
  * // data is now in camelCase
  */
@@ -163,11 +166,12 @@ export async function withCamelCase<T>(
 }
 
 /**
- * Convert form data to snake_case before sending to Supabase
+ * Convert form data to snake_case for a backend API contract that explicitly
+ * requires snake_case.
  *
  * @example
  * const formData = { tenantId: '123', schoolName: 'Test School' };
- * await supabase.from('schools').insert(toDbFormat(formData));
+ * await backendApi.post('/schools', toDbFormat(formData));
  */
 export function toDbFormat<T>(data: T): CamelToSnakeObject<T> {
   return camelToSnake(data);
@@ -177,8 +181,8 @@ export function toDbFormat<T>(data: T): CamelToSnakeObject<T> {
  * Convert API response to camelCase for use in components
  *
  * @example
- * const { data } = await supabase.from('schools').select('*');
- * const schools = fromDbFormat(data);
+ * const response = await backendApi.get('/schools');
+ * const schools = fromDbFormat(response.data);
  * // schools now has camelCase properties
  */
 export function fromDbFormat<T>(data: T): SnakeToCamelObject<T> {

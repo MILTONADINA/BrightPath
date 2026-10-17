@@ -1,8 +1,12 @@
 import { ForbiddenException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import {
+  LMS_ASSIGNMENT_METADATA_SELECT,
+  requireAssignmentMetadataSchema,
+} from './assignment-pending-schema.helper';
 
 // Roles allowed to manage ANY assignment in the tenant. A plain teacher may
 // only manage assignments they created.
@@ -52,6 +56,7 @@ export async function assertAssignmentRefsInTenant(
   refs: {
     course_id?: string | null;
     class_id?: string | null;
+    term_id?: string | null;
     subject_id?: string | null;
   },
 ): Promise<void> {
@@ -69,6 +74,12 @@ export async function assertAssignmentRefsInTenant(
   );
   await assertRefOwned('subject', refs.subject_id, (id) =>
     prisma.subjects.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    }),
+  );
+  await assertRefOwned('term', refs.term_id, (id) =>
+    prisma.terms.findFirst({
       where: { id, tenant_id: tenantId },
       select: { id: true },
     }),
@@ -100,8 +111,8 @@ async function assertRefOwned(
  * same-titled assignment with no course/class/due-date still dedups. Mirrors
  * findDuplicateAssessment.
  *
- * FOLLOWUP(owner migration): a partial unique index on that natural key makes
- * this atomic (closes the read-then-create TOCTOU under concurrent submits).
+ * The caller holds a transaction-scoped advisory lock on this key before using
+ * the result, so the lookup is a database-serialized decision.
  */
 export function findDuplicateAssignment(
   prisma: PrismaService,
@@ -110,19 +121,63 @@ export function findDuplicateAssignment(
     title: string;
     course_id?: string | null;
     class_id?: string | null;
+    term_id?: string | null;
+    assignment_type?: string | null;
     due_date?: string | Date | null;
   },
 ): Promise<{ id: string } | null> {
-  return prisma.lms_assignments.findFirst({
-    where: {
-      tenant_id: key.tenantId,
-      title: key.title,
-      course_id: key.course_id ?? null,
-      class_id: key.class_id ?? null,
-      due_date: key.due_date ?? null,
-    },
-    select: { id: true },
-  });
+  return requireAssignmentMetadataSchema(() =>
+    prisma.lms_assignments.findFirst({
+      where: assignmentNaturalKeyWhere(key),
+      select: { id: true },
+    }),
+  );
+}
+
+function assignmentNaturalKeyWhere(key: {
+  tenantId: string;
+  title: string;
+  course_id?: string | null;
+  class_id?: string | null;
+  term_id?: string | null;
+  assignment_type?: string | null;
+  due_date?: string | Date | null;
+}) {
+  return {
+    tenant_id: key.tenantId,
+    title: key.title,
+    course_id: key.course_id ?? null,
+    class_id: key.class_id ?? null,
+    term_id: key.term_id ?? null,
+    assignment_type: key.assignment_type ?? null,
+    due_date: key.due_date ?? null,
+  };
+}
+
+function buildAssignmentCreateData(
+  tenantId: string,
+  userId: string,
+  dto: CreateAssignmentDto,
+) {
+  return {
+    tenant_id: tenantId,
+    course_id: dto.course_id,
+    class_id: dto.class_section_id,
+    subject_id: dto.subject_id,
+    assignment_type: dto.assignment_type,
+    term_id: dto.term_id,
+    title: dto.title,
+    // lms_assignments.description is NOT NULL; honour the optional DTO.
+    description: dto.description ?? '',
+    instructions: dto.instructions,
+    due_date: dto.due_date,
+    max_score: dto.total_points,
+    allow_late_submission: dto.allow_late_submission,
+    late_penalty_percent: dto.late_penalty_percent,
+    created_by: userId,
+    // Publication state is the boolean is_published column.
+    is_published: dto.status === 'published',
+  };
 }
 
 /**
@@ -137,38 +192,42 @@ export async function dedupeOrCreateAssignment(
   userId: string,
   dto: CreateAssignmentDto,
 ) {
-  const dup = await findDuplicateAssignment(prisma, {
+  const key = [
     tenantId,
-    title: dto.title,
-    course_id: dto.course_id,
-    class_id: dto.class_section_id,
-    due_date: dto.due_date,
-  });
-  if (dup) {
-    return prisma.lms_assignments.findUnique({ where: { id: dup.id } });
-  }
-  return prisma.lms_assignments.create({
-    data: {
-      tenant_id: tenantId,
-      course_id: dto.course_id,
-      class_id: dto.class_section_id,
-      subject_id: dto.subject_id,
-      title: dto.title,
-      // lms_assignments.description is NOT NULL with no default: the DTO marks
-      // it optional, so coalesce an omitted value to '' (mirrors the empty
-      // string the portal already sends) to keep the "optional" contract honest.
-      description: dto.description ?? '',
-      instructions: dto.instructions,
-      due_date: dto.due_date,
-      max_score: dto.total_points,
-      allow_late_submission: dto.allow_late_submission,
-      late_penalty_percent: dto.late_penalty_percent,
-      created_by: userId,
-      // lms_assignments has no `status` column — publication state is the
-      // boolean is_published (the read layer maps it back to status).
-      is_published: dto.status === 'published',
-    },
-  });
+    dto.title,
+    dto.course_id ?? null,
+    dto.class_section_id ?? null,
+    dto.term_id,
+    dto.assignment_type,
+    dto.due_date ?? null,
+  ];
+  return requireAssignmentMetadataSchema(() =>
+    withNaturalKeyLock(prisma, 'lms-assignment', key, async (tx) => {
+      const naturalKey = assignmentNaturalKeyWhere({
+        tenantId,
+        title: dto.title,
+        course_id: dto.course_id,
+        class_id: dto.class_section_id,
+        term_id: dto.term_id,
+        assignment_type: dto.assignment_type,
+        due_date: dto.due_date,
+      });
+      const dup = await tx.lms_assignments.findFirst({
+        where: naturalKey,
+        select: { id: true },
+      });
+      if (dup) {
+        return tx.lms_assignments.findFirst({
+          where: { id: dup.id, tenant_id: tenantId },
+          select: LMS_ASSIGNMENT_METADATA_SELECT,
+        });
+      }
+      return tx.lms_assignments.create({
+        data: buildAssignmentCreateData(tenantId, userId, dto),
+        select: LMS_ASSIGNMENT_METADATA_SELECT,
+      });
+    }),
+  );
 }
 
 /**
@@ -178,9 +237,7 @@ export async function dedupeOrCreateAssignment(
  * partial PATCH never silently resets the late-submission window or unpublishes.
  * Extracted here to keep AssignmentsService under its 200-line limit.
  */
-export function buildAssignmentUpdateData(
-  dto: UpdateAssignmentDto,
-): Prisma.lms_assignmentsUncheckedUpdateInput {
+export function buildAssignmentUpdateData(dto: UpdateAssignmentDto) {
   return {
     title: dto.title,
     description: dto.description,
@@ -193,6 +250,8 @@ export function buildAssignmentUpdateData(
     course_id: dto.course_id,
     class_id: dto.class_section_id,
     subject_id: dto.subject_id,
+    assignment_type: dto.assignment_type,
+    term_id: dto.term_id,
     max_score: dto.total_points,
     ...(dto.allow_late_submission !== undefined
       ? { allow_late_submission: dto.allow_late_submission }

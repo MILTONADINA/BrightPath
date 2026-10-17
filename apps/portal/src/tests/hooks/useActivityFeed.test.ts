@@ -3,17 +3,15 @@ import { renderHook } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/lib/api/activities', () => ({
-  fetchActivityFeed: vi.fn().mockResolvedValue([]),
-  fetchTeacherActivityFeed: vi.fn().mockResolvedValue([]),
-  fetchActivitiesByType: vi.fn().mockResolvedValue([]),
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: { get: vi.fn().mockResolvedValue({ data: [] }) },
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -22,7 +20,6 @@ vi.mock('@/contexts/AuthContext', () => ({
 import {
   useActivities,
   useRecentTeacherActivity,
-  useActivitiesByType,
   useRecentActivities,
   getActivityIcon,
   getActivityColor,
@@ -59,15 +56,6 @@ describe('useRecentTeacherActivity', () => {
   it('accepts custom limit', () => {
     const { result } = renderHook(() => useRecentTeacherActivity('teacher1', 5), { wrapper });
     expect(result.current).toBeDefined();
-  });
-});
-
-describe('useActivitiesByType', () => {
-  it('returns query result for a type', () => {
-    const { result } = renderHook(() => useActivitiesByType('student_enrolled'), { wrapper });
-    expect(result.current).toBeDefined();
-    expect(result.current).toHaveProperty('data');
-    expect(result.current).toHaveProperty('isLoading');
   });
 });
 

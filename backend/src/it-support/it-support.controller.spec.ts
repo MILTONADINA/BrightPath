@@ -4,6 +4,11 @@ import { ItSupportService } from './it-support.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+const SCHOOL_A = {
+  tenantWide: false,
+  organizationIds: ['school-a'],
+} as const;
+
 describe('ItSupportController', () => {
   let controller: ItSupportController;
   let service: typeof mockService;
@@ -39,21 +44,31 @@ describe('ItSupportController', () => {
 
   describe('GET endpoints', () => {
     it('should return stats scoped by tenant', async () => {
-      const req: any = { user: { tenant_id: 't1' } };
+      const req: any = {
+        user: { tenant_id: 't1' },
+        organizationScope: SCHOOL_A,
+      };
       service.getStats.mockResolvedValue({ open: 5 });
       expect(await controller.getStats(req)).toEqual({ open: 5 });
+      expect(service.getStats).toHaveBeenCalledWith('t1', SCHOOL_A);
     });
 
     it('should return tickets', async () => {
-      const req: any = { user: { tenant_id: 't1' } };
+      const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
+      const query = { limit: 20 };
       service.findTickets.mockResolvedValue([]);
-      expect(await controller.findTickets(req)).toEqual([]);
+      expect(await controller.findTickets(req, query)).toEqual([]);
+      expect(service.findTickets).toHaveBeenCalledWith('t1', 'u1', query);
     });
 
     it('should return devices', async () => {
-      const req: any = { user: { tenant_id: 't1' } };
+      const req: any = {
+        user: { tenant_id: 't1' },
+        organizationScope: SCHOOL_A,
+      };
       service.findDevices.mockResolvedValue([]);
       expect(await controller.findDevices(req)).toEqual([]);
+      expect(service.findDevices).toHaveBeenCalledWith('t1', SCHOOL_A);
     });
   });
 
@@ -69,7 +84,10 @@ describe('ItSupportController', () => {
     });
 
     it('should update ticket status', async () => {
-      const req: any = { user: { tenant_id: 't1' } };
+      const req: any = {
+        user: { tenant_id: 't1' },
+        organizationScope: SCHOOL_A,
+      };
       service.updateTicketStatus.mockResolvedValue({ success: true });
       const result = await controller.updateTicketStatus(
         'tk1',
@@ -77,6 +95,12 @@ describe('ItSupportController', () => {
         req,
       );
       expect(result).toEqual({ success: true });
+      expect(service.updateTicketStatus).toHaveBeenCalledWith(
+        'tk1',
+        'resolved',
+        't1',
+        SCHOOL_A,
+      );
     });
   });
 

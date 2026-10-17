@@ -1,6 +1,20 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsISO8601,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import {
+  IsCanonicalCsv,
+  NormalizeCanonicalCsv,
+} from './canonical-csv-query.decorator';
+import {
+  PAYMENT_RESPONSE_METHODS,
+  PAYMENT_RESPONSE_STATUSES,
+} from './payment-response-vocabulary';
 
 /**
  * Payments list query. Extends pagination with the payment-specific filters so
@@ -9,24 +23,27 @@ import { PaginationQueryDto } from '../../common/dto/pagination.dto';
  * (400) under the global forbidNonWhitelisted ValidationPipe.
  */
 export class PaymentsQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ description: 'Filter by student id' })
+  @ApiPropertyOptional({ description: 'Filter by student id', format: 'uuid' })
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @IsUUID()
   student_id?: string;
 
   @ApiPropertyOptional({
     description: 'Filter by status (comma-separated, e.g. pending,processing)',
   })
   @IsOptional()
+  @NormalizeCanonicalCsv()
   @IsString()
   @MaxLength(200)
+  @IsCanonicalCsv(PAYMENT_RESPONSE_STATUSES)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by payment method' })
+  @ApiPropertyOptional({ description: 'Filter by one or more payment methods' })
   @IsOptional()
+  @NormalizeCanonicalCsv()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(200)
+  @IsCanonicalCsv(PAYMENT_RESPONSE_METHODS)
   method?: string;
 
   @ApiPropertyOptional({

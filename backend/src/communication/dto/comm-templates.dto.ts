@@ -15,7 +15,7 @@ export class SetupTemplateDto {
   @ApiProperty() @IsString() @MaxLength(200) name!: string;
   @ApiProperty() @IsString() @MaxLength(100) category!: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -64,7 +64,7 @@ export class CreateCommunicationTemplateDto {
   @ApiProperty() @IsString() @MaxLength(200) template_name!: string;
   @ApiProperty() @IsString() @MaxLength(100) template_type!: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsString()
   @MaxLength(500)

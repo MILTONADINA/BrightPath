@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn(),
@@ -34,7 +34,7 @@ vi.mock('@/lib/production-logger', () => ({
   },
 }));
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '@/lib/api/backendApi';
 import { isReauthRequired, updateLastReauth } from '@/lib/auth/usernameAuth';
 import {
@@ -151,29 +151,30 @@ describe('Reauth', () => {
     it('posts to security log endpoint', async () => {
       mockPost.mockResolvedValue({ data: {} });
 
-      await logSensitiveAction('user-1', 'view', 'student_biodata', 'stu-1', false);
+      await logSensitiveAction('view', 'student_biodata', 'stu-1');
       expect(mockPost).toHaveBeenCalledWith('/security/sensitive-action-log', expect.objectContaining({
-        user_id: 'user-1',
         action_type: 'view',
         entity_type: 'student_biodata',
         entity_id: 'stu-1',
-        reauth_completed: false,
       }));
+      const body = mockPost.mock.calls[0][1];
+      expect(body).not.toHaveProperty('reauth_completed');
+      expect(body).not.toHaveProperty('reauth_method');
+      expect(body).not.toHaveProperty('user_id');
     });
 
     it('handles null entityId', async () => {
       mockPost.mockResolvedValue({ data: {} });
 
-      await logSensitiveAction('user-1', 'modify', 'grades_unpublished', null, true);
+      await logSensitiveAction('modify', 'grades_unpublished', null);
       expect(mockPost).toHaveBeenCalledWith('/security/sensitive-action-log', expect.objectContaining({
         entity_id: null,
-        reauth_completed: true,
       }));
     });
 
     it('handles API errors gracefully (no throw)', async () => {
       mockPost.mockRejectedValue(new Error('Network error'));
-      await expect(logSensitiveAction('user-1', 'view', 'staff_salary', null, false)).resolves.toBeUndefined();
+      await expect(logSensitiveAction('view', 'staff_salary', null)).resolves.toBeUndefined();
     });
   });
 

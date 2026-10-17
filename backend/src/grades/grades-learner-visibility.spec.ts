@@ -36,17 +36,21 @@ describe('learner grade visibility', () => {
     );
 
     controller.findAll({ studentId: 'student-1' } as any, req);
-    controller.findByStudent('student-1', 'term-1', req);
+    const query = { termId: 'term-1' } as any;
+    controller.findByStudent('student-1', query, req);
     controller.calculateAverage('student-1', 'subject-1', 'term-1', req);
     expect(grades.findAll).toHaveBeenCalledWith(
       'tenant-1',
       expect.objectContaining({ learnerOnly: true }),
+      { userId: undefined, roles: ['parent'] },
     );
     expect(grades.findByStudent).toHaveBeenCalledWith(
       'student-1',
       'tenant-1',
       'term-1',
       true,
+      query,
+      { userId: undefined, roles: ['parent'] },
     );
     expect(grades.calculateStudentAverage).toHaveBeenCalledWith(
       'student-1',
@@ -54,6 +58,7 @@ describe('learner grade visibility', () => {
       'term-1',
       'tenant-1',
       true,
+      { userId: undefined, roles: ['parent'] },
     );
   });
 
@@ -70,18 +75,22 @@ describe('learner grade visibility', () => {
     } as any;
 
     controller.findAll({ studentId: 'student-1' } as any, req);
-    controller.findByStudent('student-1', 'term-1', req);
+    const query = { termId: 'term-1' } as any;
+    controller.findByStudent('student-1', query, req);
     controller.calculateAverage('student-1', 'subject-1', 'term-1', req);
 
     expect(grades.findAll).toHaveBeenCalledWith(
       'tenant-1',
       expect.objectContaining({ studentId: 'student-1', learnerOnly: true }),
+      { userId: undefined, roles: ['student'] },
     );
     expect(grades.findByStudent).toHaveBeenCalledWith(
       'student-1',
       'tenant-1',
       'term-1',
       true,
+      query,
+      { userId: undefined, roles: ['student'] },
     );
     expect(grades.calculateStudentAverage).toHaveBeenCalledWith(
       'student-1',
@@ -89,6 +98,7 @@ describe('learner grade visibility', () => {
       'term-1',
       'tenant-1',
       true,
+      { userId: undefined, roles: ['student'] },
     );
   });
 
@@ -112,8 +122,9 @@ describe('learner grade visibility', () => {
 
   it('preserves the staff draft-grade view', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
+    const count = jest.fn().mockResolvedValue(0);
     const service = new GradesReadsService({
-      grades: { findMany },
+      grades: { findMany, count },
     } as any);
 
     await service.findByStudent('student-1', 'tenant-1');
@@ -163,6 +174,64 @@ describe('learner grade visibility', () => {
 
     expect(findMany.mock.calls[0][0].where).toMatchObject(LEARNER_VISIBILITY);
     expect(result).toMatchObject({ average: 64.23, totalWeight: 100 });
+  });
+
+  it('calculates the weighted average after exhausting every grade page', async () => {
+    const gradeRows = Array.from({ length: 501 }, (_, index) => ({
+      id: `grade-${index}`,
+      assessment_id: `assessment-${index}`,
+      marks_obtained: index === 500 ? 0 : 100,
+      max_marks: 100,
+    }));
+    const gradeFindMany = jest.fn(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? gradeRows.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(gradeRows.slice(start, start + take));
+      },
+    );
+    const weights = gradeRows.map((row, index) => ({
+      id: row.assessment_id,
+      weight: index === 500 ? 500 : 1,
+    }));
+    const assessmentFindMany = jest.fn(({ take }: { take: number }) =>
+      Promise.resolve(weights.slice(0, take)),
+    );
+    const grading = new GradesGradingService(
+      {
+        grades: { findMany: gradeFindMany },
+        assessments: { findMany: assessmentFindMany },
+      } as any,
+      {
+        loadGradeRanges: jest.fn().mockResolvedValue([]),
+        calculateLetterGrade: jest.fn().mockReturnValue('E'),
+      } as any,
+      {} as any,
+    );
+
+    const result = await grading.calculateStudentAverage(
+      'student-1',
+      'subject-1',
+      'term-1',
+      'tenant-1',
+    );
+
+    // INV-TRUTH-004 regression: the heavily weighted 501st grade must count.
+    expect(result).toMatchObject({ average: 50, totalWeight: 1000 });
+    expect(gradeFindMany).toHaveBeenCalledTimes(2);
+    expect(assessmentFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 501 }),
+    );
   });
 
   it('gates raw-SQL student card and subject-performance aggregates', async () => {
@@ -254,7 +323,8 @@ describe('learner grade visibility', () => {
   it('threads learner-only mode through every mixed-role report controller', () => {
     const req = {
       user: { sub: 'user-1', tenant_id: 'tenant-1' },
-      userRoles: ['parent'],
+      userRoles: ['parent', 'nurse'],
+      authorizedRoles: ['parent'],
     } as any;
     const report = {
       gradeCard: jest.fn(),
@@ -273,12 +343,17 @@ describe('learner grade visibility', () => {
       'student-1',
       undefined,
       true,
+      { userId: 'user-1', roles: ['parent'] },
     );
-    expect(report.gradeCard).toHaveBeenCalledWith('user-1', 'student-1', true);
+    expect(report.gradeCard).toHaveBeenCalledWith('user-1', 'student-1', true, {
+      userId: 'user-1',
+      roles: ['parent'],
+    });
     expect(report.subjectPerformance).toHaveBeenCalledWith(
       'user-1',
       'student-1',
       true,
+      { userId: 'user-1', roles: ['parent'] },
     );
 
     const recent = { recentGradesWithAssessments: jest.fn() };
@@ -305,6 +380,47 @@ describe('learner grade visibility', () => {
       'student-1',
       undefined,
       true,
+    );
+  });
+
+  it('preserves draft visibility when a staff role actually authorized the report route', () => {
+    const req = {
+      user: { sub: 'teacher-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent', 'teacher'],
+      authorizedRoles: ['parent', 'teacher'],
+    } as any;
+    const report = {
+      gradeCard: jest.fn(),
+      subjectPerformance: jest.fn(),
+    };
+    const stats = { studentStats: jest.fn() };
+    const controller = new GradesStudentReportController(
+      report as any,
+      stats as any,
+    );
+
+    controller.studentStats('student-1', {} as any, req);
+    controller.studentGradeCard('student-1', req);
+    controller.studentSubjectPerformance('student-1', req);
+
+    expect(stats.studentStats).toHaveBeenCalledWith(
+      'teacher-1',
+      'student-1',
+      undefined,
+      false,
+      { userId: 'teacher-1', roles: ['parent', 'teacher'] },
+    );
+    expect(report.gradeCard).toHaveBeenCalledWith(
+      'teacher-1',
+      'student-1',
+      false,
+      { userId: 'teacher-1', roles: ['parent', 'teacher'] },
+    );
+    expect(report.subjectPerformance).toHaveBeenCalledWith(
+      'teacher-1',
+      'student-1',
+      false,
+      { userId: 'teacher-1', roles: ['parent', 'teacher'] },
     );
   });
 

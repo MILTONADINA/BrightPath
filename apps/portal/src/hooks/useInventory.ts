@@ -25,7 +25,7 @@ export function useInventoryItems() {
         queryKey: ['inventory-items', profile?.tenant_id],
         queryFn: () => {
             if (!profile?.tenant_id) throw new Error('No tenant context');
-            return fetchInventoryItems(profile.tenant_id);
+            return fetchInventoryItems();
         },
         enabled: !!profile?.tenant_id,
         staleTime: 5 * 60 * 1000,

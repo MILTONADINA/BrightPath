@@ -4,12 +4,14 @@ import { CommunicationTemplatesReadService } from './communication-templates-rea
 import { PrismaService } from '../prisma/prisma.service';
 
 const CREATED = new Date('2026-01-01T00:00:00.000Z');
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+const SCHOOL_SCOPE = { tenantWide: false, organizationIds: ['school-a'] };
 
 describe('CommunicationTemplatesReadService', () => {
   let service: CommunicationTemplatesReadService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    communication_templates: { findMany: jest.Mock };
+    communication_templates: { findMany: jest.Mock; count: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -19,6 +21,7 @@ describe('CommunicationTemplatesReadService', () => {
       },
       communication_templates: {
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -33,13 +36,63 @@ describe('CommunicationTemplatesReadService', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('returns an empty list when the tenant has no templates', async () => {
-    const res = await service.list('u-1');
-    expect(res).toEqual([]);
+    const res = await service.list('u-1', {}, undefined, TENANT_WIDE);
+    expect(res).toEqual({
+      data: [],
+      meta: {
+        total: 0,
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+      },
+    });
     expect(prisma.communication_templates.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 't-1' },
-      orderBy: { created_at: 'desc' },
-      take: 200,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      take: 101,
     });
+  });
+
+  it('uses the authenticated tenant snapshot without re-reading a mutable profile', async () => {
+    const res = await service.list('u-1', {}, 'snapshot-tenant', TENANT_WIDE);
+    expect(res.data).toEqual([]);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(prisma.communication_templates.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenant_id: 'snapshot-tenant' } }),
+    );
+  });
+
+  it('honours offset page/limit and reconciles the total', async () => {
+    prisma.communication_templates.findMany.mockResolvedValueOnce([
+      {
+        id: 'tpl-page-3',
+        tenant_id: 't-1',
+        template_name: 'Page Three',
+        template_type: 'alert',
+        body_template: 'Tagged page-three row',
+        created_at: CREATED,
+        updated_at: CREATED,
+      },
+    ]);
+    prisma.communication_templates.count.mockResolvedValueOnce(201);
+
+    const result = await service.list(
+      'u-1',
+      { page: 3, limit: 7 },
+      undefined,
+      TENANT_WIDE,
+    );
+
+    expect(result.data.map((row) => row.id)).toEqual(['tpl-page-3']);
+    expect(result.meta).toEqual({
+      total: 201,
+      page: 3,
+      limit: 7,
+      hasMore: true,
+    });
+    expect(prisma.communication_templates.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 14, take: 7 }),
+    );
   });
 
   it('maps a fully-populated row to the portal shape', async () => {
@@ -61,7 +114,8 @@ describe('CommunicationTemplatesReadService', () => {
         updated_at: CREATED,
       },
     ]);
-    const [row] = await service.list('u-1');
+    prisma.communication_templates.count.mockResolvedValueOnce(1);
+    const [row] = (await service.list('u-1', {}, undefined, TENANT_WIDE)).data;
     expect(row).toEqual({
       id: 'tpl-1',
       tenant_id: 't-1',
@@ -99,7 +153,8 @@ describe('CommunicationTemplatesReadService', () => {
         updated_at: null,
       },
     ]);
-    const [row] = await service.list('u-1');
+    prisma.communication_templates.count.mockResolvedValueOnce(1);
+    const [row] = (await service.list('u-1', {}, undefined, TENANT_WIDE)).data;
     expect(row.organization_id).toBeNull();
     expect(row.subject_template).toBeNull();
     expect(row.variables).toBeNull();
@@ -113,13 +168,42 @@ describe('CommunicationTemplatesReadService', () => {
 
   it('throws when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
-    await expect(service.list('u-1')).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.list('u-1', {}, undefined, TENANT_WIDE),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('throws when the profile tenant is null', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
+    await expect(
+      service.list('u-1', {}, undefined, TENANT_WIDE),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('shows a school sender only global and same-school templates', async () => {
+    await service.list('u-1', {}, 't-1', SCHOOL_SCOPE);
+    expect(prisma.communication_templates.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: 't-1',
+          AND: [
+            {
+              AND: [
+                {
+                  OR: [
+                    { organization_id: { in: ['school-a'] } },
+                    { organization_id: null },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+  });
+
+  it('fails closed when route-authorizing organization scope is absent', async () => {
     await expect(service.list('u-1')).rejects.toBeInstanceOf(
       ForbiddenException,
     );

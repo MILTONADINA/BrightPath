@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/auth/auth_service.dart';
+import '../../../l10n/l10n_context.dart';
+
+/// Retry surface for an authenticated session whose tenant/role identity could
+/// not be loaded. Falling through to an empty-role dashboard fabricates a
+/// student identity and hides a backend failure as valid data.
+class IdentityUnavailableScreen extends ConsumerWidget {
+  const IdentityUnavailableScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final retrying = ref.watch(authProvider).status == AuthStatus.unknown;
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off, size: 56),
+              const SizedBox(height: 16),
+              Text(
+                context.l10n.checkConnectionTryAgain,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: retrying
+                    ? null
+                    : () => ref
+                        .read(authProvider.notifier)
+                        .refreshIdentityAfterCompliance(),
+                child: retrying
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(context.l10n.retry),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: retrying
+                    ? null
+                    : () => ref.read(authProvider.notifier).signOut(),
+                child: Text(context.l10n.logout),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

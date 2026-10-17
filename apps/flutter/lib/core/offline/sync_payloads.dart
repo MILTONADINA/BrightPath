@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 
 import 'sync_operation.dart';
+import 'sync_operation_timestamp.dart';
 
 /// Canonical builders for offline sync-queue operations.
 ///
@@ -16,7 +17,7 @@ import 'sync_operation.dart';
 ///   grades → SyncPushGradeDto:
 ///     { id, student_id, subject_id, assessment_id, class_section_id, term_id,
 ///       marks_obtained, max_marks, letter_grade?, points?, remarks?,
-///       _base_updated_at?, _version? }
+///       _base_updated_at?, _version?, _client_intent?, _client_created_at? }
 ///
 /// The keys these builders emit are asserted against the DTO contract by
 /// `test/core/offline/sync_payloads_contract_test.dart` so the contract can't
@@ -31,6 +32,7 @@ class SyncPayloads {
   /// marks travel in the `entries` array and are upserted into
   /// `attendance_entries` server-side. An offline submission is 'submitted'.
   static const attendanceStatusSubmitted = 'submitted';
+  static const attendanceReplayEntryLimit = 500;
 
   /// Deterministic UUIDv5 so re-saving the same (class, date) offline reuses the
   /// same server `id` → one attendance_record per class/day and the backend
@@ -53,16 +55,30 @@ class SyncPayloads {
     required String date,
     required Map<String, String> studentStatuses,
     required String tenantId,
+    String userId = '',
+    String? recordId,
     String? status = attendanceStatusSubmitted,
     String? baseUpdatedAt,
   }) {
-    final id = stableAttendanceRecordId(classId: classId, date: date);
+    if (studentStatuses.length > attendanceReplayEntryLimit) {
+      throw ArgumentError.value(
+        studentStatuses.length,
+        'studentStatuses',
+        'exceeds replay limit $attendanceReplayEntryLimit',
+      );
+    }
+    final id = recordId ??
+        stableAttendanceRecordId(
+          classId: classId,
+          date: date,
+        );
     return SyncOperation(
       id: _uuid.v4(),
       type: SyncOperationType.create,
       table: 'attendance_records',
       entityId: id,
       tenantId: tenantId,
+      userId: userId,
       data: <String, dynamic>{
         'id': id,
         'class_id': classId,
@@ -92,6 +108,7 @@ class SyncPayloads {
     required num marksObtained,
     required num maxMarks,
     required String tenantId,
+    String userId = '',
     String? letterGrade,
     String? remarks,
     String? baseUpdatedAt,
@@ -100,12 +117,17 @@ class SyncPayloads {
       Namespace.url.value,
       'grade:$assessmentId:$studentId:$termId',
     );
+    // Capture once and persist both representations. Retries replay `data`
+    // verbatim, so this must never be recomputed when the operation is sent.
+    final createdAt = SyncOperationTimestamp.now();
     return SyncOperation(
       id: _uuid.v4(),
       type: SyncOperationType.create,
       table: 'grades',
       entityId: id,
       tenantId: tenantId,
+      userId: userId,
+      timestamp: createdAt.millisecondsSinceEpoch,
       data: <String, dynamic>{
         'id': id,
         'student_id': studentId,
@@ -126,6 +148,8 @@ class SyncPayloads {
         if (letterGrade != null) 'letter_grade': letterGrade,
         if (remarks != null) 'remarks': remarks,
         if (baseUpdatedAt != null) '_base_updated_at': baseUpdatedAt,
+        if (baseUpdatedAt == null) '_client_intent': 'create',
+        '_client_created_at': createdAt.iso8601Utc,
       },
     );
   }

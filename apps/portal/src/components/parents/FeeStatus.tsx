@@ -16,30 +16,64 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useQuery } from "@tanstack/react-query";
-import { formatCurrency } from "@/lib/utils";
 import { fetchStudentInvoices, fetchStudentPayments } from "@/lib/api/parent";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import {
+  aggregateStoredFeeLedger,
+  formatFeeAggregate,
+  formatStoredFeeMoney,
+  resolveFeeAggregateCurrency,
+} from '@/lib/fee-currency';
+import { compareExactMoney, exactMoneyRatioPercent } from '@/lib/exact-money';
+import { NON_OWING_INVOICE_STATUSES } from '@/lib/constants/finance';
 
 interface FeeStatusProps {
   studentId: string;
 }
 
 export function FeeStatus({ studentId }: FeeStatusProps) {
-  const { data: invoices = [] } = useQuery({
+  const invoiceQuery = useQuery({
     queryKey: ["student-invoices-status", studentId],
     queryFn: () => fetchStudentInvoices(studentId),
     enabled: !!studentId,
   });
 
-  const { data: payments = [] } = useQuery({
+  const paymentQuery = useQuery({
     queryKey: ["student-payments-status", studentId],
     queryFn: () => fetchStudentPayments(studentId),
     enabled: !!studentId,
   });
 
-  const totalFees = invoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
-  const paidFees = invoices.reduce((sum, inv) => sum + Number(inv.paid_amount), 0);
-  const pendingFees = invoices.reduce((sum, inv) => sum + Number(inv.balance), 0);
-  const paymentPercentage = totalFees > 0 ? Math.round((paidFees / totalFees) * 100) : 0;
+  if (invoiceQuery.isLoading || paymentQuery.isLoading) {
+    return <Box sx={{ color: 'text.secondary' }}>Loading fee status…</Box>;
+  }
+
+  if (invoiceQuery.error || paymentQuery.error) {
+    return (
+      <Box role="alert" sx={{ color: 'error.main' }}>
+        Fee information is unavailable because the account ledger is incomplete.
+      </Box>
+    );
+  }
+
+  const invoices = invoiceQuery.data ?? [];
+  const payments = paymentQuery.data ?? [];
+  const owingInvoices = invoices.filter(
+    (invoice) => !NON_OWING_INVOICE_STATUSES.has(invoice.status.toLowerCase()),
+  );
+  const ledger = aggregateStoredFeeLedger(owingInvoices);
+  const totalFees = ledger.totalInvoiced;
+  const paidFees = ledger.totalPaid;
+  const pendingFees = ledger.totalOutstanding;
+  const ledgerComplete = totalFees !== null && paidFees !== null && pendingFees !== null;
+  const aggregateCurrency = resolveFeeAggregateCurrency(owingInvoices, ledgerComplete);
+  const canCompareAggregate = aggregateCurrency.kind === 'single';
+  const paymentPercentage =
+    !canCompareAggregate || totalFees === null || paidFees === null
+      ? null
+      : compareExactMoney(totalFees, '0.00') === 0
+        ? 0
+        : exactMoneyRatioPercent(paidFees, totalFees);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -71,7 +105,7 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
             </Box>
           </CardHeader>
           <CardContent>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalFees)}</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatFeeAggregate(totalFees, aggregateCurrency)}</Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Annual amount</Box>
           </CardContent>
         </Card>
@@ -84,8 +118,10 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
             </Box>
           </CardHeader>
           <CardContent>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{formatCurrency(paidFees)}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{paymentPercentage}% paid</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{formatFeeAggregate(paidFees, aggregateCurrency)}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+              {paymentPercentage === null ? 'Progress unavailable' : `${paymentPercentage}% paid`}
+            </Box>
           </CardContent>
         </Card>
 
@@ -97,7 +133,7 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
             </Box>
           </CardHeader>
           <CardContent>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{formatCurrency(pendingFees)}</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{formatFeeAggregate(pendingFees, aggregateCurrency)}</Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Outstanding</Box>
           </CardContent>
         </Card>
@@ -112,12 +148,18 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <Box component="span">Overall Progress</Box>
-              <Box component="span">{paymentPercentage}%</Box>
+              <Box component="span">{paymentPercentage === null ? '—' : `${paymentPercentage}%`}</Box>
             </Box>
-            <Progress value={paymentPercentage} sx={{ height: 12 }} />
+            {paymentPercentage === null ? (
+              <Box sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
+                Payment progress unavailable
+              </Box>
+            ) : (
+              <Progress value={paymentPercentage} sx={{ height: 12 }} />
+            )}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
-              <Box component="span">{formatCurrency(paidFees)} paid</Box>
-              <Box component="span">{formatCurrency(totalFees)} total</Box>
+              <Box component="span">{formatFeeAggregate(paidFees, aggregateCurrency)} paid</Box>
+              <Box component="span">{formatFeeAggregate(totalFees, aggregateCurrency)} total</Box>
             </Box>
           </Box>
         </CardContent>
@@ -146,8 +188,8 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
                 {invoices.map((inv) => (
                   <TableRow key={inv.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{inv.invoice_number}</TableCell>
-                    <TableCell>{formatCurrency(inv.total_amount)}</TableCell>
-                    <TableCell>{formatCurrency(inv.paid_amount)}</TableCell>
+                    <TableCell>{formatStoredFeeMoney(inv.total_amount, inv.currency)}</TableCell>
+                    <TableCell>{formatStoredFeeMoney(inv.paid_amount, inv.currency)}</TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {getStatusIcon(inv.status)}
@@ -156,7 +198,7 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
                         </Badge>
                       </Box>
                     </TableCell>
-                    <TableCell>{new Date(inv.due_date).toLocaleDateString()}</TableCell>
+                    <TableCell>{formatDbDate(inv.due_date, "PP")}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -182,14 +224,14 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
                       <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
                     </Box>
                     <Box>
-                      <Box component="p" sx={{ fontWeight: 500 }}>{formatCurrency(payment.amount)}</Box>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{formatStoredFeeMoney(payment.amount, payment.currency)}</Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {payment.payment_method} • {payment.transaction_reference || "N/A"}
                       </Box>
                     </Box>
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{new Date(payment.payment_date).toLocaleDateString()}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{formatDbDate(payment.payment_date, "PP")}</Box>
                     <Badge variant="default">{payment.status}</Badge>
                   </Box>
                 </Box>

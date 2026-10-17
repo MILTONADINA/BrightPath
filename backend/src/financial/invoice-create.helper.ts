@@ -1,11 +1,27 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
-import { generateInvoiceNumber } from './invoice-number.helper';
+import {
+  createInvoiceWithNumberRetry,
+  generateInvoiceNumber,
+} from './invoice-number.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { deriveInvoiceBalance } from './invoice-balance.helper';
 import { resolveTenantCurrency } from './financial-currency.helper';
+import { lockInvoiceCreate } from '../finance/invoice-create-lock.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
+import { lockAndAssertInvoiceRelations } from '../finance/finance-exact-relation-guard.helper';
+import { assertFinanceCohortRelationIntegrity } from '../finance/finance-relation-integrity-preflight.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from '../finance/exact-decimal.helper';
+
+const positiveMoney = (value: unknown): string | null => {
+  const minor = minorUnitsFromMoney(value);
+  return minor !== null && minor > 0n ? fixedMoneyFromMinorUnits(minor) : null;
+};
 
 /**
  * R21-02: builds the tenant-scoped Prisma `create` payload for
@@ -31,8 +47,24 @@ export async function buildInvoiceCreateData(
   tenantId: string,
   userId: string,
   data: Record<string, unknown>,
+  scope?: ActorOrganizationScope,
 ): Promise<Prisma.invoicesUncheckedCreateInput> {
-  await assertStudentInTenant(prisma, tenantId, data.student_id as string);
+  const student = await prisma.students.findFirst({
+    where: {
+      id: data.student_id as string,
+      tenant_id: tenantId,
+      deleted_at: null,
+    },
+    select: { id: true, organization_id: true },
+  });
+  if (!student) throw new NotFoundException('Student not found');
+  if (scope) {
+    assertScopeCoversOrganization(
+      scope,
+      student.organization_id,
+      "the student's school",
+    );
+  }
 
   const currentYear = await prisma.academic_years.findFirst({
     where: { tenant_id: tenantId, is_current: true },
@@ -55,17 +87,20 @@ export async function buildInvoiceCreateData(
         tenant_id: tenantId,
         is_active: true,
         deleted_at: null,
+        OR: [
+          { organization_id: student.organization_id },
+          { organization_id: null },
+        ],
       },
       select: { id: true },
     });
     if (!feeStructure) throw new NotFoundException('Fee structure not found');
   }
 
-  const amount = Number(data.amount);
-  if (!Number.isFinite(amount) || amount <= 0) {
+  const totalAmount = positiveMoney(data.amount);
+  if (!totalAmount) {
     throw new BadRequestException('amount must be a positive number');
   }
-  const totalAmount = Math.round(amount * 100) / 100;
   const description = (data.description as string) || 'Invoice';
   const currency = await resolveTenantCurrency(prisma, tenantId);
 
@@ -84,6 +119,7 @@ export async function buildInvoiceCreateData(
   return {
     ...(clientRequestId ? { id: clientRequestId } : {}),
     tenant_id: tenantId,
+    organization_id: student.organization_id,
     student_id: data.student_id as string,
     academic_year_id: currentYear.id,
     issue_date: localToday,
@@ -119,6 +155,116 @@ export async function buildInvoiceCreateData(
   };
 }
 
+/** Build, serialize on the natural obligation key, re-check, then insert. */
+export async function createFinancialInvoiceSerialized(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  data: Record<string, unknown>,
+  scope?: ActorOrganizationScope,
+) {
+  const createData = await buildInvoiceCreateData(
+    prisma,
+    tenantId,
+    userId,
+    data,
+    scope,
+  );
+  return prisma.$transaction(async (tx) => {
+    const amount = positiveMoney(data.amount);
+    if (!amount) {
+      throw new BadRequestException('amount must be a positive number');
+    }
+    const recentCutoff = new Date(Date.now() - INVOICE_CREATE_DEDUP_WINDOW_MS);
+    await lockInvoiceCreate(tx, {
+      tenantId,
+      clientRequestId: data.client_request_id as string | undefined,
+      studentId: data.student_id as string,
+      academicYearId: createData.academic_year_id,
+      dueDate: createData.due_date as Date,
+      totalAmount: amount,
+      lines: [
+        {
+          description: (data.description as string) || 'Invoice',
+          feeStructureId: (data.fee_structure_id as string | undefined) ?? null,
+          amount,
+          quantity: 1,
+          unitPrice: amount,
+        },
+      ],
+    });
+    const clientRequestId = data.client_request_id as string | undefined;
+    const requestedDueDate = data.due_date
+      ? new Date(data.due_date as string)
+      : undefined;
+    const description = (data.description as string) || 'Invoice';
+    const feeStructureId = data.fee_structure_id as string | undefined;
+    // Select the replay cohort from tenant-owned base rows and the requested
+    // line scalars, never through a valid-relation join. Otherwise a poisoned
+    // prior obligation is erased as "no replay" and the retry bills twice.
+    await assertFinanceCohortRelationIntegrity(tx, {
+      tenantId,
+      context: 'Legacy invoice-create replay',
+      actorScope: scope,
+      invoiceFilter: clientRequestId
+        ? Prisma.sql`AND integrity_base_invoice.id = ${clientRequestId}::uuid`
+        : Prisma.sql`
+            AND integrity_base_invoice.student_id =
+              ${data.student_id}::uuid
+            AND integrity_base_invoice.total_amount = ${amount}
+            AND integrity_base_invoice.status = 'pending'
+            AND integrity_base_invoice.created_at >= ${recentCutoff}
+            ${
+              requestedDueDate
+                ? Prisma.sql`AND integrity_base_invoice.due_date = ${requestedDueDate}`
+                : Prisma.empty
+            }
+            AND EXISTS (
+              SELECT 1 FROM invoice_items integrity_requested_item
+              WHERE integrity_requested_item.invoice_id =
+                integrity_base_invoice.id
+                AND integrity_requested_item.description = ${description}
+                AND integrity_requested_item.fee_structure_id IS NOT DISTINCT
+                  FROM ${feeStructureId ?? null}::uuid
+                AND integrity_requested_item.amount = ${amount}
+            )
+          `,
+    });
+    const existing = await findExistingInvoice(
+      tx as unknown as PrismaService,
+      tenantId,
+      data,
+      recentCutoff,
+    );
+    if (existing) {
+      await lockAndAssertInvoiceRelations(tx, {
+        tenantId,
+        invoiceId: existing.id,
+        context: 'Legacy invoice-create replay result',
+        actorScope: scope,
+      });
+      return tx.invoices.findFirst({
+        where: { id: existing.id, tenant_id: tenantId, deleted_at: null },
+        include: { invoiceItems: true },
+      });
+    }
+    const created = await createInvoiceWithNumberRetry(
+      tx.invoices,
+      createData,
+      {
+        include: { invoiceItems: { where: { tenant_id: tenantId } } },
+      },
+    );
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId,
+      invoiceId: created.id,
+      context: 'Legacy created invoice',
+      actorScope: scope,
+    });
+    return created;
+  });
+}
+
 /**
  * R71-03: idempotency lookup for POST /financial/invoices — the create() path
  * mints a fresh `invoice_number: INV-${randomUUID()}` on every call, so the
@@ -134,9 +280,8 @@ export async function buildInvoiceCreateData(
  *     double-submit still dedupes without suppressing a distinct equal-value
  *     fee. RESIDUAL RACE: two truly-concurrent keyless submits can both pass
  *     this read before either insert commits; the keyed path closes that
- *     window. A durable keyless constraint would need a request fingerprint on
- *     invoices because PostgreSQL cannot include the child invoice_items row
- *     in an invoices unique key. We deliberately do NOT add schema here.
+ *     window. The caller now holds a transaction-scoped advisory lock on this
+ *     complete natural identity, so concurrent keyless reads cannot both miss.
  */
 const INVOICE_CREATE_DEDUP_WINDOW_MS = 10 * 60 * 1000; // 10-min idempotency window
 
@@ -144,18 +289,18 @@ export async function findExistingInvoice(
   prisma: PrismaService,
   tenantId: string,
   data: Record<string, unknown>,
+  recentCutoff = new Date(Date.now() - INVOICE_CREATE_DEDUP_WINDOW_MS),
 ): Promise<{ id: string } | null> {
   const clientRequestId = data.client_request_id as string | undefined;
   if (clientRequestId) {
     return prisma.invoices.findFirst({
       where: { id: clientRequestId, tenant_id: tenantId },
-      include: { invoiceItems: true },
+      include: { invoiceItems: { where: { tenant_id: tenantId } } },
     });
   }
 
-  const amount = Number(data.amount);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const totalAmount = Math.round(amount * 100) / 100;
+  const totalAmount = positiveMoney(data.amount);
+  if (!totalAmount) return null;
   const dueDate = data.due_date ? new Date(data.due_date as string) : undefined;
   const description = (data.description as string) || 'Invoice';
   const feeStructureId = data.fee_structure_id as string | undefined;
@@ -172,6 +317,7 @@ export async function findExistingInvoice(
       // second charge is mistaken for a retry and silently never invoiced.
       invoiceItems: {
         some: {
+          tenant_id: tenantId,
           description,
           fee_structure_id: feeStructureId ?? null,
           amount: totalAmount,
@@ -182,10 +328,10 @@ export async function findExistingInvoice(
       // replay; a legitimate re-bill of the same amount later must create (else
       // under-billing). Mirrors invoice-idempotency.helper.
       created_at: {
-        gte: new Date(Date.now() - INVOICE_CREATE_DEDUP_WINDOW_MS),
+        gte: recentCutoff,
       },
     },
-    include: { invoiceItems: true },
+    include: { invoiceItems: { where: { tenant_id: tenantId } } },
     orderBy: { created_at: 'desc' },
   });
 }

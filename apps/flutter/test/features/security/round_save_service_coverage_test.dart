@@ -75,10 +75,12 @@ class _FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: const ['security_guard'],
         tenantId: _tenantId,
-        user: User(
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
+        user: const User(
           id: 'test-user',
-          appMetadata: const {},
-          userMetadata: const {},
+          appMetadata: {},
+          userMetadata: {},
           aud: 'authenticated',
           createdAt: '2026-01-01T00:00:00Z',
         ),

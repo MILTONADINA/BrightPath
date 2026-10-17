@@ -5,6 +5,7 @@ import {
   type SmsRecipient,
 } from './sms-recipients.service';
 import type { SmsBroadcastIntent } from './sms-broadcast-intent';
+import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
 
 export type { SendSmsResult };
 
@@ -23,13 +24,20 @@ export class SmsService {
     this.sender.africastalking = val;
   }
 
-  sendSms(
+  async sendSms(
     recipientList: SmsRecipient[],
     message: string,
     senderId?: string,
     tenantId?: string,
+    dispatchContext?: SmsDispatchContext,
   ): Promise<SendSmsResult[]> {
-    return this.sender.sendSms(recipientList, message, senderId, tenantId);
+    return this.sender.sendSms(
+      recipientList,
+      message,
+      senderId,
+      tenantId,
+      dispatchContext,
+    );
   }
 
   async sendBulkSms(
@@ -38,6 +46,7 @@ export class SmsService {
     tenantId: string,
     filterIds?: string[],
     intent: SmsBroadcastIntent = 'routine',
+    dispatchContext?: SmsDispatchContext,
   ): Promise<{ sent: number; failed: number }> {
     let recipientList: SmsRecipient[] = [];
 
@@ -84,6 +93,7 @@ export class SmsService {
       message,
       undefined,
       tenantId,
+      dispatchContext,
     );
 
     return {

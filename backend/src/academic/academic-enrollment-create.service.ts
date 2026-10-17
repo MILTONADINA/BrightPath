@@ -4,9 +4,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AcademicCreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import {
+  assertScopeCoversOrganization,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
+import { ACADEMIC_ENROLLMENT_WRITE_ROLES } from './academic-enrollment-policy.roles';
 
 /**
  * Creates an initial class-placement row (enrollment_history) — the bare
@@ -33,11 +38,12 @@ export class AcademicEnrollmentCreateService {
   private async assertStudent(studentId: string, tenantId: string) {
     const student = await this.prisma.students.findFirst({
       where: { id: studentId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     if (!student) {
       throw new NotFoundException('Student not found');
     }
+    return student.organization_id;
   }
 
   // enrollment_history has no DB FK to classes and the Prisma role bypasses RLS,
@@ -46,44 +52,70 @@ export class AcademicEnrollmentCreateService {
   private async assertClass(classId: string, tenantId: string) {
     const klass = await this.prisma.classes.findFirst({
       where: { id: classId, tenant_id: tenantId },
-      select: { id: true, capacity: true },
+      select: { id: true, capacity: true, organization_id: true },
     });
     if (!klass) {
       throw new NotFoundException('Class not found');
     }
-    return klass.capacity;
+    return klass;
   }
 
   async create(userId: string, dto: AcademicCreateEnrollmentDto) {
     const tenantId = await this.resolveTenant(userId);
-    await this.assertStudent(dto.student_id, tenantId);
-    const capacity = await this.assertClass(dto.class_id, tenantId);
-    if (dto.transfer_from_class_id) {
-      await this.assertClass(dto.transfer_from_class_id, tenantId);
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      userId,
+      ACADEMIC_ENROLLMENT_WRITE_ROLES,
+    );
+    const studentOrganizationId = await this.assertStudent(
+      dto.student_id,
+      tenantId,
+    );
+    const targetClass = await this.assertClass(dto.class_id, tenantId);
+    if (targetClass.organization_id !== studentOrganizationId) {
+      throw new BadRequestException(
+        'Student and class must belong to the same school',
+      );
     }
+    assertScopeCoversOrganization(
+      scope,
+      targetClass.organization_id,
+      'the enrollment school',
+    );
+    if (dto.transfer_from_class_id) {
+      const sourceClass = await this.assertClass(
+        dto.transfer_from_class_id,
+        tenantId,
+      );
+      if (sourceClass.organization_id !== studentOrganizationId) {
+        throw new BadRequestException(
+          'Transfer classes must belong to the student school',
+        );
+      }
+    }
+    const capacity = targetClass.capacity;
     const enrolledAt = dto.enrolled_at ? new Date(dto.enrolled_at) : new Date();
 
-    // Idempotency: a double-submit must not open a second live placement on the
-    // same class. Reuse the existing open row if one is already there.
-    const existing = await this.prisma.enrollment_history.findFirst({
-      where: {
-        tenant_id: tenantId,
-        student_id: dto.student_id,
-        class_id: dto.class_id,
-        exited_at: null,
-        deleted_at: null,
-      },
-      orderBy: { enrolled_at: 'desc' },
-    });
-    if (existing) return existing;
-
-    // Capacity: classes.capacity (Int? @default(40)) caps the roster; the tenant
-    // + idempotency guards never bound it. Recount OPEN placements (exited_at
-    // null, non-deleted) and block when full, INSIDE a Serializable tx so two
-    // concurrent last-seat submits cannot both read count<capacity and
-    // over-fill (mirrors boarding-allocations.allocateBed). null = unlimited.
-    return this.prisma.$transaction(
+    // One class-scoped database lock serializes both the duplicate decision and
+    // the last-seat count, including unlimited-capacity classes where SSI would
+    // otherwise have no predicate read to conflict on.
+    return withNaturalKeyLock(
+      this.prisma,
+      'class-enrollment',
+      [tenantId, dto.class_id],
       async (tx) => {
+        const existing = await tx.enrollment_history.findFirst({
+          where: {
+            tenant_id: tenantId,
+            student_id: dto.student_id,
+            class_id: dto.class_id,
+            exited_at: null,
+            deleted_at: null,
+          },
+          orderBy: { enrolled_at: 'desc' },
+        });
+        if (existing) return existing;
         if (capacity != null) {
           const open = await tx.enrollment_history.count({
             where: {
@@ -110,7 +142,6 @@ export class AcademicEnrollmentCreateService {
           },
         });
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
   }
 }

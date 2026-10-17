@@ -58,7 +58,7 @@ export class PlatformWebhookTestService {
    * last_triggered_at persisted.
    */
   async testWebhook(
-    tenantId: string,
+    tenantId: string | null,
     webhookId: string,
   ): Promise<WebhookTestResult> {
     const webhooks =
@@ -140,7 +140,7 @@ export class PlatformWebhookTestService {
 
   /** Persist last_status / last_triggered_at and bump failure_count on failure. */
   private async persistOutcome(
-    tenantId: string,
+    tenantId: string | null,
     webhooks: WebhookConfig[],
     webhookId: string,
     result: WebhookTestResult,

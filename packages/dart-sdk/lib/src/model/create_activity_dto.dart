@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -12,61 +11,64 @@ part 'create_activity_dto.g.dart';
 /// CreateActivityDto
 ///
 /// Properties:
-/// * [name] - Activity name
+/// * [activityName] - Activity name
+/// * [activityType] - Activity type/category
 /// * [description] - Activity description
-/// * [category] - Category
+/// * [coordinatorId] - Coordinator (staff) ID
+/// * [meetingSchedule] - Meeting schedule
+/// * [location] - Location/venue
+/// * [maxParticipants] - Max members
 /// * [status] - Status
-/// * [maxParticipants] - Max participants
-/// * [patronId] - Patron/Supervisor ID
-/// * [schedule] - Schedule description
-/// * [venue] - Venue/location
 @BuiltValue()
-abstract class CreateActivityDto implements Built<CreateActivityDto, CreateActivityDtoBuilder> {
+abstract class CreateActivityDto
+    implements Built<CreateActivityDto, CreateActivityDtoBuilder> {
   /// Activity name
-  @BuiltValueField(wireName: r'name')
-  String get name;
+  @BuiltValueField(wireName: r'activity_name')
+  String get activityName;
+
+  /// Activity type/category
+  @BuiltValueField(wireName: r'activity_type')
+  String get activityType;
 
   /// Activity description
   @BuiltValueField(wireName: r'description')
   String? get description;
 
-  /// Category
-  @BuiltValueField(wireName: r'category')
-  String? get category;
+  /// Coordinator (staff) ID
+  @BuiltValueField(wireName: r'coordinator_id')
+  String? get coordinatorId;
 
-  /// Status
-  @BuiltValueField(wireName: r'status')
-  CreateActivityDtoStatusEnum? get status;
-  // enum statusEnum {  active,  inactive,  suspended,  };
+  /// Meeting schedule
+  @BuiltValueField(wireName: r'meeting_schedule')
+  String? get meetingSchedule;
 
-  /// Max participants
+  /// Location/venue
+  @BuiltValueField(wireName: r'location')
+  String? get location;
+
+  /// Max members
   @BuiltValueField(wireName: r'max_participants')
   num? get maxParticipants;
 
-  /// Patron/Supervisor ID
-  @BuiltValueField(wireName: r'patron_id')
-  String? get patronId;
-
-  /// Schedule description
-  @BuiltValueField(wireName: r'schedule')
-  String? get schedule;
-
-  /// Venue/location
-  @BuiltValueField(wireName: r'venue')
-  String? get venue;
+  /// Status
+  @BuiltValueField(wireName: r'status')
+  String? get status;
 
   CreateActivityDto._();
 
-  factory CreateActivityDto([void updates(CreateActivityDtoBuilder b)]) = _$CreateActivityDto;
+  factory CreateActivityDto([void updates(CreateActivityDtoBuilder b)]) =
+      _$CreateActivityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateActivityDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateActivityDto> get serializer => _$CreateActivityDtoSerializer();
+  static Serializer<CreateActivityDto> get serializer =>
+      _$CreateActivityDtoSerializer();
 }
 
-class _$CreateActivityDtoSerializer implements PrimitiveSerializer<CreateActivityDto> {
+class _$CreateActivityDtoSerializer
+    implements PrimitiveSerializer<CreateActivityDto> {
   @override
   final Iterable<Type> types = const [CreateActivityDto, _$CreateActivityDto];
 
@@ -78,9 +80,14 @@ class _$CreateActivityDtoSerializer implements PrimitiveSerializer<CreateActivit
     CreateActivityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'name';
+    yield r'activity_name';
     yield serializers.serialize(
-      object.name,
+      object.activityName,
+      specifiedType: const FullType(String),
+    );
+    yield r'activity_type';
+    yield serializers.serialize(
+      object.activityType,
       specifiedType: const FullType(String),
     );
     if (object.description != null) {
@@ -90,18 +97,25 @@ class _$CreateActivityDtoSerializer implements PrimitiveSerializer<CreateActivit
         specifiedType: const FullType(String),
       );
     }
-    if (object.category != null) {
-      yield r'category';
+    if (object.coordinatorId != null) {
+      yield r'coordinator_id';
       yield serializers.serialize(
-        object.category,
+        object.coordinatorId,
         specifiedType: const FullType(String),
       );
     }
-    if (object.status != null) {
-      yield r'status';
+    if (object.meetingSchedule != null) {
+      yield r'meeting_schedule';
       yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(CreateActivityDtoStatusEnum),
+        object.meetingSchedule,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.location != null) {
+      yield r'location';
+      yield serializers.serialize(
+        object.location,
+        specifiedType: const FullType(String),
       );
     }
     if (object.maxParticipants != null) {
@@ -111,24 +125,10 @@ class _$CreateActivityDtoSerializer implements PrimitiveSerializer<CreateActivit
         specifiedType: const FullType(num),
       );
     }
-    if (object.patronId != null) {
-      yield r'patron_id';
+    if (object.status != null) {
+      yield r'status';
       yield serializers.serialize(
-        object.patronId,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.schedule != null) {
-      yield r'schedule';
-      yield serializers.serialize(
-        object.schedule,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.venue != null) {
-      yield r'venue';
-      yield serializers.serialize(
-        object.venue,
+        object.status,
         specifiedType: const FullType(String),
       );
     }
@@ -140,7 +140,11 @@ class _$CreateActivityDtoSerializer implements PrimitiveSerializer<CreateActivit
     CreateActivityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -155,12 +159,19 @@ class _$CreateActivityDtoSerializer implements PrimitiveSerializer<CreateActivit
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'name':
+        case r'activity_name':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.name = valueDes;
+          result.activityName = valueDes;
+          break;
+        case r'activity_type':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.activityType = valueDes;
           break;
         case r'description':
           final valueDes = serializers.deserialize(
@@ -169,19 +180,26 @@ class _$CreateActivityDtoSerializer implements PrimitiveSerializer<CreateActivit
           ) as String;
           result.description = valueDes;
           break;
-        case r'category':
+        case r'coordinator_id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.category = valueDes;
+          result.coordinatorId = valueDes;
           break;
-        case r'status':
+        case r'meeting_schedule':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(CreateActivityDtoStatusEnum),
-          ) as CreateActivityDtoStatusEnum;
-          result.status = valueDes;
+            specifiedType: const FullType(String),
+          ) as String;
+          result.meetingSchedule = valueDes;
+          break;
+        case r'location':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.location = valueDes;
           break;
         case r'max_participants':
           final valueDes = serializers.deserialize(
@@ -190,26 +208,12 @@ class _$CreateActivityDtoSerializer implements PrimitiveSerializer<CreateActivit
           ) as num;
           result.maxParticipants = valueDes;
           break;
-        case r'patron_id':
+        case r'status':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.patronId = valueDes;
-          break;
-        case r'schedule':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.schedule = valueDes;
-          break;
-        case r'venue':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.venue = valueDes;
+          result.status = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -239,24 +243,3 @@ class _$CreateActivityDtoSerializer implements PrimitiveSerializer<CreateActivit
     return result.build();
   }
 }
-
-class CreateActivityDtoStatusEnum extends EnumClass {
-
-  /// Status
-  @BuiltValueEnumConst(wireName: r'active')
-  static const CreateActivityDtoStatusEnum active = _$createActivityDtoStatusEnum_active;
-  /// Status
-  @BuiltValueEnumConst(wireName: r'inactive')
-  static const CreateActivityDtoStatusEnum inactive = _$createActivityDtoStatusEnum_inactive;
-  /// Status
-  @BuiltValueEnumConst(wireName: r'suspended')
-  static const CreateActivityDtoStatusEnum suspended = _$createActivityDtoStatusEnum_suspended;
-
-  static Serializer<CreateActivityDtoStatusEnum> get serializer => _$createActivityDtoStatusEnumSerializer;
-
-  const CreateActivityDtoStatusEnum._(String name): super(name);
-
-  static BuiltSet<CreateActivityDtoStatusEnum> get values => _$createActivityDtoStatusEnumValues;
-  static CreateActivityDtoStatusEnum valueOf(String name) => _$createActivityDtoStatusEnumValueOf(name);
-}
-

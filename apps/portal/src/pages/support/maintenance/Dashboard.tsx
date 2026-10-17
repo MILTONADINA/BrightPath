@@ -23,6 +23,7 @@ import {
 import Box from "@mui/material/Box";
 import { WorkOrderDialog } from "./WorkOrderDialog";
 import { WorkOrdersTab, FacilitiesTab, ScheduleTab, SuppliesTab } from "./MaintenanceTabContent";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function MaintenanceDashboard() {
   const [activeTab, setActiveTab] = useState("requests");
@@ -35,12 +36,17 @@ export default function MaintenanceDashboard() {
     description: "",
   });
 
-  const { data: stats, isLoading: statsLoading } = useMaintenanceStats();
-  const { data: requests, isLoading: requestsLoading } = useMaintenanceRequests(30);
-  const { data: facilities } = useFacilities();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useMaintenanceStats();
+  const { data: requests, isLoading: requestsLoading, error: requestsError, refetch: refetchRequests } = useMaintenanceRequests(30);
+  const { data: facilities, error: facilitiesError, refetch: refetchFacilities } = useFacilities();
 
   const createWorkOrderMutation = useCreateMaintenanceRequest();
   const updateStatusMutation = useUpdateMaintenanceRequestStatus();
+  // INV-TRUTH-001: maintenance read failures are not zero work orders and do
+  // not prove that the request/facility lists are genuinely empty.
+  const readError = statsError || requestsError || facilitiesError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchRequests(), refetchFacilities()])} />;
+
 
   const handleCreateWorkOrder = () => {
     createWorkOrderMutation.mutate(newWorkOrder, {

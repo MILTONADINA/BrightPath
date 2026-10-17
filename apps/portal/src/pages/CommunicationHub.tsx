@@ -14,10 +14,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function CommunicationHub() {
-  const { templates, pendingApprovals, isLoading } = useCommunicationTemplates();
+  const { templates, pendingApprovals, isLoading, error, refetch } = useCommunicationTemplates();
   const [selectedTab, setSelectedTab] = useState("templates");
+
+  if (isLoading) return <Box sx={{ textAlign: "center", py: 8 }}>Loading communication data...</Box>;
+  // INV-TRUTH-001: failed template/approval reads must not render zero summaries or writable empty workflows.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   return (
     <Box sx={{ maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
@@ -28,7 +33,7 @@ export default function CommunicationHub() {
         </Box>
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, gap: 4, mb: 4 }}>
+      <Box data-testid="communication-summary" sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(2, 1fr)' }, gap: 4, mb: 4 }}>
         <Card>
           <CardHeader sx={{ pb: 1.5 }}>
             <CardDescription>Active Templates</CardDescription>
@@ -55,18 +60,6 @@ export default function CommunicationHub() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader sx={{ pb: 1.5 }}>
-            <CardDescription>Messages Sent (30d)</CardDescription>
-            <CardTitle sx={{ fontSize: '1.875rem' }}>0</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '1.125rem', color: 'text.secondary' }}>
-              <MailIcon sx={{ height: 16, width: 16 }} />
-              <span>Across all channels</span>
-            </Box>
-          </CardContent>
-        </Card>
       </Box>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
@@ -86,9 +79,7 @@ export default function CommunicationHub() {
         </TabsList>
 
         <TabsContent value="templates" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 3 }}>
-          {isLoading ? (
-            <Box sx={{ textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>Loading templates...</Box>
-          ) : templates.length === 0 ? (
+          {templates.length === 0 ? (
             <Card>
               <CardContent sx={{ textAlign: 'center', py: 6 }}>
                 <DescriptionIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />

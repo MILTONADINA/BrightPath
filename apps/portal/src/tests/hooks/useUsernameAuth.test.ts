@@ -1,5 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+
+const { mockGetUserIdentity } = vi.hoisted(() => ({
+  mockGetUserIdentity: vi.fn(),
+}));
 
 const mockValidateUsername = vi.fn().mockResolvedValue({
   valid: true,
@@ -16,7 +20,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 vi.mock('@/lib/auth/usernameAuth', () => ({
-  getUserIdentity: vi.fn().mockResolvedValue({ username: 'testuser', display_name: 'Test User' }),
+  getUserIdentity: (...args: unknown[]) => mockGetUserIdentity(...args),
   setUsername: vi.fn().mockResolvedValue({ success: true }),
   validateUsername: (...args: unknown[]) => mockValidateUsername(...args),
 }));
@@ -28,11 +32,19 @@ vi.mock('@/lib/production-logger', () => ({
 import { useUsernameAuth } from '@/hooks/useUsernameAuth';
 
 describe('useUsernameAuth', () => {
+  beforeEach(() => {
+    mockGetUserIdentity.mockReset().mockResolvedValue({
+      username: 'testuser',
+      display_name: 'Test User',
+    });
+  });
+
   it('returns expected shape', () => {
     const { result } = renderHook(() => useUsernameAuth());
     expect(result.current).toHaveProperty('identity');
     expect(result.current).toHaveProperty('hasUsername');
     expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('error');
     expect(result.current).toHaveProperty('setUsername');
     expect(result.current).toHaveProperty('checkUsernameAvailability');
     expect(result.current).toHaveProperty('reloadIdentity');
@@ -61,6 +73,16 @@ describe('useUsernameAuth', () => {
   it('isLoading is boolean', () => {
     const { result } = renderHook(() => useUsernameAuth());
     expect(typeof result.current.isLoading).toBe('boolean');
+  });
+
+  it('exposes a failed identity read instead of reporting no username', async () => {
+    const requestFailure = new Error('identity unavailable');
+    mockGetUserIdentity.mockRejectedValue(requestFailure);
+
+    const { result } = renderHook(() => useUsernameAuth());
+
+    await waitFor(() => expect(result.current.error).toBe(requestFailure));
+    expect(result.current.hasUsername).toBe(false);
   });
 
   it('checkUsernameAvailability returns object with available property', async () => {

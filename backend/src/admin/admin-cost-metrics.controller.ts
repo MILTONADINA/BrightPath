@@ -1,10 +1,16 @@
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { AdminCostMetricsService } from './admin-cost-metrics.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { AdminCostMetricsResponseDto } from './dto/admin-cost-metrics-response.dto';
 
 /**
  * Per-tenant Supabase usage + estimated monthly cost for the admin Monitoring
@@ -22,7 +28,15 @@ export class AdminCostMetricsController {
   @ApiOperation({
     summary: 'Tenant Supabase usage and estimated monthly cost',
   })
-  costMetrics(@Req() req: AuthenticatedRequest) {
-    return this.service.costMetrics(req.user.sub);
+  @ApiOkResponse({ type: AdminCostMetricsResponseDto })
+  costMetrics(@Req() req: RoleScopedRequest) {
+    // The figures combine tables that do not all carry organization_id (most
+    // notably audit_logs), so this endpoint is deliberately tenant-global.
+    // Only a route-authorizing role row with organization_id NULL may read it.
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required for cost metrics',
+    );
+    return this.service.costMetrics(req.user.tenant_id);
   }
 }

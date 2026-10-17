@@ -58,6 +58,10 @@ export class LeaveService {
     );
   }
 
+  findAllRequests(a: WlActor, query: LeaveRequestQueryDto) {
+    return this.findAll(a, query);
+  }
+
   findByStaff(a: WlActor, staffId: string, query: LeaveRequestQueryDto) {
     return this.run(a, async () => {
       await this.selfStaff.assertManagerOrSelf(a, staffId);

@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { randomUUID } from 'node:crypto';
 import { LeaveController } from './leave.controller';
 import { LeaveService } from './leave.service';
@@ -9,6 +11,16 @@ import * as D from '../dto/work-and-leave.dto';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 import {
+  ADMIN,
+  ADMIN_X,
+  HOD,
+  S1,
+  S2,
+  T,
+  U1,
+  U2,
+  actor as principal,
+  createWorld,
   routesOf,
   validates,
 } from '../../../test/support/work-and-leave-memory-db';
@@ -314,5 +326,167 @@ describe('graph-work-and-leave D3 contract', () => {
         }),
       ).rejects.toBeDefined();
     }
+  });
+});
+
+/** r124 controller authorization checks now execute at @Wl and the facade. */
+describe('r124 LeaveController authorization regressions', () => {
+  const factoryOf = (handler: string) => {
+    const args = Reflect.getMetadata(
+      ROUTE_ARGS_METADATA,
+      LeaveController,
+      handler,
+    ) as Record<string, { factory?: (data: unknown, ctx: unknown) => unknown }>;
+    const entry = Object.values(args).find(
+      (arg) => typeof arg.factory === 'function',
+    );
+    if (!entry?.factory)
+      throw new Error(`Missing principal decorator: ${handler}`);
+    return entry.factory;
+  };
+  const context = (user: object | undefined) => ({
+    switchToHttp: () => ({ getRequest: () => ({ user }) }),
+  });
+
+  it.each(routesOf(LeaveController).map((route) => route.handler))(
+    '%s rejects absent, tenant-less, subject-less and falsy principals before domain work',
+    (handler) => {
+      const factory = factoryOf(handler);
+      for (const user of [
+        undefined,
+        {},
+        { sub: U1 },
+        { tenant_id: T },
+        { sub: '', tenant_id: T },
+        { sub: U1, tenant_id: '' },
+      ]) {
+        expect(() => factory(undefined, context(user))).toThrow(
+          ForbiddenException,
+        );
+      }
+      expect(
+        factory(undefined, context({ sub: U1, tenant_id: T, staff_id: S2 })),
+      ).toEqual({ userId: U1, tenantId: T });
+    },
+  );
+
+  it('R6-22 resolves the caller staff PK in-tenant and overwrites any body authority before forwarding', async () => {
+    const w = createWorld();
+    const resolve = jest.spyOn(w.selfStaff, 'resolveSelfStaffId');
+    const create = jest
+      .spyOn(w.requests, 'createRequest')
+      .mockResolvedValue({ id: 'lr-1' });
+    const dto = {
+      staff_id: S2,
+      tenant_id: 'attacker-tenant',
+    } as CreateLeaveRequestDto;
+    await w.leave.createRequest(dto, principal(U1));
+    expect(resolve).toHaveBeenCalledWith(U1, T);
+    expect(dto.tenant_id).toBe(T);
+    expect(dto.staff_id).toBe(S1);
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ tenant_id: T, staff_id: S1 }),
+      U1,
+    );
+  });
+
+  it('R6-22 propagates missing caller staff and never creates a request', async () => {
+    const w = createWorld();
+    const create = jest.spyOn(w.requests, 'createRequest');
+    await expect(
+      w.leave.createRequest({} as CreateLeaveRequestDto, principal(ADMIN)),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(create).not.toHaveBeenCalled();
+    expect(w.rows('staff_leave_requests')).toEqual([]);
+  });
+
+  it.each([
+    ['manager', HOD, S2],
+    ['teacher self', U1, S1],
+  ])(
+    'allows %s requests and balance only after object authorization passes',
+    async (_name, userId, staffId) => {
+      const w = createWorld();
+      const authorization = jest.spyOn(w.selfStaff, 'assertManagerOrSelf');
+      const requests = jest.spyOn(w.requests, 'findByStaff');
+      const balance = jest.spyOn(w.balance, 'getBalance');
+      const who = principal(userId);
+      await w.leave.findByStaff(staffId, {}, who);
+      await w.leave.getBalance(staffId, who);
+      expect(authorization).toHaveBeenCalledWith(who, staffId);
+      expect(requests).toHaveBeenCalledWith(staffId, T, {}, userId);
+      expect(balance).toHaveBeenCalledWith(staffId, T);
+    },
+  );
+
+  it.each([
+    ['teacher peer', U2],
+    ['another school manager', ADMIN_X],
+  ])(
+    'refuses %s requests and balance before the domain reader runs',
+    async (_name, userId) => {
+      const w = createWorld();
+      const requests = jest.spyOn(w.requests, 'findByStaff');
+      const balance = jest.spyOn(w.balance, 'getBalance');
+      await expect(
+        w.leave.findByStaff(S1, {}, principal(userId)),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        w.leave.getBalance(S1, principal(userId)),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(requests).not.toHaveBeenCalled();
+      expect(balance).not.toHaveBeenCalled();
+    },
+  );
+
+  it('R39-01 cancellation resolves JWT subject to the staff PK and never uses the subject as ownership', async () => {
+    const w = createWorld();
+    const lookup = jest.spyOn(w.selfStaff, 'findSelfStaffId');
+    const id = randomUUID();
+    w.rows('staff_leave_requests').push({
+      id,
+      tenant_id: T,
+      organization_id: null,
+      staff_id: S1,
+      leave_type: 'annual',
+      start_date: new Date('2026-06-01'),
+      end_date: new Date('2026-06-01'),
+      total_days: 1,
+      status: 'pending',
+      version: 1,
+      created_at: new Date(),
+    });
+    const result = await w.leave.cancel(id, {}, principal(U1));
+    expect(lookup).toHaveBeenCalledWith(U1, T);
+    expect(result).toMatchObject({ id, staff_id: S1, status: 'cancelled' });
+    expect(result.staff_id).not.toBe(U1);
+    expect(w.rows('staff_leave_requests')[0]).toMatchObject({
+      id,
+      staff_id: S1,
+      status: 'cancelled',
+    });
+  });
+
+  it('R39-01 a caller with neither ownership nor school authority cannot cancel and never writes', async () => {
+    const w = createWorld();
+    const id = randomUUID();
+    w.rows('staff_leave_requests').push({
+      id,
+      tenant_id: T,
+      organization_id: null,
+      staff_id: S1,
+      leave_type: 'annual',
+      start_date: new Date('2026-06-01'),
+      end_date: new Date('2026-06-01'),
+      total_days: 1,
+      status: 'pending',
+      version: 1,
+      created_at: new Date(),
+    });
+    await expect(
+      w.leave.cancel(id, {}, principal(randomUUID())),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(w.rows('staff_leave_requests')[0].status).toBe('pending');
+    expect(w.db.writes).toEqual([]);
   });
 });

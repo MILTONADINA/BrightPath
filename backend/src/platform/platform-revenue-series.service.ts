@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { monthKey, monthStart, pct, round2, sum } from './revenue-math.util';
+import {
+  fixedMoney,
+  monthKey,
+  monthStart,
+  pct,
+  sumExact,
+} from './revenue-math.util';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import {
   foldMonthlyRevenue,
@@ -72,32 +79,34 @@ export class PlatformRevenueSeriesService {
       {
         plan_name: string;
         tier: string;
-        revenue: number;
+        revenue: Prisma.Decimal;
         subscriber_count: number;
       }
     >();
     for (const s of subs) {
       const id = s.plan_catalog?.id ?? s.plan_id ?? 'unknown';
-      const price = (s.plan_catalog?.monthly_price_cents ?? 0) / 100;
+      const price = new Prisma.Decimal(
+        s.plan_catalog?.monthly_price_cents ?? 0,
+      ).div(100);
       const entry = byPlan.get(id) ?? {
         plan_name: s.plan_catalog?.display_name ?? 'Unknown',
         tier: s.plan_catalog?.name ?? id,
-        revenue: 0,
+        revenue: new Prisma.Decimal(0),
         subscriber_count: 0,
       };
-      entry.revenue += price;
+      entry.revenue = entry.revenue.plus(price);
       entry.subscriber_count += 1;
       byPlan.set(id, entry);
     }
 
-    const total = sum(Array.from(byPlan.values()).map((e) => e.revenue));
+    const total = sumExact(Array.from(byPlan.values()).map((e) => e.revenue));
     return Array.from(byPlan.entries()).map(([plan_id, e]) => ({
       plan_id,
       plan_name: e.plan_name,
       name: e.plan_name,
       tier: e.tier,
       count: e.subscriber_count,
-      revenue: round2(e.revenue),
+      revenue: fixedMoney(e.revenue),
       subscriber_count: e.subscriber_count,
       percentage: pct(e.revenue, total),
     }));
@@ -142,11 +151,11 @@ export class PlatformRevenueSeriesService {
       ([country_code, e]) =>
         [country_code, e.tenant_count, mergeConvertedRevenue(e.parts)] as const,
     );
-    const total = sum(merged.map(([, , m]) => m.revenue));
+    const total = sumExact(merged.map(([, , m]) => m.revenue));
     return merged.map(([country_code, tenant_count, m]) => ({
       country_code,
       country: nameByCode.get(country_code) ?? country_code,
-      revenue: round2(m.revenue),
+      revenue: fixedMoney(m.revenue),
       count: tenant_count,
       tenant_count,
       percentage: pct(m.revenue, total),

@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 /**
@@ -33,7 +33,7 @@ export class CreateUpgradeRequestDto {
 
 /** Owner review of a pending plan-upgrade request. */
 export class ReviewUpgradeRequestDto {
-  @ApiPropertyOptional({ enum: ['approve', 'reject'] })
+  @ApiProperty({ enum: ['approve', 'reject'] })
   @IsString()
   @IsIn(['approve', 'reject'])
   action!: 'approve' | 'reject';

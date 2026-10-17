@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,12 +19,29 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useBulkOperations', () => ({
-  useBulkEnrollStudents: () => ({
-    mutateAsync: vi.fn().mockResolvedValue(undefined),
-    isPending: false,
-  }),
+const bulkEnrollMutation = vi.hoisted(() => ({
+  mutateAsync: vi.fn(),
+  reset: vi.fn(),
 }));
+
+vi.mock('@/hooks/useBulkOperations', async () => {
+  const ReactActual = await vi.importActual<typeof import('react')>('react');
+  return {
+    useBulkEnrollStudents: () => {
+      const [data, setData] = ReactActual.useState<any>();
+      return {
+        mutateAsync: async (...args: unknown[]) => {
+          const result = await bulkEnrollMutation.mutateAsync(...args);
+          setData(result);
+          return result;
+        },
+        data,
+        reset: bulkEnrollMutation.reset,
+        isPending: false,
+      };
+    },
+  };
+});
 
 vi.mock('@/hooks/useAcademicData', () => ({
   useClassSections: () => ({
@@ -68,15 +85,24 @@ vi.mock('@/components/ui/label', () => ({
   Label: ({ children, ...props }: any) => <label {...props}>{children}</label>,
 }));
 
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => (
-    <div data-testid="select" data-value={value}>{children}</div>
-  ),
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="select-trigger" {...props}>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
-  SelectContent: ({ children }: any) => <div data-testid="select-content">{children}</div>,
-  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
-}));
+vi.mock('@/components/ui/select', async () => {
+  const ReactActual = await vi.importActual<typeof import('react')>('react');
+  const SelectContext = ReactActual.createContext<((value: string) => void) | undefined>(undefined);
+  return {
+    Select: ({ children, value, onValueChange }: any) => (
+      <SelectContext.Provider value={onValueChange}>
+        <div data-testid="select" data-value={value}>{children}</div>
+      </SelectContext.Provider>
+    ),
+    SelectTrigger: ({ children, ...props }: any) => <div data-testid="select-trigger" {...props}>{children}</div>,
+    SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+    SelectContent: ({ children }: any) => <div data-testid="select-content">{children}</div>,
+    SelectItem: ({ children, value }: any) => {
+      const onValueChange = ReactActual.useContext(SelectContext);
+      return <button type="button" data-value={value} onClick={() => onValueChange?.(value)}>{children}</button>;
+    },
+  };
+});
 
 vi.mock('@/components/ui/checkbox', () => ({
   Checkbox: ({ checked, onCheckedChange, ...props }: any) => (
@@ -127,6 +153,15 @@ const mockStudents: StudentWithFullProfile[] = [
 ];
 
 describe('BulkEnrollDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    bulkEnrollMutation.mutateAsync.mockResolvedValue({
+      success: 0,
+      failed: 0,
+      outcomes: [],
+    });
+  });
+
   it('renders nothing when open is false', () => {
     const { container } = wrap(
       <BulkEnrollDialog open={false} onOpenChange={vi.fn()} students={mockStudents} />
@@ -245,5 +280,33 @@ describe('BulkEnrollDialog', () => {
   it('renders scroll area for student list', () => {
     wrap(<BulkEnrollDialog open={true} onOpenChange={vi.fn()} students={mockStudents} />);
     expect(screen.getByTestId('scroll-area')).toBeTruthy();
+  });
+
+  it('keeps the failed student selected and the dialog open after partial enrollment', async () => {
+    bulkEnrollMutation.mutateAsync.mockResolvedValueOnce({
+      success: 1,
+      failed: 1,
+      outcomes: [
+        { requestedId: 'stu-1', status: 'succeeded' },
+        { requestedId: 'stu-2', status: 'failed', reason: 'Capacity reached' },
+      ],
+    });
+    const onOpenChange = vi.fn();
+    const { container } = wrap(
+      <BulkEnrollDialog open={true} onOpenChange={onOpenChange} students={mockStudents} />,
+    );
+
+    fireEvent.click(screen.getByText('Select All'));
+    fireEvent.click(container.querySelector('[data-value="ay-1"]')!);
+    fireEvent.click(container.querySelector('[data-value="cs-1"]')!);
+    fireEvent.click(screen.getByText('Enroll 2 Students'));
+
+    await waitFor(() => expect(screen.getByText('Partial completion')).toBeTruthy());
+    expect(screen.getByText(/Bob Otieno: Capacity reached/)).toBeTruthy();
+    expect(screen.getByText('Select Students (1 selected)')).toBeTruthy();
+    const checkboxes = screen.getAllByTestId('checkbox') as HTMLInputElement[];
+    expect(checkboxes[0].checked).toBe(false);
+    expect(checkboxes[1].checked).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 });

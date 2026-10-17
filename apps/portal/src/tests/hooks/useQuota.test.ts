@@ -77,9 +77,9 @@ describe('useQuota', () => {
     expect(result.current.isAtLimit).toBeFalsy();
   });
 
-  it('currentUsage defaults to 0 before data loads', () => {
+  it('currentUsage remains unknown before data loads', () => {
     const { result } = renderHook(() => useQuota('max_students'), { wrapper });
-    expect(result.current.currentUsage).toBe(0);
+    expect(result.current.currentUsage).toBeNull();
   });
 
   it('works with different counter keys', () => {

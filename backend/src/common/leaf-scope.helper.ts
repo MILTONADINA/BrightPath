@@ -12,11 +12,13 @@
  * Prisma connects as service_role and bypasses RLS, so this predicate is the
  * authoritative boundary for the staff work, time and leave operations.
  */
-import { normalizeRole, type AppRole } from '../auth/app-roles';
+import { normalizeRole, ROLE_ALIASES, type AppRole } from '../auth/app-roles';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /** The least a caller's grants need: their role rows, scoped by tenant. */
-type RoleReader = Pick<PrismaService, 'user_roles'>;
+type RoleReader = {
+  user_roles: Pick<PrismaService['user_roles'], 'findMany'>;
+};
 
 /**
  * The leaf schools (non-null organization ids) where `userId` holds one of
@@ -28,15 +30,30 @@ export async function managedLeaves(
   userId: string,
   allowed: readonly AppRole[],
 ): Promise<ReadonlySet<string>> {
+  const allowedRoles = new Set(
+    allowed.map((role) => ROLE_ALIASES[role] ?? role),
+  );
+  const storedRoles = [
+    ...allowedRoles,
+    ...Object.entries(ROLE_ALIASES)
+      .filter(([, canonical]) => allowedRoles.has(canonical))
+      .map(([alias]) => alias),
+  ];
   const rows = await prisma.user_roles.findMany({
-    where: { user_id: userId, tenant_id: tenantId },
+    // prisma-scan-allow-unbounded: INV-TRUTH-004/INV-TENANCY-002 require
+    // every qualifying school grant; a cap would silently omit authority.
+    where: {
+      user_id: userId,
+      tenant_id: tenantId,
+      organization_id: { not: null },
+      role: { in: storedRoles, mode: 'insensitive' },
+    },
     select: { role: true, organization_id: true },
-    take: 100,
   });
   const leaves = new Set<string>();
   for (const row of rows) {
     const role = normalizeRole(row.role);
-    if (!role || !allowed.includes(role)) continue;
+    if (!role || !allowedRoles.has(role)) continue;
     if (row.organization_id !== null) leaves.add(row.organization_id);
   }
   return leaves;

@@ -3,6 +3,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesCrudService } from './grades-crud.service';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { loadStudentStatsInputs } from './grades-student-stats-read.helper';
+import {
+  assertStudentGradeAccess,
+  type GradeReadCaller,
+} from './grades-read-authorization.helper';
 const pct = (g: {
   percentage: unknown;
   marks_obtained: unknown;
@@ -76,9 +81,13 @@ export class GradesStudentStatsService {
     studentId: string,
     termId?: string,
     learnerOnly = false,
+    caller?: GradeReadCaller,
   ): Promise<StudentStatsResult> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return GradesStudentStatsService.empty();
+    if (caller) {
+      await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+    }
 
     const where: Prisma.gradesWhereInput = {
       deleted_at: null,
@@ -88,40 +97,10 @@ export class GradesStudentStatsService {
       ...(termId ? { term_id: termId } : {}),
     };
 
-    // totalAssessments / averagePercentage / passRate are FULL-SET aggregates
-    // computed DB-side over the student's ENTIRE history — never rows.length of
-    // a capped page — so a long history is not undercounted or biased. The
-    // bounded DESC window (take:1000) below feeds ONLY the recent-window trend,
-    // the per-subject breakdown and the latest-5 list.
-    const [totalAssessments, passedCount, avgAgg, grades] = await Promise.all([
-      this.prisma.grades.count({ where }),
-      this.prisma.grades.count({
-        where: { ...where, percentage: { gte: 50 } },
-      }),
-      this.prisma.grades.aggregate({ where, _avg: { percentage: true } }),
-      this.prisma.grades.findMany({
-        where,
-        select: {
-          subject_id: true,
-          percentage: true,
-          marks_obtained: true,
-          max_marks: true,
-          letter_grade: true,
-          entered_at: true,
-          subjects: { select: { name: true, code: true } },
-          assessments: {
-            select: {
-              id: true,
-              name: true,
-              due_date: true,
-              courses: { select: { course_name: true } },
-            },
-          },
-        },
-        orderBy: { entered_at: 'desc' },
-        take: 1000,
-      }),
-    ]);
+    // INV-TRUTH-004: totals and subject breakdowns consume complete reads; only
+    // the explicitly recent trend/list retain their bounded descending window.
+    const [totalAssessments, passedCount, avgAgg, grades, subjectGrades] =
+      await loadStudentStatsInputs(this.prisma, where);
     if (!totalAssessments) return GradesStudentStatsService.empty();
 
     const ranges = await this.crud.loadGradeRanges(tenantId);
@@ -151,7 +130,7 @@ export class GradesStudentStatsService {
       string,
       { code: string; name: string; sum: number; n: number }
     >();
-    for (const g of grades) {
+    for (const g of subjectGrades) {
       const e = bySubject.get(g.subject_id) ?? {
         code: g.subjects?.code ?? '',
         name: g.subjects?.name ?? 'Subject',

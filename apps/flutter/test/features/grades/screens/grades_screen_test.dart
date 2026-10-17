@@ -24,6 +24,8 @@ class FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: _roles,
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -133,12 +135,14 @@ void main() {
           'subject_name': 'Mathematics',
           'score': 85,
           'total_marks': 100,
+          'letter_grade': 'B',
           'teacher_name': 'Mr. Ochieng',
         },
         {
           'subject_name': 'English',
           'score': 70,
           'total_marks': 100,
+          'letter_grade': 'C',
           'teacher_name': 'Ms. Wanjiru',
         },
       ];
@@ -178,16 +182,34 @@ void main() {
       expect(find.byType(DropdownButtonFormField<String>), findsNothing);
     });
 
-    testWidgets('letter grade displayed in CircleAvatar', (tester) async {
+    testWidgets('stored letter grade is displayed in CircleAvatar',
+        (tester) async {
       final grades = [
-        {'subject_name': 'Maths', 'score': 95, 'total_marks': 100},
+        {
+          'subject_name': 'Maths',
+          'score': 95,
+          'total_marks': 100,
+          'letter_grade': 'A',
+        },
       ];
 
       await tester.pumpWidget(_buildScreen(gradesValue: AsyncData(grades)));
       await tester.pumpAndSettle();
 
-      // 95% → 'A'
       expect(find.text('A'), findsOneWidget);
+    });
+
+    testWidgets('missing letter stays unassigned instead of using a ladder',
+        (tester) async {
+      final grades = [
+        {'subject_name': 'Maths', 'score': 85, 'total_marks': 100},
+      ];
+
+      await tester.pumpWidget(_buildScreen(gradesValue: AsyncData(grades)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('—'), findsOneWidget);
+      expect(find.text('B'), findsNothing);
     });
 
     testWidgets('displays the authoritative letter grade from the feed',
@@ -206,16 +228,6 @@ void main() {
 
       expect(find.text('B+'), findsOneWidget);
       expect(find.text('B'), findsNothing);
-    });
-  });
-
-  group('_letterGrade logic', () {
-    // Test the static letter grade calculation indirectly via the screen
-    test('grade labels map correctly', () {
-      // We can test the logic by checking the grades shown in the widget
-      // Since _letterGrade is private, we test through rendered output
-      // (covered by widget tests above)
-      expect(true, isTrue); // placeholder — actual logic tested via widget
     });
   });
 }

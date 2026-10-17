@@ -3,7 +3,7 @@
 // The canonical backend enforces caller roles, tenant feature settings, daily
 // quota, and throttling before translation. Keep the direct edge URL retired so
 // it cannot bypass those authoritative controls.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { retiredEdgeResponse } from "../_shared/retired-edge.ts";

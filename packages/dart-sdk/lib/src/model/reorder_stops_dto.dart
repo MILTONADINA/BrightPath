@@ -13,25 +13,29 @@ part 'reorder_stops_dto.g.dart';
 /// ReorderStopsDto
 ///
 /// Properties:
-/// * [stops] - Array of stop order updates
+/// * [stops] - Array of stop order updates (1..100)
 @BuiltValue()
-abstract class ReorderStopsDto implements Built<ReorderStopsDto, ReorderStopsDtoBuilder> {
-  /// Array of stop order updates
+abstract class ReorderStopsDto
+    implements Built<ReorderStopsDto, ReorderStopsDtoBuilder> {
+  /// Array of stop order updates (1..100)
   @BuiltValueField(wireName: r'stops')
   BuiltList<StopOrderItemDto> get stops;
 
   ReorderStopsDto._();
 
-  factory ReorderStopsDto([void updates(ReorderStopsDtoBuilder b)]) = _$ReorderStopsDto;
+  factory ReorderStopsDto([void updates(ReorderStopsDtoBuilder b)]) =
+      _$ReorderStopsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReorderStopsDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<ReorderStopsDto> get serializer => _$ReorderStopsDtoSerializer();
+  static Serializer<ReorderStopsDto> get serializer =>
+      _$ReorderStopsDtoSerializer();
 }
 
-class _$ReorderStopsDtoSerializer implements PrimitiveSerializer<ReorderStopsDto> {
+class _$ReorderStopsDtoSerializer
+    implements PrimitiveSerializer<ReorderStopsDto> {
   @override
   final Iterable<Type> types = const [ReorderStopsDto, _$ReorderStopsDto];
 
@@ -56,7 +60,11 @@ class _$ReorderStopsDtoSerializer implements PrimitiveSerializer<ReorderStopsDto
     ReorderStopsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -74,7 +82,9 @@ class _$ReorderStopsDtoSerializer implements PrimitiveSerializer<ReorderStopsDto
         case r'stops':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(StopOrderItemDto)]),
+            specifiedType: const FullType(BuiltList, [
+              FullType(StopOrderItemDto),
+            ]),
           ) as BuiltList<StopOrderItemDto>;
           result.stops.replace(valueDes);
           break;
@@ -106,4 +116,3 @@ class _$ReorderStopsDtoSerializer implements PrimitiveSerializer<ReorderStopsDto
     return result.build();
   }
 }
-

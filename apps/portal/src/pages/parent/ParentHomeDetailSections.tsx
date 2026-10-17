@@ -10,21 +10,31 @@ import DownloadIcon from "@mui/icons-material/Download";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/utils";
+import {
+  formatFeeAggregate,
+  type FeeCurrencyResolution,
+} from "@/lib/fee-currency";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from "@/lib/exact-money";
 
 interface FeeSummary {
-  totalOwed: number;
-  totalPaid: number;
-  balance: number;
+  totalOwed: string;
+  totalPaid: string;
+  balance: string;
   invoices: unknown[];
 }
 
 interface AcademicPerformance {
   average: number;
-  grade: string;
+  /**
+   * The SCHOOL'S band label for the term average, or null when the tenant has
+   * no configured scale (or the scale read failed). Null renders as an explicit
+   * absence — never as a letter this portal invented (INV-CONTRACT-006).
+   */
+  grade: string | null;
   termName?: string;
 }
 
@@ -56,8 +66,15 @@ interface UpcomingEvent {
 
 interface ParentHomeDetailSectionsProps {
   feeSummary: FeeSummary;
+  /**
+   * The denomination of the summed fee figures, or the fact that there isn't
+   * one. invoices.currency is per row and these totals span every owing
+   * invoice, so formatCurrency's `currency = "KES"` default mislabelled both
+   * non-KES tenants and cross-currency ledgers.
+   */
+  feeCurrency: FeeCurrencyResolution;
   academicPerformance: AcademicPerformance | null | undefined;
-  attendanceSummary: AttendanceSummary;
+  attendanceSummary: AttendanceSummary | null;
   recentCommunications: Communication[];
   upcomingEvents: UpcomingEvent[] | null | undefined;
   effectiveChildId: string | null;
@@ -66,6 +83,7 @@ interface ParentHomeDetailSectionsProps {
 
 export function ParentHomeDetailSections({
   feeSummary,
+  feeCurrency,
   academicPerformance,
   attendanceSummary,
   recentCommunications,
@@ -83,7 +101,7 @@ export function ParentHomeDetailSections({
               <CardTitle>Fee Summary</CardTitle>
               <CardDescription>Current term fees and payment status</CardDescription>
             </div>
-            {feeSummary && feeSummary.balance > 0 && (
+            {feeSummary && compareExactMoney(feeSummary.balance, "0.00") === 1 && (
               <Button onClick={() => onNavigate(`/parent/child-fees?child=${effectiveChildId}`)}>
                 Pay Now
               </Button>
@@ -94,16 +112,16 @@ export function ParentHomeDetailSections({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Fees</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{formatCurrency(feeSummary?.totalOwed || 0)}</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{formatFeeAggregate(feeSummary?.totalOwed ?? 0, feeCurrency)}</Box>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Paid</Box>
-              <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>{formatCurrency(feeSummary?.totalPaid || 0)}</Box>
+              <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>{formatFeeAggregate(feeSummary?.totalPaid ?? 0, feeCurrency)}</Box>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
               <Box component="span" sx={{ fontWeight: 500 }}>Balance Due</Box>
-              <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem', color: feeSummary && feeSummary.balance > 0 ? 'error.main' : 'success.main' }}>
-                {formatCurrency(feeSummary?.balance || 0)}
+              <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem', color: feeSummary && compareExactMoney(feeSummary.balance, "0.00") === 1 ? 'error.main' : 'success.main' }}>
+                {formatFeeAggregate(feeSummary?.balance ?? 0, feeCurrency)}
               </Box>
             </Box>
             {feeSummary && feeSummary.invoices.length > 0 && (
@@ -149,7 +167,13 @@ export function ParentHomeDetailSections({
                 </div>
                 <Box sx={{ textAlign: 'right' }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Grade</Box>
-                  <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{academicPerformance.grade}</Box>
+                  {academicPerformance.grade ? (
+                    <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{academicPerformance.grade}</Box>
+                  ) : (
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', maxWidth: 220 }}>
+                      Not available — no school grading scale
+                    </Box>
+                  )}
                 </Box>
               </Box>
               <Button
@@ -177,24 +201,24 @@ export function ParentHomeDetailSections({
           <CardDescription>This term attendance overview</CardDescription>
         </CardHeader>
         <CardContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {attendanceSummary ? <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
               <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.success.main, 0.1) }}>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{attendanceSummary?.present || 0}</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{attendanceSummary.present}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Present</Box>
               </Box>
               <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.error.main, 0.1) }}>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{attendanceSummary?.absent || 0}</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{attendanceSummary.absent}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Absent</Box>
               </Box>
               <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.warning.main, 0.1) }}>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{attendanceSummary?.late || 0}</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{attendanceSummary.late}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Late</Box>
               </Box>
             </Box>
             <Box sx={{ textAlign: 'center' }}>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance Rate</Box>
-              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceSummary?.rate || 0}%</Box>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceSummary.rate}%</Box>
             </Box>
             <Button
               variant="outline"
@@ -203,7 +227,10 @@ export function ParentHomeDetailSections({
             >
               View Full Attendance History <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
-          </Box>
+          </Box> : (
+            // INV-TRUTH-001: a rejected stats read must not paint a zeroed register.
+            <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>Attendance could not be loaded</Box>
+          )}
         </CardContent>
       </Card>
 
@@ -247,7 +274,7 @@ export function ParentHomeDetailSections({
                 <Box key={event.id} sx={{ fontSize: '0.875rem', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                   <Box component="p" sx={{ fontWeight: 500 }}>{event.title}</Box>
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                    {format(new Date(event.start_date), "MMM d, yyyy")}
+                    {formatDbDate(event.start_date, "MMM d, yyyy")}
                     {event.event_type && ` • ${event.event_type}`}
                   </Box>
                 </Box>

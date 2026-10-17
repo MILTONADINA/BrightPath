@@ -38,6 +38,8 @@ class _FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -157,7 +159,8 @@ void main() {
     // So these tests must actually select a class via the UI before asserting
     // the post-class-selection copy, otherwise the body shows the initial
     // 'Select a class and assessment to begin' message instead.
-    testWidgets('shows "Select an assessment" when class chosen but no '
+    testWidgets(
+        'shows "Select an assessment" when class chosen but no '
         'assessment', (tester) async {
       tester.view.physicalSize = const Size(1200, 2000);
       tester.view.devicePixelRatio = 1.0;
@@ -186,7 +189,8 @@ void main() {
       expect(find.text('Select an assessment'), findsOneWidget);
     });
 
-    testWidgets('shows "No students enrolled" when assessment chosen but '
+    testWidgets(
+        'shows "No students enrolled" when assessment chosen but '
         'no entries', (tester) async {
       tester.view.physicalSize = const Size(1200, 2000);
       tester.view.devicePixelRatio = 1.0;
@@ -321,12 +325,14 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Network exploded'), findsOneWidget);
+      expect(find.text('Failed to save grades'), findsOneWidget);
+      expect(find.textContaining('Network exploded'), findsNothing);
     });
   });
 
   group('GradeEntryScreen navigation + selection', () {
-    testWidgets('back button uses /grades fallback when there is nothing to '
+    testWidgets(
+        'back button uses /grades fallback when there is nothing to '
         'pop', (tester) async {
       final notifier = _BaseGradeNotifier(const GradeEntryState());
       await tester.pumpWidget(_buildScreen(notifier));

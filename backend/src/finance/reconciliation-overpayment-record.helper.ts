@@ -1,13 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 type Tx = Prisma.TransactionClient;
-
-const toCents = (value: unknown): number | null => {
-  const amount = Number(value);
-  const cents = Math.round(amount * 100);
-  return Number.isFinite(amount) && Number.isSafeInteger(cents) ? cents : null;
-};
 
 const metadataRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -35,22 +33,22 @@ export async function completeOverpaymentReconciliation(
     payment: { id: string; amount: unknown };
     tenantId: string;
     invoiceId: string;
-    invoiceAmount: number; // justified: validated/rounded reconciliation amount
+    invoiceAmount: Prisma.Decimal.Value;
     creditNote: {
       id: string | null;
-      amount: number; // justified: rounded surplus persisted as Decimal
+      amount: Prisma.Decimal.Value;
     };
   },
 ): Promise<void> {
-  const paymentCents = toCents(args.payment.amount);
-  const invoiceCents = toCents(args.invoiceAmount);
-  const creditCents = toCents(args.creditNote.amount);
+  const paymentCents = minorUnitsFromMoney(args.payment.amount);
+  const invoiceCents = minorUnitsFromMoney(args.invoiceAmount);
+  const creditCents = minorUnitsFromMoney(args.creditNote.amount);
   if (
     paymentCents === null ||
     invoiceCents === null ||
     creditCents === null ||
-    invoiceCents <= 0 ||
-    creditCents <= 0 ||
+    invoiceCents <= 0n ||
+    creditCents <= 0n ||
     invoiceCents + creditCents !== paymentCents
   ) {
     throw new ConflictException(
@@ -85,13 +83,16 @@ export async function completeOverpaymentReconciliation(
       metadata: {
         ...metadata,
         invoice_allocations: [
-          { invoice_id: args.invoiceId, amount: invoiceCents / 100 },
+          {
+            invoice_id: args.invoiceId,
+            amount: fixedMoneyFromMinorUnits(invoiceCents),
+          },
         ],
         overpayment_allocation: {
           invoice_id: args.invoiceId,
-          invoice_amount: invoiceCents / 100,
+          invoice_amount: fixedMoneyFromMinorUnits(invoiceCents),
           credit_note_id: args.creditNote.id,
-          credit_note_amount: creditCents / 100,
+          credit_note_amount: fixedMoneyFromMinorUnits(creditCents),
         },
       },
     },

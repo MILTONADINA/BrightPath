@@ -9,12 +9,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { TvetIndustryFacade } from './tvet-industry.facade';
 // prettier-ignore
 import { resolveAssessorStaffId, requireAssessorStaffId } from './tvet-assessment-ownership';
 // prettier-ignore
 import { CreateCompetencyAssessmentDto, UpdateCompetencyAssessmentDto, AssessmentsQueryDto } from './dto/tvet.dto';
-
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
 @Controller('tvet')
@@ -22,12 +20,10 @@ import { CreateCompetencyAssessmentDto, UpdateCompetencyAssessmentDto, Assessmen
 export class TvetAssessmentsController {
   constructor(
     private readonly tvetService: TvetService,
-    private readonly industry: TvetIndustryFacade,
     private readonly prisma: PrismaService,
   ) {}
-
   @Post('assessments')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Create a competency assessment' })
   async createAssessment(
     @Body() dto: CreateCompetencyAssessmentDto,
@@ -35,32 +31,55 @@ export class TvetAssessmentsController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    // assessor_id FKs staff.id, not the auth user id (req.user.sub).
     // prettier-ignore
     const assessorId = await requireAssessorStaffId(this.prisma, req.user?.sub ?? '', tenantId);
-    return this.tvetService.createCompetencyAssessment({
-      ...dto,
-      tenant_id: tenantId,
-      assessor_id: assessorId,
-    });
+    // prettier-ignore
+    const roles = (req as Request & { authorizedRoles?: string[] }).authorizedRoles ?? req.userRoles;
+    // prettier-ignore
+    return this.tvetService.createCompetencyAssessment(
+      { ...dto, tenant_id: tenantId, assessor_id: assessorId },
+      { userId: assessorId, actorUserId: req.user?.sub ?? '', roles },
+    );
   }
 
   @Get('assessments')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.INSTRUCTOR,
+  )
   @ApiOperation({ summary: 'List competency assessments' })
-  findAssessments(@Req() req: Request, @Query() query: AssessmentsQueryDto) {
+  async findAssessments(
+    @Req() req: Request,
+    @Query() query: AssessmentsQueryDto,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    const roles =
+      (req as Request & { authorizedRoles?: string[] }).authorizedRoles ??
+      req.userRoles;
+    const staffId = await resolveAssessorStaffId(
+      this.prisma,
+      req.user?.sub ?? '',
+      tenantId,
+    );
     return this.tvetService.findCompetencyAssessments(
-      req.user?.tenant_id ?? '',
+      tenantId,
       {
         ...query,
         fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
         toDate: query.toDate ? new Date(query.toDate) : undefined,
       },
+      {
+        userId: staffId ?? req.user?.sub ?? '',
+        actorUserId: req.user?.sub ?? '',
+        roles,
+      },
     );
   }
 
   @Patch('assessments/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.INSTRUCTOR)
   @ApiOperation({ summary: 'Update a competency assessment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   async updateAssessment(
@@ -71,7 +90,18 @@ export class TvetAssessmentsController {
     // prettier-ignore
     const staffId = await resolveAssessorStaffId(this.prisma, req.user?.sub ?? '', req.user?.tenant_id ?? '');
     // prettier-ignore
-    return this.tvetService.updateCompetencyAssessment(id, dto, req.user?.tenant_id ?? '', { userId: staffId ?? req.user?.sub ?? '', roles: req.userRoles });
+    const roles = (req as Request & { authorizedRoles?: string[] }).authorizedRoles ?? req.userRoles;
+    // prettier-ignore
+    return this.tvetService.updateCompetencyAssessment(
+      id,
+      dto,
+      req.user?.tenant_id ?? '',
+      {
+        userId: staffId ?? req.user?.sub ?? '',
+        actorUserId: req.user?.sub ?? '',
+        roles,
+      },
+    );
   }
 
   @Delete('assessments/:id')
@@ -85,6 +115,11 @@ export class TvetAssessmentsController {
     return this.tvetService.deleteCompetencyAssessment(
       id,
       req.user?.tenant_id ?? '',
+      {
+        userId: req.user?.sub ?? '',
+        actorUserId: req.user?.sub ?? '',
+        roles: req.userRoles,
+      },
     );
   }
 
@@ -103,48 +138,7 @@ export class TvetAssessmentsController {
       studentId,
       req.user?.tenant_id ?? '',
       programId,
+      req.user?.sub ?? '',
     );
-  }
-
-  @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Get TVET statistics overview' })
-  getStats(@Req() req: Request) {
-    return this.industry.getTvetStats(req.user?.tenant_id ?? '');
-  }
-
-  @Get('stats/principal')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Get principal-level TVET stats' })
-  getPrincipalStats(@Req() req: Request) {
-    return this.industry.getPrincipalStats(req.user?.tenant_id ?? '');
-  }
-
-  @Get('stats/liaison')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Get liaison officer stats' })
-  getLiaisonStats(@Req() req: Request) {
-    return this.industry.getLiaisonStats(req.user?.tenant_id ?? '');
-  }
-
-  @Get('stats/hod')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({ summary: 'Get HOD-level TVET stats' })
-  getHodStats(@Req() req: Request) {
-    return this.industry.getHodStats(req.user?.tenant_id ?? '');
-  }
-
-  @Get('stats/workshop')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Get workshop supervisor stats' })
-  getWorkshopStats(@Req() req: Request) {
-    return this.industry.getWorkshopStats(req.user?.tenant_id ?? '');
-  }
-
-  @Get('stats/pass-rates')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({ summary: 'Get competency pass rates' })
-  getPassRates(@Req() req: Request) {
-    return this.industry.getCompetencyPassRates(req.user?.tenant_id ?? '');
   }
 }

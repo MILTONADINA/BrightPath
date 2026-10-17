@@ -10,15 +10,24 @@ export type { MedicalRecord } from "@/lib/api/health";
 
 export type CreateMedicalRecordInput = Record<string, unknown>;
 
-export function useMedicalRecords() {
+export function useMedicalRecords(page = 1, search?: string) {
     const { profile } = useAuth();
     return useQuery({
-        queryKey: ['medical-records', profile?.tenant_id],
+        queryKey: ['medical-records', profile?.tenant_id, page, search],
         queryFn: async () => {
             if (!profile?.tenant_id) throw new Error("No tenant context");
-            return healthApi.fetchMedicalRecords(profile.tenant_id);
+            return healthApi.fetchMedicalRecords(profile.tenant_id, page, 50, search);
         },
         enabled: !!profile?.tenant_id
+    });
+}
+
+export function useMedicalRecordStatistics() {
+    const { profile } = useAuth();
+    return useQuery({
+        queryKey: ['medical-record-statistics', profile?.tenant_id],
+        queryFn: () => healthApi.fetchMedicalRecordStatistics(),
+        enabled: !!profile?.tenant_id,
     });
 }
 

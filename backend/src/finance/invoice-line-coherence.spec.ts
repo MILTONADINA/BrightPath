@@ -12,6 +12,14 @@ describe('assertInvoiceLinesCoherent', () => {
     expect(() => assertInvoiceLinesCoherent([line()])).not.toThrow();
   });
 
+  it('accepts an exact free line with the nullable quantity default', () => {
+    expect(() =>
+      assertInvoiceLinesCoherent([
+        line({ amount: 0, quantity: null, unit_price: 0 }),
+      ]),
+    ).not.toThrow();
+  });
+
   it.each([0, 0.5])(
     'rejects quantity %s because invoice_items.quantity is a positive Int',
     (quantity) => {

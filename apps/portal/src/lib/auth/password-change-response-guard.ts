@@ -19,6 +19,7 @@ interface ApiErrorShape {
     data?: {
       code?: unknown;
       data?: { code?: unknown };
+      error?: { code?: unknown };
     };
   };
 }
@@ -29,7 +30,8 @@ export function isForcedPasswordChangeError(error: unknown): boolean {
   const payload = (error as ApiErrorShape | null)?.response?.data;
   return (
     payload?.code === "FORCE_PASSWORD_CHANGE" ||
-    payload?.data?.code === "FORCE_PASSWORD_CHANGE"
+    payload?.data?.code === "FORCE_PASSWORD_CHANGE" ||
+    payload?.error?.code === "FORCE_PASSWORD_CHANGE"
   );
 }
 

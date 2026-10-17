@@ -7,6 +7,8 @@ export const GRADE_LIST_ROLES = [
   UserRole.ADMIN,
   UserRole.SCHOOL_ADMIN,
   UserRole.PRINCIPAL,
+  UserRole.DEPUTY_ACADEMICS,
+  UserRole.DIRECTOR_OF_STUDIES,
   UserRole.HOD,
   UserRole.EXAM_OFFICER,
   UserRole.PARENT,

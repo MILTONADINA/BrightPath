@@ -14,6 +14,7 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import UploadIcon from "@mui/icons-material/Upload";
+import type { SvgIconComponent } from '@mui/icons-material';
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import {
@@ -32,7 +33,7 @@ import Box from "@mui/material/Box";
 const getMenuItems = (): Array<{
   title: string;
   url: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: SvgIconComponent;
   isLogout?: boolean;
 }> => {
   return [
@@ -220,7 +221,7 @@ export function AppSidebar() {
         <>
           <Separator />
           <Box sx={{ p: 3.5, fontSize: '1.125rem', color: 'text.secondary', flexShrink: 0 }}>
-            <Box component="p" sx={{ fontWeight: 500, fontSize: '1.25rem' }}>SchoolHub</Box>
+            <Box component="p" sx={{ fontWeight: 500, fontSize: '1.25rem' }}>BrightPath</Box>
             <Box component="p" sx={{ mt: 1.5, fontSize: '1.125rem' }}>School Management System</Box>
           </Box>
         </>

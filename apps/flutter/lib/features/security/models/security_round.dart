@@ -88,6 +88,7 @@ String securityRoundStatusLabel(String? status) {
 }
 
 String securityRoundLocalSyncLabel(String? status) => switch (status) {
+      'committed' => 'Saved — confirming',
       'failed' => 'Sync failed',
       'conflicted' => 'Needs review',
       String() => 'Pending sync',

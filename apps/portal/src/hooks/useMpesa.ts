@@ -15,15 +15,8 @@ export function useInitiateMpesaPayment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ 
-      invoiceId, 
-      phoneNumber, 
-      amount 
-    }: { 
-      invoiceId: string; 
-      phoneNumber: string; 
-      amount: number;
-    }) => {
+    mutationFn: async (input: financialApi.MpesaPaymentInput) => {
+      const { invoiceId, phoneNumber, amount } = input;
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       // Authorization check

@@ -49,7 +49,7 @@ export class InstitutionPrePrimaryController {
   }
 
   @Post('pre-primary/activity-assessments')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a pre-primary activity assessment' })
   @ApiResponse({
     status: 201,
@@ -74,7 +74,7 @@ export class InstitutionPrePrimaryController {
   }
 
   @Get('pre-primary/active-students')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get active pre-primary students' })
   @ApiResponse({
     status: 200,
@@ -98,7 +98,7 @@ export class InstitutionPrePrimaryController {
   }
 
   @Get('pre-primary/milestones')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get developmental milestones' })
   @ApiResponse({ status: 200, description: 'Milestones returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -110,7 +110,7 @@ export class InstitutionPrePrimaryController {
   }
 
   @Get('pre-primary/students/:studentId/milestones')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get milestone progress for a student' })
   @ApiResponse({

@@ -94,7 +94,7 @@ export function usePostHogAnalytics() {
   );
 
   const trackPaymentCreated = useCallback(
-    (props: { amount: number; currency: string; gateway: string }) => {
+    (props: { amount: string; currency: string; gateway: string }) => {
       trackEvent('payment_created', {
         amount: props.amount,
         currency: props.currency,

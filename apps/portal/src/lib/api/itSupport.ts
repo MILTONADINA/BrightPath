@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllRows } from './pagination';
 
 // ============================================
 // Types
@@ -66,12 +67,11 @@ export async function fetchITStats(_tenantId?: string): Promise<ITStats> {
 
 export async function fetchITTickets(
   _tenantId?: string,
-  limit: number = 30
+  _limit: number = 30
 ): Promise<ITTicket[]> {
-  const { data } = await backendApi.get<ITTicket[]>('/it-support/tickets', {
-    params: { limit: String(limit) },
-  });
-  return data || [];
+  return fetchAllRows<ITTicket>((after) => backendApi.get('/it-support/tickets', {
+    params: { limit: 100, after },
+  }), { resource: 'IT support tickets' });
 }
 
 export interface CreateITTicketInput {

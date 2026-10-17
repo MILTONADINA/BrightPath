@@ -15,33 +15,51 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useFeeStructures, useFeeStats } from "@/hooks/queries/useFinancial";
+import { formatFeeAggregate, type FeeCurrencyResolution } from "@/lib/fee-currency";
 
 import Box from "@mui/material/Box";
 
-interface FeeStructure { id: string; name: string; description?: string; amount: number; category?: string; academic_year_id?: string; created_at?: string; }
-interface FeeStats { totalInvoiced: number; totalCollected: number; totalOutstanding: number; collectionRate: number; invoiceCount: number; paidInvoices: number; overdueInvoices: number; }
+interface FeeStructure { id: string; name: string; description?: string; amount: string; category?: string; academic_year_id?: string; created_at?: string; }
+interface FeeStats { currency: string | null; totalInvoiced: string; totalCollected: string; totalOutstanding: string; collectionRate: number; invoiceCount: number; paidInvoices: number; overdueInvoices: number; }
 
 export default function FeeStructuresPage() {
-  const { data: structures, isLoading, error, } = useFeeStructures();
-  const { data: stats, } = useFeeStats();
+  const { data: structures, isLoading, error: structuresError, refetch: refetchStructures } = useFeeStructures();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useFeeStats();
 
-  if (isLoading) {
+  if (isLoading || statsLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
   // Error state
-  if (error) {
+  const readError = structuresError || statsError;
+  // INV-TRUTH-001: failed structure/stat reads are not zero collections or an
+  // empty fee-structure registry.
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetchStructures(), refetchStats()])}
       />
     );
   }
   const typedStructures = (structures || []) as FeeStructure[];
-  const typedStats = (stats || { totalInvoiced: 0, totalCollected: 0, totalOutstanding: 0, collectionRate: 0, invoiceCount: 0, paidInvoices: 0, overdueInvoices: 0 }) as FeeStats;
+  const typedStats = (stats || { currency: null, totalInvoiced: "0.00", totalCollected: "0.00", totalOutstanding: "0.00", collectionRate: 0, invoiceCount: 0, paidInvoices: 0, overdueInvoices: 0 }) as FeeStats;
+
+  // A tenant's ledger may be KES, NGN, USD or any other ISO-4217 code, so the
+  // old hardcoded "$" mislabelled every non-USD school's fees (a KES 15,000 fee
+  // shown as "$15,000" misstates it ~130x). The unit comes from the backend
+  // aggregate, which scopes /finance/stats to exactly one currency and names it.
+  // `formatFeeAggregate` (which wraps lib/utils.formatCurrency — the formatter
+  // already used across pages/finance, unlike lib/payments/currency whose
+  // closed `Currency` union cannot accept an arbitrary server-supplied code)
+  // refuses to invent a denomination when the unit is unknown. fee_structures
+  // has no currency column, so its amounts are in that same tenant unit.
+  const feeCurrency: FeeCurrencyResolution = typedStats.currency
+    ? { kind: "single", currency: typedStats.currency }
+    : { kind: "unavailable" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -53,21 +71,21 @@ export default function FeeStructuresPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Invoiced</CardTitle>
             <MonetizationOnIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>${typedStats.totalInvoiced.toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatFeeAggregate(typedStats.totalInvoiced, feeCurrency)}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collected</CardTitle>
             <AccountBalanceIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${typedStats.totalCollected.toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{formatFeeAggregate(typedStats.totalCollected, feeCurrency)}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outstanding</CardTitle>
             <ReceiptIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>${typedStats.totalOutstanding.toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{formatFeeAggregate(typedStats.totalOutstanding, feeCurrency)}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -102,7 +120,7 @@ export default function FeeStructuresPage() {
                     <TableCell sx={{ fontWeight: 500 }}>{fee.name}</TableCell>
                     <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fee.description || "-"}</TableCell>
                     <TableCell><Badge variant="outline">{fee.category || "General"}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${fee.amount?.toLocaleString()}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{formatFeeAggregate(fee.amount, feeCurrency)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

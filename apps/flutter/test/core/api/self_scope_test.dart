@@ -74,53 +74,38 @@ void main() {
   });
 
   group('resolveOwnClassSectionId', () {
-    test('prefers an active enrollment over an inactive one', () async {
+    test('uses the backend authoritative current-class resolver', () async {
       final api = MapApiClient({
-        '/students/by-profile/p1/with-enrollments': {
-          'data': {
-            'student_enrollments': [
-              {'status': 'inactive', 'class_section_id': 'old'},
-              {'status': 'active', 'class_section_id': 'cs-1'},
-            ],
-          },
+        '/students/by-profile/p1/id': {
+          'data': {'id': 'stu-1'},
+        },
+        '/students/stu-1/class-section': {
+          'data': {'class_section_id': 'cs-1'},
         },
       });
       expect(await resolveOwnClassSectionId(api, 'p1'), 'cs-1');
+      expect(api.requestedPaths, [
+        '/students/by-profile/p1/id',
+        '/students/stu-1/class-section',
+      ]);
     });
 
-    test('treats enrolled as active', () async {
+    test('returns null when the backend reports no current class section', () async {
       final api = MapApiClient({
-        '/students/by-profile/p1/with-enrollments': {
-          'data': {
-            'student_enrollments': [
-              {'status': 'enrolled', 'class_section_id': 'cs-enrolled'},
-            ],
-          },
+        '/students/by-profile/p1/id': {
+          'data': {'id': 'stu-1'},
         },
-      });
-      expect(await resolveOwnClassSectionId(api, 'p1'), 'cs-enrolled');
-    });
-
-    test('falls back to the first row when none are active', () async {
-      final api = MapApiClient({
-        '/students/by-profile/p1/with-enrollments': {
-          'data': {
-            'student_enrollments': [
-              {'class_section_id': 'cs-first'},
-            ],
-          },
-        },
-      });
-      expect(await resolveOwnClassSectionId(api, 'p1'), 'cs-first');
-    });
-
-    test('returns null when there are no enrollments', () async {
-      final api = MapApiClient({
-        '/students/by-profile/p1/with-enrollments': {
-          'data': {'student_enrollments': <dynamic>[]},
-        },
+        '/students/stu-1/class-section': {'data': null},
       });
       expect(await resolveOwnClassSectionId(api, 'p1'), isNull);
+    });
+
+    test('does not request class scope when the profile has no student', () async {
+      final api = MapApiClient({
+        '/students/by-profile/p1/id': {'data': null},
+      });
+      expect(await resolveOwnClassSectionId(api, 'p1'), isNull);
+      expect(api.requestedPaths, ['/students/by-profile/p1/id']);
     });
   });
 
@@ -143,6 +128,22 @@ void main() {
         '/parents/par-1/linked-students': {'data': <dynamic>[]},
       });
       expect(await resolveLinkedStudentIds(api, 'par-1'), isEmpty);
+    });
+
+    test('[INV-TRUTH-004] refuses linked students at the unpaged server cap',
+        () async {
+      final api = MapApiClient({
+        '/parents/par-1/linked-students': {
+          'data': [
+            for (var index = 0; index < 100; index++) {'id': 'c$index'},
+          ],
+        },
+      });
+
+      await expectLater(
+        resolveLinkedStudentIds(api, 'par-1'),
+        throwsStateError,
+      );
     });
   });
 }

@@ -18,16 +18,34 @@ import { useNavigate } from "react-router-dom";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
 import { useDepartmentStats } from "@/hooks/useDepartmentStats";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import Box from "@mui/material/Box";
 
 export default function HODDashboardNew() {
   const navigate = useNavigate();
-  const { data: department, isLoading: deptLoading } = useHODDepartment();
-  const { data: stats, isLoading: statsLoading } = useDepartmentStats(department?.id);
-  
+  const {
+    data: department,
+    isLoading: deptLoading,
+    error: deptError,
+    refetch: refetchDepartment,
+  } = useHODDepartment();
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    error: statsError,
+    refetch: refetchStats,
+  } = useDepartmentStats(department?.id);
+
   if (deptLoading || statsLoading) {
     return <LoadingSpinner size="lg" text="Loading department data..." />;
+  }
+
+  // INV-TRUTH-001: neither a failed department read nor failed stats read is a
+  // genuine unassigned department / four zero KPIs; keep outages retryable.
+  const readError = deptError ?? statsError;
+  if (readError) {
+    return <ErrorState error={readError} retry={() => { void Promise.all([refetchDepartment(), refetchStats()]); }} />;
   }
 
   if (!department) {
@@ -50,28 +68,28 @@ export default function HODDashboardNew() {
   const statCards = [
     { 
       label: "Department Staff", 
-      value: stats?.staffCount || 0, 
+      value: stats?.staffCount ?? 0,
       icon: PeopleIcon, 
       color: "text-primary",
       action: () => navigate("/hod/department-staff")
     },
     { 
       label: "Active Courses", 
-      value: stats?.coursesCount || 0, 
+      value: stats?.coursesCount ?? 0,
       icon: MenuBookIcon, 
       color: "text-accent",
       action: () => navigate("/hod/department-courses")
     },
     { 
       label: "Pending Verification", 
-      value: stats?.pendingGrades || 0, 
+      value: stats?.pendingGrades ?? 0,
       icon: ErrorIcon, 
       color: "text-warning",
       action: () => navigate("/hod/department-grades")
     },
     { 
       label: "Pass Rate", 
-      value: `${stats?.passRate || 0}%`, 
+      value: `${stats?.passRate ?? 0}%`,
       icon: TrendingUpIcon, 
       color: "text-success"
     },
@@ -130,7 +148,7 @@ export default function HODDashboardNew() {
           </CardHeader>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-              {stats?.pendingGrades || 0} assessments awaiting HOD verification
+              {stats?.pendingGrades ?? 0} grade records awaiting HOD verification
             </Box>
             <Button 
               onClick={() => navigate("/hod/department-grades")} 

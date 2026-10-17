@@ -1,5 +1,9 @@
 import { PrismaService } from '../prisma/prisma.service';
 import type { PreloadAttendance } from './offline-preload.service';
+import {
+  ActorOrganizationScope,
+  organizationRecordScopeWhere,
+} from '../common/organization-scope.helper';
 
 /**
  * Load the tenant's recent attendance for the offline preload bundle.
@@ -16,11 +20,24 @@ export async function loadPreloadAttendance(
   tenantId: string,
   since: Date,
   cap: number,
+  organizationScope: ActorOrganizationScope,
 ): Promise<PreloadAttendance[]> {
   const entries = await prisma.attendance_entries.findMany({
     where: {
       tenant_id: tenantId,
-      attendance_records: { date: { gte: since } },
+      students: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...organizationRecordScopeWhere(organizationScope),
+      },
+      attendance_records: {
+        tenant_id: tenantId,
+        date: { gte: since },
+        classes: {
+          tenant_id: tenantId,
+          ...organizationRecordScopeWhere(organizationScope),
+        },
+      },
     },
     select: {
       id: true,

@@ -40,7 +40,12 @@ export class EnrollmentsMutationsService {
     // replay would otherwise INSERT a second active enrolment for the same
     // student+class+year, double-counting rosters and fee generation. Return the
     // existing active row idempotently (no duplicate, no spurious audit CREATE).
-    const existing = await this.querySvc.checkExisting(
+    // ...and the guard is keyed on (student_id, academic_year_id), the same
+    // active natural key both bulk paths dedupe on. A section-scoped guard let
+    // a student already active in section A of the year be created again into
+    // section B: two active rows, two rosters. Same section -> idempotent
+    // return; different section -> 409 (that move is the transfer workflow).
+    const existing = await this.querySvc.checkExistingForCreate(
       data.tenant_id,
       data.student_id,
       data.class_section_id,

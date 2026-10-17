@@ -30,6 +30,7 @@ import {
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
+  confirmMpesaCapturedFeeReplay,
   type FeeClaimRevertClient,
   type FeeSettlementClient,
   type PendingFeePayment,
@@ -38,10 +39,7 @@ import {
   settleFeePayment,
 } from "./index.ts";
 
-type RpcCall = {
-  fn: string;
-  args: Record<string, unknown>;
-};
+type SettlementCall = Record<string, unknown>;
 
 type UpdateCall = {
   table: string;
@@ -64,8 +62,12 @@ function fakeClient(
     error: null,
   },
   latestStatus: string | null = "completed",
-): { client: FeeSettlementClient; rpcCalls: RpcCall[]; updates: UpdateCall[] } {
-  const rpcCalls: RpcCall[] = [];
+): {
+  client: FeeSettlementClient;
+  rpcCalls: SettlementCall[];
+  updates: UpdateCall[];
+} {
+  const rpcCalls: SettlementCall[] = [];
   const updates: UpdateCall[] = [];
 
   const client: FeeSettlementClient = {
@@ -112,8 +114,8 @@ function fakeClient(
       };
     },
     // deno-lint-ignore require-await
-    async rpc(fn, args) {
-      rpcCalls.push({ fn, args });
+    async settleMobileMoney(args) {
+      rpcCalls.push(args);
       return settlementResult;
     },
   };
@@ -132,7 +134,9 @@ function pending(
     status: "pending",
     tenant_id: TENANT,
     invoice_id: INVOICE,
-    amount: 150.5,
+    amount: "150.50",
+    payment_reference: "ws_CO_fee_1",
+    payment_method: "mpesa",
     ...overrides,
   };
 }
@@ -146,6 +150,7 @@ Deno.test("R8-14: winning claim settles through the tenant-scoped transaction", 
     "completed",
     "QGR7ABCXYZ",
     true,
+    "150.50",
   );
 
   assertEquals(result, "claimed-and-credited");
@@ -155,18 +160,20 @@ Deno.test("R8-14: winning claim settles through the tenant-scoped transaction", 
   assertEquals(updates[0].filters, [
     ["id", "pay-1"],
     ["tenant_id", TENANT],
+    ["payment_reference", "ws_CO_fee_1"],
+    ["payment_method", "mpesa"],
     ["status", "pending"],
   ]);
   assertEquals(updates[0].values.status, undefined);
   assertEquals(updates[0].values.receipt_number, "QGR7ABCXYZ");
   // The database reads the canonical stored amount; no callback/client amount
-  // crosses the RPC boundary.
+  // crosses the canonical settlement boundary.
   assertEquals(rpcCalls.length, 1);
-  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
-  assertEquals(rpcCalls[0].args.p_payment_id, "pay-1");
-  assertEquals(rpcCalls[0].args.p_tenant_id, TENANT);
-  assertEquals(rpcCalls[0].args.p_amount, undefined);
-  assertEquals(rpcCalls[0].args.p_metadata, { initiated_by: "portal" });
+  assertEquals(rpcCalls[0].kind, "fee");
+  assertEquals(rpcCalls[0].payment_id, "pay-1");
+  assertEquals(rpcCalls[0].tenant_id, TENANT);
+  assertEquals(rpcCalls[0].amount, undefined);
+  assertEquals(rpcCalls[0].metadata, { initiated_by: "portal" });
 });
 
 Deno.test("late fee success uses the terminal-aware atomic settlement path", async () => {
@@ -178,16 +185,17 @@ Deno.test("late fee success uses the terminal-aware atomic settlement path", asy
     "completed",
     "QGR7LATE01",
     true,
+    "150.50",
   );
 
   assertEquals(result, "claimed-and-credited");
   assertEquals(rpcCalls.length, 1);
-  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
-  assertEquals(rpcCalls[0].args.p_payment_id, "pay-1");
-  assertEquals(rpcCalls[0].args.p_tenant_id, TENANT);
+  assertEquals(rpcCalls[0].kind, "fee");
+  assertEquals(rpcCalls[0].payment_id, "pay-1");
+  assertEquals(rpcCalls[0].tenant_id, TENANT);
 });
 
-Deno.test("R8-14: concurrent/replayed callback that wins NO claim does NOT double-credit", async () => {
+Deno.test("R8-14: concurrent replay requires canonical exact-settlement proof", async () => {
   // Models the loser of the race: the row is already non-pending so the
   // compare-and-set UPDATE transitions zero rows.
   const { client, rpcCalls } = fakeClient(false);
@@ -198,11 +206,13 @@ Deno.test("R8-14: concurrent/replayed callback that wins NO claim does NOT doubl
     "completed",
     "QGR7ABCXYZ",
     true,
+    "150.50",
   );
 
-  assertEquals(result, "already-processed");
-  // The core invariant: NO credit RPC on the replay — amount_paid stays correct.
-  assertEquals(rpcCalls.length, 0);
+  assertEquals(result, "claimed-and-credited");
+  // The canonical transaction proves the completed replay is allocated and
+  // invoice-consistent without issuing a second credit.
+  assertEquals(rpcCalls.length, 1);
 });
 
 Deno.test("resolved fee claim errors request a provider retry instead of posing as a replay", async () => {
@@ -211,7 +221,8 @@ Deno.test("resolved fee claim errors request a provider retry instead of posing 
   });
 
   await assertRejects(
-    () => settleFeePayment(client, pending(), "completed", "R1", true),
+    () =>
+      settleFeePayment(client, pending(), "completed", "R1", true, "150.50"),
     RetryableMpesaSettlementError,
     "payments receipt write failed",
   );
@@ -227,6 +238,7 @@ Deno.test("R8-14: two callbacks for the same payment credit the invoice exactly 
     "completed",
     "R1",
     true,
+    "150.50",
   );
   // Second callback (retry) finds the row already transitioned -> no credit.
   const second = fakeClient(false);
@@ -236,12 +248,14 @@ Deno.test("R8-14: two callbacks for the same payment credit the invoice exactly 
     "completed",
     "R1",
     true,
+    "150.50",
   );
 
   assertEquals(r1, "claimed-and-credited");
-  assertEquals(r2, "already-processed");
-  // Net effect across both deliveries: exactly ONE credit RPC.
-  assertEquals(first.rpcCalls.length + second.rpcCalls.length, 1);
+  assertEquals(r2, "claimed-and-credited");
+  // Both deliveries ask the canonical transaction; only its locked first call
+  // can mutate money, while the replay returns the exact settled proof.
+  assertEquals(first.rpcCalls.length + second.rpcCalls.length, 2);
 });
 
 Deno.test("R8-14: a failed/cancelled status claims the row but never credits", async () => {
@@ -253,6 +267,7 @@ Deno.test("R8-14: a failed/cancelled status claims the row but never credits", a
     "failed",
     undefined,
     false,
+    null,
   );
 
   assertEquals(result, "claimed");
@@ -268,11 +283,12 @@ Deno.test("R8-14: an unlinked payment settles without direct invoice credit", as
     "completed",
     "R2",
     true,
+    "150.50",
   );
 
   assertEquals(result, "claimed");
   assertEquals(rpcCalls.length, 1);
-  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
+  assertEquals(rpcCalls[0].kind, "fee");
 });
 
 Deno.test("R8-14: a missing tenant fails closed before every write", async () => {
@@ -286,6 +302,7 @@ Deno.test("R8-14: a missing tenant fails closed before every write", async () =>
         "completed",
         "R3",
         true,
+        "150.50",
       ),
     RetryableMpesaSettlementError,
     "has no tenant",
@@ -304,13 +321,14 @@ Deno.test("R8-14: a success without receipt remains pending", async () => {
     "completed",
     undefined,
     true,
+    "150.50",
   );
 
   assertEquals(result, "deferred-non-creditable");
   assertEquals(updates.length, 0);
 });
 
-Deno.test("R8-14: stored Decimal amount never crosses the RPC boundary", async () => {
+Deno.test("R8-14: stored Decimal amount never crosses the transport boundary", async () => {
   const { client, rpcCalls } = fakeClient(true);
 
   await settleFeePayment(
@@ -319,10 +337,11 @@ Deno.test("R8-14: stored Decimal amount never crosses the RPC boundary", async (
     "completed",
     "R4",
     true,
+    "200.25",
   );
 
-  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
-  assertEquals(rpcCalls[0].args.p_amount, undefined);
+  assertEquals(rpcCalls[0].kind, "fee");
+  assertEquals(rpcCalls[0].amount, undefined);
 });
 
 Deno.test("a resolved atomic-settlement error leaves the fee pending for retry", async () => {
@@ -332,7 +351,8 @@ Deno.test("a resolved atomic-settlement error leaves the fee pending for retry",
   });
 
   await assertRejects(
-    () => settleFeePayment(client, pending(), "completed", "R5", true),
+    () =>
+      settleFeePayment(client, pending(), "completed", "R5", true, "150.50"),
     RetryableMpesaSettlementError,
     "atomic fee settlement failed",
   );
@@ -340,15 +360,17 @@ Deno.test("a resolved atomic-settlement error leaves the fee pending for retry",
   assertEquals(updates[0].values.status, undefined);
 });
 
-Deno.test("an unchanged atomic result confirms a completed concurrent winner", async () => {
+Deno.test("an unchanged atomic result never infers a completed concurrent winner", async () => {
   const { client } = fakeClient(true, null, {
     data: "unchanged",
     error: null,
   });
 
-  assertEquals(
-    await settleFeePayment(client, pending(), "completed", "R6", true),
-    "already-processed",
+  await assertRejects(
+    () =>
+      settleFeePayment(client, pending(), "completed", "R6", true, "150.50"),
+    RetryableMpesaSettlementError,
+    "had no canonical settlement claim",
   );
 });
 
@@ -361,9 +383,41 @@ Deno.test("an unchanged atomic result retries when a failure callback won the ra
   );
 
   await assertRejects(
-    () => settleFeePayment(client, pending(), "completed", "R7", true),
+    () =>
+      settleFeePayment(client, pending(), "completed", "R7", true, "150.50"),
     RetryableMpesaSettlementError,
-    "left payment pay-1 failed",
+    "had no canonical settlement claim",
+  );
+});
+
+Deno.test("a superficial completed M-Pesa row cannot bypass canonical replay proof", async () => {
+  const client = {
+    settleMobileMoney: () =>
+      Promise.resolve({ data: "unchanged", error: null }),
+  };
+  await assertRejects(
+    () =>
+      confirmMpesaCapturedFeeReplay(client, {
+        id: "pay-superficial",
+        tenant_id: TENANT,
+        metadata: { status_read: "completed" },
+      }, "150.50"),
+    RetryableMpesaSettlementError,
+    "had no canonical replay proof",
+  );
+});
+
+Deno.test("a quarantined M-Pesa replay is terminal without invoice credit", async () => {
+  const client = {
+    settleMobileMoney: () =>
+      Promise.resolve({ data: "quarantined", error: null }),
+  };
+  assertEquals(
+    await confirmMpesaCapturedFeeReplay(client, {
+      id: "pay-quarantined",
+      tenant_id: TENANT,
+    }, "150.50"),
+    "quarantined",
   );
 });
 

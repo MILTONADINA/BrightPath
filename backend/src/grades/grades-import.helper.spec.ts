@@ -75,6 +75,27 @@ function buildHarness(opts: { teacherAssigned?: boolean } = {}) {
     },
     class_sections: {
       findMany: jest.fn().mockResolvedValue([{ id: 'sec1' }]),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'sec1',
+        class_id: 'cs1',
+        classes: { organization_id: null },
+        programs: null,
+      }),
+    },
+    user_roles: {
+      findMany: jest.fn().mockImplementation(({ where }: any) => {
+        const userId = where.user_id;
+        return [
+          {
+            role: userId === 'teacher-user' ? 'teacher' : 'admin',
+            organization_id: null,
+          },
+          { role: 'principal', organization_id: null },
+          { role: 'exam_officer', organization_id: null },
+          { role: 'owner', organization_id: null },
+          { role: 'school_admin', organization_id: null },
+        ];
+      }),
     },
     terms: {
       findMany: jest.fn().mockResolvedValue([{ id: 'term1' }]),
@@ -85,7 +106,23 @@ function buildHarness(opts: { teacherAssigned?: boolean } = {}) {
       findFirst: jest
         .fn()
         .mockResolvedValue(opts.teacherAssigned ? { id: 'cs-sub-1' } : null),
+      findMany: jest.fn().mockResolvedValue(
+        opts.teacherAssigned
+          ? [
+              {
+                class_section_id: 'sec1',
+                subject_id: 'sub1',
+                class_sections: { id: 'sec1', class_id: 'cs1' },
+                subjects: { id: 'sub1' },
+              },
+            ]
+          : [],
+      ),
     },
+    classes: { findFirst: jest.fn().mockResolvedValue(null) },
+    staff: { findFirst: jest.fn().mockResolvedValue(null) },
+    timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
   } as unknown as PrismaService;
 
   const audit = { record: jest.fn().mockResolvedValue(undefined) };
@@ -156,8 +193,8 @@ describe('grades-import.helper', () => {
       );
       // Privileged roles must short-circuit BEFORE the teacher-assignment probe.
       expect(
-        (prisma as unknown as { class_subjects: { findFirst: jest.Mock } })
-          .class_subjects.findFirst,
+        (prisma as unknown as { class_subjects: { findMany: jest.Mock } })
+          .class_subjects.findMany,
       ).not.toHaveBeenCalled();
     });
 

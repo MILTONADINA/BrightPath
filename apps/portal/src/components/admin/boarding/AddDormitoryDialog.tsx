@@ -37,7 +37,7 @@ import { prodConsole } from "@/lib/production-logger";
 const dormitorySchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters'),
     capacity: z.coerce
-        .number({ invalid_type_error: 'Capacity is required' })
+        .number({ error: 'Capacity is required' })
         .int('Capacity must be a whole number')
         .min(1, 'Capacity must be at least 1'),
     gender: z.enum(['male', 'female', 'mixed']).optional(),
@@ -47,11 +47,16 @@ const dormitorySchema = z.object({
 });
 
 type DormitoryFormData = z.infer<typeof dormitorySchema>;
+// The row carries the real column, `gender_restriction`, as a plain string
+// (the write side renames `gender` -> `gender_restriction`); narrow it here.
+const genderFromApi = dormitorySchema.shape.gender.catch(undefined);
 
 interface AddDormitoryDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    dormitory?: Dormitory | null;
+    // `description` is a real `dormitories` column (see CreateDormitoryDto) that
+    // the shared Dormitory type does not declare yet.
+    dormitory?: (Dormitory & { description?: string }) | null;
 }
 
 export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormitoryDialogProps) {
@@ -90,10 +95,10 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
             reset({
                 name: dormitory.name,
                 capacity: dormitory.capacity || undefined,
-                gender: dormitory.gender || undefined,
+                gender: genderFromApi.parse(dormitory.gender_restriction),
                 description: dormitory.description || '',
                 warden_id: dormitory.warden_id || '',
-                is_active: dormitory.is_active,
+                is_active: dormitory.is_active ?? true,
             });
         } else if (!open) {
             reset({
@@ -127,7 +132,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
+            <DialogContent maxWidth="sm">
                 <DialogHeader>
                     <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <BusinessIcon sx={{ height: 20, width: 20 }} />
@@ -213,9 +218,10 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                                 <SelectContent>
                                     <SelectItem value="none">No warden assigned</SelectItem>
                                     {staff?.map((member) => {
-                                        const fullName = (member as unknown as { users?: { profiles?: { full_name?: string } } })?.users?.profiles?.full_name || 
-                                                         member.staff_number || 
-                                                         'Unknown';
+                                        const fullName = member.profiles?.full_name?.trim()
+                                            || [member.users?.first_name, member.users?.last_name].filter(Boolean).join(' ')
+                                            || member.staff_number
+                                            || 'Unknown';
                                         return (
                                             <SelectItem key={member.id} value={member.id}>
                                                 {fullName}

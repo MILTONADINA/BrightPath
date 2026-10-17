@@ -3,14 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/performance/optimized_list.dart';
+import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/data_load_error.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/clinic_visit.dart';
 import '../providers/clinic_providers.dart';
+import 'clinic_visit_status_label.dart';
 
 /// Recent clinic visits for the tenant. Route: /clinic/visits.
 ///
-/// Graceful by design — the provider retains durable queued visits on API
-/// errors, and otherwise shows a calm empty state. A FAB opens the form.
+/// The provider retains durable queued visits offline. An authoritative empty
+/// response and a failed read remain distinct. A FAB opens the form.
 class ClinicVisitsScreen extends ConsumerWidget {
   const ClinicVisitsScreen({super.key});
 
@@ -20,19 +23,20 @@ class ClinicVisitsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Clinic Visits'),
+        title: Text(context.l10n.clinicVisits),
         actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
       ),
       floatingActionButton: FloatingActionButton.extended(
         // push (not go): preserve the back stack into the new-visit form.
         onPressed: () => context.push('/clinic/visit/new'),
         icon: const Icon(Icons.add),
-        label: const Text('Log Visit'),
+        label: Text(context.l10n.logVisit),
       ),
       body: visitsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        // Provider already swallows errors → empty list; this is a safety net.
-        error: (_, __) => const _ClinicEmptyState(),
+        error: (_, __) => DataLoadError(
+          onRetry: () => ref.invalidate(clinicVisitsProvider),
+        ),
         data: (visits) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(clinicVisitsProvider),
           child: OptimizedList<ClinicVisit>(
@@ -59,9 +63,9 @@ class _ClinicVisitTile extends StatelessWidget {
       if (visit.visitTime != null && visit.visitTime!.isNotEmpty)
         visit.visitTime!,
       if (visit.status != null && visit.status!.isNotEmpty)
-        clinicVisitStatusLabel(visit.status),
+        localizedClinicVisitStatusLabel(context, visit.status!),
       if (visit.localSyncStatus != null)
-        clinicVisitLocalSyncLabel(visit.localSyncStatus),
+        localizedClinicVisitSyncLabel(context, visit.localSyncStatus!),
     ];
     return ListTile(
       leading: CircleAvatar(
@@ -73,7 +77,7 @@ class _ClinicVisitTile extends StatelessWidget {
         ),
       ),
       title: Text(
-        visit.complaint.isEmpty ? 'Clinic visit' : visit.complaint,
+        visit.complaint.isEmpty ? context.l10n.clinicVisit : visit.complaint,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -102,12 +106,12 @@ class _ClinicEmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'No clinic visits yet',
+            context.l10n.noClinicVisits,
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           Text(
-            'Tap "Log Visit" to record a student visit.',
+            context.l10n.logVisitHint,
             style: theme.textTheme.bodyMedium
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),

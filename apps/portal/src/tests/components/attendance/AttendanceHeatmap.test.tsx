@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,24 +9,95 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const wire = vi.hoisted(() => ({ records: [] as unknown[], isLoading: false }));
+
+/**
+ * The REAL shape of useAttendance's single return: records live under
+ * `attendanceRecords`; there is no `data` key. The old stub offered `data`,
+ * which is exactly what made this component's `const { data: attendanceRecords }`
+ * bug invisible here — twelve weeks of "no data" for a class marked daily.
+ */
 vi.mock('@/hooks/useAttendance', () => ({
-  useAttendance: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAttendance: () => ({
+    attendanceRecords: wire.records,
+    pagination: { total: wire.records.length, page: 1, limit: 25, hasMore: false },
+    isLoading: wire.isLoading,
+    error: null,
+    markAttendance: vi.fn(),
+    createAttendanceSession: vi.fn(),
+    updateAttendance: vi.fn(),
+    deleteAttendance: vi.fn(),
+    bulkUpsertAttendance: vi.fn(),
+    isMarking: false,
+    isUpdating: false,
+    isDeleting: false,
+  }),
 }));
 
 import { AttendanceHeatmap } from '@/components/attendance/AttendanceHeatmap';
+import { localDateLabel } from '@/lib/db-calendar-date';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+// A weekday inside the rendered 12-week window (the grid skips weekends).
+const recentWeekday = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 7);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+  return d;
+};
+
+beforeEach(() => {
+  wire.records = [];
+  wire.isLoading = false;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('AttendanceHeatmap', () => {
   it('renders AttendanceHeatmap without crashing', () => {
     const { container } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
     expect(container).toBeTruthy();
+  });
+
+  it('REGRESSION: plots the records the hook actually returns', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z')); // Saturday
+    const day = recentWeekday();
+    const dayLabel = localDateLabel(day)!;
+    wire.records = [
+      {
+        id: 'ar-1',
+        class_id: 'id1',
+        // Prisma @db.Date wire form, not a viewer-local midnight instant.
+        date: `${dayLabel}T00:00:00.000Z`,
+        created_at: day.toISOString(),
+        updated_at: day.toISOString(),
+        attendance_entries: [{ id: 'e1', student_id: 'id1', status: 'present' }],
+      },
+    ];
+    const { container } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const titles = Array.from(container.querySelectorAll('[title]')).map((n) =>
+      n.getAttribute('title'),
+    );
+    expect(titles.some((t) => t?.endsWith(': present'))).toBe(true);
+  });
+
+  it('shows nothing marked when there really are no records', () => {
+    const { container } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
+    const titles = Array.from(container.querySelectorAll('[title]')).map((n) =>
+      n.getAttribute('title'),
+    );
+    expect(titles.length).toBeGreaterThan(0);
+    expect(titles.every((t) => t === 'No data')).toBe(true);
   });
 });

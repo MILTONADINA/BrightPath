@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/hooks/useSubscriptionManagement', () => ({
   useSubscriptionPlans: vi.fn().mockReturnValue({
-    data: [{ id: 'plan1', name: 'Starter', tier: 'starter', price_monthly: 99, features: {}, limits: {} }],
+    data: [{ id: 'plan1', name: 'Starter', tier: 'starter', price_monthly: '99.00', features: {}, limits: {} }],
     isLoading: false,
   }),
   useCreateSubscriptionPlan: vi.fn().mockReturnValue({
@@ -108,7 +108,7 @@ describe('useVendorSubscriptions', () => {
 
   it('openEditDialog sets selectedPlan and opens editPlanOpen', () => {
     const { result } = renderHook(() => useVendorSubscriptions(), { wrapper });
-    const plan = { id: 'plan1', name: 'Starter', tier: 'starter', price_monthly: 99, features: {}, limits: {}, description: '' } as Parameters<typeof result.current.openEditDialog>[0];
+    const plan = { id: 'plan1', name: 'Starter', tier: 'starter', price_monthly: '99.00', features: {}, limits: {}, description: '' } as Parameters<typeof result.current.openEditDialog>[0];
     act(() => { result.current.openEditDialog(plan); });
     expect(result.current.selectedPlan).not.toBeNull();
     expect(result.current.editPlanOpen).toBe(true);

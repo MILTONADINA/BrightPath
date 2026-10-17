@@ -84,7 +84,7 @@ export default function HouseholdsManager() {
             <Table>
               <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Phone</TableHead><TableHead>Email</TableHead><TableHead>Address</TableHead><TableHead>Created</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedHouseholds.slice(0, 20).map((h) => (
+                {typedHouseholds.map((h) => (
                   <TableRow key={h.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{h.name}</TableCell>
                     <TableCell>{h.primary_contact_phone || "-"}</TableCell>

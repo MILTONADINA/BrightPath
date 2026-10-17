@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -50,7 +50,7 @@ describe('RevenueTrendChart', () => {
 
   it('labels plan-catalog MRR in its canonical USD denomination', () => {
     wrap(<RevenueByPlanChart revenueByPlan={[
-      { name: 'Growth', tier: 'growth', count: 2, revenue: 100 },
+      { name: 'Growth', tier: 'growth', count: 2, revenue: '100.00' },
     ]} />);
 
     expect(screen.getByText('USD 100')).toBeTruthy();
@@ -64,7 +64,7 @@ describe('RevenueTrendChart', () => {
   it('warns when the monthly trend excludes a currency with no FX rate', () => {
     wrap(<RevenueTrendChart monthlyRevenue={[
       {
-        month: '2026-07', revenue: 100, currency: 'KES',
+        month: '2026-07', revenue: '100.00', currency: 'KES',
         unconvertedCurrencies: ['GHS'],
       } as any,
     ]} />);
@@ -76,7 +76,7 @@ describe('RevenueTrendChart', () => {
   it('warns when a country total excludes a currency with no FX rate', () => {
     wrap(<RevenueByCountryChart revenueByCountry={[
       {
-        country: 'Ghana', count: 1, revenue: 0, currency: 'KES',
+        country: 'Ghana', count: 1, revenue: '0.00', currency: 'KES',
         unconvertedCurrencies: ['GHS'],
       } as any,
     ]} />);

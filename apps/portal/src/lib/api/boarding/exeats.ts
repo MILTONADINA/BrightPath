@@ -4,6 +4,8 @@
 
 import { backendApi } from '../backendApi';
 import type { ExeatRequest, ExeatStatus, MessBill, BoardingStats } from './dormitories';
+import { fetchAllRows } from '../pagination';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 // ============================================================================
 // EXEAT REQUESTS
@@ -12,7 +14,9 @@ import type { ExeatRequest, ExeatStatus, MessBill, BoardingStats } from './dormi
 type CreateExeatInput = Omit<ExeatRequest, 'id' | 'tenant_id' | 'status' | 'created_at' | 'updated_at' | 'students'>;
 
 export async function fetchExeatRequests(status?: ExeatStatus, studentId?: string): Promise<ExeatRequest[]> {
-  const { data } = await backendApi.get<ExeatRequest[]>('/boarding/exeats', { params: { status, studentId } }); return data;
+  return fetchAllRows((after) => backendApi.get<ExeatRequest[]>('/boarding/exeats', {
+    params: after ? { status, studentId, after } : { status, studentId },
+  }));
 }
 
 export async function createExeatRequest(input: CreateExeatInput): Promise<ExeatRequest> {
@@ -46,18 +50,53 @@ export async function returnFromExeat(id: string): Promise<ExeatRequest> {
 // MESS BILLS
 // ============================================================================
 
-type CreateMessBillInput = Omit<MessBill, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
+/**
+ * CreateMessBillDto, exactly (whitelist + forbidNonWhitelisted): no
+ * `payment_status`, no relations. Deriving this from the row shape used to leak
+ * server-owned columns into the body.
+ *
+ * INV-MONEY-002: `total_amount` / `amount_paid` are `@IsExactMoney` — the wire
+ * type is an exact decimal STRING and a JSON number is rejected with a 400.
+ */
+export interface CreateMessBillInput {
+  hostel_allocation_id: string;
+  billing_period_start: string;
+  billing_period_end: string;
+  meal_plan_type?: string;
+  total_amount: string;
+  amount_paid?: string;
+  meals_consumed?: number;
+  due_date?: string;
+  notes?: string;
+}
+
+/** Normalise the two money fields once, for both writers. */
+function messBillMoneyBody<T extends { total_amount?: unknown; amount_paid?: unknown }>(
+  input: T,
+): T {
+  return {
+    ...input,
+    ...(input.total_amount === undefined
+      ? {}
+      : { total_amount: toExactMoneyString(input.total_amount, 'total_amount') }),
+    ...(input.amount_paid === undefined
+      ? {}
+      : { amount_paid: toExactMoneyString(input.amount_paid, 'amount_paid') }),
+  };
+}
 
 export async function fetchMessBills(hostelAllocationId?: string, status?: string): Promise<MessBill[]> {
-  const { data } = await backendApi.get<MessBill[]>('/boarding/mess-bills', { params: { hostelAllocationId, status } }); return data;
+  return fetchAllRows((after) => backendApi.get<MessBill[]>('/boarding/mess-bills', {
+    params: after ? { hostelAllocationId, status, after } : { hostelAllocationId, status },
+  }));
 }
 
 export async function createMessBill(input: CreateMessBillInput): Promise<MessBill> {
-  const { data } = await backendApi.post<MessBill>('/boarding/mess-bills', input); return data;
+  const { data } = await backendApi.post<MessBill>('/boarding/mess-bills', messBillMoneyBody(input)); return data;
 }
 
 export async function updateMessBill(id: string, input: Partial<CreateMessBillInput>): Promise<MessBill> {
-  const { data } = await backendApi.patch<MessBill>(`/boarding/mess-bills/${id}`, input); return data;
+  const { data } = await backendApi.patch<MessBill>(`/boarding/mess-bills/${id}`, messBillMoneyBody(input)); return data;
 }
 
 // ============================================================================

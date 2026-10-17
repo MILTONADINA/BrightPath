@@ -13,23 +13,27 @@ part 'cancel_session_dto.g.dart';
 /// Properties:
 /// * [reason] - Reason for cancellation
 @BuiltValue()
-abstract class CancelSessionDto implements Built<CancelSessionDto, CancelSessionDtoBuilder> {
+abstract class CancelSessionDto
+    implements Built<CancelSessionDto, CancelSessionDtoBuilder> {
   /// Reason for cancellation
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
   CancelSessionDto._();
 
-  factory CancelSessionDto([void updates(CancelSessionDtoBuilder b)]) = _$CancelSessionDto;
+  factory CancelSessionDto([void updates(CancelSessionDtoBuilder b)]) =
+      _$CancelSessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CancelSessionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CancelSessionDto> get serializer => _$CancelSessionDtoSerializer();
+  static Serializer<CancelSessionDto> get serializer =>
+      _$CancelSessionDtoSerializer();
 }
 
-class _$CancelSessionDtoSerializer implements PrimitiveSerializer<CancelSessionDto> {
+class _$CancelSessionDtoSerializer
+    implements PrimitiveSerializer<CancelSessionDto> {
   @override
   final Iterable<Type> types = const [CancelSessionDto, _$CancelSessionDto];
 
@@ -54,7 +58,11 @@ class _$CancelSessionDtoSerializer implements PrimitiveSerializer<CancelSessionD
     CancelSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -104,4 +112,3 @@ class _$CancelSessionDtoSerializer implements PrimitiveSerializer<CancelSessionD
     return result.build();
   }
 }
-

@@ -30,6 +30,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import Box from "@mui/material/Box";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { isAssignmentDueDateDisabled } from "./assignment-due-time";
 
 interface CreateAssignmentSidebarProps {
   form: UseFormReturn<AssignmentFormData>;
@@ -44,12 +47,14 @@ export function CreateAssignmentSidebar({
   isSaving,
   onCancel,
 }: CreateAssignmentSidebarProps) {
+  const { locale, isLoading: tenantConfigLoading } = useTenantConfig();
+  const tenantDay = tenantToday(locale.timezone);
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Due Date & Points */}
       <Card>
         <CardHeader>
-          <CardTitle>Schedule & Points</CardTitle>
+          <CardTitle>Schedule &amp; Points</CardTitle>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <FormField
@@ -78,7 +83,9 @@ export function CreateAssignmentSidebar({
                       mode="single"
                       selected={field.value}
                       onSelect={field.onChange}
-                      disabled={(date) => date < new Date()}
+                      disabled={(date) =>
+                        isAssignmentDueDateDisabled(date, tenantDay)
+                      }
                       initialFocus
                     />
                   </PopoverContent>
@@ -154,7 +161,7 @@ export function CreateAssignmentSidebar({
         <Button
           type="submit"
           sx={{ width: '100%' }}
-          disabled={isSaving}
+          disabled={tenantConfigLoading || isSaving}
         >
           {isSaving
             ? "Saving..."

@@ -11,7 +11,6 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 
 class ReportCardsApi {
-
   final Dio _dio;
 
   final Serializers _serializers;
@@ -19,12 +18,11 @@ class ReportCardsApi {
   const ReportCardsApi(this._dio, this._serializers);
 
   /// Generate bulk report cards for a class
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [classId] 
-  /// * [termId] 
-  /// * [tenantId] 
+  /// * [classId]
+  /// * [termId] - Term ID for report cards
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -34,10 +32,9 @@ class ReportCardsApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> reportCardsControllerGenerateBulkReportCards({ 
+  Future<Response<void>> reportCardsControllerGenerateBulkReportCards({
     required String classId,
     required String termId,
-    required String tenantId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -45,19 +42,22 @@ class ReportCardsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/report-cards/class/{classId}/bulk'.replaceAll('{' r'classId' '}', encodeQueryParameter(_serializers, classId, const FullType(String)).toString());
+    final _path = r'/api/v1/report-cards/class/{classId}/bulk'.replaceAll(
+      '{'
+      r'classId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        classId,
+        const FullType(String),
+      ).toString(),
+    );
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
+      headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {
-            'type': 'http',
-            'scheme': 'bearer',
-            'name': 'supabase-jwt',
-          },
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
         ],
         ...?extra,
       },
@@ -65,8 +65,11 @@ class ReportCardsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'termId': encodeQueryParameter(_serializers, termId, const FullType(String)),
-      r'tenantId': encodeQueryParameter(_serializers, tenantId, const FullType(String)),
+      r'termId': encodeQueryParameter(
+        _serializers,
+        termId,
+        const FullType(String),
+      ),
     };
 
     final _response = await _dio.request<Object>(
@@ -82,12 +85,11 @@ class ReportCardsApi {
   }
 
   /// Generate report card for a student
-  /// 
+  ///
   ///
   /// Parameters:
-  /// * [studentId] 
-  /// * [termId] 
-  /// * [tenantId] 
+  /// * [studentId]
+  /// * [termId] - Term ID for the report card
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -97,10 +99,9 @@ class ReportCardsApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> reportCardsControllerGenerateReportCard({ 
+  Future<Response<void>> reportCardsControllerGenerateReportCard({
     required String studentId,
     required String termId,
-    required String tenantId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -108,19 +109,22 @@ class ReportCardsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/report-cards/student/{studentId}'.replaceAll('{' r'studentId' '}', encodeQueryParameter(_serializers, studentId, const FullType(String)).toString());
+    final _path = r'/api/v1/report-cards/student/{studentId}'.replaceAll(
+      '{'
+      r'studentId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        studentId,
+        const FullType(String),
+      ).toString(),
+    );
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
+      headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {
-            'type': 'http',
-            'scheme': 'bearer',
-            'name': 'supabase-jwt',
-          },
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
         ],
         ...?extra,
       },
@@ -128,8 +132,11 @@ class ReportCardsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'termId': encodeQueryParameter(_serializers, termId, const FullType(String)),
-      r'tenantId': encodeQueryParameter(_serializers, tenantId, const FullType(String)),
+      r'termId': encodeQueryParameter(
+        _serializers,
+        termId,
+        const FullType(String),
+      ),
     };
 
     final _response = await _dio.request<Object>(
@@ -143,5 +150,4 @@ class ReportCardsApi {
 
     return _response;
   }
-
 }

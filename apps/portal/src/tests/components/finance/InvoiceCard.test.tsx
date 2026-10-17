@@ -10,7 +10,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -56,9 +56,9 @@ const wrap = (ui: React.ReactElement) => render(
 const baseInvoice = {
   id: 'inv-1',
   invoice_number: 'INV-001',
-  total_amount: 5000,
-  paid_amount: 2000,
-  balance: 3000,
+  total_amount: '5000.00',
+  paid_amount: '2000.00',
+  balance: '3000.00',
   currency: 'KES',
   status: 'pending',
 };
@@ -97,7 +97,7 @@ describe('InvoiceCard', () => {
   it('displays student name when provided', () => {
     const invoice = {
       ...baseInvoice,
-      students: { admission_number: 'ADM001', profiles: { full_name: 'Alice Wanjiku' } },
+      students: { admission_number: 'ADM001', first_name: 'Alice', last_name: 'Wanjiku' },
     };
     wrap(<InvoiceCard invoice={invoice} />);
     expect(screen.getByText('Alice Wanjiku')).toBeTruthy();
@@ -106,10 +106,19 @@ describe('InvoiceCard', () => {
   it('displays admission number when provided', () => {
     const invoice = {
       ...baseInvoice,
-      students: { admission_number: 'ADM001', profiles: { full_name: 'Alice Wanjiku' } },
+      students: { admission_number: 'ADM001', first_name: 'Alice', last_name: 'Wanjiku' },
     };
     wrap(<InvoiceCard invoice={invoice} />);
     expect(screen.getByText('#ADM001')).toBeTruthy();
+  });
+
+  it('still identifies the student when the API row has admission number but no name', () => {
+    const invoice = {
+      ...baseInvoice,
+      students: { admission_number: 'ADM-ONLY', first_name: null, last_name: null },
+    };
+    wrap(<InvoiceCard invoice={invoice} />);
+    expect(screen.getByText('#ADM-ONLY')).toBeTruthy();
   });
 
   it('calls onView with invoice id when view button clicked', () => {
@@ -146,7 +155,7 @@ describe('InvoiceCard', () => {
   });
 
   it('does not show payment buttons when status is paid', () => {
-    const paid = { ...baseInvoice, status: 'paid', balance: 0 };
+    const paid = { ...baseInvoice, status: 'paid', balance: '0.00' };
     wrap(<InvoiceCard invoice={paid} onMpesaPayment={vi.fn()} onStripePayment={vi.fn()} />);
     expect(screen.queryByText(/M-Pesa/)).toBeNull();
   });

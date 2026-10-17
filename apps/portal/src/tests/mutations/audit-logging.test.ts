@@ -1,6 +1,5 @@
 /**
- * Comprehensive tests for audit logging in mutations
- * Ensures all sensitive operations are properly logged
+ * Mutation test for the real grade hook's audit-log side effect.
  */
 
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
@@ -8,8 +7,8 @@ import { renderHook, waitFor, cleanup } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { logAuditEvent, logPaymentProcessing } from '@/lib/audit/auditLogger';
-import { supabase } from '@/integrations/supabase/client';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { supabase } from '@/lib/auth/supabase-client';
 import { type User } from '@supabase/supabase-js';
 
 
@@ -78,7 +77,7 @@ vi.mock('@/lib/api/grades', () => ({
   bulkUpsertGrades: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     from: vi.fn((tableName: string) => createMockQueryBuilder(tableName)),
     auth: {
@@ -124,62 +123,6 @@ describe('Mutation Audit Logging Tests', () => {
   const wrapper = ({ children }: { children: React.ReactNode }) => {
     return React.createElement(QueryClientProvider, { client: queryClient }, children);
   };
-
-  // Simple unit tests for audit logging functionality
-  // These verify the audit logging functions work correctly without complex hook mocking
-  describe('Student Mutations Audit Logging', () => {
-    it('should call logAuditEvent with correct parameters for student creation', async () => {
-      vi.mocked(logAuditEvent).mockResolvedValue(undefined);
-
-// ... (replacing chunks)
-    });
-
-    it('should call logAuditEvent with correct parameters for student update', async () => {
-      vi.mocked(logAuditEvent).mockResolvedValue(undefined);
-
-      await logAuditEvent({
-        action: 'update_student',
-        entity_type: 'student',
-        entity_id: 'student-1',
-        metadata: {
-          old_values: { full_name: 'Old Name' },
-          new_values: { full_name: 'New Name' },
-        },
-      });
-
-      expect(logAuditEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: 'update_student',
-          entity_type: 'student',
-          metadata: expect.objectContaining({
-            old_values: expect.any(Object),
-            new_values: expect.any(Object),
-          }),
-        })
-      );
-    });
-
-    it('should call logAuditEvent with correct parameters for student deletion', async () => {
-      vi.mocked(logAuditEvent).mockResolvedValue(undefined);
-
-      await logAuditEvent({
-        action: 'delete_student',
-        entity_type: 'student',
-        entity_id: 'student-1',
-        metadata: {
-          admission_number: 'TEST001',
-          full_name: 'Test Student',
-        },
-      });
-
-      expect(logAuditEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: 'delete_student',
-          entity_type: 'student',
-        })
-      );
-    });
-  });
 
   describe('Bulk Operations', () => {
     it('should log audit event for bulk grade upsert', async () => {
@@ -280,29 +223,4 @@ describe('Mutation Audit Logging Tests', () => {
     });
   });
 
-  // Simple unit test for payment audit logging
-  describe('Payment Operations Audit Logging', () => {
-    it('should call logPaymentProcessing with correct parameters', async () => {
-      vi.mocked(logPaymentProcessing).mockResolvedValue(undefined);
-
-      // Direct test of payment logging function
-      // Signature: logPaymentProcessing(paymentId, invoiceId, amount, paymentMethod, transactionId?)
-      await logPaymentProcessing(
-        'payment-1',       // paymentId
-        'invoice-1',       // invoiceId
-        500,               // amount
-        'mpesa',           // paymentMethod
-        'MPESA123'         // transactionId
-      );
-
-      expect(logPaymentProcessing).toHaveBeenCalledWith(
-        'payment-1',
-        'invoice-1',
-        500,
-        'mpesa',
-        'MPESA123'
-      );
-    });
-  });
 });
-

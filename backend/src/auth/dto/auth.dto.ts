@@ -182,6 +182,11 @@ export class LogImpersonationActionDto {
 }
 
 export class ImpersonationLogsQueryDto {
+  @ApiPropertyOptional({ description: 'Last session UUID from the prior page' })
+  @IsOptional()
+  @IsUUID('4')
+  cursor?: string;
+
   @ApiPropertyOptional({
     description: 'Filter sessions started on/after this ISO date',
   })
@@ -215,12 +220,12 @@ export class ImpersonationLogsQueryDto {
   @IsBooleanString()
   isActive?: string;
 
-  @ApiPropertyOptional({ description: 'Max rows to return (1-500)' })
+  @ApiPropertyOptional({ description: 'Page size (1-100)' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(500)
+  @Max(100)
   limit?: number;
 }
 

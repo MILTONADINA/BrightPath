@@ -83,26 +83,19 @@ export class OrganizationDunningService {
     return dto;
   }
 
-  /**
-   * Reader used by the subscription-lifecycle cron. Tolerant of any read error
-   * (e.g. a partially-mocked prisma in tests) — always resolves to a usable
-   * config, never throws, so a single tenant's bad row can't break the sweep.
-   */
+  /** Reader used by the lifecycle cron. Missing rows use defaults; read
+   * failures propagate so the per-tenant cron catch skips irreversible work. */
   async getSettingsForCron(tenantId: string): Promise<DunningSettingsDto> {
-    try {
-      const row = await this.prisma.tenant_settings?.findUnique?.({
-        where: {
-          tenant_id_setting_category: {
-            tenant_id: tenantId,
-            setting_category: DUNNING_SETTING_CATEGORY,
-          },
+    const row = await this.prisma.tenant_settings.findUnique({
+      where: {
+        tenant_id_setting_category: {
+          tenant_id: tenantId,
+          setting_category: DUNNING_SETTING_CATEGORY,
         },
-        select: { settings: true },
-      });
-      return this.coerce(row?.settings);
-    } catch {
-      return { ...DEFAULT_DUNNING_SETTINGS };
-    }
+      },
+      select: { settings: true },
+    });
+    return this.coerce(row?.settings);
   }
 
   /**

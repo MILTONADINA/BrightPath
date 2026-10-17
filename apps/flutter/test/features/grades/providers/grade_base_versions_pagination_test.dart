@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/api/snapshot_materialization_limit.dart';
 import 'package:brightpath/features/grades/providers/grade_base_versions.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -76,12 +77,32 @@ void main() {
   test('loads base versions beyond the first 100 assessment grades', () async {
     final api = _PagedGradeApi();
 
-    final versions = await fetchGradeBaseVersions(api, 'assessment-1');
+    final versions = await fetchGradeBaseVersions(
+      api,
+      'assessment-1',
+      maxRows: 101,
+    );
 
     expect(versions, isNotNull);
     expect(versions, hasLength(101));
     expect(versions!['student-100']?.marks, 91);
     expect(api.queries.map((query) => query?['page']), [1, 2]);
+  });
+
+  test('base-version snapshot propagates its materialization ceiling',
+      () async {
+    await expectLater(
+      fetchGradeBaseVersions(
+        _PagedGradeApi(),
+        'assessment-1',
+        maxRows: 100,
+      ),
+      throwsA(
+        isA<SnapshotMaterializationLimitExceeded>()
+            .having((error) => error.maxRows, 'maxRows', 100)
+            .having((error) => error.attemptedRows, 'attemptedRows', 101),
+      ),
+    );
   });
 
   test('reports an incomplete snapshot when a later page fails', () async {

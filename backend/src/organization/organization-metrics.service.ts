@@ -1,5 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { TenantOnboardingQueryDto } from './dto/tenant-onboarding-query.dto';
+import {
+  loadTenantOnboardingPage,
+  type TenantOnboardingPage,
+} from './organization-onboarding-status.helper';
+
+export type {
+  TenantOnboarding,
+  TenantOnboardingPage,
+} from './organization-onboarding-status.helper';
 
 export interface OrgSchool {
   id: string;
@@ -35,15 +45,6 @@ export interface OrgMetrics {
   schools: OrgSchool[];
 }
 
-export interface TenantOnboarding {
-  tenant_id: string;
-  tenant_name: string;
-  created_at: string;
-  completion_percent: number;
-  status: 'complete' | 'in_progress' | 'stalled';
-  last_activity_at: string;
-}
-
 @Injectable()
 export class OrganizationMetricsService {
   constructor(private prisma: PrismaService) {}
@@ -54,57 +55,62 @@ export class OrganizationMetricsService {
     // headline at 100 while totalStudents/totalStaff (count()) showed the true
     // population — an inconsistent, undercounted headline for a group/board
     // tenant with >100 schools. count() mirrors the sibling org services.
-    const [schools, schoolCount, studentCount, staffCount] = await Promise.all([
-      this.prisma.schools.findMany({
-        where: { tenant_id: tenantId },
-        select: { id: true, name: true },
-        take: 100,
-      }),
-      this.prisma.schools.count({ where: { tenant_id: tenantId } }),
-      this.prisma.students.count({
-        where: {
-          tenant_id: tenantId,
-          deleted_at: null,
-          current_status: 'active',
-        },
-      }),
-      this.prisma.staff.count({
-        where: { tenant_id: tenantId, deleted_at: null },
-      }),
-    ]);
+    const [schools, schoolCount, activeSchoolCount, studentCount, staffCount] =
+      await Promise.all([
+        this.prisma.organizations.findMany({
+          where: { tenant_id: tenantId },
+          select: {
+            id: true,
+            name: true,
+            is_active: true,
+            _count: {
+              select: {
+                students: {
+                  where: { deleted_at: null, current_status: 'active' },
+                },
+                staff: { where: { deleted_at: null } },
+              },
+            },
+          },
+          take: 100,
+        }),
+        this.prisma.organizations.count({ where: { tenant_id: tenantId } }),
+        this.prisma.organizations.count({
+          where: { tenant_id: tenantId, is_active: true },
+        }),
+        this.prisma.students.count({
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            current_status: 'active',
+          },
+        }),
+        this.prisma.staff.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        }),
+      ]);
 
     const schoolList: OrgSchool[] = schools.map((s) => ({
       id: s.id,
       name: s.name,
-      status: 'active',
-      student_count: 0,
-      staff_count: 0,
+      status: s.is_active ? 'active' : 'suspended',
+      student_count: s._count.students,
+      staff_count: s._count.staff,
     }));
 
     return {
       totalSchools: schoolCount,
       totalStudents: studentCount,
       totalStaff: staffCount,
-      activeSchools: schoolCount,
+      activeSchools: activeSchoolCount,
       schools: schoolList,
     };
   }
 
-  async getTenantOnboardingStatus(): Promise<TenantOnboarding[]> {
-    const tenants = await this.prisma.tenants.findMany({
-      select: { id: true, name: true, created_at: true },
-      orderBy: { created_at: 'desc' },
-      take: 50,
-    });
-
-    return tenants.map((t) => ({
-      tenant_id: t.id,
-      tenant_name: t.name,
-      created_at: t.created_at?.toISOString() || new Date().toISOString(),
-      completion_percent: 100,
-      status: 'complete' as const,
-      last_activity_at: t.created_at?.toISOString() || new Date().toISOString(),
-    }));
+  getTenantOnboardingStatus(
+    query?: TenantOnboardingQueryDto,
+  ): Promise<TenantOnboardingPage> {
+    return loadTenantOnboardingPage(this.prisma, query);
   }
 
   /**

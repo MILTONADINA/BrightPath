@@ -9,7 +9,7 @@ import {
 const SUBSCRIPTION = {
   id: "sub-payment-1",
   invoice_id: "invoice-1",
-  amount: 5000,
+  amount: "5000.00",
   tenant_id: "tenant-1",
 };
 
@@ -54,7 +54,7 @@ function failedAtomicSettlementClient(result: {
   error: unknown;
 }) {
   return {
-    rpc() {
+    settleMobileMoney() {
       return Promise.resolve(result);
     },
     from(_table: string) {
@@ -89,8 +89,9 @@ Deno.test("MTN and Airtel both surface a failed terminal-status write for provid
       "FAILED",
       undefined,
       "declined",
+      "mtn-ref-1",
     ),
-    false,
+    "retryable",
   );
   assertEquals(
     await reconcileAirtelSubscription(
@@ -99,31 +100,39 @@ Deno.test("MTN and Airtel both surface a failed terminal-status write for provid
       "TF",
       undefined,
       "declined",
+      "airtel-ref-1",
     ),
-    false,
+    "retryable",
   );
 });
 
-Deno.test("MTN and Airtel both surface a failed amount-mismatch marker write", async () => {
+Deno.test("MTN and Airtel both surface a failed canonical mismatch settlement", async () => {
+  const client = failedAtomicSettlementClient({
+    data: null,
+    error: { message: "provider mismatch quarantine unavailable" },
+  });
   assertEquals(
     await reconcileMtnSubscription(
-      failingWriteClient(),
+      client,
       SUBSCRIPTION,
       "SUCCESSFUL",
       4999,
+      "UGX",
       undefined,
+      "mtn-ref-1",
     ),
-    false,
+    "retryable",
   );
   assertEquals(
     await reconcileAirtelSubscription(
-      failingWriteClient(),
+      client,
       SUBSCRIPTION,
       "TS",
       4999,
       undefined,
+      "airtel-ref-1",
     ),
-    false,
+    "retryable",
   );
 });
 
@@ -138,9 +147,11 @@ Deno.test("MTN and Airtel both reject an atomic settlement database error", asyn
       SUBSCRIPTION,
       "SUCCESSFUL",
       5000,
+      "UGX",
       undefined,
+      "mtn-ref-1",
     ),
-    false,
+    "retryable",
   );
   assertEquals(
     await reconcileAirtelSubscription(
@@ -149,8 +160,9 @@ Deno.test("MTN and Airtel both reject an atomic settlement database error", asyn
       "TS",
       5000,
       undefined,
+      "airtel-ref-1",
     ),
-    false,
+    "retryable",
   );
 });
 
@@ -162,9 +174,11 @@ Deno.test("MTN and Airtel both reject a malformed zero-row settlement response",
       SUBSCRIPTION,
       "SUCCESSFUL",
       5000,
+      "UGX",
       undefined,
+      "mtn-ref-1",
     ),
-    false,
+    "retryable",
   );
   assertEquals(
     await reconcileAirtelSubscription(
@@ -173,7 +187,8 @@ Deno.test("MTN and Airtel both reject a malformed zero-row settlement response",
       "TS",
       5000,
       undefined,
+      "airtel-ref-1",
     ),
-    false,
+    "retryable",
   );
 });

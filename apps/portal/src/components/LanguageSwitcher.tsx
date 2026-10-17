@@ -3,6 +3,7 @@ import PublicIcon from "@mui/icons-material/Public";
 import { Button } from "@/components/ui/button";
 import { Box } from "@mui/material";
 import { visuallyHidden } from "@mui/utils";
+import { activateLanguage } from "@/i18n/config";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,9 +20,7 @@ const languages = [
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
 
-  const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
-  };
+  const changeLanguage = (lng: string) => void activateLanguage(lng);
 
   const currentLanguage = languages.find((lang) => lang.code === i18n.language) || languages[0];
 

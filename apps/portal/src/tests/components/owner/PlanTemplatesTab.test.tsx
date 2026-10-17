@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -54,6 +54,12 @@ vi.mock('@/components/ui/confirmation-dialog', () => ({
   ConfirmationDialog: ({ open }: any) => (open ? <div data-testid="confirm-dialog" /> : null)
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div role="alert">{title}<button onClick={retry}>Retry</button></div>
+  ),
+}));
+
 import { PlanTemplatesTab } from '@/components/owner/PlanTemplatesTab';
 
 const wrap = (ui: React.ReactElement) => {
@@ -67,7 +73,7 @@ const sampleTemplate = {
   id: '11111111-1111-1111-1111-111111111111',
   name: 'Basic',
   status: 'active',
-  pricing: { base_monthly: 1000 },
+  pricing: { base_monthly: 1000, currency: 'USD' },
   features: { a: true },
   parameters: {},
   version: 1,
@@ -87,6 +93,8 @@ describe('PlanTemplatesTab', () => {
     expect(await screen.findByLabelText('Edit plan Basic')).toBeTruthy();
     expect(screen.getByLabelText('Duplicate plan Basic')).toBeTruthy();
     expect(screen.getByLabelText('Archive plan Basic')).toBeTruthy();
+    expect(screen.getByText('$ 1,000')).toBeTruthy();
+    expect(screen.queryByText(/KES/)).toBeNull();
   });
 
   it('opens the edit dialog when Edit is clicked', async () => {
@@ -107,5 +115,15 @@ describe('PlanTemplatesTab', () => {
     wrap(<PlanTemplatesTab />);
     fireEvent.click(await screen.findByLabelText('Archive plan Basic'));
     expect(screen.getByTestId('confirm-dialog')).toBeTruthy();
+  });
+
+  it('does not render an empty catalogue or actions when the read fails', async () => {
+    fetchPlanTemplates.mockRejectedValueOnce(new Error('catalogue offline'));
+
+    wrap(<PlanTemplatesTab />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+    expect(screen.queryByText('Custom Plan Builder')).toBeNull();
+    expect(screen.queryByLabelText('Edit plan Basic')).toBeNull();
   });
 });

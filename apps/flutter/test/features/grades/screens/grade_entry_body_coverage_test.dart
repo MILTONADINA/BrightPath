@@ -205,6 +205,30 @@ void main() {
       expect(find.text('/50'), findsOneWidget);
     });
 
+    testWidgets('uses the entry authority when assessment metadata is missing',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      double? changedMax;
+      await tester.pumpWidget(
+        _build(
+          selectedClassId: 'cls-1',
+          gradeState: GradeEntryState(
+            selectedClassId: 'cls-1',
+            selectedAssessmentId: 'missing-assessment',
+            entries: [_entry(maxMarks: 37)],
+          ),
+          onMarksChanged: (_, __, max) => changedMax = max,
+        ),
+      );
+
+      expect(find.text('/37'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, '35');
+      await tester.pump();
+      expect(changedMax, 37);
+    });
+
     testWidgets(
         'forwards marks changes to onMarksChanged with student id and max marks',
         (tester) async {

@@ -1,5 +1,15 @@
 import '../../../shared/utils/uuid_validation.dart';
 
+/// Hard cap on `letter_grade`, shared by BOTH grade-write contracts:
+/// `CreateGradeDto.letter_grade` and `SyncPushGradeDto.letter_grade` are each
+/// `@MaxLength(5)` because `grades.letter_grade` is `@db.VarChar(5)`.
+///
+/// The scale-configuration DTOs (`GradeScaleBandDto`, `GradeScaleItemDto`)
+/// allow a 20-character label, so an administrator can legitimately configure
+/// `Distinction` — and the app sends the configured label verbatim as an
+/// explicit `letter_grade` the backend trusts rather than recomputes.
+const maxGradeLetterLength = 5;
+
 /// Returns an actionable error when a grade payload cannot satisfy either the
 /// online CreateGradeDto or the offline SyncPushGradeDto contract.
 ///
@@ -38,6 +48,18 @@ String? validateGradeSavePayload(Map<String, dynamic> payload) {
         marks > 9999.99) {
       return 'Cannot save grades — an entry has an invalid student or '
           'out-of-range marks. Correct it and retry.';
+    }
+    // Same poison-op guard for the configured band label. A 6+ character
+    // label is a legal grading-scale value but is rejected by BOTH write
+    // contracts (@MaxLength(5)): online it is an opaque 400, and offline it
+    // is enqueued and 400s on every replay until the op dead-letters and the
+    // marks are lost with no visible cause. Name the fix instead.
+    final letterGrade = rawGrade['letter_grade'];
+    if (letterGrade is String && letterGrade.length > maxGradeLetterLength) {
+      return 'Cannot save grades — the grading scale label "$letterGrade" is '
+          'longer than $maxGradeLetterLength characters, which a grade record '
+          'cannot store. Ask an administrator to shorten that band label in '
+          'the grading scale, then retry.';
     }
   }
   return null;

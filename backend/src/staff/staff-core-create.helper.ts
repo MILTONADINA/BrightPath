@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { refuseMonitoringFields } from './dto/work-and-leave.dto';
+import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.helper';
+import { QuotaCounterKey } from '../entitlements/quota-counter-key';
 
 interface CreateStaffDatabaseRowsParams {
   tx: Prisma.TransactionClient;
@@ -31,6 +33,7 @@ export async function createStaffDatabaseRows({
 }: CreateStaffDatabaseRowsParams) {
   // FR-008/009: no location or raw biometric material in a general staff record.
   refuseMonitoringFields(createStaffDto);
+  await assertTenantSeatAvailable(tx, tenantId, QuotaCounterKey.MAX_STAFF);
   await tx.profiles.upsert({
     where: { id: userId },
     create: {
@@ -91,7 +94,7 @@ export async function createStaffDatabaseRows({
       staff_number: staffNumber,
       employee_type: createStaffDto.employeeType || 'full_time',
       designation: createStaffDto.designation || 'Staff',
-      department: createStaffDto.departmentId,
+      department: createStaffDto.department ?? createStaffDto.departmentId,
       // staff.phone is NOT NULL, unlike profiles.phone.
       phone: createStaffDto.phone ?? '',
       hire_date: new Date(createStaffDto.hireDate),

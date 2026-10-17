@@ -16,10 +16,13 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiConsumes,
+  ApiExtraModels,
   ApiOperation,
   ApiResponse,
   ApiTags,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import { StorageService } from './storage.service';
 import { StorageFilesService, UploadedFileLike } from './storage-files.service';
@@ -55,6 +58,19 @@ export class StorageController {
   @Roles(...SIGN_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
+  @ApiExtraModels(UploadBodyDto)
+  @ApiBody({
+    schema: {
+      allOf: [
+        { $ref: getSchemaPath(UploadBodyDto) },
+        {
+          type: 'object',
+          required: ['file'],
+          properties: { file: { type: 'string', format: 'binary' } },
+        },
+      ],
+    },
+  })
   @ApiOperation({ summary: 'Upload a file to a tenant-scoped bucket/path' })
   @ApiResponse({ status: 201, description: 'File uploaded' })
   @ApiResponse({ status: 400, description: 'Unsupported bucket / no file' })

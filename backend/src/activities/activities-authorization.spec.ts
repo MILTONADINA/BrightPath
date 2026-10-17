@@ -1,0 +1,40 @@
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ActivitiesController } from './activities.controller';
+import { ActivitiesParticipationController } from './activities-participation.controller';
+import { ActivitiesSessionsController } from './activities-sessions.controller';
+import { ActivitiesSportsController } from './activities-sports.controller';
+
+const rolesFor = (handler: (...args: never[]) => unknown): string[] =>
+  Reflect.getMetadata(ROLES_KEY, handler) ?? [];
+
+describe('canonical activities authorization profile', () => {
+  const coreHandlers = [
+    ActivitiesController.prototype.createActivity,
+    ActivitiesController.prototype.findAllActivities,
+    ActivitiesController.prototype.updateActivity,
+    ActivitiesParticipationController.prototype.enrollStudent,
+    ActivitiesParticipationController.prototype.updateParticipation,
+    ActivitiesSessionsController.prototype.createSession,
+    ActivitiesSessionsController.prototype.recordSessionAttendance,
+    ActivitiesSportsController.prototype.getSportsStats,
+    ActivitiesSportsController.prototype.getSportsTeams,
+    ActivitiesSportsController.prototype.createSportsTeam,
+    ActivitiesSportsController.prototype.getSportsEvents,
+    ActivitiesSportsController.prototype.createSportsEvent,
+    ActivitiesSportsController.prototype.updateSportsEvent,
+  ];
+
+  it.each([UserRole.GAMES_MASTER, UserRole.SENIOR_MASTER, UserRole.PATRON])(
+    'grants %s every core handler while preserving the established operators',
+    (role) => {
+      expect(coreHandlers).not.toHaveLength(0);
+      for (const handler of coreHandlers) {
+        const roles = rolesFor(handler);
+        expect(roles).not.toHaveLength(0);
+        expect(roles).toContain(role);
+        expect(roles).toContain(UserRole.ADMIN);
+        expect(roles).not.toContain(UserRole.COOK);
+      }
+    },
+  );
+});

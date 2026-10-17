@@ -5,7 +5,6 @@
  */
 
 import Box from "@mui/material/Box";
-import { alpha } from "@mui/material/styles";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BusinessIcon from "@mui/icons-material/Business";
@@ -14,7 +13,6 @@ import ErrorIcon from "@mui/icons-material/Error";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
-import TimelineIcon from "@mui/icons-material/Timeline";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,16 +23,24 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Input } from "@/components/ui/input";
-import { formatCurrency } from "@/lib/utils";
+import { formatMoneyWithCurrencySymbol } from "@/lib/currency-code-display";
 import { format } from "date-fns";
 import { usePlatformDashboardData, type TenantRow } from "@/hooks/usePlatformDashboardData";
 import { PlatformSystemCards } from "./PlatformSystemCards";
+import {
+  PlatformPaymentIssuesCard,
+  PlatformSystemHealthCard,
+  PlatformUsageAnalyticsCard,
+} from "./PlatformObservabilityPanels";
 
 export default function PlatformDashboard() {
   const navigate = useNavigate();
   const {
     searchQuery, setSearchQuery,
-    platformMetrics, tenantsList, paymentIssues, quotaBreaches,
+    platformMetrics, tenantsList,
+    paymentIssues, paymentIssuesLoading, paymentIssuesError, refetchPaymentIssues,
+    quotaBreaches, quotaBreachesLoading, quotaBreachesError, refetchQuotaBreaches,
+    systemHealth, systemHealthLoading, systemHealthError, refetchSystemHealth,
     isLoading, criticalError,
   } = usePlatformDashboardData();
 
@@ -46,9 +52,9 @@ export default function PlatformDashboard() {
     );
   }
 
-  if (criticalError) {
+  if (criticalError || !platformMetrics || !tenantsList) {
     return (
-      <ErrorState error={criticalError} title="Failed to load dashboard"
+      <ErrorState error={criticalError || new Error("Platform dashboard data unavailable")} title="Failed to load dashboard"
         message="We couldn't load the platform dashboard data. Please try again."
         retry={() => window.location.reload()} />
     );
@@ -74,10 +80,10 @@ export default function PlatformDashboard() {
       cell: ({ row }: { row: { original: TenantRow } }) => {
         const status = row.original.status;
         return (
-          <Badge variant={status === "Active" ? "default" : status === "Suspended" ? "destructive" : "secondary"}>
-            {status === "Active" ? (
+          <Badge variant={status === "active" ? "default" : status === "suspended" ? "destructive" : "secondary"}>
+            {status === "active" ? (
               <><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Active</>
-            ) : status === "Suspended" ? (
+            ) : status === "suspended" ? (
               <><ErrorIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Suspended</>
             ) : (status)}
           </Badge>
@@ -93,18 +99,18 @@ export default function PlatformDashboard() {
       id: "actions", header: "Actions",
       cell: ({ row }: { row: { original: TenantRow } }) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}`)} aria-label={`View ${row.original.name}`}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}`)} aria-label={`View ${row.original.name}`}>
             <VisibilityIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=impersonate`)} aria-label={`Manage ${row.original.name}`}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=impersonate`)} aria-label={`Manage ${row.original.name}`}>
             <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          {row.original.status === "Active" ? (
-            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=suspend`)}>
+          {row.original.status === "active" ? (
+            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=suspend`)}>
               Suspend
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=reactivate`)}>
+            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=reactivate`)}>
               Reactivate
             </Button>
           )}
@@ -116,19 +122,24 @@ export default function PlatformDashboard() {
   // Money the backend could NOT convert into the reporting currency (no rate row
   // for that pair). Surfacing it beats a silently under-stated headline figure —
   // and both beat the old behaviour of adding NGN to KES as if 1 NGN = 1 KES.
-  const unconverted = platformMetrics?.revenueUnconvertedCurrencies ?? [];
+  const unconverted = platformMetrics.revenueUnconvertedCurrencies ?? [];
   const unconvertedNote = unconverted.length > 0
     ? `Excludes ${unconverted.join(', ')} — no exchange rate on file`
     : "";
+  const revenueThisMonth = platformMetrics.revenueCurrency
+    ? formatMoneyWithCurrencySymbol(
+        platformMetrics.revenueThisMonth,
+        platformMetrics.revenueCurrency,
+      )
+    : 'Amount unavailable';
 
   const metricCards = [
-    { title: "Total Tenants", value: platformMetrics?.totalTenants || 0, sub: "Active schools/networks", icon: BusinessIcon, color: "primary.main" },
-    { title: "Total Active Users", value: platformMetrics?.totalActiveUsers || 0, sub: "Across all tenants", icon: PeopleIcon, color: "secondary.main" },
-    { title: "Total Students", value: platformMetrics?.totalStudentsManaged || 0, sub: "Managed across platform", icon: PeopleIcon, color: "primary.main" },
-    // formatCurrency defaults to KES; the backend now says which currency this
-    // converted cross-tenant total is in, and names any currency it had to leave
-    // out (no rate row) instead of adding it in at parity.
-    { title: "Revenue (This Month)", value: formatCurrency(platformMetrics?.revenueThisMonth || 0, platformMetrics?.revenueCurrency), sub: unconvertedNote || "Monthly recurring revenue", icon: AttachMoneyIcon, color: "success.main" },
+    { title: "Total Tenants", value: platformMetrics.totalTenants, sub: "Active schools/networks", icon: BusinessIcon, color: "primary.main" },
+    { title: "Total Active Users", value: platformMetrics.totalActiveUsers, sub: "Across all tenants", icon: PeopleIcon, color: "secondary.main" },
+    { title: "Total Students", value: platformMetrics.totalStudentsManaged, sub: "Managed across platform", icon: PeopleIcon, color: "primary.main" },
+    // The backend says which currency this converted cross-tenant total is in,
+    // and names any currency it had to leave out instead of adding it at parity.
+    { title: "Revenue (This Month)", value: revenueThisMonth, sub: unconvertedNote || "Monthly recurring revenue", icon: AttachMoneyIcon, color: "success.main" },
   ];
 
   return (
@@ -149,16 +160,12 @@ export default function PlatformDashboard() {
             </CardContent>
           </Card>
         ))}
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle sx={{ fontWeight: 500, fontSize: '0.875rem', color: 'text.secondary' }}>System Health</CardTitle>
-            <TimelineIcon sx={{ height: 20, width: 20, color: "success.main" }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>100%</Box>
-            <Badge variant="outline" sx={{ mt: 0.5, bgcolor: (t) => alpha(t.palette.success.main, 0.1), color: 'success.main' }}>Operational</Badge>
-          </CardContent>
-        </Card>
+        <PlatformSystemHealthCard
+          health={systemHealth}
+          isLoading={systemHealthLoading}
+          error={systemHealthError}
+          onRetry={() => void refetchSystemHealth()}
+        />
       </Box>
 
       {/* Tenant Management */}
@@ -169,7 +176,7 @@ export default function PlatformDashboard() {
               <CardTitle>Tenant Management</CardTitle>
               <CardDescription>Manage all tenants on the platform</CardDescription>
             </Box>
-            <Button onClick={() => navigate("/platform/tenants")}>
+            <Button onClick={() => navigate("/platform-admin/tenants")}>
               View All Tenants <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
           </Box>
@@ -202,7 +209,7 @@ export default function PlatformDashboard() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly Recurring Revenue</Box>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(platformMetrics?.revenueThisMonth || 0, platformMetrics?.revenueCurrency)}</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{revenueThisMonth}</Box>
                 {unconvertedNote && (
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'warning.main' }}>{unconvertedNote}</Box>
                 )}
@@ -210,7 +217,7 @@ export default function PlatformDashboard() {
               <Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Active Subscriptions</Box>
                 <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                  {tenantsList?.filter(t => t.status === "Active").length || 0}
+                  {platformMetrics.activeSubscriptions}
                 </Box>
               </Box>
               <Button variant="outline" sx={{ width: '100%' }} onClick={() => navigate("/platform-admin/revenue")}>
@@ -220,77 +227,23 @@ export default function PlatformDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Payment Issues</CardTitle>
-            <CardDescription>Tenants with payment problems</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {paymentIssues && paymentIssues.count > 0 ? (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Box component="span" sx={{ fontSize: '0.875rem' }}>Overdue Subscriptions</Box>
-                  <Badge variant="destructive">{paymentIssues.count}</Badge>
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                  {paymentIssues.tenants.slice(0, 3).map((tenant) => (
-                    <Box key={tenant.tenant_id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                      <span>{tenant.tenants?.name || "Unknown"}</span>
-                      <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${tenant.tenant_id}?action=suspend`)}>Suspend</Button>
-                    </Box>
-                  ))}
-                </Box>
-                <Button variant="outline" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/platform-admin/subscriptions")}>
-                  View All Payment Issues <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
-                </Button>
-              </Box>
-            ) : (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
-                <CheckCircleIcon sx={{ height: 16, width: 16, color: "success.main" }} />
-                <Box component="p">No payment issues at this time</Box>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
+        <PlatformPaymentIssuesCard
+          paymentIssues={paymentIssues}
+          isLoading={paymentIssuesLoading}
+          error={paymentIssuesError}
+          onRetry={() => void refetchPaymentIssues()}
+          onNavigate={navigate}
+        />
       </Box>
 
       {/* Usage Analytics */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Usage Analytics</CardTitle>
-          <CardDescription>Feature adoption and quota monitoring</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
-            <Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>Feature Adoption</Box>
-              <Box component="p" sx={{ fontSize: '0.875rem' }}>Most used: Attendance, Grades, Finance</Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Least used: Library, Transport</Box>
-            </Box>
-            <Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>Quota Breaches</Box>
-              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{quotaBreaches?.length || 0}</Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Tenants approaching limits</Box>
-            </Box>
-            <Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>Performance Metrics</Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>API Response Time</span>
-                  <Badge variant="outline">120ms</Badge>
-                </Box>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Error Rate</span>
-                  <Badge variant="outline" sx={{ bgcolor: (t) => alpha(t.palette.success.main, 0.1), color: 'success.main' }}>0.01%</Badge>
-                </Box>
-              </Box>
-            </Box>
-          </Box>
-          <Button variant="outline" sx={{ width: '100%', mt: 2 }} onClick={() => navigate("/platform-admin/tenant-analytics")}>
-            View Detailed Analytics <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
-          </Button>
-        </CardContent>
-      </Card>
+      <PlatformUsageAnalyticsCard
+        quotaBreaches={quotaBreaches}
+        isLoading={quotaBreachesLoading}
+        error={quotaBreachesError}
+        onRetry={() => void refetchQuotaBreaches()}
+        onNavigate={navigate}
+      />
 
       {/* System Configuration & Support */}
       <PlatformSystemCards onNavigate={navigate} />

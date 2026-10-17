@@ -6,6 +6,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 /**
  * Owner creates a customer organization with billing fields. tenant_id is the
@@ -31,8 +32,7 @@ export class CreateCustomerOrganizationDto {
 
   @ApiPropertyOptional({ description: 'ISO currency code', default: 'KES' })
   @IsOptional()
-  @IsString()
-  @MaxLength(3)
+  @IsCanonicalCurrencyCode()
   currency?: string;
 
   @ApiPropertyOptional({ default: true })

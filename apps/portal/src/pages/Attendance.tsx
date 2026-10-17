@@ -9,9 +9,14 @@ import { AttendanceSessionsTab } from "@/components/attendance/AttendanceSession
 import { AttendanceReportsTab } from "@/components/attendance/AttendanceReportsTab";
 import { Box, Skeleton } from "@mui/material";
 import type { ReactNode } from "react";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 const Attendance = () => {
-  const today = new Date().toISOString().split("T")[0];
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  // INV-TIME-001: omit the filter while the flat tenant timezone loads so the
+  // backend applies its tenant day; never send the browser's UTC day.
+  const today = configLoading ? undefined : tenantToday(locale.timezone);
   const { data: stats, isLoading: statsLoading, isError: statsError } = useSchoolAttendanceStats(today);
 
   const renderStat = (node: ReactNode) => {

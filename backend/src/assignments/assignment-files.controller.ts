@@ -47,7 +47,7 @@ export class AssignmentFilesController {
     return this.filesService.removeAssignmentFile(
       fileId,
       req.user?.sub ?? '',
-      req.userRoles,
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 
@@ -68,7 +68,11 @@ export class AssignmentFilesController {
     @Param('fileId', ParseUUIDPipe) fileId: string,
     @Req() req: AuthenticatedRequest,
   ): Promise<{ id: string; deleted: true }> {
-    return this.filesService.removeSubmissionFile(fileId, req.user?.sub ?? '');
+    return this.filesService.removeSubmissionFile(
+      fileId,
+      req.user?.sub ?? '',
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
   }
 
   @Delete('reminders/:reminderId')
@@ -85,7 +89,7 @@ export class AssignmentFilesController {
     return this.filesService.removeReminder(
       reminderId,
       req.user?.sub ?? '',
-      req.userRoles,
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 }

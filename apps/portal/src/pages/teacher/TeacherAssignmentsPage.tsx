@@ -38,6 +38,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AssignmentStatus } from "@/types/database";
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 import { AssignmentCard } from "./AssignmentCard";
 
 export default function TeacherAssignments() {
@@ -47,7 +48,7 @@ export default function TeacherAssignments() {
   const [courseFilter, setCourseFilter] = useState<string>("all");
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const { data: assignments, isLoading } = useTeacherAssignments({
+  const { data: assignments, isLoading, error, refetch } = useTeacherAssignments({
     status: statusFilter === "all" ? undefined : statusFilter,
     courseId: courseFilter === "all" ? undefined : courseFilter,
   });
@@ -83,6 +84,9 @@ export default function TeacherAssignments() {
       setDeleteId(null);
     }
   };
+
+  // INV-TRUTH-001: a failed assignments read is unavailable, not four zero KPIs.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   if (isLoading) {
     return (

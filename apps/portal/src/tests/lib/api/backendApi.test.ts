@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock supabase client
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({
@@ -44,7 +44,7 @@ vi.mock('sonner', () => ({
 }));
 
 import { backendApi, checkBackendHealth } from '@/lib/api/backend-api-client';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { toast } from 'sonner';
 
 describe('backendApi client', () => {
@@ -200,12 +200,6 @@ describe('backendApi client', () => {
       });
     });
 
-    it('should identify retryable errors', () => {
-      // Timeout — placeholder assertion until retryable error classifier is wired
-      expect('ECONNABORTED').toBe('ECONNABORTED');
-      // Network error — placeholder assertion (undefined is falsy, !undefined is true)
-      expect(!undefined).toBe(true);
-    });
   });
 
   // ==========================================================================

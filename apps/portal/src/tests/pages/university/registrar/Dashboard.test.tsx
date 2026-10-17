@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,20 +10,22 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test Registrar' }, roles: [{ role: 'registrar' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test Registrar' }, roles: [{ role: 'registrar' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
-const mockState = vi.hoisted(() => ({ recentStudents: [] as any[] }));
+const mockState = vi.hoisted(() => ({ recentStudents: [] as any[], error: null as Error | null }));
+const registrarQuery = (data: unknown) => ({ data, isLoading: false, error: mockState.error, refetch: vi.fn() });
 
 vi.mock('@/hooks/useUniversity', () => ({
-  useRegistrarStats: () => ({ data: { totalStudents: 1500, activeStudents: 1200, pendingAdmissions: 50, transcriptRequests: 10 }, isLoading: false }),
-  useRecentStudents: () => ({ data: mockState.recentStudents }),
-  useTranscriptRequests: () => ({ data: [] }),
+  useRegistrarStats: () => registrarQuery({ totalStudents: 1500, activeEnrollments: 1200, pendingApplications: null, transcriptRequests: 10 }),
+  useRecentStudents: () => registrarQuery(mockState.recentStudents),
+  useTranscriptRequests: () => registrarQuery([]),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ title }: any) => <div>{title}</div> }));
 
 vi.mock('date-fns', () => ({
   format: (_date: Date, _fmt: string) => '2026-01-01'
@@ -64,11 +66,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('RegistrarDashboard', () => {
+  beforeEach(() => { mockState.error = null; });
   afterEach(() => { mockState.recentStudents = []; });
 
   it('renders without crashing', () => {
     const { container } = wrap(<RegistrarDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders any failed dependency instead of zero cards and empty-list copy', () => {
+    mockState.error = new Error('registrar API offline');
+    wrap(<RegistrarDashboard />);
+    expect(screen.getByText('Failed to load registrar dashboard')).toBeTruthy();
+    expect(screen.queryByText('Registrar Dashboard')).toBeNull();
+    expect(screen.queryByText('No students found')).toBeNull();
   });
 
   it('renders Registrar Dashboard heading', () => {
@@ -80,6 +91,15 @@ describe('RegistrarDashboard', () => {
     const { getAllByTestId } = wrap(<RegistrarDashboard />);
     const cards = getAllByTestId('card');
     expect(cards.length).toBeGreaterThan(0);
+  });
+
+  it('renders inbound admissions as unavailable when the domain has no source', () => {
+    wrap(<RegistrarDashboard />);
+    const pendingCard = screen.getByText('Pending Admissions').closest(
+      '[data-testid="card"]',
+    );
+    expect(pendingCard).toHaveTextContent('Unavailable');
+    expect(pendingCard).not.toHaveTextContent(/^0$/);
   });
 
   it('renders tabs', () => {
@@ -108,6 +128,53 @@ describe('RegistrarDashboard', () => {
     expect(getByText('ADM-001')).toBeTruthy();
     // No "Email" table header remains.
     expect(queryByText('Email')).toBeNull();
+  });
+
+  // #35: `searchTerm` occurred exactly twice in the whole file — the useState and
+  // the Input's value — so the box was operable and did nothing. Neighbouring
+  // unwired controls are all `disabled` + "coming soon", so this was an omission.
+  it('filters the recent-students list by the typed search term', () => {
+    mockState.recentStudents = [
+      { id: 's1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-001', status: 'active', created_at: '2026-01-01' },
+      { id: 's2', first_name: 'Kwame', last_name: 'Mensah', admission_number: 'ADM-002', status: 'active', created_at: '2026-01-01' },
+    ];
+    const { getByPlaceholderText, getByText, queryByText } = wrap(<RegistrarDashboard />);
+    expect(getByText('Ada Obi')).toBeTruthy();
+    expect(getByText('Kwame Mensah')).toBeTruthy();
+
+    fireEvent.change(getByPlaceholderText('Search by name or admission number...'), {
+      target: { value: 'kwame' },
+    });
+
+    expect(queryByText('Ada Obi')).toBeNull();
+    expect(getByText('Kwame Mensah')).toBeTruthy();
+  });
+
+  it('matches on admission number as the placeholder promises', () => {
+    mockState.recentStudents = [
+      { id: 's1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-001', status: 'active', created_at: '2026-01-01' },
+      { id: 's2', first_name: 'Kwame', last_name: 'Mensah', admission_number: 'ADM-002', status: 'active', created_at: '2026-01-01' },
+    ];
+    const { getByPlaceholderText, getByText, queryByText } = wrap(<RegistrarDashboard />);
+    fireEvent.change(getByPlaceholderText('Search by name or admission number...'), {
+      target: { value: 'ADM-001' },
+    });
+    expect(getByText('Ada Obi')).toBeTruthy();
+    expect(queryByText('Kwame Mensah')).toBeNull();
+  });
+
+  it('says a search MISSED rather than reusing the empty-roster copy', () => {
+    mockState.recentStudents = [
+      { id: 's1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-001', status: 'active', created_at: '2026-01-01' },
+    ];
+    const { getByPlaceholderText, getByText, queryByText } = wrap(<RegistrarDashboard />);
+    fireEvent.change(getByPlaceholderText('Search by name or admission number...'), {
+      target: { value: 'zzz-nobody' },
+    });
+    expect(getByText('No student matches "zzz-nobody"')).toBeTruthy();
+    // "No students found" would let a miss be read as "not enrolled".
+    expect(queryByText('No students found')).toBeNull();
+    expect(getByText('Students matching "zzz-nobody"')).toBeTruthy();
   });
 
   it('marks not-yet-wired action buttons as disabled with a coming-soon title (no silent no-op clicks)', () => {

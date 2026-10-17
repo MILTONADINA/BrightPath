@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -15,14 +15,23 @@ export async function assertNoOverCredit(
   tx: Prisma.TransactionClient,
   tenantId: string,
   invoiceId: string,
+  scopeWhere: Prisma.invoicesWhereInput = {},
 ): Promise<void> {
   const post = await tx.invoices.findFirst({
-    where: { id: invoiceId, tenant_id: tenantId },
+    where: { id: invoiceId, tenant_id: tenantId, ...scopeWhere },
     select: { amount_paid: true, total_amount: true },
   });
+  if (!post && Object.keys(scopeWhere).length) {
+    throw new ConflictException(
+      `Invoice ${invoiceId} became inaccessible while the credit note was being applied; the credit note was not consumed`,
+    );
+  }
   const paid = new Prisma.Decimal(post?.amount_paid ?? 0);
   const total = new Prisma.Decimal(post?.total_amount ?? 0);
-  if (total.greaterThan(0) && paid.greaterThan(total)) {
+  // A zero-value invoice has no payable headroom either. The old
+  // positive-total guard let a positive credit note turn a zero obligation
+  // into a paid invoice.
+  if (paid.greaterThan(total)) {
     throw new BadRequestException(
       `Credit note would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
     );

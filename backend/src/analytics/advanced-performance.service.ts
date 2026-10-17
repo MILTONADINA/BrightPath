@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
+import { getScopedAdvancedAnalyticsOverview } from './advanced-analytics-overview.helper';
+import {
+  AnalyticsAccessContext,
+  analyticsOrganizationSql,
+  assertAnalyticsStudentAccess,
+} from './analytics-access-scope.helper';
 
 @Injectable()
 export class AdvancedPerformanceService {
@@ -11,12 +17,18 @@ export class AdvancedPerformanceService {
     userId: string,
     studentId?: string,
     _termId?: string,
+    context?: AnalyticsAccessContext,
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
+    const user = context
+      ? { tenant_id: context.tenantId }
+      : await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        });
     if (!user?.tenant_id) return [];
+    if (context && studentId) {
+      await assertAnalyticsStudentAccess(this.prisma, context, studentId);
+    }
 
     // grades.created_at is @db.Timestamptz; bucket by the tenant-local month
     // (Postgres `AT TIME ZONE` uses the same IANA db as Intl) so a record near a
@@ -32,6 +44,12 @@ export class AdvancedPerformanceService {
     const studentFilter = studentId
       ? Prisma.sql`AND g.student_id = ${studentId}::uuid`
       : Prisma.empty;
+    const organizationFilter = context
+      ? analyticsOrganizationSql(
+          context.organizationScope,
+          'st.organization_id',
+        )
+      : Prisma.empty;
     const rows = await this.prisma.$queryRaw<
       Array<{
         course_id: string;
@@ -45,12 +63,14 @@ export class AdvancedPerformanceService {
              to_char(g.created_at AT TIME ZONE ${tz}, 'YYYY-MM') AS month,
              AVG(g.marks_obtained) AS avg_marks
       FROM grades g
-      JOIN assessments a ON a.id = g.assessment_id
-      LEFT JOIN courses c ON c.id = a.course_id
+      JOIN students st ON st.id = g.student_id AND st.tenant_id = g.tenant_id
+      JOIN assessments a ON a.id = g.assessment_id AND a.tenant_id = g.tenant_id
+      LEFT JOIN courses c ON c.id = a.course_id AND c.tenant_id = g.tenant_id
       WHERE g.tenant_id = ${user.tenant_id}::uuid
         AND g.deleted_at IS NULL
         AND a.course_id IS NOT NULL
         ${studentFilter}
+        ${organizationFilter}
       GROUP BY a.course_id, c.course_name,
                to_char(g.created_at AT TIME ZONE ${tz}, 'YYYY-MM')
     `);
@@ -104,82 +124,7 @@ export class AdvancedPerformanceService {
     });
   }
 
-  async getAdvancedAnalytics(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return null;
-
-    const totalStudents = await this.prisma.students.count({
-      where: {
-        tenant_id: user.tenant_id,
-        deleted_at: null,
-        current_status: 'active',
-      },
-    });
-
-    // Attendance, grades and collection rates are headline KPIs: aggregate the
-    // FULL matching set DB-side. Never sample a capped/unordered page — a 100-row
-    // slice of a 50k-entry school yields a random, often 100%, percentage.
-    const [presentCount, totalAttendance] = await Promise.all([
-      this.prisma.attendance_entries.count({
-        where: { tenant_id: user.tenant_id, status: 'present' },
-      }),
-      this.prisma.attendance_entries.count({
-        where: { tenant_id: user.tenant_id },
-      }),
-    ]);
-    const attendanceRate =
-      totalAttendance > 0 ? (presentCount / totalAttendance) * 100 : 0;
-
-    // GPA/pass-rate depend on the per-row marks_obtained/max_marks ratio, so
-    // compute the AVG and counts over every grade in one pass instead of pulling
-    // rows into JS. grades.max_marks is the authoritative non-null snapshot.
-    const gradeAgg = await this.prisma.$queryRaw<
-      { valid_grades: bigint; avg_gpa: number | null; passing_grades: bigint }[]
-    >`
-      SELECT
-        COUNT(*) FILTER (WHERE marks_obtained >= 0 AND max_marks > 0)
-          AS valid_grades,
-        AVG(LEAST(4.0, GREATEST(0, (marks_obtained / NULLIF(max_marks, 0)) * 4)))
-          FILTER (WHERE marks_obtained >= 0 AND max_marks > 0) AS avg_gpa,
-        COUNT(*) FILTER (
-          WHERE marks_obtained >= 0 AND max_marks > 0
-            AND (marks_obtained / NULLIF(max_marks, 0)) * 100 >= 50
-        ) AS passing_grades
-      FROM grades
-      WHERE tenant_id = ${user.tenant_id}::uuid AND deleted_at IS NULL
-    `;
-    const validGrades = Number(gradeAgg[0]?.valid_grades ?? 0);
-    const averageGPA = Number(gradeAgg[0]?.avg_gpa ?? 0);
-    const passingCount = Number(gradeAgg[0]?.passing_grades ?? 0);
-    const passRate = validGrades > 0 ? (passingCount / validGrades) * 100 : 0;
-
-    // Ledger-based collection rate: SUM(amount_paid) / SUM(total_amount) over
-    // the SAME invoice population. Summing only total_amount of status='paid'
-    // rows dropped every PARTIAL payment (a 'partial' invoice with
-    // amount_paid=900/1000 contributed 0), reporting ~0% when money was in fact
-    // collected. Mirrors stats-dashboard + owner-analytics (both use amount_paid).
-    const invoiceTotals = await this.prisma.invoices.aggregate({
-      _sum: { total_amount: true, amount_paid: true },
-      where: { tenant_id: user.tenant_id, deleted_at: null },
-    });
-    const totalAmount = Number(invoiceTotals._sum.total_amount ?? 0);
-    const paidAmount = Number(invoiceTotals._sum.amount_paid ?? 0);
-    const collectionRate =
-      totalAmount > 0 ? (paidAmount / totalAmount) * 100 : 0;
-
-    return {
-      overview: {
-        totalStudents,
-        attendanceRate: Math.round(attendanceRate * 10) / 10,
-        averageGPA: Math.round(averageGPA * 100) / 100,
-        collectionRate: Math.round(collectionRate * 10) / 10,
-        topPerformers: 0,
-        passRate: Math.round(passRate * 10) / 10,
-      },
-      studentRankings: [],
-    };
+  async getAdvancedAnalytics(userId: string, context?: AnalyticsAccessContext) {
+    return getScopedAdvancedAnalyticsOverview(this.prisma, userId, context);
   }
 }

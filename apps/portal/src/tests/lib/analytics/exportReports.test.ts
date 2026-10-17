@@ -59,18 +59,17 @@ describe('analytics CSV builders', () => {
   });
 
   it('builds engagement and payment CSVs from real data shapes', () => {
-    const eng = buildEngagementCsv([
-      { date: '2026-06-01', active_users: 10, engaged_users: 8, total_events: 40, avg_session_duration: 300 },
-    ]);
-    expect(eng).toContain('Date,Active Users,Engaged Users,Total Events,Avg Session Duration (s)');
-    expect(eng).toContain('2026-06-01,10,8,40,300');
+    const eng = buildEngagementCsv({ logins: 10, assignmentSubmissions: 8, period: '30d' });
+    expect(eng).toContain('Period,Login Events,Assignment Submissions,Tracked Events');
+    expect(eng).toContain('30d,10,8,18');
 
     const pay = buildPaymentCsv({
-      total_collected: 0, total_pending: 0, total_overdue: 0, collection_rate: 0, avg_payment_time_days: 0,
-      payment_method_breakdown: [{ method: 'M-Pesa', amount: 5000, count: 12 }],
+      currency: 'KES',
+      total_collected: '0.00', total_pending: '0.00', total_overdue: '0.00', collection_rate: 0, avg_payment_time_days: 0,
+      payment_method_breakdown: [{ method: 'M-Pesa', amount: '5000.00', count: 12 }],
     });
-    expect(pay).toContain('Payment Method,Amount,Transaction Count');
-    expect(pay).toContain('M-Pesa,5000,12');
+    expect(pay).toContain('Payment Method,Currency,Amount,Transaction Count');
+    expect(pay).toContain('M-Pesa,KES,5000.00,12');
   });
 });
 
@@ -93,16 +92,17 @@ describe('report exporters', () => {
     expect(downloadText).not.toHaveBeenCalled();
   });
 
-  it('exportEngagementReport throws when the series is empty', async () => {
-    vi.mocked(analyticsApi.fetchEngagementMetrics).mockResolvedValue([]);
-    await expect(exportEngagementReport(30)).rejects.toThrow(/no engagement data/i);
-    expect(downloadText).not.toHaveBeenCalled();
+  it('exportEngagementReport exports the canonical summary response', async () => {
+    vi.mocked(analyticsApi.fetchEngagementMetrics).mockResolvedValue({ logins: 2, assignmentSubmissions: 3, period: '30d' });
+    await exportEngagementReport(30);
+    expect(downloadText).toHaveBeenCalledWith(expect.stringContaining('30d,2,3,5'), expect.stringMatching(/^user-engagement-/), 'text/csv');
   });
 
   it('exportPaymentReport downloads a CSV', async () => {
     vi.mocked(fetchPaymentAnalytics).mockResolvedValue({
-      total_collected: 0, total_pending: 0, total_overdue: 0, collection_rate: 0, avg_payment_time_days: 0,
-      payment_method_breakdown: [{ method: 'Card', amount: 100, count: 1 }],
+      currency: 'USD',
+      total_collected: '0.00', total_pending: '0.00', total_overdue: '0.00', collection_rate: 0, avg_payment_time_days: 0,
+      payment_method_breakdown: [{ method: 'Card', amount: '100.00', count: 1 }],
     });
     await exportPaymentReport();
     expect(downloadText).toHaveBeenCalledTimes(1);

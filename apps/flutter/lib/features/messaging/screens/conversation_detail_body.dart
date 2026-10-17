@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/l10n_context.dart';
 import '../providers/messages_providers.dart';
 import '../widgets/message_list.dart';
 import '../widgets/message_input.dart';
@@ -62,7 +63,7 @@ class ConversationDetailBody extends StatelessWidget {
               ),
             ),
             child: Text(
-              'Conversation',
+              context.l10n.conversation,
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),

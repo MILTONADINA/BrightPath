@@ -146,6 +146,82 @@ describe('StudentsPagesService', () => {
     expect(grade?.score).toBe('0/50');
   });
 
+  it('renders payment decimals without passing through IEEE-754', async () => {
+    prisma.payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'p-exact',
+        amount: '9007199254740992.01',
+        currency: 'USD',
+        payment_method: 'card',
+        payment_date: new Date('2026-01-05T00:00:00Z'),
+        created_at: new Date('2026-01-05T00:00:00Z'),
+      },
+    ]);
+
+    const payment = (await service.activities(U, S)).find(
+      (row) => row.id === 'payment-p-exact',
+    );
+    expect(payment?.amount).toBe('USD 9007199254740992.01');
+  });
+
+  it('INV-TRUTH-004 exhausts source pages before selecting the merged top 100', async () => {
+    const pageDate = (index: number, month: number) =>
+      index === 50
+        ? new Date(Date.UTC(2027, month, 1))
+        : new Date(Date.UTC(2025, month, 1, index));
+    const grades = Array.from({ length: 51 }, (_, index) => ({
+      id: `g-${index}`,
+      marks_obtained: 80,
+      max_marks: 100,
+      letter_grade: 'A',
+      created_at: pageDate(index, 0),
+      subjects: { name: 'Math' },
+    }));
+    const attendance = Array.from({ length: 51 }, (_, index) => ({
+      id: `a-${index}`,
+      status: 'present',
+      date: pageDate(index, 1),
+      created_at: null,
+    }));
+    const payments = Array.from({ length: 51 }, (_, index) => ({
+      id: `p-${index}`,
+      amount: 100,
+      currency: 'KES',
+      payment_method: 'cash',
+      payment_date: pageDate(index, 2),
+      created_at: pageDate(index, 2),
+    }));
+    prisma.grades.findMany
+      .mockResolvedValueOnce(grades.slice(0, 50))
+      .mockResolvedValueOnce(grades.slice(50));
+    prisma.attendance.findMany
+      .mockResolvedValueOnce(attendance.slice(0, 50))
+      .mockResolvedValueOnce(attendance.slice(50));
+    prisma.payments.findMany
+      .mockResolvedValueOnce(payments.slice(0, 50))
+      .mockResolvedValueOnce(payments.slice(50));
+
+    const result = await service.activities(U, S);
+
+    expect(result).toHaveLength(100);
+    expect(result.map((item) => item.id)).toContain('grade-g-50');
+    expect(result.map((item) => item.id)).toContain('attendance-a-50');
+    expect(result.map((item) => item.id)).toContain('payment-p-50');
+    for (const [query, cursorId] of [
+      [prisma.grades.findMany, 'g-49'],
+      [prisma.attendance.findMany, 'a-49'],
+      [prisma.payments.findMany, 'p-49'],
+    ] as const) {
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(query.mock.calls[1][0]).toMatchObject({
+        cursor: { id: cursorId },
+        skip: 1,
+        take: 50,
+        orderBy: { id: 'asc' },
+      });
+    }
+  });
+
   // ---- classSection -----------------------------------------------------
   it('classSection returns null without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);

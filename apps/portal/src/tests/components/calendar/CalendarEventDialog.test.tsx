@@ -18,7 +18,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' }, tenantId: 't1', isLoading: false }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1', isLoading: false }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -36,6 +36,12 @@ vi.mock('@/hooks/useAcademicData', () => ({
 }));
 vi.mock('@/hooks/useDepartments', () => ({
   useDepartments: () => ({ data: [] }),
+}));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Africa/Nairobi' },
+    isLoading: false,
+  }),
 }));
 
 // Mock date-fns

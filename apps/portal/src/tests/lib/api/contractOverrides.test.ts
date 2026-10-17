@@ -18,6 +18,12 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+  },
+}));
+
 import {
   fetchTenantsForAdmin,
   fetchContractOverrides,
@@ -52,19 +58,29 @@ describe('api/contractOverrides', () => {
 
   it('fetchTenantsForAdmin calls GET /platform/tenants', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 't1', name: 'School A' },
-        { id: 't2', name: 'School B' },
-      ],
+      data: {
+        data: [
+          { id: 't1', name: 'School A' },
+          { id: 't2', name: 'School B' },
+        ],
+        meta: { total: 2, page: 1, limit: 100, hasMore: false },
+      },
     });
     const result = await fetchTenantsForAdmin();
-    expect(mockGet).toHaveBeenCalledWith('/platform/tenants');
+    expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
+      params: { limit: 100 },
+    });
     expect(result).toHaveLength(2);
     expect(result[0].name).toBe('School A');
   });
 
   it('fetchTenantsForAdmin returns empty array when no tenants', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      },
+    });
     const result = await fetchTenantsForAdmin();
     expect(result).toEqual([]);
   });

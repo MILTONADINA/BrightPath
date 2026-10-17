@@ -12,15 +12,20 @@ part 'comm_create_message_dto.g.dart';
 /// CommCreateMessageDto
 ///
 /// Properties:
-/// * [recipientId] - Recipient user ID
+/// * [recipientId] - Single recipient user ID
+/// * [recipients] - Atomic recipient set
 /// * [subject] - Message subject
 /// * [body] - Message body text
-/// * [priority] - Message priority
 @BuiltValue()
-abstract class CommCreateMessageDto implements Built<CommCreateMessageDto, CommCreateMessageDtoBuilder> {
-  /// Recipient user ID
+abstract class CommCreateMessageDto
+    implements Built<CommCreateMessageDto, CommCreateMessageDtoBuilder> {
+  /// Single recipient user ID
   @BuiltValueField(wireName: r'recipient_id')
-  String get recipientId;
+  String? get recipientId;
+
+  /// Atomic recipient set
+  @BuiltValueField(wireName: r'recipients')
+  BuiltList<String>? get recipients;
 
   /// Message subject
   @BuiltValueField(wireName: r'subject')
@@ -30,26 +35,26 @@ abstract class CommCreateMessageDto implements Built<CommCreateMessageDto, CommC
   @BuiltValueField(wireName: r'body')
   String get body;
 
-  /// Message priority
-  @BuiltValueField(wireName: r'priority')
-  CommCreateMessageDtoPriorityEnum? get priority;
-  // enum priorityEnum {  low,  normal,  high,  };
-
   CommCreateMessageDto._();
 
-  factory CommCreateMessageDto([void updates(CommCreateMessageDtoBuilder b)]) = _$CommCreateMessageDto;
+  factory CommCreateMessageDto([void updates(CommCreateMessageDtoBuilder b)]) =
+      _$CommCreateMessageDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CommCreateMessageDtoBuilder b) => b
-      ..priority = CommCreateMessageDtoPriorityEnum.valueOf('normal');
+  static void _defaults(CommCreateMessageDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CommCreateMessageDto> get serializer => _$CommCreateMessageDtoSerializer();
+  static Serializer<CommCreateMessageDto> get serializer =>
+      _$CommCreateMessageDtoSerializer();
 }
 
-class _$CommCreateMessageDtoSerializer implements PrimitiveSerializer<CommCreateMessageDto> {
+class _$CommCreateMessageDtoSerializer
+    implements PrimitiveSerializer<CommCreateMessageDto> {
   @override
-  final Iterable<Type> types = const [CommCreateMessageDto, _$CommCreateMessageDto];
+  final Iterable<Type> types = const [
+    CommCreateMessageDto,
+    _$CommCreateMessageDto,
+  ];
 
   @override
   final String wireName = r'CommCreateMessageDto';
@@ -59,11 +64,20 @@ class _$CommCreateMessageDtoSerializer implements PrimitiveSerializer<CommCreate
     CommCreateMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'recipient_id';
-    yield serializers.serialize(
-      object.recipientId,
-      specifiedType: const FullType(String),
-    );
+    if (object.recipientId != null) {
+      yield r'recipient_id';
+      yield serializers.serialize(
+        object.recipientId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.recipients != null) {
+      yield r'recipients';
+      yield serializers.serialize(
+        object.recipients,
+        specifiedType: const FullType(BuiltList, [FullType(String)]),
+      );
+    }
     yield r'subject';
     yield serializers.serialize(
       object.subject,
@@ -74,13 +88,6 @@ class _$CommCreateMessageDtoSerializer implements PrimitiveSerializer<CommCreate
       object.body,
       specifiedType: const FullType(String),
     );
-    if (object.priority != null) {
-      yield r'priority';
-      yield serializers.serialize(
-        object.priority,
-        specifiedType: const FullType(CommCreateMessageDtoPriorityEnum),
-      );
-    }
   }
 
   @override
@@ -89,7 +96,11 @@ class _$CommCreateMessageDtoSerializer implements PrimitiveSerializer<CommCreate
     CommCreateMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -111,6 +122,13 @@ class _$CommCreateMessageDtoSerializer implements PrimitiveSerializer<CommCreate
           ) as String;
           result.recipientId = valueDes;
           break;
+        case r'recipients':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.recipients.replace(valueDes);
+          break;
         case r'subject':
           final valueDes = serializers.deserialize(
             value,
@@ -124,13 +142,6 @@ class _$CommCreateMessageDtoSerializer implements PrimitiveSerializer<CommCreate
             specifiedType: const FullType(String),
           ) as String;
           result.body = valueDes;
-          break;
-        case r'priority':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CommCreateMessageDtoPriorityEnum),
-          ) as CommCreateMessageDtoPriorityEnum;
-          result.priority = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -160,24 +171,3 @@ class _$CommCreateMessageDtoSerializer implements PrimitiveSerializer<CommCreate
     return result.build();
   }
 }
-
-class CommCreateMessageDtoPriorityEnum extends EnumClass {
-
-  /// Message priority
-  @BuiltValueEnumConst(wireName: r'low')
-  static const CommCreateMessageDtoPriorityEnum low = _$commCreateMessageDtoPriorityEnum_low;
-  /// Message priority
-  @BuiltValueEnumConst(wireName: r'normal')
-  static const CommCreateMessageDtoPriorityEnum normal = _$commCreateMessageDtoPriorityEnum_normal;
-  /// Message priority
-  @BuiltValueEnumConst(wireName: r'high')
-  static const CommCreateMessageDtoPriorityEnum high = _$commCreateMessageDtoPriorityEnum_high;
-
-  static Serializer<CommCreateMessageDtoPriorityEnum> get serializer => _$commCreateMessageDtoPriorityEnumSerializer;
-
-  const CommCreateMessageDtoPriorityEnum._(String name): super(name);
-
-  static BuiltSet<CommCreateMessageDtoPriorityEnum> get values => _$commCreateMessageDtoPriorityEnumValues;
-  static CommCreateMessageDtoPriorityEnum valueOf(String name) => _$commCreateMessageDtoPriorityEnumValueOf(name);
-}
-

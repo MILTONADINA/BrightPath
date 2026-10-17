@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllPlatformTenantRows } from './platform/tenant-pages';
 
 // ============================================================================
 // TYPES
@@ -46,8 +47,7 @@ export interface CreateContractOverrideInput {
  * Fetch all tenants for admin dropdown.
  */
 export async function fetchTenantsForAdmin(): Promise<Tenant[]> {
-  const { data } = await backendApi.get<Tenant[]>('/platform/tenants');
-  return data;
+  return fetchAllPlatformTenantRows<Tenant>();
 }
 
 // ============================================================================

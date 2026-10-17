@@ -10,9 +10,10 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { WebhookCreateDialog } from "@/components/integrations/WebhookCreateDialog";
 import { useWebhooks } from "@/hooks/useWebhooks";
 import { formatDistanceToNow } from "date-fns";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function WebhooksTab() {
-  const { webhooks, isLoading, createWebhook, deleteWebhook } = useWebhooks();
+  const { webhooks, isLoading, error, refetch, createWebhook, deleteWebhook } = useWebhooks();
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
@@ -36,6 +37,9 @@ export function WebhooksTab() {
         <CardContent>
           {isLoading ? (
             <Box>Loading webhooks...</Box>
+          // INV-TRUTH-001: a rejected endpoint read is not an empty webhook collection.
+          ) : error ? (
+            <ErrorState error={error} retry={() => { void refetch(); }} />
           ) : webhooks && webhooks.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {webhooks.map((webhook) => (

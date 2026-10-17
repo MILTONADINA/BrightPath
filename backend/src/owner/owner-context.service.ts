@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface OwnerContext {
@@ -20,7 +21,10 @@ export interface OwnerContext {
 export class OwnerContextService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getOwnerContext(userId: string): Promise<OwnerContext> {
+  async getOwnerContext(
+    userId: string,
+    jwtTenantId?: string,
+  ): Promise<OwnerContext> {
     const empty: OwnerContext = {
       organization_id: null,
       organization_name: null,
@@ -29,43 +33,56 @@ export class OwnerContextService {
     };
     if (!userId) return empty;
 
-    const orgUser = await this.prisma.org_users.findFirst({
-      where: { user_id: userId },
-      select: { organization_id: true },
+    const profile = await this.prisma.profiles.findFirst({
+      where: {
+        id: userId,
+        ...(jwtTenantId ? { tenant_id: jwtTenantId } : {}),
+      },
+      select: { organization_id: true, tenant_id: true },
     });
+    const tenantId = jwtTenantId || profile?.tenant_id || '';
+    if (!profile || !tenantId) return empty;
 
-    let organizationId = orgUser?.organization_id ?? null;
-    let profileTenantId: string | null = null;
-    if (!organizationId) {
-      const profile = await this.prisma.profiles.findUnique({
-        where: { id: userId },
-        select: { organization_id: true, tenant_id: true },
-      });
-      organizationId = profile?.organization_id ?? null;
-      profileTenantId = profile?.tenant_id ?? null;
+    // INV-TRUTH-004: join and tenant-filter memberships before LIMIT 2. The old
+    // take:101 intermediary IDs let foreign-tenant links hide a later valid org.
+    const organizations = await this.prisma.$queryRaw<
+      Array<{ id: string; name: string; tenant_id: string }>
+    >(Prisma.sql`
+      SELECT o.id, o.name, o.tenant_id
+      FROM organizations o
+      WHERE o.tenant_id = ${tenantId}::uuid
+        AND (
+          o.id = ${profile.organization_id}::uuid
+          OR EXISTS (
+            SELECT 1
+            FROM org_users ou
+            WHERE ou.user_id = ${userId}::uuid
+              AND ou.organization_id = o.id
+              AND ou.status = 'active'
+          )
+        )
+      ORDER BY CASE WHEN o.id = ${profile.organization_id}::uuid THEN 0 ELSE 1 END,
+               o.id
+      LIMIT 2
+    `);
+    const profileOrganization = organizations.find(
+      (row) => row.id === profile.organization_id,
+    );
+    if (!profileOrganization && organizations.length > 1) {
+      throw new ConflictException('Owner organization context is ambiguous');
     }
-
-    if (!organizationId) {
-      return { ...empty, tenant_id: profileTenantId };
-    }
-
-    const organization = await this.prisma.organizations.findUnique({
-      where: { id: organizationId },
-      select: { id: true, name: true, tenant_id: true },
-    });
-    if (!organization) {
-      return { ...empty, tenant_id: profileTenantId };
-    }
+    const organization = profileOrganization ?? organizations[0];
+    if (!organization) return { ...empty, tenant_id: tenantId };
 
     const school = await this.prisma.schools.findFirst({
-      where: { organization_id: organization.id },
+      where: { organization_id: organization.id, tenant_id: tenantId },
       select: { id: true },
     });
 
     return {
       organization_id: organization.id,
       organization_name: organization.name,
-      tenant_id: organization.tenant_id,
+      tenant_id: tenantId,
       school_id: school?.id ?? null,
     };
   }

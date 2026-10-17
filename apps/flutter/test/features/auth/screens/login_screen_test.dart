@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/auth/auth_actions.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/auth/screens/login_screen.dart';
 
@@ -140,42 +141,36 @@ void main() {
       expect(notifier.signInCalls.first['password'], 'secret123');
     });
 
-    testWidgets('shows generic error when login throws unknown error',
-        (tester) async {
-      final notifier = FakeAuthNotifier()
-        ..shouldThrow = true
-        ..throwMessage = 'Something unexpected';
+    for (final providerDetail in <String>[
+      'User not found',
+      'Account disabled',
+      'invalid login credentials',
+      'provider diagnostic 4817',
+    ]) {
+      testWidgets(
+          'renders the same opaque credential failure for $providerDetail',
+          (tester) async {
+        final notifier = FakeAuthNotifier()
+          ..shouldThrow = true
+          ..throwMessage = providerDetail;
 
-      await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
+        await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'user@example.com',
-      );
-      await tester.enterText(find.byType(TextFormField).last, 'wrongpass');
-      await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'user@example.com',
+        );
+        await tester.enterText(find.byType(TextFormField).last, 'wrongpass');
+        await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Login failed. Please try again.'), findsOneWidget);
-    });
-
-    testWidgets('shows invalid credentials error message', (tester) async {
-      final notifier = FakeAuthNotifier()
-        ..shouldThrow = true
-        ..throwMessage = 'invalid login credentials';
-
-      await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
-
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'user@example.com',
-      );
-      await tester.enterText(find.byType(TextFormField).last, 'wrong');
-      await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Invalid email or password'), findsOneWidget);
-    });
+        expect(
+          find.text(primaryAuthenticationFailureMessage),
+          findsOneWidget,
+        );
+        expect(find.text(providerDetail), findsNothing);
+      });
+    }
 
     testWidgets('forgot password requires email to be entered first',
         (tester) async {

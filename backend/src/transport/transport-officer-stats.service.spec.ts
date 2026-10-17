@@ -1,14 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportOfficerStatsService } from './transport-officer-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotFoundException } from '@nestjs/common';
 
 describe('TransportOfficerStatsService', () => {
   let service: TransportOfficerStatsService;
 
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-    transport_vehicles: { count: jest.fn() },
+    transport_vehicles: { count: jest.fn(), findMany: jest.fn() },
     transport_routes: { count: jest.fn() },
     transport_trips: { count: jest.fn() },
   };
@@ -23,6 +25,10 @@ describe('TransportOfficerStatsService', () => {
     service = module.get<TransportOfficerStatsService>(
       TransportOfficerStatsService,
     );
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'org-1' },
+    ]);
+    prisma.transport_vehicles.findMany.mockResolvedValue([{ id: 'v1' }]);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -30,15 +36,11 @@ describe('TransportOfficerStatsService', () => {
   it('should be defined', () => expect(service).toBeDefined());
 
   describe('officerStats', () => {
-    it('returns all-zero stats when the user has no tenant', async () => {
+    it('fails distinctly when the user has no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
-      const result = await service.officerStats('user-1');
-      expect(result).toEqual({
-        totalVehicles: 0,
-        activeRoutes: 0,
-        todayTrips: 0,
-        needsService: 0,
-      });
+      await expect(service.officerStats('user-1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       expect(prisma.transport_vehicles.count).not.toHaveBeenCalled();
       expect(prisma.transport_routes.count).not.toHaveBeenCalled();
       expect(prisma.transport_trips.count).not.toHaveBeenCalled();
@@ -63,10 +65,17 @@ describe('TransportOfficerStatsService', () => {
       });
 
       expect(prisma.transport_vehicles.count).toHaveBeenNthCalledWith(1, {
-        where: { tenant_id: 'tenant-1' },
+        where: {
+          tenant_id: 'tenant-1',
+          organization_id: { in: ['org-1'] },
+        },
       });
       expect(prisma.transport_routes.count).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1', is_active: true },
+        where: {
+          tenant_id: 'tenant-1',
+          is_active: true,
+          organization_id: { in: ['org-1'] },
+        },
       });
       const serviceCall = prisma.transport_vehicles.count.mock.calls[1][0];
       expect(serviceCall.where.tenant_id).toBe('tenant-1');

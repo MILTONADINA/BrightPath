@@ -7,6 +7,11 @@ import { Request } from 'express';
 
 describe('BoardingRoomsController', () => {
   let controller: BoardingRoomsController;
+  const schoolAScope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  };
+  const emptyScope = { tenantWide: false, organizationIds: [] };
 
   const mockBoardingService = {
     createRoom: jest.fn(),
@@ -20,6 +25,7 @@ describe('BoardingRoomsController', () => {
   ) =>
     ({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
+      organizationScope: schoolAScope,
     }) as unknown as Request;
 
   beforeEach(async () => {
@@ -56,6 +62,7 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.createRoom).toHaveBeenCalledWith(
         'tenant-1',
         expect.anything(),
+        schoolAScope,
       );
     });
   });
@@ -66,6 +73,8 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
         'tenant-1',
         'd1',
+        { limit: undefined, after: undefined },
+        schoolAScope,
       );
     });
 
@@ -74,6 +83,8 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
         'tenant-1',
         undefined,
+        { limit: undefined, after: undefined },
+        schoolAScope,
       );
     });
   });
@@ -86,6 +97,7 @@ describe('BoardingRoomsController', () => {
         'r1',
         'tenant-1',
         expect.anything(),
+        schoolAScope,
       );
     });
   });
@@ -96,19 +108,25 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.deleteRoom).toHaveBeenCalledWith(
         'r1',
         'tenant-1',
+        schoolAScope,
       );
     });
   });
 
   // ========== Branch coverage — missing tenant_id ==========
   describe('branch coverage — missing tenant_id', () => {
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoTenant = () =>
+      ({
+        user: { sub: 'u1' },
+        organizationScope: emptyScope,
+      }) as unknown as Request;
 
     it('createRoom with missing tenant_id', () => {
       controller.createRoom({} as any, reqNoTenant());
       expect(mockBoardingService.createRoom).toHaveBeenCalledWith(
         '',
         expect.anything(),
+        emptyScope,
       );
     });
     it('findAllRooms with missing tenant_id', () => {
@@ -116,6 +134,8 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
         '',
         undefined,
+        { limit: undefined, after: undefined },
+        emptyScope,
       );
     });
     it('updateRoom with missing tenant_id', () => {
@@ -124,11 +144,16 @@ describe('BoardingRoomsController', () => {
         'r1',
         '',
         expect.anything(),
+        emptyScope,
       );
     });
     it('deleteRoom with missing tenant_id', () => {
       controller.deleteRoom('r1', reqNoTenant());
-      expect(mockBoardingService.deleteRoom).toHaveBeenCalledWith('r1', '');
+      expect(mockBoardingService.deleteRoom).toHaveBeenCalledWith(
+        'r1',
+        '',
+        emptyScope,
+      );
     });
   });
 

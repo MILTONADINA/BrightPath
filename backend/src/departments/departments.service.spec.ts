@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DepartmentsService } from './departments.service';
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('DepartmentsService', () => {
@@ -10,6 +11,7 @@ describe('DepartmentsService', () => {
       create: jest.fn(),
       createMany: jest.fn(),
       findMany: jest.fn(),
+      count: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
@@ -31,9 +33,31 @@ describe('DepartmentsService', () => {
     department_delegations: {
       count: jest.fn(),
     },
+    subjects: {
+      count: jest.fn(),
+    },
+    assessments: {
+      count: jest.fn(),
+    },
+    grades: {
+      count: jest.fn(),
+    },
+    // The delete now runs inside deleteParentWithLockedGuard: it locks the
+    // department FOR UPDATE and runs the dependency count in the SAME
+    // transaction, because all three children are ON DELETE CASCADE (the
+    // comment that claimed RESTRICT was wrong). The tx client is this same mock
+    // so the per-delegate assertions below still apply.
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'dept-1' }]),
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
+    mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'dept-1' }]);
+    mockPrismaService.$transaction.mockImplementation((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+        : Promise.all(arg as Promise<unknown>[]),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DepartmentsService,
@@ -53,6 +77,10 @@ describe('DepartmentsService', () => {
     mockPrismaService.organizations.findFirst.mockResolvedValue({
       id: 'org-1',
     });
+    mockPrismaService.departments.count.mockResolvedValue(0);
+    mockPrismaService.subjects.count.mockResolvedValue(0);
+    mockPrismaService.assessments.count.mockResolvedValue(0);
+    mockPrismaService.grades.count.mockResolvedValue(0);
   });
 
   afterEach(() => {
@@ -126,10 +154,12 @@ describe('DepartmentsService', () => {
         expect.objectContaining({
           tenant_id: 'tenant-1',
           name: 'Science',
-          school_id: 's-1',
           organization_id: 's-1',
         }),
       );
+      // INV-CONTRACT-008: departments.school_id was DROPPED by applied
+      // 20260528000001; naming it in the INSERT column list is a 42703.
+      expect(arg.data[0]).not.toHaveProperty('school_id');
       // body tenant_id must not leak through
       expect(arg.data[0].tenant_id).toBe('tenant-1');
       expect(result).toEqual({ success: true, created: 2 });
@@ -161,11 +191,20 @@ describe('DepartmentsService', () => {
         { id: 'dept-1', name: 'Mathematics', tenant_id: 'tenant-1' },
         { id: 'dept-2', name: 'Sciences', tenant_id: 'tenant-1' },
       ];
+      mockPrismaService.departments.count
+        .mockResolvedValueOnce(2)
+        .mockResolvedValueOnce(0);
       mockPrismaService.departments.findMany.mockResolvedValue(mockDepartments);
 
       const result = await service.findAll('tenant-1');
 
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
+      expect(result.meta).toEqual({
+        total: 2,
+        page: 1,
+        limit: 25,
+        hasMore: false,
+      });
       expect(mockPrismaService.departments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
       );
@@ -176,7 +215,7 @@ describe('DepartmentsService', () => {
 
       const result = await service.findAll('tenant-1');
 
-      expect(result).toHaveLength(0);
+      expect(result.data).toHaveLength(0);
     });
 
     it('should filter by school when schoolId is provided', async () => {
@@ -184,9 +223,11 @@ describe('DepartmentsService', () => {
 
       await service.findAll('tenant-1', { schoolId: 'school-1' });
 
+      // The wire parameter is still schoolId; the APPLIED column it filters is
+      // organization_id (school_id no longer exists on this database).
       expect(mockPrismaService.departments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', school_id: 'school-1' },
+          where: { tenant_id: 'tenant-1', organization_id: 'school-1' },
         }),
       );
     });
@@ -196,31 +237,36 @@ describe('DepartmentsService', () => {
         id: 'dept-target',
         name: 'Zoology',
         tenant_id: 'tenant-1',
-        school_id: 'school-1',
+        organization_id: 'school-1',
       };
       const departments = [
         ...Array.from({ length: 100 }, (_, index) => ({
           id: `dept-${index}`,
           name: `Department ${String(index).padStart(3, '0')}`,
           tenant_id: 'tenant-1',
-          school_id: 'school-1',
+          organization_id: 'school-1',
         })),
         target,
       ];
+      mockPrismaService.departments.count
+        .mockResolvedValueOnce(101)
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0);
       mockPrismaService.departments.findMany.mockImplementation(
-        ({ where, take }: any) => {
+        ({ where, skip, take }: any) => {
           const name =
             typeof where.name === 'string' ? where.name : where.name?.equals;
           const rows = departments
             .filter(
               (department) =>
                 department.tenant_id === where.tenant_id &&
-                (!where.school_id ||
-                  department.school_id === where.school_id) &&
+                (!where.organization_id ||
+                  department.organization_id === where.organization_id) &&
                 (!name || department.name.toLowerCase() === name.toLowerCase()),
             )
             .sort((left, right) => left.name.localeCompare(right.name));
-          return Promise.resolve(rows.slice(0, take));
+          return Promise.resolve(rows.slice(skip, skip + take));
         },
       );
 
@@ -232,17 +278,19 @@ describe('DepartmentsService', () => {
         name: 'zoology',
       });
 
-      expect(unfiltered).toHaveLength(100);
-      expect(unfiltered).not.toContainEqual(target);
-      expect(filtered).toEqual([target]);
+      expect(unfiltered.data).toHaveLength(25);
+      expect(unfiltered.data).not.toContainEqual(target);
+      expect(filtered.data).toEqual([target]);
       expect(mockPrismaService.departments.findMany.mock.calls[1][0]).toEqual({
         where: {
           tenant_id: 'tenant-1',
-          school_id: 'school-1',
+          organization_id: 'school-1',
           name: { equals: 'zoology', mode: 'insensitive' },
         },
-        orderBy: { name: 'asc' },
-        take: 100,
+        omit: { school_id: true },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        skip: 0,
+        take: 25,
       });
     });
 
@@ -252,7 +300,29 @@ describe('DepartmentsService', () => {
       await service.findAll('tenant-1');
 
       expect(mockPrismaService.departments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ orderBy: { name: 'asc' } }),
+        expect.objectContaining({ orderBy: [{ name: 'asc' }, { id: 'asc' }] }),
+      );
+    });
+
+    it('keeps department 101 reachable on the next stable page', async () => {
+      const row101 = { id: 'dept-101', name: 'Zoology' };
+      mockPrismaService.departments.count
+        .mockResolvedValueOnce(101)
+        .mockResolvedValueOnce(50);
+      mockPrismaService.departments.findMany.mockResolvedValue([row101]);
+
+      const result = await service.findAll('tenant-1', { page: 5, limit: 25 });
+
+      expect(result.data).toEqual([row101]);
+      expect(result.meta).toEqual({
+        total: 101,
+        page: 5,
+        limit: 25,
+        hasMore: false,
+      });
+      expect(result.summary).toEqual({ total: 101, withHeads: 50, vacant: 51 });
+      expect(mockPrismaService.departments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 100, take: 25 }),
       );
     });
   });
@@ -380,6 +450,42 @@ describe('DepartmentsService', () => {
       });
     });
 
+    it('REGRESSION: locks the department and counts dependents in ONE transaction', async () => {
+      // All three children are ON DELETE CASCADE, so an HOD assignment or staff
+      // posting committed between an unlocked count and the delete was erased
+      // while both requests reported success. A `justified: child FK is
+      // RESTRICT` comment used to sit on this guard asserting the opposite.
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+      });
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+      mockPrismaService.departments.deleteMany.mockResolvedValue({ count: 1 });
+
+      await service.remove('dept-1', 'tenant-1');
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(typeof mockPrismaService.$transaction.mock.calls[0][0]).toBe(
+        'function',
+      );
+      const sql = JSON.stringify(mockPrismaService.$queryRaw.mock.calls[0][0]);
+      expect(sql).toMatch(/FOR UPDATE/);
+      expect(sql).toMatch(/public\.departments/);
+    });
+
+    it('404s when the department vanished before the lock was taken', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+      });
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      await expect(service.remove('dept-1', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockPrismaService.departments.deleteMany).not.toHaveBeenCalled();
+    });
+
     it('blocks the delete with 409 when an active staff membership exists (R11-07)', async () => {
       const { ConflictException } = require('@nestjs/common');
       mockPrismaService.departments.findFirst.mockResolvedValue({
@@ -430,19 +536,70 @@ describe('DepartmentsService', () => {
   });
 
   describe('getStats', () => {
-    it('should return department statistics with staff count', async () => {
+    it('returns authoritative department-linked course, assessment, grade, and pass metrics', async () => {
       mockPrismaService.staff_departments.count.mockResolvedValue(3);
       mockPrismaService.staff.count.mockResolvedValue(2);
       mockPrismaService.hod_assignments.count.mockResolvedValue(1);
       mockPrismaService.department_delegations.count.mockResolvedValue(0);
+      mockPrismaService.subjects.count.mockResolvedValue(4);
+      mockPrismaService.assessments.count.mockResolvedValue(3);
+      mockPrismaService.grades.count
+        .mockResolvedValueOnce(2)
+        .mockResolvedValueOnce(8)
+        .mockResolvedValueOnce(6);
 
       const result = await service.getStats('dept-1', 'tenant-1');
 
       expect(result.staffCount).toBe(5); // 3 from join table + 2 legacy
       expect(result.hodCount).toBe(1);
-      expect(result.coursesCount).toBe(0);
-      expect(result.activeAssessments).toBe(0);
-      expect(result.pendingGrades).toBe(0);
+      expect(result.coursesCount).toBe(4);
+      expect(result.activeAssessments).toBe(3);
+      expect(result.pendingGrades).toBe(2);
+      expect(result.passRate).toBe(75);
+
+      expect(mockPrismaService.subjects.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          department_id: 'dept-1',
+          is_active: true,
+        },
+      });
+      expect(mockPrismaService.assessments.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          is_published: true,
+          subjects: {
+            is: { tenant_id: 'tenant-1', department_id: 'dept-1' },
+          },
+        },
+      });
+      expect(mockPrismaService.grades.count).toHaveBeenNthCalledWith(1, {
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          verified_at: null,
+          subjects: {
+            is: { tenant_id: 'tenant-1', department_id: 'dept-1' },
+          },
+        },
+      });
+      expect(mockPrismaService.grades.count).toHaveBeenNthCalledWith(
+        3,
+        expect.objectContaining({
+          where: expect.objectContaining({ percentage: { gte: 50 } }),
+        }),
+      );
+    });
+
+    it('returns a measured zero pass rate when the department has no valid grades', async () => {
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.staff.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+      mockPrismaService.grades.count.mockResolvedValue(0);
+
+      const result = await service.getStats('dept-empty', 'tenant-1');
+
       expect(result.passRate).toBe(0);
     });
 

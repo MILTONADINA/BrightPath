@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brightpath.invalid/masterpiece/lane-receipt.schema.json",
+  "title": "BrightPath masterpiece candidate-set adjudication receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "round",
+    "lane_id",
+    "input",
+    "source",
+    "complete",
+    "changed_files",
+    "items"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "round": { "type": "integer", "minimum": 1 },
+    "lane_id": { "type": "string", "pattern": "^(?:L(?:[0-4][0-9]|50)|FLEET)$" },
+    "input": { "$ref": "#/$defs/inputBinding" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["head", "fingerprint"],
+      "properties": {
+        "head": { "type": "string", "minLength": 1 },
+        "fingerprint": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "complete": { "const": true },
+    "changed_files": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/fileBinding" },
+      "uniqueItems": true
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/decision" }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "(^/|(^|/)\\.\\.(/|$))" }
+    },
+    "inputBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "sha256"],
+      "properties": {
+        "file": { "type": "string", "pattern": "^(?:lane_L(?:[0-4][0-9]|50)|r122-fleet-candidates)\\.json$" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "fileBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "$ref": "#/$defs/relativePath" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["argv", "exit_code", "log"],
+      "properties": {
+        "argv": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "exit_code": { "type": "integer" },
+        "log": { "$ref": "#/$defs/fileBinding" }
+      }
+    },
+    "mutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revert_fail", "restore_pass"],
+      "properties": {
+        "revert_fail": { "$ref": "#/$defs/proof" },
+        "restore_pass": { "$ref": "#/$defs/proof" }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item_index",
+        "item_sha256",
+        "input_clause",
+        "resolved_clause",
+        "disposition",
+        "rationale",
+        "evidence",
+        "changed_files",
+        "tests",
+        "mutation",
+        "owner_actions"
+      ],
+      "properties": {
+        "item_index": { "type": "integer", "minimum": 0 },
+        "item_sha256": { "$ref": "#/$defs/sha256" },
+        "input_clause": { "type": ["string", "null"] },
+        "resolved_clause": { "type": "string", "minLength": 1 },
+        "disposition": { "enum": ["FIXED", "FIXED_NOT_LIVE", "REFUTED", "OWNER_ACTION"] },
+        "rationale": { "type": "string", "minLength": 1 },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/fileBinding" },
+          "uniqueItems": true
+        },
+        "changed_files": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/relativePath" },
+          "uniqueItems": true
+        },
+        "tests": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/proof" }
+        },
+        "mutation": {
+          "anyOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/mutation" }
+          ]
+        },
+        "owner_actions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

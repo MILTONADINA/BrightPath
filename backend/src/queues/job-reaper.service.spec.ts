@@ -43,6 +43,9 @@ describe('JobReaperService', () => {
     const reclaimed = await service.reclaimOrphaned();
     expect(queryRaw).toHaveBeenCalledTimes(1);
     expect(reclaimed).toBe(2);
+    const sql = queryRaw.mock.calls[0][0] as { strings: string[] };
+    expect(sql.strings.join('')).toContain("WHERE status = 'processing'");
+    expect(sql.strings.join('')).not.toContain("status = 'dispatching'");
   });
 
   it('returns 0 and raises no alert when there are no orphaned jobs', async () => {

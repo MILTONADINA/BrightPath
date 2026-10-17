@@ -22,6 +22,9 @@ import { AuthHookController } from './auth-hook.controller';
 import { SecuritySessionsService } from '../security/security-sessions.service';
 import { SecurityMfaService } from '../security/security-mfa.service';
 import { SecurityLockoutService } from '../security/security-lockout.service';
+import { RecentReauthGuard } from './recent-reauth.guard';
+import { PasskeyController } from './passkey.controller';
+import { PasskeyService } from './passkey.service';
 
 @Global()
 @Module({
@@ -40,6 +43,7 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
     AuthUsernameController,
     AuthImpersonationController,
     AuthVerificationController,
+    PasskeyController,
   ],
   providers: [
     SupabaseStrategy,
@@ -51,6 +55,8 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
     SecuritySessionsService,
     SecurityMfaService,
     SecurityLockoutService,
+    RecentReauthGuard,
+    PasskeyService,
     {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {
@@ -61,6 +67,11 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
       },
     },
   ],
-  exports: [SupabaseStrategy, PassportModule, 'SUPABASE_CLIENT'],
+  exports: [
+    SupabaseStrategy,
+    PassportModule,
+    RecentReauthGuard,
+    'SUPABASE_CLIENT',
+  ],
 })
 export class AuthModule {}

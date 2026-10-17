@@ -3,7 +3,6 @@ import {
   IsString,
   IsUUID,
   IsOptional,
-  IsNumber,
   IsInt,
   Min,
   Max,
@@ -16,6 +15,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // ============ ASSET CATEGORIES ============
 
@@ -94,19 +94,23 @@ export class CreateAssetDto {
 
   // R14-07 (sweep): purchase_price/current_value are non-negative money; a
   // negative value corrupts asset-value rollups. Bound them with @Min(0)/@Max.
-  @ApiPropertyOptional({ description: 'Purchase price', example: 25000 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal purchase price',
+    example: '25000.00',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  purchase_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  purchase_price?: string;
 
-  @ApiPropertyOptional({ description: 'Current value', example: 20000 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal current value',
+    example: '20000.00',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  current_value?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  current_value?: string;
 
   // The assets table has a supplier VarChar(255) column (schema.prisma); the
   // edit form round-trips an existing asset's supplier value, so the DTO must
@@ -200,19 +204,21 @@ export class UpdateAssetDto {
   purchase_date?: string;
 
   // R14-07 (sweep): mirror CreateAssetDto money bounds on update.
-  @ApiPropertyOptional({ description: 'Purchase price' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal purchase price',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  purchase_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  purchase_price?: string;
 
-  @ApiPropertyOptional({ description: 'Current value' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal current value',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  current_value?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  current_value?: string;
 
   // Mirror CreateAssetDto: the edit form re-submits an asset's supplier value.
   @ApiPropertyOptional({ description: 'Supplier', maxLength: 255 })
@@ -337,12 +343,14 @@ export class CreateInventoryItemDto {
   @IsString()
   unit?: string;
 
-  @ApiPropertyOptional({ description: 'Unit price', example: 450 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal unit price',
+    example: '450.00',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10_000_000)
-  unit_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  unit_price?: string;
 
   @ApiPropertyOptional({ description: 'Reorder level', example: 10 })
   @IsOptional()
@@ -399,12 +407,13 @@ export class UpdateInventoryItemDto {
   @IsString()
   unit?: string;
 
-  @ApiPropertyOptional({ description: 'Unit price' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal unit price',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10_000_000)
-  unit_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  unit_price?: string;
 
   @ApiPropertyOptional({ description: 'Reorder level' })
   @IsOptional()

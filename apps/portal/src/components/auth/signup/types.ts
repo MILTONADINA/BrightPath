@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { strongPasswordSchema } from "@/lib/auth/password-schema";
 
 export const createSignupSchema = (setupType: "standalone" | "group" | null) => {
   const baseSchema = z
@@ -12,8 +13,8 @@ export const createSignupSchema = (setupType: "standalone" | "group" | null) => 
         .trim()
         .min(2, "Last name must be at least 2 characters"),
       email: z.string().trim().email("Please enter a valid email address"),
-      password: z.string().min(12, "Password must be at least 12 characters"),
-      confirmPassword: z.string().min(12, "Please confirm your password"),
+      password: strongPasswordSchema,
+      confirmPassword: z.string().min(1, "Please confirm your password"),
       schoolName:
         setupType === "standalone"
           ? z

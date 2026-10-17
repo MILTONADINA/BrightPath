@@ -31,7 +31,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -105,11 +105,8 @@ describe('useUploadCourseMaterial', () => {
         class_id: null,
         title: 'Lecture 1',
         description: 'desc',
-        category: 'notes',
-        term_id: null,
+        category: 'document',
         is_published: true,
-        published_at: '2026-01-01T00:00:00.000Z',
-        uploaded_by: 'u1',
       },
     });
 
@@ -121,7 +118,7 @@ describe('useUploadCourseMaterial', () => {
     expect(backendPostMock).toHaveBeenCalledWith('/course-materials', expect.objectContaining({
       title: 'Lecture 1',
       course_id: 'c1',
-      category: 'notes',
+      category: 'document',
       file_name: 'notes.pdf',
       file_path: 'path/to/file',
       file_type: 'application/pdf',

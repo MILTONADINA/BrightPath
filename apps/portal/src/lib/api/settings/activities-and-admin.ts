@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { unwrapPage } from '../pagination';
 import type { ActivityLog, PlanInstance } from './core';
 
 // ============================================================================
@@ -16,10 +17,12 @@ export async function fetchActivities(params: {
   dateTo?: string;
   limit?: number;
 }): Promise<ActivityLog[]> {
-  const { data } = await backendApi.get<ActivityLog[]>('/settings/audit-logs', {
+  const response = await backendApi.get<
+    ActivityLog[] | { data: ActivityLog[]; meta?: { hasMore?: boolean } }
+  >('/settings/audit-logs', {
     params,
   });
-  return data;
+  return unwrapPage({ data: response.data }).data;
 }
 
 // ============================================================================
@@ -27,12 +30,10 @@ export async function fetchActivities(params: {
 // ============================================================================
 
 export async function fetchActivePlanInstance(): Promise<PlanInstance | null> {
-  try {
-    const { data } = await backendApi.get<PlanInstance | null>('/billing/tenant-plans/active');
-    return data;
-  } catch {
-    return null;
-  }
+  // INV-TRUTH-001: only a successful null means "no active plan"; an outage
+  // must reject so consumers cannot label a paid tenant as Free Plan.
+  const { data } = await backendApi.get<PlanInstance | null>('/billing/tenant-plans/active');
+  return data;
 }
 
 // ============================================================================

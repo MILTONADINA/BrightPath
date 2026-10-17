@@ -1,5 +1,13 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  organizationRecordScopeWhere,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
+import {
+  CommunicationPageQuery,
+  listCommunicationTemplatePage,
+} from './communication-list-pagination.helper';
 
 export interface CommunicationTemplateResponse {
   id: string;
@@ -20,9 +28,10 @@ export interface CommunicationTemplateResponse {
 
 /**
  * Read side for communication templates. Resolves the caller's tenant from the
- * JWT subject (sub -> profiles.tenant_id) and returns templates scoped to that
- * tenant in the shape the portal expects. Returns an empty list when the caller
- * has no templates yet.
+ * JWT tenant snapshot and returns templates scoped to that tenant in the shape
+ * the portal expects. The optional snapshot argument is supplied by the
+ * controller from the already-verified request; falling back to a mutable
+ * profile lookup is retained only for direct legacy service callers.
  */
 @Injectable()
 export class CommunicationTemplatesReadService {
@@ -39,14 +48,26 @@ export class CommunicationTemplatesReadService {
     return profile.tenant_id;
   }
 
-  async list(userId: string): Promise<CommunicationTemplateResponse[]> {
-    const tenantId = await this.resolveTenant(userId);
-    const rows = await this.prisma.communication_templates.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 200,
-    });
-    return rows.map((r) => this.toResponse(r));
+  async list(
+    userId: string,
+    query: CommunicationPageQuery = {},
+    tenantSnapshot?: string,
+    organizationScope?: ActorOrganizationScope,
+  ) {
+    const tenantId = tenantSnapshot || (await this.resolveTenant(userId));
+    if (!tenantId) throw new ForbiddenException('Missing tenant context');
+    if (!organizationScope) {
+      throw new ForbiddenException('Communication template scope is required');
+    }
+    const page = await listCommunicationTemplatePage(
+      this.prisma,
+      tenantId,
+      query,
+      organizationScope.tenantWide
+        ? undefined
+        : organizationRecordScopeWhere(organizationScope),
+    );
+    return { ...page, data: page.data.map((row) => this.toResponse(row)) };
   }
 
   private toResponse(

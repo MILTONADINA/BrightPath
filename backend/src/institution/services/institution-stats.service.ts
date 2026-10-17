@@ -35,8 +35,8 @@ export interface SecondaryStats {
  * has no tenant — never a fabricated count.
  *
  * Notes on honest derivations:
- *  - JSS activePathways is always 0: there is no subject-pathway-selection table
- *    in the schema, so no pathways can be "active". clubCount is real.
+ *  - JSS activePathways counts approved student pathway selections; pending or
+ *    rejected choices are not active.
  *  - Primary activePrefects counts prefect_board (the only prefect store in the
  *    schema; primary schools reuse it). activeHomework counts lms_assignments
  *    that are open (no due date, or due date in the future).
@@ -56,11 +56,15 @@ export class InstitutionStatsService {
   async juniorSecondaryStats(userId: string): Promise<JuniorSecondaryStats> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { activePathways: 0, clubCount: 0 };
-    const clubCount = await this.prisma.student_clubs.count({
-      where: { tenant_id: tenantId, is_active: true },
-    });
-    // No subject-pathway-selection table exists → no pathways can be active.
-    return { activePathways: 0, clubCount };
+    const [activePathways, clubCount] = await Promise.all([
+      this.prisma.student_pathway_selections.count({
+        where: { tenant_id: tenantId, status: 'approved' },
+      }),
+      this.prisma.student_clubs.count({
+        where: { tenant_id: tenantId, is_active: true },
+      }),
+    ]);
+    return { activePathways, clubCount };
   }
 
   async prePrimaryStats(userId: string): Promise<PrePrimaryStats> {

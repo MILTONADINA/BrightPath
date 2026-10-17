@@ -3,7 +3,7 @@
  * Centralized utility for logging business operations to audit_logs table
  */
 
-import { supabase } from "@/integrations/supabase/client"; // auth only
+import { supabase } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 
@@ -44,11 +44,11 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
 
     // Get current user context if not provided (auth call - allowed)
     const authResult = await supabase.auth.getUser();
-    const user = authResult?.data?.user;
+    if (authResult.error) {
+      prodConsole.warn("Audit user lookup failed; persisting without a client user id:", authResult.error);
+    }
+    const user = authResult.error ? null : authResult.data.user;
     const userId = normalizedEntry.user_id || user?.id;
-
-    // Get client info
-    const ipAddress = entry.ip_address || null;
 
     // Persist via the security events endpoint (POST /security/events,
     // LogSecurityEventDto). Was POST /security/audit-log — no such route, so
@@ -62,7 +62,6 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
     await backendApi.post("/security/events", {
       event_type: normalizedEntry.action,
       user_id: userId,
-      ip_address: ipAddress,
       severity: "low",
       description: `${normalizedEntry.action} on ${resource}`,
     }).catch((err) => {
@@ -125,8 +124,10 @@ export async function logGradeVerification(
  */
 export async function logPaymentProcessing(
   paymentId: string,
-  invoiceId: string,
-  amount: number,
+  invoiceId: string | undefined,
+  // Money that crossed an @IsExactMoney wire boundary arrives as an exact
+  // decimal string; log it verbatim rather than re-parsing it to a float.
+  amount: unknown,
   paymentMethod: string,
   transactionId?: string
 ): Promise<void> {
@@ -207,4 +208,3 @@ export async function logPlanChange(
     },
   });
 }
-

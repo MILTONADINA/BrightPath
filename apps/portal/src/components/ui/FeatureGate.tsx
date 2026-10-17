@@ -37,12 +37,16 @@
 import { ReactNode, useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { useAuth } from "@/contexts/AuthContext";
+import { FEATURE_PERMISSIONS } from "@/lib/rbac";
 
 interface FeatureGateProps {
   /** Feature key to check (checked against role capabilities + plan entitlements) */
   featureKey?: string;
   /** Action to check (checked against role capabilities only) */
   action?: string;
+  /** Permission from the canonical role allowlist. */
+  permission?: keyof typeof FEATURE_PERMISSIONS;
   /** Content to render if access granted */
   children: ReactNode;
   /** Content to render if access denied (default: null = hide element) */
@@ -54,11 +58,16 @@ interface FeatureGateProps {
 export function FeatureGate({
   featureKey,
   action,
+  permission,
   children,
   fallback = null,
   loading = <CircularProgress size={16} aria-label="Loading" />,
 }: FeatureGateProps) {
   const { canUseFeature, canPerformAction } = useCapabilities();
+  const { roles } = useAuth();
+  const permissionAllowed = permission
+    ? roles.some(({ role }) => (FEATURE_PERMISSIONS[permission] ?? []).includes(role))
+    : false;
   const [isAllowed, setIsAllowed] = useState(false);
   const [checking, setChecking] = useState(true);
 
@@ -77,7 +86,10 @@ export function FeatureGate({
           const allowed = canPerformAction(action);
           setIsAllowed(allowed);
         }
-        // No checks specified - allow access by default
+        else if (permission) {
+          setIsAllowed(permissionAllowed);
+        }
+        // No checks specified - preserve the documented wrapper behavior.
         else {
           setIsAllowed(true);
         }
@@ -91,7 +103,7 @@ export function FeatureGate({
     }
 
     checkAccess();
-  }, [featureKey, action, canUseFeature, canPerformAction]);
+  }, [featureKey, action, permission, permissionAllowed, canUseFeature, canPerformAction]);
 
   if (checking) {
     return <>{loading}</>;

@@ -11,7 +11,7 @@ const createTestQueryClient = () => new QueryClient({
     },
 });
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
     supabase: {
         auth: {
             signUp: vi.fn(),

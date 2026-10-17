@@ -12,6 +12,13 @@ describe('AnalyticsGradeLevelsController', () => {
   };
 
   const mockUser = { userId: 'user-1' };
+  const authorizedRoleRows = [
+    { role: 'principal', organization_id: 'school-a' },
+  ];
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    authorizedRoleRows,
+  } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -46,10 +53,19 @@ describe('AnalyticsGradeLevelsController', () => {
     const payload = [{ gradeLevel: 'Grade 1', enrollment: 42 }];
     mockGradeLevelsService.getGradeLevelOverview.mockResolvedValue(payload);
 
-    const result = await controller.getGradeLevelOverview(mockUser);
+    const result = await controller.getGradeLevelOverview(mockUser, req);
 
     expect(mockGradeLevelsService.getGradeLevelOverview).toHaveBeenCalledWith(
       'user-1',
+      {
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        authorizedRoleRows,
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      },
     );
     expect(result).toBe(payload);
   });

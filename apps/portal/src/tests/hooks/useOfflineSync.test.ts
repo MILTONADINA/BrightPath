@@ -23,6 +23,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 vi.mock('@/lib/offline/offlineQueue', () => ({
   offlineQueue: {
+    getAllOperations: vi.fn().mockResolvedValue([]),
     getPendingOperations: vi.fn().mockResolvedValue([]),
     addOperation: vi.fn().mockResolvedValue('op-1'),
     removeOperation: vi.fn().mockResolvedValue(undefined),
@@ -65,6 +66,7 @@ describe('useOfflineSync', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Object.defineProperty(navigator, 'onLine', { writable: true, value: true });
+    vi.mocked(offlineQueue.getAllOperations).mockResolvedValue([]);
     vi.mocked(offlineQueue.getPendingOperations).mockResolvedValue([]);
     vi.mocked(offlineQueue.getOperationsByStatus).mockResolvedValue([]);
     vi.mocked(offlineApi.fetchRecordById).mockResolvedValue(null);
@@ -152,7 +154,7 @@ describe('useOfflineSync', () => {
     Object.defineProperty(navigator, 'onLine', { writable: true, value: false });
     vi.mocked(offlineQueue.getPendingOperations).mockResolvedValue([pendingOperation]);
     renderHook(() => useOfflineSync());
-    await waitFor(() => expect(offlineQueue.getPendingOperations).toHaveBeenCalled());
+    await waitFor(() => expect(offlineQueue.getAllOperations).toHaveBeenCalled());
 
     Object.defineProperty(navigator, 'onLine', { writable: true, value: true });
     act(() => {
@@ -204,9 +206,10 @@ describe('useOfflineSync', () => {
   it('lets only one hook instance process a tenant queue at a time', async () => {
     let resolveFetch!: (value: null) => void;
     vi.mocked(offlineApi.fetchRecordById).mockImplementation(
-      () => new Promise((resolve) => {
-        resolveFetch = resolve;
-      }),
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = resolve;
+        })
     );
     vi.mocked(offlineQueue.getPendingOperations).mockResolvedValue([pendingOperation]);
 

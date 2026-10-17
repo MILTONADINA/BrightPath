@@ -3,7 +3,8 @@
 import { spawnSync } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, relative, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const scriptRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -54,12 +55,12 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
   await access(trackedSpec, constants.R_OK);
   await access(nestExecutable, constants.X_OK);
 
-  // Build below backend/ so Node resolves backend/node_modules naturally, but
-  // never touch backend/dist. Local verification is intentionally concurrent;
-  // sharing Nest's deleteOutDir target lets another build remove modules
-  // between this check's build and execution, producing false failures.
+  // Build outside the repository. The canonical verifier fingerprints every
+  // non-ignored backend input while this gate can run concurrently; even a
+  // short-lived scratch tsconfig under backend/ is therefore a source writer.
+  // Nest still runs from backendRoot and resolves backend/node_modules there.
   const exportRoot = await mkdtemp(
-    resolve(backendRoot, '.openapi-freshness-'),
+    resolve(tmpdir(), 'brightpath-openapi-freshness-'),
   );
   try {
     const compiledRoot = resolve(exportRoot, 'dist');
@@ -96,6 +97,17 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
       cwd: exportRoot,
       env: {
         ...process.env,
+        // The emitted graph deliberately lives outside backend/ so it cannot
+        // perturb the canonical verifier's source fingerprint. Node resolves
+        // bare runtime dependencies relative to the emitted entry, however,
+        // so bind the isolated build back to the exact installed dependency
+        // tree instead of letting a temp-directory ancestor decide resolution.
+        NODE_PATH: [
+          resolve(backendRoot, 'node_modules'),
+          process.env.NODE_PATH,
+        ]
+          .filter(Boolean)
+          .join(delimiter),
         SWAGGER_EXPORT: 'true',
         NODE_ENV: 'test',
         DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test?connect_timeout=1',

@@ -16,19 +16,9 @@ import { TimetableStudentService } from './timetable-student.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-
-const READ_ROLES = [
-  UserRole.STUDENT,
-  UserRole.PARENT,
-  UserRole.TEACHER,
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.HOD,
-  UserRole.REGISTRAR,
-] as const;
+import { TIMETABLE_STUDENT_READ_ROLES } from './timetable-policy.roles';
 
 /**
  * Per-student timetable view. A student's timetable is their current class
@@ -43,7 +33,7 @@ export class TimetableStudentController {
   constructor(private readonly service: TimetableStudentService) {}
 
   @Get('student/:studentId')
-  @Roles(...READ_ROLES)
+  @Roles(...TIMETABLE_STUDENT_READ_ROLES)
   @UseGuards(ParentChildGuard)
   @ApiOperation({
     summary: "A student's weekly timetable (their class section's schedule)",

@@ -1,7 +1,8 @@
 // Edge Function: Test WhatsApp Connection
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import {
   isPlatformAdmin,
   serviceClient,
@@ -54,14 +55,25 @@ serve(async (req: Request) => {
     const platformAdmin = await isPlatformAdmin(adminClient, auth.userId);
 
     if (credentials.kind === "submitted" && !platformAdmin) {
+      // INV-CONTRACT-008: `profiles` has NO `deleted_at` column — not in the
+      // applied baseline (backend/prisma/migrations/0_baseline/migration.sql
+      // :4914), not in applied-ddl.sql, and not in any pending migration. Its
+      // soft-delete column is `archived_at`, and its lifecycle state is
+      // `status` (the same pair get-network-usage was corrected to). Filtering
+      // on the phantom column made PostgREST answer 42703, so `profileError`
+      // was ALWAYS truthy and this branch 403'd every school admin who tried to
+      // test their own WhatsApp integration — only platform admins, who never
+      // reach this block, could use the function at all.
       const { data: profile, error: profileError } = await adminClient
         .from("profiles")
-        .select("tenant_id")
+        .select("tenant_id, status")
         .eq("id", auth.userId)
-        .is("deleted_at", null)
+        .is("archived_at", null)
         .maybeSingle();
       const tenantId = profile?.tenant_id as string | null | undefined;
-      if (profileError || !tenantId) {
+      if (
+        profileError || !tenantId || isDisabledProfileStatus(profile?.status)
+      ) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403,
           headers: {

@@ -6,6 +6,8 @@ import ReceiptIcon from "@mui/icons-material/Receipt";
 import { Badge } from "@/components/ui/badge";
 import { useInvoicePayments } from "@/hooks/useMpesa";
 import { format } from "date-fns";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { ErrorState } from '@/components/shared/ErrorState';
 import {
   Table,
   TableBody,
@@ -20,7 +22,7 @@ interface PaymentHistoryCardProps {
 }
 
 export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
-  const { data: payments, isLoading } = useInvoicePayments(invoiceId);
+  const { data: payments, isLoading, error, refetch } = useInvoicePayments(invoiceId);
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, "default" | "secondary" | "destructive"> = {
@@ -40,6 +42,17 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
       <Card>
         <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
           <CircularProgress sx={{  height: '1.5rem', width: '1.5rem', color: 'text.secondary'  }} />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardHeader><CardTitle>Payment History</CardTitle></CardHeader>
+        <CardContent>
+          <ErrorState error={error} title="Payment history unavailable" retry={() => void refetch()} />
         </CardContent>
       </Card>
     );
@@ -93,7 +106,8 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
                   </Box>
                 </TableCell>
                 <TableCell sx={{ fontWeight: 500 }}>
-                  KES {Number(payment.amount).toLocaleString()}
+                  {/* INV-MONEY-001: payments carry their own currency; the invoice route may serve any tenant unit. */}
+                  {formatStoredFeeMoney(payment.amount, payment.currency)}
                 </TableCell>
                 <TableCell>{getStatusBadge(payment.status)}</TableCell>
               </TableRow>

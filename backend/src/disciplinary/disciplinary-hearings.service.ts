@@ -12,6 +12,7 @@ import { recordHearingOutcome } from './disciplinary-hearing-outcome.helper';
 import { completeSanction } from './disciplinary-sanction-complete.helper';
 import { assertSanctionNotReopened } from './disciplinary-sanction-update.helper';
 import { assertPresiderInTenant } from './disciplinary-presider.guard';
+import { findHearingPage, findSanctionPage } from './disciplinary-page.helper';
 
 @Injectable()
 export class DisciplinaryHearingsService {
@@ -41,6 +42,8 @@ export class DisciplinaryHearingsService {
       studentId?: string;
       status?: string;
       upcoming?: boolean;
+      page?: number;
+      limit?: number;
     },
   ) {
     const where: Prisma.disciplinary_hearingsWhereInput = {
@@ -67,25 +70,7 @@ export class DisciplinaryHearingsService {
       where.decision = 'pending';
     }
 
-    return this.prisma.disciplinary_hearings.findMany({
-      where,
-      include: {
-        behavior_incidents: {
-          include: {
-            students: {
-              select: {
-                id: true,
-                first_name: true,
-                last_name: true,
-                admission_number: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: { hearing_date: 'asc' },
-      take: 100,
-    });
+    return findHearingPage(this.prisma, where, filters?.page, filters?.limit);
   }
 
   async updateHearing(
@@ -133,6 +118,8 @@ export class DisciplinaryHearingsService {
       type?: string;
       status?: string;
       active?: boolean;
+      page?: number;
+      limit?: number;
     },
   ) {
     const where: Prisma.disciplinary_sanctionsWhereInput = {
@@ -154,22 +141,7 @@ export class DisciplinaryHearingsService {
       where.OR = [{ end_date: null }, { end_date: { gte: startOfToday } }];
     }
 
-    return this.prisma.disciplinary_sanctions.findMany({
-      where,
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        behavior_incidents: true,
-      },
-      orderBy: { start_date: 'desc' },
-      take: 100,
-    });
+    return findSanctionPage(this.prisma, where, filters?.page, filters?.limit);
   }
 
   async updateSanction(

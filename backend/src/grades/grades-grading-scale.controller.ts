@@ -5,12 +5,12 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { GradesGradingScaleService } from './grades-grading-scale.service';
 import { GradeScaleBandDto } from './dto/grade-scale-band.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * GradesGradingScaleController — exposes the tenant letter-grade scale at the
@@ -34,8 +34,39 @@ export class GradesGradingScaleController {
   )
   @ApiOperation({ summary: 'Get the tenant letter-grade scale bands' })
   @ApiResponse({ status: 200, description: 'Grade scale bands' })
-  getScale(@Req() req: Request) {
+  getScale(@Req() req: RoleScopedRequest) {
     return this.service.getScale(req.user?.tenant_id ?? '');
+  }
+
+  /**
+   * The effective ladder — the bands the server itself stamps letters with.
+   *
+   * Deliberately readable by STUDENT and PARENT, unlike the editor read above:
+   * without it the student and parent grade pages had no source for a band
+   * label and each carried a private 12-band ladder ("A-", "B+", "C-"…) that
+   * no school configured, so one screen showed the stored letter for an
+   * assessment and an invented letter for the subject average of the same
+   * marks. It exposes only the school's own published band table (label,
+   * bounds, points), tenant-scoped from the JWT.
+   */
+  @Get('grading/scale/effective')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.CLASS_TEACHER,
+    UserRole.HOD,
+    UserRole.EXAM_OFFICER,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
+  @ApiOperation({
+    summary: 'Get the grade bands the server stamps letters with',
+  })
+  @ApiResponse({ status: 200, description: 'Effective grade scale bands' })
+  getEffectiveScale(@Req() req: RoleScopedRequest) {
+    return this.service.getEffectiveScale(req.user?.tenant_id ?? '');
   }
 
   @Post('grade-scale-settings')
@@ -43,7 +74,11 @@ export class GradesGradingScaleController {
   @ApiOperation({ summary: 'Upsert a single grade band into the scale' })
   @ApiResponse({ status: 201, description: 'Grade band saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  upsertBand(@Body() dto: GradeScaleBandDto, @Req() req: Request) {
+  upsertBand(@Body() dto: GradeScaleBandDto, @Req() req: RoleScopedRequest) {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required to configure the grade scale',
+    );
     return this.service.upsertBand(dto, req.user?.tenant_id ?? '');
   }
 }

@@ -5,7 +5,12 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { prodConsole } from "@/lib/production-logger";
+import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
+import type { StudentInvoice, StudentPayment } from './student-rows';
+import { toExactMoneyString } from '@/lib/exact-money';
+export type { StudentInvoice, StudentPayment } from './student-rows';
 
 // ============= INTERFACES =============
 
@@ -71,23 +76,6 @@ export interface DetailedGrade {
   };
 }
 
-export interface StudentInvoice {
-  id: string;
-  invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
-  status: string;
-  due_date: string;
-  created_at: string;
-  description: string | null;
-  terms: {
-    name: string;
-  } | null;
-  academic_years: {
-    name: string;
-  } | null;
-}
-
 export interface CourseMaterial {
   id: string;
   file_name: string;
@@ -115,7 +103,7 @@ export interface LibraryTransaction {
   due_date: string;
   return_date?: string | null;
   status: string;
-  fine_amount?: number | null;
+  fine_amount?: string | null;
   book?: unknown;
 }
 
@@ -156,32 +144,31 @@ export const studentPortalService = {
    * Get recent grades for a student
    */
   async getRecentGrades(studentId: string): Promise<StudentGrade[]> {
-    const { data } = await backendApi.get<StudentGrade[]>(
-      `/grades/student/${studentId}`,
-      { params: { limit: 5 } }
-    );
-    return data;
+    return fetchStudentGradePage<StudentGrade>(studentId, 5);
   },
 
   /**
    * Get detailed grades for a student, optionally filtered by term
    */
   async getStudentGrades(studentId: string, termId?: string): Promise<DetailedGrade[]> {
-    const { data } = await backendApi.get<DetailedGrade[]>(
-      `/grades/student/${studentId}`,
-      { params: termId && termId !== "all" ? { termId } : undefined }
+    return fetchAllStudentGradeRows<DetailedGrade>(
+      studentId,
+      termId && termId !== "all" ? { termId } : {}
     );
-    return data;
   },
 
   /**
    * Get student invoices
    */
   async getStudentInvoices(studentId: string, _tenantId: string): Promise<StudentInvoice[]> {
-    // Raw backend column is `amount_paid` (Decimal→string); map to `paid_amount` + coerce.
-    type RawRow = Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & { amount_paid?: number | string | null; total_amount?: number | string | null };
-    const { data } = await backendApi.get<RawRow[]>(`/finance/students/${studentId}/invoices`);
-    return (data ?? []).map(({ amount_paid, ...row }) => ({ ...row, total_amount: Number(row.total_amount ?? 0), paid_amount: Number(amount_paid ?? 0) }));
+    // Raw backend column is `amount_paid` (Decimal→string); preserve it exactly.
+    type RawRow = Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & { amount_paid?: string | null; total_amount?: string | null };
+    const rows = await fetchAllStudentInvoiceRows<RawRow>(studentId);
+    return rows.map(({ amount_paid, ...row }) => ({
+      ...row,
+      total_amount: toExactMoneyString(row.total_amount ?? '0', 'invoice total'),
+      paid_amount: toExactMoneyString(amount_paid ?? '0', 'invoice paid amount'),
+    }));
   },
 
   /**
@@ -194,23 +181,16 @@ export const studentPortalService = {
     return data;
   },
 
-  /**
-   * Get payments for invoices
-   */
-  async getStudentPayments(invoiceIds: string[], _tenantId: string): Promise<Record<string, unknown>[]> {
+  async getStudentPayments(invoiceIds: string[], _tenantId: string): Promise<StudentPayment[]> {
     if (invoiceIds.length === 0) return [];
-    const { data } = await backendApi.get<Record<string, unknown>[]>(
+    const { data } = await backendApi.get<StudentPayment[]>(
       '/finance/payments/by-invoices',
       { params: { invoiceIds: invoiceIds.join(',') } }
     );
     return data;
   },
 
-  /**
-   * Get timetable entries across a student's class sections. Fan out per class
-   * over GET /timetables/class/:id/schedule (STUDENT-gated, plural controller;
-   * the old singular /timetable/by-classes 404'd) and flatten for aggregation.
-   */
+  // Fan out over the student-gated class schedule endpoint, then flatten.
   async getLegacyTimetableEntries(classIds: string[]): Promise<unknown[]> {
     if (classIds.length === 0) return [];
     const schedules = await Promise.all(
@@ -224,21 +204,35 @@ export const studentPortalService = {
     return schedules.flat();
   },
 
-  /**
-   * Get course materials
-   */
-  async getCourseMaterials(courseIds: string[], _tenantId: string): Promise<CourseMaterial[]> {
-    if (courseIds.length === 0) return [];
-    const { data } = await backendApi.get<CourseMaterial[]>(
-      '/academic/materials/by-courses',
-      { params: { courseIds: courseIds.join(',') } }
-    );
-    return data;
+  async getCourseMaterials(_subjectIds: string[], _tenantId: string): Promise<CourseMaterial[]> {
+    type RawMaterial = {
+      id: string;
+      title: string;
+      material_type: string;
+      file_size_bytes?: number | null;
+      file_url?: string | null;
+      description?: string | null;
+      created_at: string;
+      course_id?: string | null;
+      courses?: { name: string; code: string } | null;
+      profiles?: { full_name: string } | null;
+    };
+    const { data } = await backendApi.get<RawMaterial[]>('/lms/materials/detailed');
+    return data.map((material) => ({
+      id: material.id,
+      file_name: material.title,
+      file_type: material.material_type,
+      file_size: material.file_size_bytes ?? 0,
+      file_url: material.file_url ?? undefined,
+      description: material.description ?? undefined,
+      created_at: material.created_at,
+      course: material.course_id && material.courses
+        ? { id: material.course_id, ...material.courses }
+        : null,
+      profiles: material.profiles,
+    }));
   },
 
-  /**
-   * Get signed URL for file download via the backend files API.
-   */
   async getSignedUrl(fileId: string): Promise<string | null> {
     try {
       const { data } = await backendApi.get<{ signedUrl?: string }>(`/files/${fileId}`);
@@ -249,18 +243,19 @@ export const studentPortalService = {
     }
   },
 
-  /**
-   * Get borrowed books for a student
-   */
   async getBorrowedBooks(studentId: string, _tenantId: string): Promise<LibraryTransaction[]> {
     // Raw rows are library_borrowings: borrowed_date/returned_date/borrower_id + Decimal
     // fine_amount (string); map to issue_date/return_date/student_id + coerce (mirrors invoices).
     type RawRow = Omit<LibraryTransaction, 'issue_date' | 'return_date' | 'student_id' | 'fine_amount'> & {
-      borrowed_date: string; returned_date?: string | null; borrower_id: string; fine_amount?: number | string | null;
+      borrowed_date: string; returned_date?: string | null; borrower_id: string; fine_amount?: string | null;
     };
     const { data } = await backendApi.get<RawRow[]>(`/library/borrowings/student/${studentId}`);
     return (data ?? []).map(({ borrowed_date, returned_date, borrower_id, fine_amount, ...row }) => ({
-      ...row, issue_date: borrowed_date, return_date: returned_date ?? null, student_id: borrower_id, fine_amount: Number(fine_amount ?? 0),
+      ...row,
+      issue_date: borrowed_date,
+      return_date: returned_date ?? null,
+      student_id: borrower_id,
+      fine_amount: toExactMoneyString(fine_amount ?? '0', 'library fine amount'),
     }));
   },
 

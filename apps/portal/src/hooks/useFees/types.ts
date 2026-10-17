@@ -9,7 +9,7 @@ type FeeStructureRow = financialApi.FeeStructure;
 export interface Fee {
     id: string;
     name: string;
-    amount: number;
+    amount: string;
     category: string;
     [key: string]: unknown;
 }
@@ -22,22 +22,7 @@ export interface Fee {
 export type { InvoiceLineItemInput as InvoiceItemInput } from '@/lib/api/financial';
 export type { InvoiceCreatePayload as CreateInvoiceInput } from '@/lib/api/financial';
 
-export interface RecordPaymentInput {
-    invoice_id: string;
-    student_id: string;
-    amount: number;
-    payment_method: string;
-    // CreatePaymentDto requires a unique receipt_number and a payment_date; the
-    // data layer POSTs this payload verbatim to /finance/payments, so both must
-    // be present or the global ValidationPipe 400s ("property should not exist"
-    // is avoided and @IsNotEmpty is satisfied). receipt_number is client-minted
-    // (RCP-<ts>); payment_date is a date-only ISO string.
-    receipt_number: string;
-    payment_date: string;
-    status?: string;
-    payment_reference?: string;
-    phone_number?: string | null;
-}
+export type { RecordPaymentInput } from '@/lib/api/financial';
 
 export interface FeeStructure extends FeeStructureRow {
     description?: string;
@@ -50,9 +35,11 @@ export interface AcademicYear {
 }
 
 export interface FeeStats {
-    totalInvoiced: number;
-    totalCollected: number;
-    totalOutstanding: number;
+    /** ISO-4217 unit of the money fields from /finance/stats; null = unit unknown, never guess a symbol. */
+    currency: string | null;
+    totalInvoiced: string;
+    totalCollected: string;
+    totalOutstanding: string;
     collectionRate: number;
     invoiceCount: number;
     paidInvoices: number;

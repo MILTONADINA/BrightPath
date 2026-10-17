@@ -11,6 +11,7 @@ import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import SchoolIcon from "@mui/icons-material/School";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -26,9 +27,14 @@ interface SubjectStat { code: string; name: string; averageScore: number; assess
 export default function StudentStatsDashboard() {
   const [studentId, setStudentId] = useState("");
 
-  const { data: stats, isLoading, } = useStudentStats(studentId);
+  const { data: stats, isLoading, error, refetch } = useStudentStats(studentId);
 
   const typedStats = stats as { totalAssessments?: number; averagePercentage?: number; passRate?: number; trend?: string; trendPercentage?: number; subjectStats?: SubjectStat[]; classComparison?: { studentAverage: number; classAverage: number; position?: number; totalStudents?: number } } | null;
+
+  // INV-TRUTH-001: a failed statistics read is not a genuine zero-assessment,
+  // 0%-average student record.
+  if (studentId && !isLoading && error) return <ErrorState error={error}
+    title="Failed to load student statistics" retry={() => void refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

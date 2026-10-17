@@ -1,7 +1,7 @@
 /**
  * Tests for usePlatformSettings hooks
  *
- * Tests API keys, changelog, maintenance, HOD audit, CRM, and plan catalog hooks.
+ * Tests API-key diagnostics, changelog, HOD audit, CRM, and plan catalog hooks.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -28,16 +28,35 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 
 // Use inline factory to avoid "Cannot access before initialization" with vi.mock hoisting
 vi.mock('@/lib/api/platform', () => ({
-  fetchApiKeys: vi.fn().mockResolvedValue([
-    { id: 'k1', name: 'Test Key', key_prefix: 'bp_1234...', permissions: ['read'], is_active: true, usage_count: 0, created_at: '2026-01-01', last_used_at: null, expires_at: null },
-  ]),
-  saveApiKeys: vi.fn().mockResolvedValue(undefined),
-  fetchChangelogEntries: vi.fn().mockResolvedValue([
-    { id: 'cl1', title: 'v1.0', description: 'Initial', is_published: false, published_at: null, created_at: '2026-01-01' },
-  ]),
+  fetchApiKeys: vi
+    .fn()
+    .mockResolvedValue([
+      {
+        id: 'k1',
+        name: 'Test Key',
+        key_prefix: 'bp_1234...',
+        permissions: ['read'],
+        is_active: true,
+        usage_count: 0,
+        created_at: '2026-01-01',
+        last_used_at: null,
+        expires_at: null,
+        authenticates_requests: false,
+      },
+    ]),
+  fetchChangelogEntries: vi
+    .fn()
+    .mockResolvedValue([
+      {
+        id: 'cl1',
+        title: 'v1.0',
+        description: 'Initial',
+        is_published: false,
+        published_at: null,
+        created_at: '2026-01-01',
+      },
+    ]),
   saveChangelogEntries: vi.fn().mockResolvedValue(undefined),
-  fetchMaintenanceConfig: vi.fn().mockResolvedValue({ enabled: false, message: '', scheduled_start: null, scheduled_end: null }),
-  saveMaintenanceConfig: vi.fn().mockResolvedValue(undefined),
   fetchOrphanedHODs: vi.fn().mockResolvedValue([{ id: 'hod1', name: 'Dr. Smith' }]),
   fetchDepartmentsForAudit: vi.fn().mockResolvedValue([{ id: 'dept1', name: 'Science' }]),
   assignHodToDepartment: vi.fn().mockResolvedValue({ success: true }),
@@ -57,15 +76,28 @@ vi.mock('@/lib/api/platform', () => ({
   fetchTenantCountsByLevel: vi.fn().mockResolvedValue({ primary: 5, secondary: 3 }),
   fetchUsageQuotasData: vi.fn().mockResolvedValue({
     quotas: [
-      { plan_tier: 'starter', max_students: 100, max_staff: 10, max_storage_gb: 5, max_sms_monthly: 500, max_api_calls_daily: 1000 },
+      {
+        plan_tier: 'starter',
+        max_students: 100,
+        max_staff: 10,
+        max_storage_gb: 5,
+        max_sms_monthly: 500,
+        max_api_calls_daily: 1000,
+      },
     ],
     usage: [
       {
-        tenant_id: 't1', tenant_name: 'School A', plan_tier: 'starter',
-        students_used: 120, students_limit: 100,
-        staff_used: 0, staff_limit: 0,
-        storage_used_gb: 0, storage_limit_gb: 0,
-        sms_used: 0, sms_limit: 0,
+        tenant_id: 't1',
+        tenant_name: 'School A',
+        plan_tier: 'starter',
+        students_used: 120,
+        students_limit: 100,
+        staff_used: 0,
+        staff_limit: 0,
+        storage_used_gb: 0,
+        storage_limit_gb: 0,
+        sms_used: 0,
+        sms_limit: 0,
       },
     ],
   }),
@@ -82,15 +114,10 @@ import * as platformApi from '@/lib/api/platform';
 
 import {
   useApiKeys,
-  useCreateApiKey,
-  useDeleteApiKey,
-  useToggleApiKey,
   useChangelogEntries,
   useSaveChangelogEntry,
   useDeleteChangelogEntry,
   usePublishChangelogEntry,
-  useMaintenanceConfig,
-  useSaveMaintenanceConfig,
   useOrphanedHODs,
   useDepartmentsForAudit,
   useBulkAssignHODs,
@@ -138,12 +165,6 @@ describe('usePlatformSettings hooks', () => {
     expect(result.current.data![0].title).toBe('v1.0');
   });
 
-  it('useMaintenanceConfig fetches config', async () => {
-    const { result } = renderHook(() => useMaintenanceConfig(), { wrapper: createWrapper() });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data!.enabled).toBe(false);
-  });
-
   it('useOrphanedHODs fetches orphaned HODs', async () => {
     const { result } = renderHook(() => useOrphanedHODs(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -157,7 +178,9 @@ describe('usePlatformSettings hooks', () => {
   });
 
   it('useTenantAnalyticsComparison fetches analytics', async () => {
-    const { result } = renderHook(() => useTenantAnalyticsComparison(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useTenantAnalyticsComparison(), {
+      wrapper: createWrapper(),
+    });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveProperty('tenants');
   });
@@ -199,7 +222,9 @@ describe('usePlatformSettings hooks', () => {
   });
 
   it('usePlatformSettingsValue fetches value by key', async () => {
-    const { result } = renderHook(() => usePlatformSettingsValue('webhooks'), { wrapper: createWrapper() });
+    const { result } = renderHook(() => usePlatformSettingsValue('webhooks'), {
+      wrapper: createWrapper(),
+    });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual({ webhooks: [] });
   });
@@ -223,55 +248,40 @@ describe('usePlatformSettings hooks', () => {
   // barrel. If that export is removed/renamed (the original defect), the mock
   // above would mask it — so assert the real module genuinely exports it.
   it('@/lib/api/platform really exports fetchUsageQuotasData', async () => {
-    const actual = await vi.importActual<typeof import('@/lib/api/platform')>(
-      '@/lib/api/platform',
-    );
+    const actual = await vi.importActual<typeof import('@/lib/api/platform')>('@/lib/api/platform');
     expect(typeof actual.fetchUsageQuotasData).toBe('function');
   });
 
   // Mutations
-  it('useCreateApiKey creates a key', async () => {
-    const { result } = renderHook(() => useCreateApiKey(), { wrapper: createWrapper() });
-    const key = await result.current.mutateAsync({ name: 'New Key', permissions: ['read'] });
-    expect(typeof key).toBe('string');
-    expect(key).toMatch(/^bp_/);
-    expect(platformApi.saveApiKeys).toHaveBeenCalled();
-  });
-
-  it('useDeleteApiKey removes a key', async () => {
-    const { result } = renderHook(() => useDeleteApiKey(), { wrapper: createWrapper() });
-    await result.current.mutateAsync('k1');
-    expect(platformApi.saveApiKeys).toHaveBeenCalled();
-  });
-
-  it('useToggleApiKey toggles active state', async () => {
-    const { result } = renderHook(() => useToggleApiKey(), { wrapper: createWrapper() });
-    await result.current.mutateAsync('k1');
-    expect(platformApi.saveApiKeys).toHaveBeenCalled();
-  });
-
-  it('useSaveChangelogEntry saves entry', async () => {
+  it('useSaveChangelogEntry refuses a successful no-op', async () => {
     const { result } = renderHook(() => useSaveChangelogEntry(), { wrapper: createWrapper() });
-    await result.current.mutateAsync({ id: 'cl2', title: 'v2.0', description: 'New', is_published: false, published_at: null, created_at: '2026-04-01' } as never);
-    expect(platformApi.saveChangelogEntries).toHaveBeenCalled();
+    await expect(
+      result.current.mutateAsync({
+        id: 'cl2',
+        title: 'v2.0',
+        description: 'New',
+        is_published: false,
+        published_at: null,
+        created_at: '2026-04-01',
+      } as never)
+    ).rejects.toThrow('Changelog changes are unavailable');
+    expect(platformApi.saveChangelogEntries).not.toHaveBeenCalled();
   });
 
-  it('useDeleteChangelogEntry deletes entry', async () => {
+  it('useDeleteChangelogEntry refuses a successful no-op', async () => {
     const { result } = renderHook(() => useDeleteChangelogEntry(), { wrapper: createWrapper() });
-    await result.current.mutateAsync('cl1');
-    expect(platformApi.saveChangelogEntries).toHaveBeenCalled();
+    await expect(result.current.mutateAsync('cl1')).rejects.toThrow(
+      'Changelog changes are unavailable'
+    );
+    expect(platformApi.saveChangelogEntries).not.toHaveBeenCalled();
   });
 
-  it('usePublishChangelogEntry publishes entry', async () => {
+  it('usePublishChangelogEntry refuses a successful no-op', async () => {
     const { result } = renderHook(() => usePublishChangelogEntry(), { wrapper: createWrapper() });
-    await result.current.mutateAsync('cl1');
-    expect(platformApi.saveChangelogEntries).toHaveBeenCalled();
-  });
-
-  it('useSaveMaintenanceConfig saves config', async () => {
-    const { result } = renderHook(() => useSaveMaintenanceConfig(), { wrapper: createWrapper() });
-    await result.current.mutateAsync({ enabled: true, message: 'Down for maintenance', scheduled_start: null, scheduled_end: null } as never);
-    expect(platformApi.saveMaintenanceConfig).toHaveBeenCalled();
+    await expect(result.current.mutateAsync('cl1')).rejects.toThrow(
+      'Changelog changes are unavailable'
+    );
+    expect(platformApi.saveChangelogEntries).not.toHaveBeenCalled();
   });
 
   it('useBulkAssignHODs assigns HODs', async () => {
@@ -283,15 +293,30 @@ describe('usePlatformSettings hooks', () => {
 
   it('useSaveTenantCRM upserts into the tenant_crm settings array', async () => {
     const { result } = renderHook(() => useSaveTenantCRM(), { wrapper: createWrapper() });
-    await result.current.mutateAsync({ id: 't1', tenant_id: 'tn1', tenant_name: 'School A', status: 'lead', tags: [], notes: [] } as never);
-    expect(platformApi.updatePlatformSettingsArray).toHaveBeenCalledWith('tenant_crm', expect.any(Array), expect.objectContaining({ id: 't1' }));
+    await result.current.mutateAsync({
+      id: 't1',
+      tenant_id: 'tn1',
+      tenant_name: 'School A',
+      status: 'lead',
+      tags: [],
+      notes: [],
+    } as never);
+    expect(platformApi.updatePlatformSettingsArray).toHaveBeenCalledWith(
+      'tenant_crm',
+      expect.any(Array),
+      expect.objectContaining({ id: 't1' })
+    );
   });
 
   it('useCreateContractOverride creates override', async () => {
     const { result } = renderHook(() => useCreateContractOverride(), { wrapper: createWrapper() });
     await result.current.mutateAsync({
-      tenant_id: 't1', feature_key: 'sms', is_enabled: true,
-      override_value: 1000, reason: 'VIP', expires_at: null,
+      tenant_id: 't1',
+      feature_key: 'sms',
+      is_enabled: true,
+      override_value: 1000,
+      reason: 'VIP',
+      expires_at: null,
     });
     expect(platformApi.createContractOverride).toHaveBeenCalled();
   });
@@ -303,7 +328,9 @@ describe('usePlatformSettings hooks', () => {
   });
 
   it('useSavePlatformSettingsValue saves value', async () => {
-    const { result } = renderHook(() => useSavePlatformSettingsValue(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useSavePlatformSettingsValue(), {
+      wrapper: createWrapper(),
+    });
     await result.current.mutateAsync({ key: 'webhooks', value: [{ url: 'https://test.com' }] });
     expect(platformApi.savePlatformSettingsValue).toHaveBeenCalled();
   });

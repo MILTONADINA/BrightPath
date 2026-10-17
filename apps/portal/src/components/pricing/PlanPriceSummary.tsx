@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Box } from "@mui/material";
+import { divideExactMoneyByInteger, sumExactMoney } from "@/lib/exact-money";
+import { formatExactMoneyForDisplay } from "@/lib/exact-money-display";
 import type { PriceResult, PriceValidation } from "./PlanPricingLogic";
 
 interface PlanPriceSummaryProps {
@@ -15,8 +17,12 @@ interface PlanPriceSummaryProps {
   currency: string;
   orgLevel: string;
   features: Record<string, boolean>;
-  getFeaturePricing: () => Record<string, { name: string; price: number }>;
+  getFeaturePricing: () => Readonly<Record<string, { name: string; price: string }>>;
   onContinue: () => void;
+}
+
+function money(value: unknown): string {
+  return formatExactMoneyForDisplay(value) ?? "unavailable";
 }
 
 export function PlanPriceSummary({
@@ -28,6 +34,12 @@ export function PlanPriceSummary({
   getFeaturePricing,
   onContinue,
 }: PlanPriceSummaryProps) {
+  const annualMonthly = divideExactMoneyByInteger(price.annual, 12);
+  const preMultiplierSubtotal = sumExactMoney(
+    [price.breakdown.featureCost, price.breakdown.capacityCost],
+    "plan summary subtotal",
+  );
+
   return (
     <>
       {/* Price Validation Warnings */}
@@ -52,7 +64,7 @@ export function PlanPriceSummary({
             <Box component="h4" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Estimated Monthly Cost</Box>
             <Box sx={{ textAlign: 'right' }}>
               <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
-                {currency} {price.monthly.toLocaleString()}
+                {currency} {money(price.monthly)}
               </Box>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>per month</Box>
             </Box>
@@ -67,10 +79,10 @@ export function PlanPriceSummary({
               </div>
               <Box sx={{ textAlign: 'right' }}>
                 <Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>
-                  {currency} {price.annual.toLocaleString()}
+                  {currency} {money(price.annual)}
                 </Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  {currency} {(price.annual / 12).toLocaleString()}/month
+                  {currency} {money(annualMonthly)}/month
                 </Box>
               </Box>
             </Box>
@@ -81,15 +93,15 @@ export function PlanPriceSummary({
             <Box component="p" sx={{ fontWeight: 500 }}>Price Breakdown:</Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1, color: 'text.secondary' }}>
               <div>Features:</div>
-              <Box sx={{ textAlign: 'right' }}>{currency} {price.breakdown.featureCost.toLocaleString()}</Box>
+              <Box sx={{ textAlign: 'right' }}>{currency} {money(price.breakdown.featureCost)}</Box>
               <div>Capacity:</div>
-              <Box sx={{ textAlign: 'right' }}>{currency} {price.breakdown.capacityCost.toLocaleString()}</Box>
+              <Box sx={{ textAlign: 'right' }}>{currency} {money(price.breakdown.capacityCost)}</Box>
               <div>Subtotal:</div>
-              <Box sx={{ textAlign: 'right' }}>{currency} {(price.breakdown.featureCost + price.breakdown.capacityCost).toLocaleString()}</Box>
+              <Box sx={{ textAlign: 'right' }}>{currency} {money(preMultiplierSubtotal)}</Box>
               <div>
                 {orgLevel.charAt(0).toUpperCase() + orgLevel.slice(1)} Level ({price.breakdown.levelMultiplier}x):
               </div>
-              <Box sx={{ textAlign: 'right' }}>{currency} {price.monthly.toLocaleString()}</Box>
+              <Box sx={{ textAlign: 'right' }}>{currency} {money(price.monthly)}</Box>
             </Box>
           </Box>
 

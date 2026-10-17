@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import type { SchoolWithPrincipal, AvailablePrincipal } from "@/lib/api/owner";
 
 interface AssignPrincipalDialogProps {
@@ -21,6 +23,9 @@ interface AssignPrincipalDialogProps {
   onInvitePrincipal: () => void;
   assignPending: boolean;
   invitePending: boolean;
+  candidatesLoading?: boolean;
+  candidatesError?: unknown;
+  onRetryCandidates?: () => void;
 }
 
 export function AssignPrincipalDialog({
@@ -38,6 +43,9 @@ export function AssignPrincipalDialog({
   onInvitePrincipal,
   assignPending,
   invitePending,
+  candidatesLoading = false,
+  candidatesError,
+  onRetryCandidates,
 }: AssignPrincipalDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -69,6 +77,11 @@ export function AssignPrincipalDialog({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box>
               <Label>Select Existing Staff Member</Label>
+              {candidatesLoading ? (
+                <LoadingSpinner />
+              ) : candidatesError ? (
+                <ErrorState error={candidatesError} retry={onRetryCandidates} />
+              ) : (
               <Select value={selectedUserId} onValueChange={setSelectedUserId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Choose a staff member..." />
@@ -84,6 +97,7 @@ export function AssignPrincipalDialog({
                   ))}
                 </SelectContent>
               </Select>
+              )}
             </Box>
 
             {selectedUserId && (

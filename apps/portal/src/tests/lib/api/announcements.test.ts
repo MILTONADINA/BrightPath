@@ -63,9 +63,13 @@ describe('api/announcements', () => {
 
   it('fetchAnnouncements passes filters', async () => {
     mockGet.mockResolvedValue({ data: [] });
-    await fetchAnnouncements({ category: 'academic', isPublished: true, limit: 5 });
+    await fetchAnnouncements({
+      type: 'academic',
+      target_audience: 'staff',
+      limit: 5,
+    });
     expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
-      params: { category: 'academic', isPublished: true, limit: 5 },
+      params: { type: 'academic', target_audience: 'staff', limit: 5 },
     });
   });
 

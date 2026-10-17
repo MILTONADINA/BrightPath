@@ -15,15 +15,19 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiPropertyOptional,
 } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { STUDENT_COURSE_ENROLLMENT_WRITE_ROLES } from './student-course-enrollment-policy.roles';
+import { assertStudentCourseEnrollmentScope } from './student-course-enrollment-scope.helper';
 
 export class WithdrawCourseEnrollmentDto {
+  @ApiPropertyOptional({ maxLength: 500 })
   @IsString()
   @IsOptional()
   @MaxLength(500)
@@ -46,7 +50,7 @@ export class SubjectsWithdrawController {
 
   @Post('enrollments/:enrollmentId/withdraw')
   @HttpCode(200)
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...STUDENT_COURSE_ENROLLMENT_WRITE_ROLES)
   @ApiOperation({ summary: 'Withdraw a student from a course (soft)' })
   @ApiParam({ name: 'enrollmentId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student withdrawn from course' })
@@ -64,6 +68,13 @@ export class SubjectsWithdrawController {
     // tenant_id is the caller's JWT tenant — a caller must not be able to
     // withdraw another tenant's enrollment by passing a foreign id.
     const tenantId = req.user?.tenant_id ?? '';
+    await assertStudentCourseEnrollmentScope(
+      this.prisma,
+      tenantId,
+      req.user.sub,
+      enrollmentId,
+      STUDENT_COURSE_ENROLLMENT_WRITE_ROLES,
+    );
     const existing = await this.prisma.student_course_enrollments.findFirst({
       where: { id: enrollmentId, tenant_id: tenantId },
       select: { id: true },

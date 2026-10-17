@@ -1,6 +1,7 @@
 name: Deploy to Staging
-# There is no develop branch or persistent staging hostname. Keep this manual
-# and deploy an isolated preview until a permanent staging policy is chosen.
+# The protected `dev` branch is the integration source, but there is no
+# persistent staging hostname. Keep deployment manual and isolated until a
+# permanent staging-host policy is chosen.
 on:
   workflow_dispatch:
 jobs:
@@ -25,6 +26,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Verify authoritative portal CSP
+        run: node scripts/check-portal-csp.mjs
 
       - name: Run tests
         run: pnpm --filter @brightpath/portal test

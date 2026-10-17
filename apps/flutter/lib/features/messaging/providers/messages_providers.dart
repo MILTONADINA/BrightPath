@@ -2,24 +2,27 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/database/database_provider.dart';
 import '../../../core/offline/sync_service.dart';
+import '../../../core/offline/sync_owner_scope.dart';
+import '../../../core/offline/sync_ordering.dart';
+import '../../../core/realtime/event_feed_provider.dart';
 import '../data/message_offline_queue.dart';
+import '../data/message_history_cache.dart';
+import '../data/message_outbox_handoff.dart';
 import '../models/message_models.dart';
 import '../repositories/messages_repository.dart';
 import 'conversation_messages_controller.dart';
 
-// Re-export so callers importing messages_providers.dart keep seeing
-// ConversationMessagesController and ConversationMessagesState.
 export 'conversation_messages_controller.dart'
-    show ConversationMessagesController, ConversationMessagesState;
-
-// ── Repository Provider ────────────────────────────────────────────────
+    show
+        ConversationMessagesController,
+        ConversationMessagesRead,
+        ConversationMessagesState;
 
 final messagesRepositoryProvider = Provider<MessagesRepository>((ref) {
   return MessagesRepository(ref.read(apiClientProvider));
 });
-
-// ── Conversations List Provider ────────────────────────────────────────
 
 final conversationsProvider =
     AsyncNotifierProvider<ConversationsNotifier, List<Conversation>>(
@@ -27,22 +30,54 @@ final conversationsProvider =
 );
 
 class ConversationsNotifier extends AsyncNotifier<List<Conversation>> {
+  bool _mayBeTruncated = false;
+
+  /// True when the endpoint filled its metadata-free server cap.
+  bool get mayBeTruncated => _mayBeTruncated;
+
+  Future<List<Conversation>> _load() async {
+    final result =
+        await ref.read(messagesRepositoryProvider).listConversationsPage();
+    _mayBeTruncated = result.mayBeTruncated;
+    return result.items;
+  }
+
   @override
   Future<List<Conversation>> build() async {
-    final repo = ref.read(messagesRepositoryProvider);
-    return repo.listConversations();
+    final scope = ref.watch(
+      authProvider.select(
+        (auth) => (
+          auth.status,
+          auth.user?.id,
+          auth.tenantId,
+          auth.organizationId,
+        ),
+      ),
+    );
+    if (scope.$1 != AuthStatus.authenticated ||
+        scope.$2 == null ||
+        scope.$3 == null) {
+      _mayBeTruncated = false;
+      return const [];
+    }
+    return _load();
   }
 
   Future<void> refresh() async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      final repo = ref.read(messagesRepositoryProvider);
-      return repo.listConversations();
-    });
+    state = await AsyncValue.guard(_load);
   }
 }
 
-// ── Available Recipients Provider ──────────────────────────────────────
+/// Completeness signal for the list provider above.
+///
+/// Watching the list makes this derived provider recompute after build/refresh;
+/// reading the notifier then preserves the endpoint's cap signal without
+/// changing the long-standing `AsyncValue<List<Conversation>>` UI contract.
+final conversationsMayBeTruncatedProvider = Provider<bool>((ref) {
+  ref.watch(conversationsProvider);
+  return ref.read(conversationsProvider.notifier).mayBeTruncated;
+});
 
 /// People the current user can start a new conversation with (tenant-scoped).
 final availableRecipientsProvider =
@@ -56,16 +91,67 @@ final availableRecipientsProvider =
 final conversationMessagesProvider =
     Provider.autoDispose.family<ConversationMessagesController, String>(
   (ref, conversationId) {
+    ref.watch(syncStateProvider);
     final repo = ref.read(messagesRepositoryProvider);
+    ref.watch(
+      authProvider.select(
+        (auth) => (auth.status, auth.user?.id, auth.tenantId),
+      ),
+    );
     final authState = ref.read(authProvider);
+    final tenantId = authState.tenantId;
+    final userId = authState.user?.id;
+    final cacheUserId = userId == null
+        ? null
+        : '$userId@${authState.organizationId ?? 'no-organization'}';
+    final historyCache = tenantId != null && userId != null
+        ? MessageHistoryCache(ref.read(appDatabaseProvider).messagesDao)
+        : null;
 
     final controller = ConversationMessagesController(
       repo: repo,
       conversationId: conversationId,
       currentUserId: authState.user?.id ?? '',
+      eventFeed: ref.watch(durableEventFeedProvider),
       // Offline sends are kept + queued for replay (DATA-LOSS fix) instead of
       // being silently dropped on a connectivity DioException.
       offlineEnqueue: ref.read(messageOfflineEnqueueProvider),
+      offlineAcknowledge: ref.read(messageOfflineAcknowledgeProvider),
+      maySendNow: (clientMessageId) {
+        final queue = ref.read(syncQueueProvider);
+        final matches = queue.all
+            .where((operation) => operation.id == 'message_$clientMessageId');
+        if (matches.isEmpty) return false;
+        return !blockedByEarlierMessage(matches.single, queue.all);
+      },
+      offlineOwnerScope: () {
+        final owner = ref.read(authProvider);
+        return SyncOwnerScope.require(
+          tenantId: owner.tenantId,
+          userId: owner.user?.id,
+        );
+      },
+      historyRead: historyCache == null
+          ? null
+          : () => historyCache.read(
+                tenantId: tenantId!,
+                userId: cacheUserId!,
+                conversationId: conversationId,
+              ),
+      historyStore: historyCache == null
+          ? null
+          : (messages, {required replace, metadata}) => historyCache.store(
+                tenantId: tenantId!,
+                userId: cacheUserId!,
+                conversationId: conversationId,
+                messages: messages,
+                replace: replace,
+                metadata: metadata,
+              ),
+      committedAcknowledge: (messages) => acknowledgeMessageHandoffs(
+        ref.read(syncQueueProvider),
+        messages,
+      ),
       queuedMessages: queuedMessagesForConversation(
         operations: ref.read(syncQueueProvider).all,
         tenantId: authState.tenantId ?? '',

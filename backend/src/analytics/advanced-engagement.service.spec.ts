@@ -106,8 +106,8 @@ describe('AdvancedEngagementService', () => {
       const students = [makeStudent(1), makeStudent(2)];
       mockPrisma.students.findMany.mockResolvedValueOnce(students);
       mockPrisma.grades.groupBy.mockResolvedValueOnce([
-        { student_id: students[0].id, _avg: { marks_obtained: 55 } },
-        { student_id: students[1].id, _avg: { marks_obtained: 20 } },
+        { student_id: students[0].id, _avg: { percentage: 55 } },
+        { student_id: students[1].id, _avg: { percentage: 20 } },
       ]);
       mockPrisma.attendance_entries.groupBy.mockResolvedValueOnce([
         { student_id: students[0].id, status: 'present', _count: { _all: 8 } },
@@ -125,12 +125,27 @@ describe('AdvancedEngagementService', () => {
 
   describe('getStudentEngagement', () => {
     const zeroResult = {
-      attendance: { score: 0, change: 0, trend: 'stable', description: '' },
-      submissions: { score: 0, change: 0, trend: 'stable', description: '' },
-      participation: { score: 0, change: 0, trend: 'stable', description: '' },
+      attendance: {
+        score: null,
+        change: null,
+        trend: null,
+        description: 'No attendance data available',
+      },
+      submissions: {
+        score: null,
+        change: null,
+        trend: null,
+        description: 'No graded-work data available',
+      },
+      participation: {
+        score: null,
+        change: null,
+        trend: null,
+        description: 'Participation data is unavailable',
+      },
     };
 
-    it('returns zeros when the caller has no tenant', async () => {
+    it('returns unavailable metrics when the caller has no tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
 
       const result = await service.getStudentEngagement('user-1');
@@ -139,7 +154,7 @@ describe('AdvancedEngagementService', () => {
       expect(mockPrisma.attendance_entries.count).not.toHaveBeenCalled();
     });
 
-    it('returns zeros when the tenant has no active students', async () => {
+    it('returns unavailable metrics when the tenant has no active students', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -164,7 +179,7 @@ describe('AdvancedEngagementService', () => {
         .mockResolvedValueOnce(3)
         .mockResolvedValueOnce(4);
       mockPrisma.grades.aggregate.mockResolvedValue({
-        _avg: { marks_obtained: 85 },
+        _avg: { percentage: 85 },
         _count: { _all: 2 },
       });
 
@@ -199,12 +214,17 @@ describe('AdvancedEngagementService', () => {
       });
 
       expect(result.attendance.score).toBe(75);
-      expect(result.attendance.description).toBe('Present 3/4 days');
+      expect(result.attendance.description).toBe(
+        'Present in 3/4 attendance entries',
+      );
       expect(result.submissions.score).toBe(85);
-      expect(result.participation.score).toBe(0);
+      expect(result.participation.score).toBeNull();
+      expect(mockPrisma.grades.aggregate.mock.calls[0][0]._avg).toEqual({
+        percentage: true,
+      });
     });
 
-    it('reports an "up" attendance trend above 85% and handles a Decimal string average', async () => {
+    it('does not invent a trend and handles a Decimal percentage string', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -214,34 +234,35 @@ describe('AdvancedEngagementService', () => {
         .mockResolvedValueOnce(10);
       // @db.Decimal serialises to a STRING — it must be Number()d before math.
       mockPrisma.grades.aggregate.mockResolvedValue({
-        _avg: { marks_obtained: '72.4' },
+        _avg: { percentage: '72.4' },
         _count: { _all: 3 },
       });
 
       const result = await service.getStudentEngagement('user-1');
 
       expect(result.attendance.score).toBe(90);
-      expect(result.attendance.trend).toBe('up');
+      expect(result.attendance.trend).toBeNull();
+      expect(result.attendance.change).toBeNull();
       expect(result.submissions.score).toBe(72);
       expect(result.submissions.description).toBe('3 graded records (avg 72%)');
     });
 
-    it('returns a zero attendance score when no attendance exists', async () => {
+    it('returns unavailable scores when no attendance or graded work exists', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
       mockPrisma.students.findMany.mockResolvedValue([{ id: 's1' }]);
       mockPrisma.attendance_entries.count.mockResolvedValue(0);
       mockPrisma.grades.aggregate.mockResolvedValue({
-        _avg: { marks_obtained: null },
+        _avg: { percentage: null },
         _count: { _all: 0 },
       });
 
       const result = await service.getStudentEngagement('user-1');
 
-      expect(result.attendance.score).toBe(0);
-      expect(result.attendance.trend).toBe('stable');
-      expect(result.submissions.score).toBe(0);
+      expect(result.attendance.score).toBeNull();
+      expect(result.attendance.trend).toBeNull();
+      expect(result.submissions.score).toBeNull();
     });
 
     it('tolerates a null students read from the probe', async () => {

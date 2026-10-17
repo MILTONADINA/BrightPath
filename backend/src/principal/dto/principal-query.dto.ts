@@ -1,5 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 
 /**
  * Query params shared by the principal dashboard read endpoints. All values are
@@ -49,4 +58,22 @@ export class PrincipalApprovalCountQueryDto {
   @IsString()
   @MaxLength(50)
   status?: string;
+}
+
+export class PrincipalOrphanedHodQueryDto extends PrincipalTenantQueryDto {
+  @ApiPropertyOptional({
+    description: 'User id returned as nextCursor by the previous page',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+
+  @ApiPropertyOptional({ default: 100, minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit: number = 100;
 }

@@ -22,6 +22,7 @@ describe('BoardingService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
     },
@@ -31,6 +32,7 @@ describe('BoardingService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
       aggregate: jest.fn(),
@@ -53,8 +55,10 @@ describe('BoardingService', () => {
     },
     mess_bills: {
       findMany: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     students: {
       findFirst: jest.fn(),
@@ -110,10 +114,11 @@ describe('BoardingService', () => {
         { id: '2', name: 'Girls Dorm A', capacity: 100 },
       ];
       mockPrismaService.dormitories.findMany.mockResolvedValue(mockDorms);
+      mockPrismaService.dormitories.count.mockResolvedValue(2);
 
       const result = await service.findAllDormitories('tenant-1');
 
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
     });
   });
 
@@ -164,7 +169,7 @@ describe('BoardingService', () => {
       const created = { id: 'd1', ...input };
       mockPrismaService.dormitories.create.mockResolvedValue(created);
 
-      const result = await service.createDormitory(input as any);
+      const result = await service.createDormitory(input as any, 'actor-1');
 
       expect(result).toEqual(created);
       expect(mockPrismaService.dormitories.create).toHaveBeenCalledWith({
@@ -240,9 +245,11 @@ describe('BoardingService', () => {
   describe('updateDormitory', () => {
     it('should update a dormitory after verifying existence', async () => {
       const existing = { id: 'd1', name: 'Dorm A', dormitory_rooms: [] };
-      mockPrismaService.dormitories.findFirst.mockResolvedValue(existing);
       const updated = { ...existing, name: 'Dorm A Updated' };
-      mockPrismaService.dormitories.update.mockResolvedValue(updated);
+      mockPrismaService.dormitories.findFirst
+        .mockResolvedValueOnce(existing)
+        .mockResolvedValueOnce(updated);
+      mockPrismaService.dormitories.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.updateDormitory('d1', 'tenant-1', {
         name: 'Dorm A Updated',
@@ -296,8 +303,21 @@ describe('BoardingService', () => {
 
     it('should throw NotFoundException for non-existent dormitory', async () => {
       mockPrismaService.dormitories.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
 
       await expect(service.deleteDormitory('bad', 'tenant-1')).rejects.toThrow(
+        'Dormitory not found',
+      );
+    });
+
+    it('fails closed when the locked dormitory vanishes before delete', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'd1' }]);
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      (mockPrismaService.dormitories as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 0 });
+
+      await expect(service.deleteDormitory('d1', 'tenant-1')).rejects.toThrow(
         'Dormitory not found',
       );
     });
@@ -369,13 +389,26 @@ describe('BoardingService', () => {
       startDate: new Date(),
       tenantId: 'tenant-1',
     };
+    const ownedRoom = (capacity = 4) => ({
+      id: 'r1',
+      dormitory_id: 'd1',
+      capacity,
+      _count: { bed_allocations: 2 },
+      dormitories: {
+        organization_id: 'organization-1',
+        gender_restriction: null,
+      },
+    });
 
     beforeEach(() => {
       // R9-04: allocateBed now FIRST tenant-scopes the client studentId via
       // students.findFirst({ id, tenant_id, deleted_at: null }) and 404s on miss
       // BEFORE the existing/room/academic-year logic. Resolve a valid in-tenant
       // student so each test reaches its real assertion.
-      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        organization_id: 'organization-1',
+      });
       // Default low occupancy so the capacity check passes. The suite uses
       // jest.clearAllMocks() (which does NOT reset mockResolvedValue
       // implementations), so a prior describe's count arm (e.g. the R28 cascade
@@ -386,12 +419,9 @@ describe('BoardingService', () => {
 
     it('should allocate bed successfully', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null); // no existing
-      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
-        id: 'r1',
-        dormitory_id: 'd1',
-        capacity: 4,
-        _count: { bed_allocations: 2 },
-      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        ownedRoom(),
+      );
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay1',
       });
@@ -402,10 +432,12 @@ describe('BoardingService', () => {
 
       expect(result).toEqual(created);
       // R9-04: the client studentId is tenant-scoped before any allocation.
-      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
-        select: { id: true },
-      });
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
+          select: expect.objectContaining({ id: true }),
+        }),
+      );
       expect(mockPrismaService.bed_allocations.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -436,12 +468,9 @@ describe('BoardingService', () => {
 
     it('should resolve the room scoped to the caller tenant (R4-07)', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
-      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
-        id: 'r1',
-        dormitory_id: 'd1',
-        capacity: 4,
-        _count: { bed_allocations: 2 },
-      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        ownedRoom(),
+      );
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay1',
       });
@@ -493,13 +522,23 @@ describe('BoardingService', () => {
       );
     });
 
+    it('fails closed when the locked room vanishes before delete', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'r1' }]);
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      (mockPrismaService.dormitory_rooms as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 0 });
+
+      await expect(service.deleteRoom('r1', 'tenant-1')).rejects.toThrow(
+        'Room not found',
+      );
+    });
+
     it('should throw BadRequestException when room is at capacity', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
-      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
-        id: 'r1',
-        capacity: 2,
-        _count: { bed_allocations: 2 },
-      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        ownedRoom(2),
+      );
       // R7-24: occupancy is now counted transactionally (status 'occupied'),
       // not from the room's _count — a full room => occupied >= capacity.
       mockPrismaService.bed_allocations.count.mockResolvedValue(2);
@@ -511,12 +550,9 @@ describe('BoardingService', () => {
 
     it('should throw BadRequestException when no academic year found', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
-      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
-        id: 'r1',
-        dormitory_id: 'd1',
-        capacity: 4,
-        _count: { bed_allocations: 1 },
-      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        ownedRoom(),
+      );
       mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
 
       await expect(service.allocateBed(bedData)).rejects.toThrow(
@@ -540,7 +576,7 @@ describe('BoardingService', () => {
         expect.objectContaining({
           where: {
             tenant_id: 'tenant-1',
-            students: { deleted_at: null },
+            students: { tenant_id: 'tenant-1', deleted_at: null },
           },
         }),
       );
@@ -613,7 +649,7 @@ describe('BoardingService', () => {
       ).toEqual({
         id: 'e1',
         tenant_id: 'tenant-1',
-        students: { deleted_at: null },
+        students: { tenant_id: 'tenant-1', deleted_at: null },
       });
       expect(mockPrismaService.exeat_requests.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -621,7 +657,7 @@ describe('BoardingService', () => {
             id: 'e1',
             tenant_id: 'tenant-1',
             status: 'pending',
-            students: { deleted_at: null },
+            students: { tenant_id: 'tenant-1', deleted_at: null },
           },
           data: expect.objectContaining({
             status: 'approved',
@@ -685,7 +721,7 @@ describe('BoardingService', () => {
       ).toEqual({
         id: 'e1',
         tenant_id: 'tenant-1',
-        students: { deleted_at: null },
+        students: { tenant_id: 'tenant-1', deleted_at: null },
       });
       expect(mockPrismaService.exeat_requests.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -693,7 +729,7 @@ describe('BoardingService', () => {
             id: 'e1',
             tenant_id: 'tenant-1',
             status: 'pending',
-            students: { deleted_at: null },
+            students: { tenant_id: 'tenant-1', deleted_at: null },
           },
           data: expect.objectContaining({
             status: 'rejected',
@@ -777,6 +813,8 @@ describe('BoardingService', () => {
       mockPrismaService.students.findFirst
         // tenant guard: student is in-tenant
         .mockResolvedValueOnce({ id: 's1' })
+        // transaction-current organization/live-state recheck
+        .mockResolvedValueOnce({ id: 's1' })
         // self-check inside validateParentChildAccess: caller is not the student
         .mockResolvedValueOnce(null);
       // no guardian link for this parent → ForbiddenException
@@ -824,6 +862,7 @@ describe('BoardingService', () => {
       };
       mockPrismaService.students.findFirst
         .mockResolvedValueOnce({ id: 's1' }) // tenant guard
+        .mockResolvedValueOnce({ id: 's1' }) // tx organization recheck
         .mockResolvedValueOnce(null); // not the student themselves
       mockPrismaService.guardians.findFirst.mockResolvedValue({ id: 'g1' });
       mockPrismaService.exeat_requests.findFirst.mockResolvedValue(null);
@@ -889,6 +928,7 @@ describe('BoardingService', () => {
           student_id: 's1',
           leave_start,
           status: 'pending',
+          students: { tenant_id: 'tenant-1', deleted_at: null },
         },
       });
       expect(mockPrismaService.exeat_requests.create).not.toHaveBeenCalled();
@@ -956,7 +996,12 @@ describe('BoardingService', () => {
       expect(result.status).toBe('returned');
       expect(mockPrismaService.exeat_requests.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'e1', tenant_id: 'tenant-1', status: 'approved' },
+          where: {
+            id: 'e1',
+            tenant_id: 'tenant-1',
+            status: 'approved',
+            students: { tenant_id: 'tenant-1', deleted_at: null },
+          },
           data: expect.objectContaining({
             status: 'returned',
             sign_in_time: expect.any(Date),
@@ -996,12 +1041,19 @@ describe('BoardingService', () => {
       const data = {
         tenant_id: 'tenant-1',
         hostel_allocation_id: 'ha-1',
-        amount: 5000,
+        total_amount: 5000,
+        amount_paid: 0,
         billing_period_start: new Date(),
       };
       const created = { id: 'mb-1', ...data };
       mockPrismaService.hostel_allocations.findFirst.mockResolvedValue({
         id: 'ha-1',
+        hostel_rooms: {
+          university_hostels: { organization_id: 'organization-1' },
+        },
+        student_program_enrollments: {
+          students: { organization_id: 'organization-1' },
+        },
       });
       mockPrismaService.mess_bills.create.mockResolvedValue(created);
 
@@ -1011,13 +1063,46 @@ describe('BoardingService', () => {
       // FK tenant guard (R8-09 sibling) scopes the allocation to the caller.
       expect(
         mockPrismaService.hostel_allocations.findFirst,
-      ).toHaveBeenCalledWith({
-        where: { id: 'ha-1', tenant_id: 'tenant-1' },
-        select: { id: true },
-      });
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'ha-1',
+            tenant_id: 'tenant-1',
+          }),
+        }),
+      );
       expect(mockPrismaService.mess_bills.create).toHaveBeenCalledWith({
-        data,
+        data: { ...data, payment_status: 'pending' },
       });
+    });
+
+    it('derives paid when the authoritative amounts are equal', async () => {
+      mockPrismaService.hostel_allocations.findFirst.mockResolvedValue({
+        id: 'ha-1',
+        hostel_rooms: {
+          university_hostels: { organization_id: 'organization-1' },
+        },
+        student_program_enrollments: {
+          students: { organization_id: 'organization-1' },
+        },
+      });
+      mockPrismaService.mess_bills.create.mockResolvedValue({
+        id: 'fully-paid-tagged',
+      });
+
+      await service.createMessBill({
+        tenant_id: 'tenant-1',
+        hostel_allocation_id: 'ha-1',
+        total_amount: 431,
+        amount_paid: 431,
+        billing_period_start: new Date(),
+        billing_period_end: new Date(),
+      } as any);
+
+      expect(
+        mockPrismaService.mess_bills.create.mock.calls[0][0].data
+          .payment_status,
+      ).toBe('paid');
     });
 
     it('rejects a cross-tenant hostel_allocation_id before any write', async () => {
@@ -1027,7 +1112,8 @@ describe('BoardingService', () => {
         service.createMessBill({
           tenant_id: 'tenant-1',
           hostel_allocation_id: 'foreign-allocation',
-          amount: 5000,
+          total_amount: '5000.00',
+          amount_paid: '0.00',
           billing_period_start: new Date(),
         } as any),
       ).rejects.toThrow('Hostel allocation not found');
@@ -1041,13 +1127,16 @@ describe('BoardingService', () => {
   describe('findMessBills', () => {
     beforeEach(() => {
       mockPrismaService.mess_bills.findMany.mockResolvedValue([]);
+      mockPrismaService.mess_bills.count.mockResolvedValue(0);
     });
 
     it('should return all mess bills for a tenant', async () => {
       await service.findMessBills('tenant-1');
 
       expect(mockPrismaService.mess_bills.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
       );
     });
 
@@ -1079,19 +1168,59 @@ describe('BoardingService', () => {
     it('should update a mess bill after verifying existence', async () => {
       (mockPrismaService.mess_bills as any).findFirst = jest
         .fn()
-        .mockResolvedValue({ id: 'mb-1' });
-      mockPrismaService.mess_bills.update.mockResolvedValue({
-        id: 'mb-1',
-        payment_status: 'paid',
-      });
+        .mockResolvedValueOnce({
+          id: 'mb-1',
+          total_amount: 100,
+          amount_paid: 80,
+        })
+        .mockResolvedValueOnce({
+          id: 'mb-1',
+          total_amount: 100,
+          amount_paid: 100,
+          payment_status: 'paid',
+        });
+      mockPrismaService.mess_bills.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.updateMessBill(
         'mb-1',
-        { payment_status: 'paid' } as any,
+        { amount_paid: 100 } as any,
         'tenant-1',
       );
 
-      expect(result.payment_status).toBe('paid');
+      expect(result?.payment_status).toBe('paid');
+      expect(mockPrismaService.mess_bills.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'mb-1',
+            tenant_id: 'tenant-1',
+          }),
+          data: expect.objectContaining({
+            amount_paid: 100,
+            payment_status: 'paid',
+          }),
+        }),
+      );
+    });
+
+    it('translates a concurrent database amount conflict to 409', async () => {
+      (mockPrismaService.mess_bills as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({
+          id: 'mb-race-tagged',
+          total_amount: 100,
+          amount_paid: 80,
+        });
+      mockPrismaService.mess_bills.updateMany.mockRejectedValue({
+        code: 'P2004',
+      });
+
+      await expect(
+        service.updateMessBill(
+          'mb-race-tagged',
+          { amount_paid: 100 } as any,
+          'tenant-1',
+        ),
+      ).rejects.toMatchObject({ status: 409 });
     });
 
     it('should throw NotFoundException when mess bill not found', async () => {
@@ -1116,10 +1245,10 @@ describe('BoardingService', () => {
   // =========================================================================
   describe('endBedAllocation', () => {
     it('should end a bed allocation', async () => {
-      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
-        id: 'ba-1',
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 1,
       });
-      mockPrismaService.bed_allocations.update.mockResolvedValue({
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
         id: 'ba-1',
         status: 'vacated',
       });
@@ -1134,6 +1263,9 @@ describe('BoardingService', () => {
     });
 
     it('should throw NotFoundException when allocation not found', async () => {
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 0,
+      });
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -1199,7 +1331,10 @@ describe('BoardingService', () => {
       // child's PII does not resurface on the boarding list.
       expect(mockPrismaService.bed_allocations.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', students: { deleted_at: null } },
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            students: { deleted_at: null, tenant_id: 'tenant-1' },
+          }),
         }),
       );
     });
@@ -1242,10 +1377,10 @@ describe('BoardingService', () => {
     it('should update room after verifying ownership', async () => {
       (mockPrismaService.dormitory_rooms as any).findFirst = jest
         .fn()
-        .mockResolvedValue({ id: 'r1' });
-      mockPrismaService.dormitory_rooms.update.mockResolvedValue({
-        id: 'r1',
-        room_number: '102',
+        .mockResolvedValueOnce({ id: 'r1' })
+        .mockResolvedValueOnce({ id: 'r1', room_number: '102' });
+      mockPrismaService.dormitory_rooms.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const result = await service.updateRoom('r1', 'tenant-1', {
@@ -1289,6 +1424,9 @@ describe('BoardingService', () => {
       (mockPrismaService.dormitory_rooms as any).findFirst = jest
         .fn()
         .mockResolvedValue(null);
+      // The room is now resolved by the FOR UPDATE lock inside the delete
+      // transaction, not by a preceding findFirst.
+      (mockPrismaService as any).$queryRaw.mockResolvedValueOnce([]);
 
       await expect(service.deleteRoom('bad', 'tenant-1')).rejects.toThrow(
         'Room not found',

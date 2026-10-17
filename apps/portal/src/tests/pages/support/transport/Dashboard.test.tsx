@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -17,14 +17,21 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.stubGlobal('Route', (props: any) => React.createElement('span', { 'data-testid': 'icon-route', ...props }));
 vi.stubGlobal('Fuel', (props: any) => React.createElement('span', { 'data-testid': 'icon-fuel', ...props }));
 
+const transportReads = vi.hoisted(() => ({
+  stats: vi.fn(), vehicles: vi.fn(), routes: vi.fn(), trips: vi.fn(), fuel: vi.fn(),
+}));
 vi.mock('@/hooks/useTransport', () => ({
-  useTransportOfficerStats: () => ({ data: { totalVehicles: 5, activeRoutes: 3, todayTrips: 2, needsService: 1 }, isLoading: false }),
-  useVehicles: () => ({ data: [], isLoading: false }),
-  useTransportRoutes: () => ({ data: [] }),
-  useTransportTrips: () => ({ data: [] }),
-  useFuelLogs: () => ({ data: [] }),
+  useTransportOfficerStats: () => transportReads.stats(),
+  useVehicles: () => transportReads.vehicles(),
+  useTransportRoutes: () => transportReads.routes(),
+  useTransportTrips: () => transportReads.trips(),
+  useFuelLogs: () => transportReads.fuel(),
   useScheduleTrip: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateTripStatus: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <button data-testid="transport-error" onClick={retry}>{title}</button>,
 }));
 
 // Trips/fuel backend now ships; flags enable the Schedule Trip / Fuel Log controls (R19-07/R19-08).
@@ -69,6 +76,15 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  qc.clear();
+  transportReads.stats.mockReturnValue({ data: { totalVehicles: 5, activeRoutes: 3, todayTrips: 2, needsService: 1 }, isLoading: false, error: null, refetch: vi.fn() });
+  transportReads.vehicles.mockReturnValue({ data: [], isLoading: false, error: null, refetch: vi.fn() });
+  transportReads.routes.mockReturnValue({ data: [], error: null, refetch: vi.fn() });
+  transportReads.trips.mockReturnValue({ data: [], error: null, refetch: vi.fn() });
+  transportReads.fuel.mockReturnValue({ data: [], error: null, refetch: vi.fn() });
+});
+
 describe('TransportOfficerDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<TransportOfficerDashboard />);
@@ -107,5 +123,15 @@ describe('TransportOfficerDashboard', () => {
     expect(viewDetails).toBeTruthy();
     expect(viewDetails).not.toBeDisabled();
     expect(() => fireEvent.click(viewDetails as HTMLButtonElement)).not.toThrow();
+  });
+
+  it.each(Object.entries(transportReads))('renders and retries a distinct error when the %s read fails', (_name, read) => {
+    const refetch = vi.fn();
+    read.mockReturnValue({ data: [], isLoading: false, error: new Error('transport offline'), refetch });
+    const { getByTestId, queryByText } = wrap(<TransportOfficerDashboard />);
+    expect(getByTestId('transport-error')).toHaveTextContent('Failed to load transport dashboard');
+    expect(queryByText('Total Vehicles')).toBeNull();
+    fireEvent.click(getByTestId('transport-error'));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

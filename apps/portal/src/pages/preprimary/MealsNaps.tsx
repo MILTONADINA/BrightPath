@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import CheckIcon from "@mui/icons-material/Check";
 import ChildCareIcon from "@mui/icons-material/ChildCare";
 import CloseIcon from "@mui/icons-material/Close";
@@ -15,7 +15,9 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { format } from 'date-fns';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { formatDbDate } from '@/lib/db-calendar-date';
 
 import {
   useEcdChildren,
@@ -29,9 +31,16 @@ import {
 
 import Box from "@mui/material/Box";
 import { NapLogSection } from "./NapLogSection";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 const MealsNaps: React.FC = () => {
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  // INV-TIME-003: resolve one @db.Date tenant day for this displayed workflow;
+  // feed/nap reads and both writes receive this exact pinned value.
+  const displayedDay = useMemo(
+    () => configLoading ? '' : tenantToday(locale.timezone),
+    [configLoading, locale.timezone],
+  );
   const [selectedChild, setSelectedChild] = useState<string>('');
   const [mealForm, setMealForm] = useState<MealFormData>({
     meal_type: '',
@@ -47,13 +56,13 @@ const MealsNaps: React.FC = () => {
   });
 
   // Use hooks instead of inline queries
-  const { data: children } = useEcdChildren();
-  const { data: feedingLogs } = useFeedingLogs(selectedChild || undefined, today);
-  const { data: napLogs } = useNapLogs(selectedChild || undefined, today);
-  const logMealMutation = useLogMeal(selectedChild, () => 
+  const { data: children, error: childrenError, refetch: refetchChildren } = useEcdChildren();
+  const { data: feedingLogs, error: feedingError, refetch: refetchFeeding } = useFeedingLogs(selectedChild || undefined, displayedDay);
+  const { data: napLogs, error: napError, refetch: refetchNaps } = useNapLogs(selectedChild || undefined, displayedDay);
+  const logMealMutation = useLogMeal(selectedChild, displayedDay, () =>
     setMealForm({ meal_type: '', ate_amount: '', food_items: '', notes: '' })
   );
-  const logNapMutation = useLogNap(selectedChild, () =>
+  const logNapMutation = useLogNap(selectedChild, displayedDay, () =>
     setNapForm({ nap_start: '', nap_end: '', quality: '', notes: '' })
   );
 
@@ -76,6 +85,10 @@ const MealsNaps: React.FC = () => {
     return feedingLogs?.find(log => log.meal_type === mealType);
   };
 
+  const readError = childrenError || feedingError || napError;
+  // INV-TRUTH-001: an unavailable care log must not render as no meals or naps recorded.
+  if (readError) return <ErrorState error={readError} retry={() => { void refetchChildren(); if (selectedChild) { void refetchFeeding(); void refetchNaps(); } }} />;
+
   return (
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -83,10 +96,10 @@ const MealsNaps: React.FC = () => {
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <RestaurantIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
-            Meals & Naps
+            Meals &amp; Naps
           </Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
-            Track feeding and rest times • {format(new Date(), 'EEEE, MMMM d, yyyy')}
+            Track feeding and rest times • {formatDbDate(displayedDay, 'EEEE, MMMM d, yyyy', '')}
           </Box>
         </div>
 
@@ -151,7 +164,11 @@ const MealsNaps: React.FC = () => {
                             <meal.icon sx={{ height: 20, width: 20, color: logged ? 'success.main' : 'text.disabled' }} />
                             <Box component="span" sx={{ fontWeight: 500 }}>{meal.label}</Box>
                           </Box>
-                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{meal.time}</Box>
+                          {/* A fixed slot label, not an observation: the tile sits
+                              under "Today's Meals" beside a real Logged/Not-logged
+                              badge, so a bare "12:00 PM" reads as when the child
+                              actually ate. Say which one it is. */}
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Scheduled {meal.time}</Box>
                           {logged ? (
                             <Badge sx={{ mt: 1 }} variant="outline">
                               {ateAmounts.find(a => a.value === logged.ate_amount)?.label || 'Logged'}
@@ -220,7 +237,7 @@ const MealsNaps: React.FC = () => {
                   </div>
                   <Button
                     onClick={() => logMealMutation.mutate(mealForm)}
-                    disabled={!mealForm.meal_type || !mealForm.ate_amount || logMealMutation.isPending}
+                    disabled={!mealForm.meal_type || !mealForm.ate_amount || logMealMutation.isPending || configLoading}
                   >
                     Log Meal
                   </Button>
@@ -235,7 +252,7 @@ const MealsNaps: React.FC = () => {
                 napForm={napForm}
                 setNapForm={setNapForm}
                 onLogNap={() => logNapMutation.mutate(napForm)}
-                isLoggingNap={logNapMutation.isPending}
+                isLoggingNap={logNapMutation.isPending || configLoading}
               />
             </TabsContent>
           </Tabs>

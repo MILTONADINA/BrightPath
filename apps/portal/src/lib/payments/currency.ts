@@ -4,6 +4,16 @@
  */
 
 import { prodConsole } from "@/lib/production-logger";
+import {
+  exactMoneyDisplayNumber,
+  exactMoneyMinorUnits,
+  formatExactMoneyMinorUnits,
+  normalizeExactMoney,
+  scaleExactMoneyByRatio,
+  signedMoneyMinorUnits,
+  sumExactMoney,
+} from "@/lib/exact-money";
+import { requireExactWireRate } from '@/lib/api/platform/exact-response';
 
 export const SUPPORTED_CURRENCIES = {
   USD: { symbol: '$', name: 'US Dollar', decimals: 2 },
@@ -25,10 +35,12 @@ export type Currency = keyof typeof SUPPORTED_CURRENCIES;
 /**
  * Format amount with currency symbol
  */
-export function formatCurrency(amount: number, currency: Currency): string {
+export function formatCurrency(amount: unknown, currency: Currency): string {
   const currencyInfo = SUPPORTED_CURRENCIES[currency];
   const decimals = currencyInfo.decimals;
-  const formatted = amount.toFixed(decimals);
+  const display = exactMoneyDisplayNumber(amount);
+  if (display === null) return `${currencyInfo.symbol} —`;
+  const formatted = display.toFixed(decimals);
   
   return `${currencyInfo.symbol} ${formatted}`;
 }
@@ -36,12 +48,14 @@ export function formatCurrency(amount: number, currency: Currency): string {
 /**
  * Get exchange rate from cache or API
  */
+export interface ExactExchangeRate { numerator: string; denominator: string }
+
 export async function getExchangeRate(
   from: Currency,
   to: Currency,
   date?: Date
-): Promise<number> {
-  if (from === to) return 1;
+): Promise<ExactExchangeRate> {
+  if (from === to) return { numerator: '1', denominator: '1' };
 
   // In production, this would fetch from a real API like exchangerate-api.com
   // For now, we'll use cached rates from the database
@@ -55,75 +69,80 @@ export async function getExchangeRate(
     .then(res => ({ data: res.data }))
     .catch(() => ({ data: null }));
 
-  if (data?.rate) {
-    return data.rate;
+  if (data?.rate != null) {
+    return {
+      numerator: requireExactWireRate(data.rate, 'currency rate'),
+      denominator: '1',
+    };
   }
 
   // Fallback to approximate rates (should be updated regularly in production)
-  const approximateRates: Record<string, Record<string, number>> = {
+  const approximateRates: Record<string, Record<string, string>> = {
     USD: {
-      KES: 129.5,
-      NGN: 825.0,
-      ZAR: 18.5,
-      GHS: 12.0,
-      TZS: 2580.0,
-      UGX: 3700.0,
-      XAF: 605.0,
-      XOF: 605.0,
-      EGP: 30.9,
-      MAD: 9.9,
-      ETB: 55.0,
+      KES: '129.5', NGN: '825', ZAR: '18.5', GHS: '12',
+      TZS: '2580', UGX: '3700', XAF: '605', XOF: '605',
+      EGP: '30.9', MAD: '9.9', ETB: '55',
     },
   };
 
   // Calculate cross rate if needed
   if (approximateRates[from]?.[to]) {
-    return approximateRates[from][to];
+    return { numerator: approximateRates[from][to], denominator: '1' };
   } else if (approximateRates[to]?.[from]) {
-    return 1 / approximateRates[to][from];
+    return { numerator: '1', denominator: approximateRates[to][from] };
   } else if (approximateRates.USD[from] && approximateRates.USD[to]) {
     // Convert through USD
-    return approximateRates.USD[to] / approximateRates.USD[from];
+    return {
+      numerator: approximateRates.USD[to],
+      denominator: approximateRates.USD[from],
+    };
   }
 
   prodConsole.warn(`No exchange rate found for ${from} to ${to}, using 1:1`);
-  return 1;
+  return { numerator: '1', denominator: '1' };
 }
 
 /**
  * Convert amount from one currency to another
  */
 export async function convertCurrency(
-  amount: number,
+  amount: unknown,
   from: Currency,
   to: Currency,
   date?: Date
-): Promise<number> {
+): Promise<string> {
   const rate = await getExchangeRate(from, to, date);
-  return amount * rate;
+  const converted = scaleExactMoneyByRatio(amount, rate.numerator, rate.denominator);
+  if (converted === null) throw new Error('Invalid exact currency conversion');
+  return converted;
 }
 
 /**
  * Format amount for display with proper decimals
  */
-export function formatAmount(amount: number, currency: Currency): string {
+export function formatAmount(amount: unknown, currency: Currency): string {
   const currencyInfo = SUPPORTED_CURRENCIES[currency];
-  return amount.toFixed(currencyInfo.decimals);
+  const display = exactMoneyDisplayNumber(amount);
+  if (display === null) throw new Error('Invalid amount format');
+  return display.toFixed(currencyInfo.decimals);
 }
 
 /**
  * Parse amount string to number
  */
-export function parseAmount(amountStr: string, currency: Currency): number {
+export function parseAmount(amountStr: string, currency: Currency): string {
   const cleaned = amountStr.replace(/[^0-9.-]/g, '');
-  const amount = parseFloat(cleaned);
-  
-  if (isNaN(amount)) {
+  const amount = normalizeExactMoney(cleaned);
+  if (amount === null) {
     throw new Error('Invalid amount format');
   }
 
   const currencyInfo = SUPPORTED_CURRENCIES[currency];
-  return parseFloat(amount.toFixed(currencyInfo.decimals));
+  const minor = exactMoneyMinorUnits(amount);
+  if (currencyInfo.decimals === 0 && minor !== null && minor % 100n !== 0n) {
+    throw new Error(`${currency} does not accept fractional major units`);
+  }
+  return amount;
 }
 
 /**
@@ -144,22 +163,23 @@ export function isValidCurrency(code: string): code is Currency {
  * Calculate total in base currency (USD) for mixed currency amounts
  */
 export async function calculateTotalInBaseCurrency(
-  amounts: Array<{ amount: number; currency: Currency }>
-): Promise<number> {
-  let total = 0;
+  amounts: Array<{ amount: string; currency: Currency }>
+): Promise<string> {
+  const converted: string[] = [];
 
   for (const item of amounts) {
-    const converted = await convertCurrency(item.amount, item.currency, 'USD');
-    total += converted;
+    converted.push(await convertCurrency(item.amount, item.currency, 'USD'));
   }
 
-  return total;
+  return sumExactMoney(converted, 'base currency total');
 }
 
 /**
  * Format for accounting (show negative as parentheses)
  */
-export function formatAccounting(amount: number, currency: Currency): string {
-  const formatted = formatCurrency(Math.abs(amount), currency);
-  return amount < 0 ? `(${formatted})` : formatted;
+export function formatAccounting(amount: unknown, currency: Currency): string {
+  const minor = signedMoneyMinorUnits(amount);
+  if (minor === null) return `${SUPPORTED_CURRENCIES[currency].symbol} —`;
+  const formatted = formatCurrency(formatExactMoneyMinorUnits(minor < 0n ? -minor : minor), currency);
+  return minor < 0n ? `(${formatted})` : formatted;
 }

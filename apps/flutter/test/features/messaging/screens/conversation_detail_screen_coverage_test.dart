@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,6 +39,7 @@ Message _makeMessage(String id, String content) => Message(
 class _StubController extends ConversationMessagesController {
   final ConversationMessagesState _stubState;
   final bool throwOnSend;
+  final Future<void>? sendGate;
 
   int sendCount = 0;
   int loadMoreCount = 0;
@@ -50,6 +53,7 @@ class _StubController extends ConversationMessagesController {
     String conversationId,
     this._stubState, {
     this.throwOnSend = false,
+    this.sendGate,
   }) : super.forTesting(
           repo: repo,
           conversationId: conversationId,
@@ -80,6 +84,7 @@ class _StubController extends ConversationMessagesController {
     sentContents.add(content);
     sentContentTypes.add(contentType);
     sentAttachmentUrls.add(attachmentUrl);
+    if (sendGate != null) await sendGate;
     if (throwOnSend) {
       throw Exception('send failed');
     }
@@ -103,6 +108,7 @@ Widget _buildScreen(
   Object? error,
   bool hasMore = false,
   bool throwOnSend = false,
+  Future<void>? sendGate,
 }) {
   final state = ConversationMessagesState(
     messages: messages,
@@ -123,6 +129,7 @@ Widget _buildScreen(
           conversationId,
           state,
           throwOnSend: throwOnSend,
+          sendGate: sendGate,
         );
         harness.controller = ctrl;
         ref.onDispose(() => ctrl.dispose());
@@ -200,6 +207,25 @@ void main() {
       // field cleared after send
       expect(find.text('Hello there'), findsNothing);
     });
+
+    testWidgets('a newer draft is not cleared by an older send completing',
+        (tester) async {
+      final gate = Completer<void>();
+      final harness = _Harness();
+      await tester.pumpWidget(_buildScreen(harness, sendGate: gate.future));
+      await tester.pump();
+
+      final input = find.byType(TextField).last;
+      await tester.enterText(input, 'first submission');
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pump();
+      await tester.enterText(input, 'newer unsent draft');
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(harness.controller.sentContents, ['first submission']);
+      expect(find.text('newer unsent draft'), findsOneWidget);
+    });
   });
 
   group('ConversationDetailScreen — send message (error)', () {
@@ -217,8 +243,14 @@ void main() {
 
       expect(harness.controller.sendCount, 1);
       expect(
-        find.textContaining('Failed to send message'),
+        find.text('Could not send the message. Keep your draft and try again.'),
         findsOneWidget,
+      );
+      expect(find.textContaining('send failed'), findsNothing);
+      expect(
+        find.text('will fail'),
+        findsOneWidget,
+        reason: 'a rejected send must leave the draft recoverable',
       );
     });
   });

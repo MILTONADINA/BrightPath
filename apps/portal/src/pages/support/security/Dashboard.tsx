@@ -32,9 +32,9 @@ import {
 } from "@/hooks/useSecurity";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function SecurityDashboard() {
-
   const [activeTab, setActiveTab] = useState("visitors");
   const [searchTerm, setSearchTerm] = useState("");
   const [isCheckInDialogOpen, setIsCheckInDialogOpen] = useState(false);
@@ -46,19 +46,19 @@ export default function SecurityDashboard() {
     vehicle_registration: "",
   });
 
-  // Use hooks
-  const { data: stats, isLoading: statsLoading, } = useSecurityStats();
-  const { data: visitors, isLoading: visitorsLoading, } = useCurrentVisitors();
-  const { data: gatePasses, } = useGatePasses('pending');
-  const { data: incidents, } = useSecurityIncidents(20);
-
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useSecurityStats();
+  const { data: visitors, isLoading: visitorsLoading, error: visitorsError, refetch: refetchVisitors } = useCurrentVisitors();
+  const { data: gatePasses, error: passesError, refetch: refetchPasses } = useGatePasses('pending');
+  const { data: incidents, error: incidentsError, refetch: refetchIncidents } = useSecurityIncidents(20);
   const checkInMutation = useCheckInVisitor();
   const checkOutMutation = useCheckOutVisitor();
   const processPassMutation = useProcessGatePass();
-
+  // INV-TRUTH-001: rejected security reads are not four zero KPIs or proof
+  // that no visitors, passes, or incidents exist. Stop before every data branch.
+  const readError = statsError || visitorsError || passesError || incidentsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchVisitors(), refetchPasses(), refetchIncidents()])} />;
   // Visitor check-in/out backend write routes don't exist yet — disable honestly.
   const writeDisabledProps = VISITOR_WRITE_AVAILABLE ? {} : { disabled: true, title: "Visitor check-in/out coming soon" };
-
   const handleCheckIn = () => {
     checkInMutation.mutate(newVisitor, {
       onSuccess: () => {

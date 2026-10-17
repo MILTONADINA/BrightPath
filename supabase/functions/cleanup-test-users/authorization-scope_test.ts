@@ -26,8 +26,21 @@ Deno.test("cleanup role gate denies verified low roles", () => {
   assert(!hasCleanupAdminRole([{ role: "teacher" }]));
   assert(!hasCleanupAdminRole([{ role: "student" }]));
   assert(!hasCleanupAdminRole([]));
-  assert(hasCleanupAdminRole([{ role: "school_admin" }]));
-  assert(hasCleanupAdminRole([{ role: "owner" }]));
+  assert(
+    !hasCleanupAdminRole([
+      { role: "school_admin", organization_id: "school-a" },
+    ]),
+  );
+  assert(hasCleanupAdminRole([{ role: "owner", organization_id: null }]));
+});
+
+Deno.test("cleanup cannot combine a privileged scoped role with another row's scope", () => {
+  assert(
+    !hasCleanupAdminRole([
+      { role: "school_admin", organization_id: "school-a" },
+      { role: "teacher", organization_id: null },
+    ]),
+  );
 });
 
 Deno.test("cleanup authenticates the JWT and tenant-scopes the admin role lookup", async () => {
@@ -38,6 +51,10 @@ Deno.test("cleanup authenticates the JWT and tenant-scopes the admin role lookup
   );
 
   const roles = queryBlock(source, "user_roles");
+  assert(
+    roles.includes('.select("role, organization_id")'),
+    "the authorization read must retain the scope on the same role row",
+  );
   assert(
     /\.eq\(\s*['"]user_id['"]\s*,\s*caller\.userId\s*\)/.test(roles),
     "admin role lookup must target the verified caller",

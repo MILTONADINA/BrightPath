@@ -5,6 +5,12 @@
 **Version:** v1  
 **Status:** UNDER DEVELOPMENT
 
+> **Authority notice:** This file contains a historical endpoint inventory.
+> Current client/backend and session requirements are governed by
+> `INV-CONTRACT-012`, `API_DESIGN_SPEC.md`, and ADR-005. Any direct Supabase
+> business call shown as old/current evidence below is prohibited and is not an
+> implementation option.
+
 ---
 
 ## API Versioning Strategy
@@ -26,16 +32,20 @@ Development: http://localhost:3000/v1
 ## Authentication & Authorization
 
 ### Authentication Model
-- **Method**: Bearer tokens (Supabase JWT)
-- **Headers**: `Authorization: Bearer <token>`
-- **Token Source**: Supabase Auth session
+- **Portal/PWA**: same-origin NestJS BFF; opaque `__Host-bp_session` HttpOnly
+  cookie plus session-bound CSRF header on unsafe methods; no provider token in
+  browser JavaScript
+- **Flutter/authorized non-browser**: short-lived Supabase JWT in
+  `Authorization: Bearer <token>`, retained only in platform secure storage
+- **Backend**: rejects mixed cookie-plus-Bearer credentials and derives one
+  canonical principal before authorization
 
 ### Context Derivation
 ```typescript
 // Server-side context extraction
 interface RequestContext {
-  userId: string;        // From JWT sub claim
-  tenantId: string;      // Derived from user profile
+  userId: string;        // From the validated BFF session or Bearer identity
+  tenantId: string;      // Derived and revalidated server-side
   schoolId?: string;     // Derived from user profile/organization
   roles: string[];       // From user_roles table
 }
@@ -242,7 +252,15 @@ headers: {
 
 ## Edge Function API Contracts
 
-### Supabase Edge Functions (62 Functions Available)
+### Supabase Edge Function source inventory (contained, not released)
+
+The names below describe legacy/target source capabilities, not currently
+available production operations. With no approved profile, every hosted Edge
+entrypoint is required to return `503` at the shared outer serve boundary before
+CORS, auth, body, database or provider work. The source repair remains
+`FIXED_NOT_LIVE` until the deployment receipts in `docs/OWNER_ACTIONS.md` exist.
+This list is descriptive and non-exhaustive; it is not an operation catalogue or
+release allowlist.
 
 **Payment Processing:**
 - `initiate-mpesa-payment` - M-Pesa STK Push payment initiation
@@ -306,15 +324,18 @@ headers: {
 }
 ```
 
-### Authentication Pattern (All APIs)
-**Headers Required:**
-```
-Authorization: Bearer <jwt_token>
-Content-Type: application/json
-```
+### Authentication Pattern
+
+- **Portal/PWA:** same-origin opaque BFF cookie; unsafe methods also require the
+  session-bound CSRF header. A browser Bearer token is not an approved target.
+- **Flutter/authorized non-browser:** `Authorization: Bearer <jwt_token>` from
+  platform-backed secure storage.
+- **All JSON requests:** `Content-Type: application/json` where a body exists.
+- **Ambiguity:** cookie-plus-Bearer requests are rejected.
 
 **Tenant Context:**
-- Automatically derived from JWT payload
+- Derived and revalidated from the canonical server principal, regardless of
+  which approved credential form established it
 - Server-side enforcement of tenant isolation
 - No client-side tenant_id required
 
@@ -325,7 +346,8 @@ Content-Type: application/json
 **Current Version:** v1  
 **Base URLs:**
 - NestJS Backend: `http://localhost:3000/api/v1`
-- Edge Functions: `https://project.supabase.co/functions/v1`
+- Supabase Edge Functions are server-side provider integrations, not a client
+  business API base URL
 
 **Version Support:** 
 - Backward compatibility maintained for 12 months
@@ -351,17 +373,19 @@ Content-Type: application/json
 | **Attendance** | GET/POST `/attendance` | Attendance tracking | ✅ Working |
 | **Finance** | GET/POST `/finance/*` | Payments, invoices | ✅ Working |
 
-### Edge Function APIs ✅
+### Legacy Edge source families — contained, not released
 
 | Category | Functions | Purpose | Status |
 |----------|-----------|---------|--------|
-| **Payments** | 5 functions | Mobile money processing | ✅ Complete |
-| **Communication** | 8 functions | SMS, Email, WhatsApp delivery | ✅ Complete |
-| **Bulk Operations** | 6 functions | Import/export, user management | ✅ Complete |
-| **PDF Generation** | 4 functions | Reports, receipts, certificates | ✅ Complete |
-| **Authentication** | 4 functions | OTP, WebAuthn | ✅ Complete |
-| **Data Management** | 6 functions | GDPR, analytics, cleanup | ✅ Complete |
+| **Payments** | legacy source set | Mobile money processing | no approved profile / hosted `503` |
+| **Communication** | legacy source set | SMS, Email, WhatsApp delivery | no approved profile / hosted `503` |
+| **Bulk Operations** | legacy source set | Import/export, user management | no approved profile / hosted `503` |
+| **PDF Generation** | legacy source set | Reports, receipts, certificates | no approved profile / hosted `503` |
+| **Authentication** | legacy source set | OTP, WebAuthn | no approved profile / hosted `503` |
+| **Data Management** | legacy source set | GDPR, analytics, cleanup | no approved profile / hosted `503` |
 
-**Total API Coverage:** ✅ **100% Complete**
+These categories are not an exhaustive catalogue, completeness claim or
+release allowlist. Their checked-in containment is `FIXED_NOT_LIVE`; see
+`docs/OWNER_ACTIONS.md` for deployment truth.
 
-**Last Updated:** 2025-01-27 - Complete API documentation
+**Release-state correction:** 2026-09-04

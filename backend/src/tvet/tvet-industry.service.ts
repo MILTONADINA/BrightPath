@@ -4,6 +4,19 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import {
+  readTvetCursor,
+  tvetCursorPage,
+  tvetPageLimit,
+  TvetPageQuery,
+} from './tvet-catalog-pagination.helper';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
+import {
+  optionalPlacementOrganizationWhere,
+  TvetOrganizationCaller,
+} from './tvet-organization-scope.helper';
+import { serializeIndustryPartner } from './tvet-industry-serialize.helper';
 
 @Injectable()
 export class TvetIndustryService {
@@ -12,28 +25,54 @@ export class TvetIndustryService {
   // Pass all scalar columns through (so the principal/liaison dashboards get
   // current_attachments, partnership_type, website, rating) and normalize the
   // Decimal rating to a JSON number instead of a Prisma.Decimal string.
-  private serialize<T extends { rating: unknown }>(p: T) {
-    return { ...p, rating: p.rating != null ? Number(p.rating) : null };
-  }
-
-  async getPartners(tenantId: string) {
+  async getPartners(tenantId: string, page?: TvetPageQuery) {
+    const limit = tvetPageLimit(page);
+    const where: Prisma.industry_partnersWhereInput = {
+      tenant_id: tenantId,
+      is_active: true,
+    };
+    const cursor = readTvetCursor(page?.after, 'partners');
+    if (cursor) where.AND = [{ OR: [
+      { company_name: { gt: cursor.name } },
+      { company_name: cursor.name, id: { gt: cursor.id } },
+    ] }]; // prettier-ignore
     const partners = await this.prisma.industry_partners.findMany({
-      where: { tenant_id: tenantId, is_active: true },
-      orderBy: { company_name: 'asc' },
-      take: 100,
+      where,
+      orderBy: [{ company_name: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
     });
-    return partners.map((p) => this.serialize(p));
+    const rows = partners.map(serializeIndustryPartner);
+    return tvetCursorPage(rows, limit, 'partners', (row) => ({
+      name: row.company_name,
+      id: row.id,
+    }));
   }
 
   // Liaison dashboard "Placements" tab. Tenant comes from the JWT; the portal
   // table reads placement.students.{first_name,last_name} and
   // placement.industry_partners.company_name, so include those relations.
-  async getPlacements(tenantId: string, status?: string) {
-    return this.prisma.attachment_placements.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...(status ? { status } : {}),
-      },
+  async getPlacements(
+    tenantId: string,
+    status?: string,
+    page?: TvetPageQuery,
+    caller?: TvetOrganizationCaller,
+  ) {
+    const limit = tvetPageLimit(page);
+    const where: Prisma.attachment_placementsWhereInput = {
+      tenant_id: tenantId,
+      ...(status ? { status } : {}),
+      ...optionalPlacementOrganizationWhere(caller),
+    };
+    const cursor = readTvetCursor(page?.after, 'placements');
+    if (cursor) {
+      const startDate = new Date(cursor.startDate);
+      where.AND = [{ OR: [
+        { start_date: { lt: startDate } },
+        { start_date: startDate, id: { lt: cursor.id } },
+      ] }]; // prettier-ignore
+    }
+    const rows = await this.prisma.attachment_placements.findMany({
+      where,
       select: {
         id: true,
         status: true,
@@ -43,9 +82,13 @@ export class TvetIndustryService {
         students: { select: { id: true, first_name: true, last_name: true } },
         industry_partners: { select: { id: true, company_name: true } },
       },
-      orderBy: { start_date: 'desc' },
-      take: 100,
+      orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
     });
+    return tvetCursorPage(rows, limit, 'placements', (row) => ({
+      startDate: row.start_date.toISOString(),
+      id: row.id,
+    }));
   }
 
   async getPartnerById(id: string, tenantId: string) {
@@ -54,7 +97,7 @@ export class TvetIndustryService {
     });
     if (!partner)
       throw new NotFoundException(`Partner with ID ${id} not found`);
-    return this.serialize(partner);
+    return serializeIndustryPartner(partner);
   }
 
   async createPartner(
@@ -82,7 +125,7 @@ export class TvetIndustryService {
         is_active: true,
       },
     });
-    return this.serialize(partner);
+    return serializeIndustryPartner(partner);
   }
 
   async updatePartner(
@@ -128,25 +171,30 @@ export class TvetIndustryService {
         updated_at: new Date(),
       },
     });
-    return this.serialize(updated);
+    return serializeIndustryPartner(updated);
   }
 
   async deletePartner(id: string, tenantId: string) {
-    const existing = await this.prisma.industry_partners.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing)
-      throw new NotFoundException(`Partner with ID ${id} not found`);
-    const placementCount = await this.prisma.attachment_placements.count({
-      where: { partner_id: id },
-    });
-    if (placementCount > 0)
-      throw new BadRequestException(
-        `Cannot delete partner with ${placementCount} active placements.`,
-      );
-    await this.prisma.industry_partners.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
-    return { success: true, message: 'Partner deleted successfully' };
+    return deleteParentWithLockedGuard(
+      this.prisma,
+      'industry_partners',
+      id,
+      tenantId,
+      () => new NotFoundException(`Partner with ID ${id} not found`),
+      async (tx) => {
+        const placementCount = await tx.attachment_placements.count({
+          where: { partner_id: id, tenant_id: tenantId },
+        });
+        if (placementCount > 0) {
+          throw new BadRequestException(
+            `Cannot delete partner with ${placementCount} active placements.`,
+          );
+        }
+        await tx.industry_partners.deleteMany({
+          where: { id, tenant_id: tenantId },
+        });
+        return { success: true, message: 'Partner deleted successfully' };
+      },
+    );
   }
 }

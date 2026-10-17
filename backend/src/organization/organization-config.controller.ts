@@ -22,6 +22,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { SaveTenantConfigDto } from './dto/save-tenant-config.dto';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
 
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
@@ -95,7 +96,8 @@ export class OrganizationConfigController {
   // R121: tenant-wide config WRITE must be admin-gated (the @SkipRoles GET reads
   // below are self-scoped + defensible; a low-priv member must not clobber the
   // school-wide config). Mirrors the org/settings write siblings.
-  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PRINCIPAL)
+  @UseGuards(OrganizationTenantRootGuard)
+  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PRINCIPAL, UserRole.ORG_ADMIN)
   @Post(':tenantId/config')
   @ApiOperation({ summary: 'Persist the tenant config envelope' })
   @ApiResponse({ status: 201, description: 'Tenant config saved successfully' })

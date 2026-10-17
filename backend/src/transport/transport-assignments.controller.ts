@@ -39,11 +39,10 @@ export class TransportAssignmentsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.assignDriverToVehicle({
-      driverId,
-      vehicleId: data.vehicleId,
-      tenantId,
-    });
+    return this.transportService.assignDriverToVehicle(
+      { driverId, vehicleId: data.vehicleId, tenantId },
+      req.user?.sub ?? '',
+    );
   }
 
   @Post('driver-assignments/:id/end')
@@ -56,6 +55,10 @@ export class TransportAssignmentsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.endDriverAssignment(id, tenantId);
+    return this.transportService.endDriverAssignment(
+      id,
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 }

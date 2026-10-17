@@ -12,13 +12,15 @@ import {
 /**
  * Regression guard for the "Unbounded alumni-contribution DTO" audit finding
  * (LOW): CreateContributionDto previously declared `@IsOptional() @IsNumber()
- * amount?: number` with no @Min/@Max, and bare @IsString() (no @MaxLength) on
- * the free-text fields. The whole DTO is spread raw into
+ * amount?: number`; // justified: INV-MONEY-002 — quoted removed code, not an executable money field.
+ * It had no @Min/@Max, and used bare @IsString() (no @MaxLength) on the
+ * free-text fields. The whole DTO is spread raw into
  * prisma.alumni_contributions.create, so a caller could submit a negative /
  * absurd amount or oversized strings. Bounds now match the underlying columns:
- *   - amount            -> Decimal(12,2): 0 .. 1_000_000_000, max 2 decimals
+ *   - amount            -> Decimal(12,2), carried as an exact decimal STRING
+ *                          (@IsExactMoney): 0 .. 1_000_000_000, max 2 decimals
  *   - contribution_type -> VarChar(50)
- *   - currency          -> VarChar(3)
+ *   - currency          -> canonical supported ISO 4217 code
  *   - purpose           -> VarChar(255)
  *   - payment_method    -> VarChar(50)
  *   - description        -> text (capped at 2000 chars for sanity)
@@ -38,25 +40,35 @@ describe('CreateContributionDto bounds', () => {
     return errors.filter((e) => e.property === field);
   }
 
+  // `amount` is `@IsExactMoney({ min: '0', max: '1000000000' })` over a
+  // `Decimal(12,2)` column: the transport value is an exact decimal STRING, so
+  // JSON.parse never rounds it through IEEE-754 first. The bounds below are
+  // therefore expressed as strings; a JSON number is rejected outright (see
+  // the float case), which is the point of the contract.
   describe('amount', () => {
     it('rejects a negative value', async () => {
-      expect(await errorsFor('amount', -1)).not.toHaveLength(0);
+      expect(await errorsFor('amount', '-1')).not.toHaveLength(0);
     });
 
     it('rejects a value over the 1B cap', async () => {
-      expect(await errorsFor('amount', 1_000_000_001)).not.toHaveLength(0);
+      expect(await errorsFor('amount', '1000000001')).not.toHaveLength(0);
     });
 
     it('rejects a value with more than 2 decimal places', async () => {
-      expect(await errorsFor('amount', 100.123)).not.toHaveLength(0);
+      expect(await errorsFor('amount', '100.123')).not.toHaveLength(0);
+    });
+
+    it('rejects a JSON number — money must not ride in as a float', async () => {
+      expect(await errorsFor('amount', 50000.5)).not.toHaveLength(0);
+      expect(await errorsFor('amount', 0)).not.toHaveLength(0);
     });
 
     it('accepts a normal in-bounds value', async () => {
-      expect(await errorsFor('amount', 50000.5)).toHaveLength(0);
+      expect(await errorsFor('amount', '50000.50')).toHaveLength(0);
     });
 
     it('accepts zero', async () => {
-      expect(await errorsFor('amount', 0)).toHaveLength(0);
+      expect(await errorsFor('amount', '0')).toHaveLength(0);
     });
 
     it('accepts an omitted (optional) value', async () => {
@@ -68,7 +80,6 @@ describe('CreateContributionDto bounds', () => {
 
   describe.each<[string, number]>([
     ['contribution_type', 50],
-    ['currency', 3],
     ['purpose', 255],
     ['payment_method', 50],
     ['description', 2000],
@@ -79,6 +90,25 @@ describe('CreateContributionDto bounds', () => {
 
     it('accepts a string at the limit', async () => {
       expect(await errorsFor(field, 'x'.repeat(max))).toHaveLength(0);
+    });
+  });
+
+  describe('currency', () => {
+    it('rejects an unsupported three-letter code', async () => {
+      expect(await errorsFor('currency', 'ZZZ')).not.toHaveLength(0);
+    });
+
+    it('normalizes a supported code to canonical uppercase', async () => {
+      const dto = plainToInstance(CreateContributionDto, {
+        ...base,
+        currency: ' kes ',
+      });
+      expect(await validate(dto)).toHaveLength(0);
+      expect(dto.currency).toBe('KES');
+    });
+
+    it('preserves an omitted optional currency', async () => {
+      expect(await errorsFor('currency', undefined)).toHaveLength(0);
     });
   });
 });

@@ -12,16 +12,14 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ItSupportService } from './it-support.service';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
-
-interface AuthenticatedRequest {
-  user?: { sub?: string; tenant_id?: string };
-}
+import { ItTicketQueryDto } from './dto/it-ticket-query.dto';
 
 @ApiTags('IT Support')
 @ApiBearerAuth('supabase-jwt')
@@ -35,11 +33,11 @@ export class ItSupportController {
   // ============================================
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TECHNICIAN)
   @ApiOperation({ summary: 'Get IT support statistics' })
-  async getStats(@Request() req: AuthenticatedRequest) {
+  async getStats(@Request() req: RoleScopedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.itSupportService.getStats(tenantId);
+    return this.itSupportService.getStats(tenantId, req.organizationScope);
   }
 
   // ============================================
@@ -47,14 +45,15 @@ export class ItSupportController {
   // ============================================
 
   @Get('tickets')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @SkipRoles()
   @ApiOperation({ summary: 'List IT support tickets' })
   async findTickets(
     @Request() req: AuthenticatedRequest,
-    @Query('limit') limit?: string,
+    @Query() query: ItTicketQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.itSupportService.findTickets(tenantId, Number(limit) || 30);
+    const userId = req.user?.sub ?? '';
+    return this.itSupportService.findTickets(tenantId, userId, query);
   }
 
   @Post('tickets')
@@ -70,18 +69,19 @@ export class ItSupportController {
   }
 
   @Patch('tickets/:ticketId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TECHNICIAN)
   @ApiOperation({ summary: 'Update ticket status' })
   async updateTicketStatus(
     @Param('ticketId', ParseUUIDPipe) ticketId: string,
     @Body() dto: UpdateTicketStatusDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.itSupportService.updateTicketStatus(
       ticketId,
       dto.status,
       tenantId,
+      req.organizationScope,
     );
   }
 
@@ -90,10 +90,10 @@ export class ItSupportController {
   // ============================================
 
   @Get('devices')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TECHNICIAN)
   @ApiOperation({ summary: 'List managed devices' })
-  async findDevices(@Request() req: AuthenticatedRequest) {
+  async findDevices(@Request() req: RoleScopedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.itSupportService.findDevices(tenantId);
+    return this.itSupportService.findDevices(tenantId, req.organizationScope);
   }
 }

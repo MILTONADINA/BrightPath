@@ -1,10 +1,17 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const h = vi.hoisted(() => ({
+  assignmentsResult: {
+    data: [] as any[], isLoading: false, error: null as unknown, refetch: vi.fn(),
+  },
+  getStudentProfile: vi.fn(),
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -13,14 +20,20 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/hooks/useAssignments', () => ({
-  useStudentAssignmentsHook: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudentAssignmentsHook: () => h.assignmentsResult,
 }));
 
 vi.mock('@/lib/api/student-portal', () => ({
-  studentPortalService: vi.fn()
+  studentPortalService: { getStudentProfile: h.getStudentProfile },
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="error-state" data-retryable={typeof retry === 'function'}>error-state</button>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -62,8 +75,29 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentAssignments', () => {
+  beforeEach(() => {
+    qc.clear();
+    h.assignmentsResult.error = null;
+    h.assignmentsResult.data = [];
+    h.getStudentProfile.mockReset().mockResolvedValue({ id: 'student-1' });
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<StudentAssignments />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a retryable error instead of profile-not-found when the profile read fails', async () => {
+    h.getStudentProfile.mockRejectedValue(new Error('profile unavailable'));
+    const { findByTestId, queryByText } = wrap(<StudentAssignments />);
+    expect(await findByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('Student profile not found')).toBeNull();
+  });
+
+  it('keeps assignment failures distinct from a genuine empty assignment list', async () => {
+    h.assignmentsResult.error = new Error('assignments unavailable');
+    const { findByTestId, queryByText } = wrap(<StudentAssignments />);
+    expect(await findByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('No assignments found')).toBeNull();
   });
 });

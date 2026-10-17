@@ -8,6 +8,9 @@ import {
   completeStripeIntentReservation,
   reserveStripeIntent,
 } from "./intent-reservation.ts";
+import { toStripeAmount } from "../_shared/stripe-amount.ts";
+
+const TEN_THOUSAND_MINOR = toStripeAmount("100.00", "usd");
 
 function memoryStore() {
   const rows = new Map<
@@ -45,7 +48,7 @@ Deno.test("overlapping full-balance attempts have one reservation winner", async
   const key = buildStripeIntentReservationKey({
     tenantId: "tenant-1",
     invoiceId: "invoice-1",
-    amountInMinor: 10_000,
+    amountInMinor: TEN_THOUSAND_MINOR,
     currency: "usd",
   });
   const outcomes = await Promise.all([
@@ -81,20 +84,50 @@ Deno.test("completed attempt replays one client secret and reference", async () 
   });
 });
 
-Deno.test("provider idempotency and database reservation precede Stripe creation", async () => {
+Deno.test("a canceled provider attempt advances to one stable replacement key", () => {
+  const base = {
+    tenantId: "tenant-1",
+    invoiceId: "invoice-1",
+    amountInMinor: TEN_THOUSAND_MINOR,
+    currency: "usd",
+  };
+  const first = buildStripeIntentReservationKey(base);
+  const replacement = buildStripeIntentReservationKey({
+    ...base,
+    retryAfterPaymentReference: "pi_canceled",
+  });
+  assert(
+    first !== replacement,
+    "a canceled Stripe idempotency key cannot be reused",
+  );
+  assertEquals(
+    replacement,
+    buildStripeIntentReservationKey({
+      ...base,
+      retryAfterPaymentReference: "pi_canceled",
+    }),
+  );
+});
+
+Deno.test("atomic database reservation and provider idempotency precede Stripe creation", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
-  const reserveAt = source.indexOf("reserveStripeIntent(");
+  const reserveAt = source.indexOf("reserveStripeSubscriptionCollection(");
   const createAt = source.indexOf("paymentIntents.create");
   assert(reserveAt >= 0 && createAt > reserveAt);
   const createBlock = source.slice(createAt, createAt + 700);
   assert(
-    createBlock.includes("idempotencyKey: reservationKey"),
-    "Stripe must receive the same stable key as the database claim",
+    createBlock.includes("idempotencyKey: reservation.reservationKey"),
+    "Stripe must receive the idempotency key embedded in the database claim",
   );
   assert(
-    source.includes("completeStripeIntentReservation("),
-    "the winning client secret must be cached for offline/network retries",
+    source.includes('reservation.outcome === "recover"'),
+    "a handed-off provider reference must be recoverable",
+  );
+  assert(
+    source.includes("A resume follows a failed reference handoff") &&
+      source.includes("evaluateRecoveredStripeIntent"),
+    "a failed handoff must retry the idempotent create and provider recovery",
   );
 });

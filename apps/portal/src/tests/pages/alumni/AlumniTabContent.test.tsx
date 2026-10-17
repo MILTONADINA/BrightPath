@@ -80,7 +80,7 @@ const sampleDonation: DonationRecord = {
   donation_type: 'monetary',
   purpose: 'Scholarship',
   currency: 'KES',
-  amount: 5000,
+  amount: '5000.00',
   donation_date: '2026-01-01',
   alumni: { students: { first_name: 'John', last_name: 'Doe' } },
 };
@@ -89,7 +89,6 @@ const sampleEvent: EventRecord = {
   id: 'e1',
   title: 'Reunion 2026',
   description: 'Annual alumni reunion',
-  event_type: 'reunion',
   event_date: '2026-06-01',
   location: 'Nairobi',
 };
@@ -166,6 +165,7 @@ describe('AlumniEvents', () => {
     render(<AlumniEvents events={[sampleEvent]} />, { wrapper: Wrapper });
     expect(screen.getByText('Reunion 2026')).toBeTruthy();
     expect(screen.getByText('Annual alumni reunion')).toBeTruthy();
+    expect(screen.queryByText('reunion')).toBeNull();
     expect(screen.getByText('Nairobi')).toBeTruthy();
   });
 });

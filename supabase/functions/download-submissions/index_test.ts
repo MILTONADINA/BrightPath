@@ -17,11 +17,24 @@
 // Run: deno test --allow-read supabase/functions/download-submissions/index_test.ts
 import {
   assert,
+  assertEquals,
   assertFalse,
+  assertThrows,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  requireSubmissionArchiveFile,
+  SubmissionArchiveDownloadError,
+} from "./archive-download.ts";
 
-const SRC_URL = new URL("./index.ts", import.meta.url);
-const src = await Deno.readTextFile(SRC_URL);
+const indexSrc = await Deno.readTextFile(
+  new URL("./index.ts", import.meta.url),
+);
+const collectSrc = await Deno.readTextFile(
+  new URL("./submission-collect.ts", import.meta.url),
+);
+// The submission/student/file reads moved into submission-collect.ts (F1161 +
+// F1162), so the column contract is asserted over the whole function.
+const src = `${indexSrc}\n${collectSrc}`;
 
 const MIGRATION_URL = new URL(
   "../../migrations/20260117000000_baseline.sql",
@@ -73,7 +86,7 @@ Deno.test("assignment SELECT references only real lms_assignments columns", () =
   }
   // The creator check must compare against an existing column.
   assert(
-    src.includes("assignment.created_by === user.id"),
+    src.includes("assignment.created_by === caller.userId"),
     "creator check must use the real created_by column",
   );
 });
@@ -94,6 +107,29 @@ Deno.test("submission SELECT uses submission_text, not text_content", () => {
   );
 });
 
+Deno.test("INV-CONTRACT-006: canonical file_urls are represented in archive metadata", () => {
+  assert(submissionCols.has("file_urls"));
+  assert(
+    collectSrc.includes("submission_text, file_urls") &&
+      indexSrc.includes("file_urls: Array.isArray(submission.file_urls)"),
+    "the complete archive must retain canonical submission URLs in its manifest",
+  );
+});
+
+Deno.test("INV-TENANCY-004: student identity comes from the scoped base row", () => {
+  const studentsAt = collectSrc.indexOf('.from("students")');
+  const studentsQuery = collectSrc.slice(studentsAt, studentsAt + 650);
+  assert(studentsAt >= 0);
+  assert(
+    studentsQuery.includes("first_name, last_name") &&
+      studentsQuery.includes('.eq("tenant_id", args.tenantId)'),
+  );
+  assertFalse(
+    studentsQuery.includes("profile:profiles"),
+    "an unscoped service-role profile embed can disclose another tenant",
+  );
+});
+
 Deno.test("submission_files SELECT + download use file_path, not storage_path", () => {
   assert(fileCols.has("file_path"));
   assertFalse(
@@ -108,4 +144,102 @@ Deno.test("submission_files SELECT + download use file_path, not storage_path", 
     src.includes("storage_path"),
     "function must not reference the non-existent storage_path column",
   );
+});
+
+Deno.test("submission downloads use the active-profile caller resolver", () => {
+  assert(
+    src.includes("resolveCallerTenant(req)"),
+    "a bare auth.getUser check lets suspended users keep downloading submissions",
+  );
+  assert(
+    src.includes("assignment.tenant_id !== caller.tenantId"),
+    "service-role assignment reads must reject a caller from another tenant",
+  );
+});
+
+Deno.test("submission attachments are read from the canonical uploads bucket", () => {
+  assert(
+    /\.storage\s*\.from\("uploads"\)/.test(src),
+    "the assignment upload service persists every submission attachment in uploads",
+  );
+  assertFalse(
+    src.includes('.from("submissions")'),
+    "there is no current submission uploader for a submissions bucket",
+  );
+});
+
+// F1161 + F1162: the submissions read runs under the service-role key, so the
+// only tenant isolation is an explicit predicate, and the only completeness
+// guarantee is deterministic paging under PostgREST's max_rows ceiling.
+Deno.test("the archive is built from the tenant-scoped, paginated collector", () => {
+  assert(
+    indexSrc.includes("collectStableSubmissionArchiveInput(supabase, {") &&
+      indexSrc.includes("tenantId: caller.tenantId"),
+    "index must build the archive from the tenant-scoped collector",
+  );
+  assertFalse(
+    /\.from\("assignment_submissions"\)/.test(indexSrc),
+    "index must not read submissions directly (that read bypassed tenant scope + paging)",
+  );
+  assertFalse(
+    /files:submission_files\(|student:students\(/.test(indexSrc),
+    "child rows must come from separately tenant-scoped queries, not unscoped embeds",
+  );
+
+  for (
+    const table of ["assignment_submissions", "students", "submission_files"]
+  ) {
+    const at = collectSrc.indexOf(`.from("${table}")`);
+    assert(at >= 0, `collector must read ${table}`);
+    const query = collectSrc.slice(at, at + 600);
+    assert(
+      /\.eq\("tenant_id", args\.tenantId\)/.test(query),
+      `${table} read must carry an explicit tenant_id predicate`,
+    );
+    assert(
+      /\.order\("id", \{ ascending: true \}\)/.test(query) &&
+        /\.range\(from, to\)/.test(query),
+      `${table} read must page deterministically (order + range)`,
+    );
+  }
+  assert(
+    collectSrc.includes('from "../_shared/paginated-read.ts"') &&
+      collectSrc.includes("fetchAllPaginatedRows"),
+    "paging must use the shared helper that throws instead of truncating",
+  );
+});
+
+Deno.test("a missing attachment aborts before the archive can report HTTP 200", () => {
+  const downloadAt = src.indexOf(".download(file.file_path)");
+  const requireAt = src.indexOf("requireSubmissionArchiveFile(", downloadAt);
+  const zipAt = src.indexOf("zip.generateAsync", downloadAt);
+  const successAt = src.indexOf("status: 200", zipAt);
+  assert(
+    downloadAt >= 0 && requireAt > downloadAt && zipAt > requireAt &&
+      successAt > zipAt,
+    "every storage result must be required before ZIP generation and success",
+  );
+});
+
+Deno.test("successful attachment downloads remain available to the ZIP writer", () => {
+  const blob = { arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)) };
+  assertEquals(
+    requireSubmissionArchiveFile({ data: blob, error: null }, "file-1"),
+    blob,
+  );
+});
+
+Deno.test("storage errors and missing blobs both fail the whole archive", () => {
+  for (
+    const result of [
+      { data: null, error: { message: "object not found" } },
+      { data: null, error: null },
+    ]
+  ) {
+    assertThrows(
+      () => requireSubmissionArchiveFile(result, "file-1"),
+      SubmissionArchiveDownloadError,
+      "file-1",
+    );
+  }
 });

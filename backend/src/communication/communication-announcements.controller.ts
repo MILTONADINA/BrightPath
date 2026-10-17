@@ -22,7 +22,7 @@ import { CommunicationService } from './communication.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import type { AuthenticatedRequest } from '../types/express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   CommAnnouncementsQueryDto,
   CommCreateAnnouncementDto,
@@ -32,6 +32,7 @@ import {
   CommSendPermission,
   CommSendPermissionGuard,
 } from './comm-send-permission.guard';
+import { ANNOUNCEMENT_READER_ROLES } from './communication-announcement-roles.helper';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -43,18 +44,11 @@ export class CommunicationAnnouncementsController {
   // ============ ANNOUNCEMENTS ============
 
   @Get('announcements')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.HOD,
-  )
+  @Roles(...ANNOUNCEMENT_READER_ROLES)
   @ApiOperation({ summary: 'List announcements with optional filters' })
   @ApiResponse({ status: 200, description: 'Announcement list' })
   async getAnnouncements(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query() query: CommAnnouncementsQueryDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
@@ -66,6 +60,7 @@ export class CommunicationAnnouncementsController {
       query,
       query.page ?? 1,
       query.limit ?? 25,
+      req.authorizedRoleRows ?? [],
     );
   }
 
@@ -77,33 +72,29 @@ export class CommunicationAnnouncementsController {
   @ApiResponse({ status: 201, description: 'Announcement created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   async createAnnouncement(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() dto: CommCreateAnnouncementDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
     const createdBy = req.user?.sub || req.user?.userId || '';
-    return this.communicationService.createAnnouncement({
-      ...dto,
-      tenant_id: tenantId,
-      created_by: createdBy,
-    });
+    return this.communicationService.createAnnouncement(
+      {
+        ...dto,
+        tenant_id: tenantId,
+        created_by: createdBy,
+      },
+      req.authorizedRoleRows ?? [],
+    );
   }
 
   @Get('announcements/:id')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.HOD,
-  )
+  @Roles(...ANNOUNCEMENT_READER_ROLES)
   @ApiOperation({ summary: 'Get a single announcement by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Announcement details' })
   @ApiResponse({ status: 404, description: 'Announcement not found' })
   async getAnnouncement(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = req.user?.tenant_id || '';
@@ -111,7 +102,8 @@ export class CommunicationAnnouncementsController {
       id,
       tenantId,
       req.userRoles ?? [],
-      req.user?.sub,
+      req.user?.sub ?? req.user?.userId,
+      req.authorizedRoleRows ?? [],
     );
   }
 
@@ -121,12 +113,17 @@ export class CommunicationAnnouncementsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Announcement updated' })
   async updateAnnouncement(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommUpdateAnnouncementDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
-    return this.communicationService.updateAnnouncement(id, dto, tenantId);
+    return this.communicationService.updateAnnouncement(
+      id,
+      dto,
+      tenantId,
+      req.authorizedRoleRows ?? [],
+    );
   }
 
   @Delete('announcements/:id')
@@ -135,10 +132,14 @@ export class CommunicationAnnouncementsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Announcement deleted' })
   async deleteAnnouncement(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = req.user?.tenant_id || '';
-    return this.communicationService.deleteAnnouncement(id, tenantId);
+    return this.communicationService.deleteAnnouncement(
+      id,
+      tenantId,
+      req.authorizedRoleRows ?? [],
+    );
   }
 }

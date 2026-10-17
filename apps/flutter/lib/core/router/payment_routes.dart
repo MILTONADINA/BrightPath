@@ -4,6 +4,7 @@ import '../../features/payments/presentation/screens/fee_balance_screen.dart';
 import '../../features/payments/presentation/screens/payment_initiate_screen.dart';
 import '../../features/payments/presentation/screens/payment_pending_screen.dart';
 import '../../features/payments/presentation/screens/payment_result_screen.dart';
+import '../../features/payments/domain/mpesa_payment_confirmation.dart';
 import '../../features/payments/domain/payment_model.dart';
 
 /// Payment-flow GoRoutes, extracted verbatim from app_router.dart to honour the
@@ -32,13 +33,13 @@ final List<RouteBase> paymentRoutes = <RouteBase>[
   GoRoute(
     path: '/payments/pending',
     builder: (context, state) {
-      final invoice = state.extra as Invoice?;
-      if (invoice == null) {
+      final attempt = state.extra as MpesaPaymentAttempt?;
+      if (attempt == null) {
         return const Scaffold(
           body: Center(child: Text('No invoice selected')),
         );
       }
-      return PaymentPendingScreen(invoice: invoice);
+      return PaymentPendingScreen(attempt: attempt);
     },
   ),
   GoRoute(
@@ -53,6 +54,7 @@ final List<RouteBase> paymentRoutes = <RouteBase>[
       return PaymentResultScreen(
         invoice: data['invoice'] as Invoice,
         success: data['success'] as bool? ?? false,
+        confirmation: data['confirmation'] as MpesaPaymentConfirmation?,
         receiptNumber: data['receiptNumber'] as String?,
         error: data['error'] as String?,
       );

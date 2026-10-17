@@ -10,7 +10,11 @@ describe('GradesAssessmentReadsController', () => {
     gradesByAssessments: jest.fn(),
     gradeCountsByAssessment: jest.fn(),
   };
-  const req = { user: { tenant_id: 't1' } } as never;
+  const req = {
+    user: { sub: 'user-1', tenant_id: 't1' },
+    authorizedRoles: ['teacher'],
+  } as never;
+  const caller = { userId: 'user-1', roles: ['teacher'] };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -35,11 +39,11 @@ describe('GradesAssessmentReadsController', () => {
   it('splits/trims the comma-separated UUIDs and forwards the caller tenant', () => {
     mockService.gradesByAssessments.mockResolvedValue([]);
     controller.gradesByAssessments(`${U1}, ${U2} ,,${U3}`, req);
-    expect(mockService.gradesByAssessments).toHaveBeenCalledWith('t1', [
-      U1,
-      U2,
-      U3,
-    ]);
+    expect(mockService.gradesByAssessments).toHaveBeenCalledWith(
+      't1',
+      [U1, U2, U3],
+      caller,
+    );
   });
 
   it('rejects a non-UUID assessmentIds token with 400', () => {
@@ -52,7 +56,11 @@ describe('GradesAssessmentReadsController', () => {
   it('treats a missing assessmentIds param as an empty list', () => {
     mockService.gradesByAssessments.mockResolvedValue([]);
     controller.gradesByAssessments(undefined, req);
-    expect(mockService.gradesByAssessments).toHaveBeenCalledWith('t1', []);
+    expect(mockService.gradesByAssessments).toHaveBeenCalledWith(
+      't1',
+      [],
+      caller,
+    );
   });
 
   it('forwards classSectionId + subjectId + tenant for counts', () => {
@@ -62,6 +70,7 @@ describe('GradesAssessmentReadsController', () => {
       't1',
       'cs1',
       'sub1',
+      caller,
     );
   });
 });

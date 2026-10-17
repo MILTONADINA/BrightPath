@@ -164,16 +164,20 @@ async function createTestUsers() {
   
   // Delete in correct order (child → parent to respect FK constraints)
   // 1. Delete test timetable entries first (depends on subjects)
-  await supabase.from('timetable_entries').delete().eq('timetable_id', 'dddddddd-dddd-dddd-dddd-dddddddddddd');
+  const { error: timetableCleanupError } = await supabase.from('timetable_entries').delete().eq('timetable_id', 'dddddddd-dddd-dddd-dddd-dddddddddddd');
+  if (timetableCleanupError) throw timetableCleanupError;
   
   // 2. Delete class_subjects (depends on subjects)  
-  await supabase.from('class_subjects').delete().eq('tenant_id', testTenantId);
+  const { error: classSubjectsCleanupError } = await supabase.from('class_subjects').delete().eq('tenant_id', testTenantId);
+  if (classSubjectsCleanupError) throw classSubjectsCleanupError;
   
   // 3. Delete grades (depends on subjects and assessments)
-  await supabase.from('grades').delete().eq('tenant_id', testTenantId);
+  const { error: gradesCleanupError } = await supabase.from('grades').delete().eq('tenant_id', testTenantId);
+  if (gradesCleanupError) throw gradesCleanupError;
   
   // 4. Delete test subjects with known code to avoid duplicate key on tenant_id+code
-  await supabase.from('subjects').delete().eq('tenant_id', testTenantId).eq('code', 'MATH101');
+  const { error: subjectsCleanupError } = await supabase.from('subjects').delete().eq('tenant_id', testTenantId).eq('code', 'MATH101');
+  if (subjectsCleanupError) throw subjectsCleanupError;
   
   console.log('✓ Cleanup complete');
 
@@ -511,7 +515,8 @@ async function createTestUsers() {
         console.log(`  Creating onboarding_state for ${user.email} (onboarding test user)...`);
         
         // Delete any existing state first to ensure clean state
-        await supabase.from('onboarding_state').delete().eq('user_id', userId);
+        const { error: onboardingCleanupError } = await supabase.from('onboarding_state').delete().eq('user_id', userId);
+        if (onboardingCleanupError) throw onboardingCleanupError;
         
         const { error: onboardingStateError } = await supabase.from('onboarding_state').insert({
           user_id: userId,
@@ -716,7 +721,7 @@ async function createTestUsers() {
           const subjectId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
           const assessmentId = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
           
-          await supabase.from('grades').upsert({
+          const { error: gradeError } = await supabase.from('grades').upsert({
             student_id: studentId,
             assessment_id: assessmentId,
             subject_id: subjectId,
@@ -729,6 +734,7 @@ async function createTestUsers() {
             entered_by: userId,
             entered_at: new Date().toISOString()
           }, { onConflict: 'assessment_id,student_id' });
+          if (gradeError) throw gradeError;
           console.log('  ✓ Student grade seeded');
         }
       }

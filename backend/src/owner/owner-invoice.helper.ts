@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -7,6 +8,12 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 import { OverageInvoiceItemDto } from './dto/overage-invoice.dto';
+import {
+  normalizeTaxConfig,
+  type TaxConfig,
+} from '../organization/organization-tax-config.helper';
+import { tenantLocalMonthBounds } from '../common/tenant-timezone.util';
+import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 /**
  * Helpers for owner subscription-invoice generation, factored out of
@@ -26,23 +33,26 @@ export interface PlanInstanceRow {
 
 /**
  * The invoice amount for one billing period: yearly price for annual cycles,
- * otherwise the monthly price. Falls back to 0 when no plan definition is
- * linked so the draft can still be created and corrected by the owner.
+ * otherwise the monthly price. Missing definitions and unknown stored cycles
+ * are configuration errors: a financial obligation must never guess a price.
  */
 export function invoiceAmountForCycle(
   instance: PlanInstanceRow,
 ): Prisma.Decimal {
   const def = instance.plan_definitions;
-  if (!def) return new Prisma.Decimal(0);
-  const cycle = (instance.billing_cycle ?? 'monthly').toLowerCase();
-  const annual = cycle === 'annual' || cycle === 'yearly' || cycle === 'year';
-  return new Prisma.Decimal(annual ? def.yearly_price : def.monthly_price);
+  if (!def) throw new ConflictException('Active plan definition is required');
+  const cycle = instance.billing_cycle?.toLowerCase();
+  if (cycle === 'monthly' || cycle === 'month') {
+    return new Prisma.Decimal(def.monthly_price);
+  }
+  if (cycle === 'annual' || cycle === 'yearly' || cycle === 'year') {
+    return new Prisma.Decimal(def.yearly_price);
+  }
+  throw new ConflictException(`Unsupported billing cycle: ${cycle ?? 'null'}`);
 }
 
 /**
- * Where-clause matching an existing draft/pending invoice for the same tenant,
- * plan instance and billing period — used for idempotent generation so a retry
- * returns the prior draft instead of duplicating it.
+ * Match the durable plan/period identity regardless of mutable invoice status.
  */
 export function existingPlanInvoiceWhere(args: {
   tenantId: string;
@@ -52,12 +62,9 @@ export function existingPlanInvoiceWhere(args: {
 }): Prisma.subscription_invoicesWhereInput {
   return {
     tenant_id: args.tenantId,
+    plan_instance_id: args.planInstanceId,
     billing_period_start: args.periodStart,
     billing_period_end: args.periodEnd,
-    status: { in: ['draft', 'pending'] },
-    line_items: {
-      array_contains: [{ plan_instance_id: args.planInstanceId }],
-    },
   };
 }
 
@@ -118,31 +125,70 @@ export function buildPlanInvoiceData(args: {
   instance: PlanInstanceRow;
   periodStart: Date;
   periodEnd: Date;
+  taxConfig: TaxConfig;
 }): Prisma.subscription_invoicesUncheckedCreateInput {
-  const amount = invoiceAmountForCycle(args.instance);
+  const listedPrice = invoiceAmountForCycle(args.instance);
+  const rate = new Prisma.Decimal(args.taxConfig.rate).div(100);
+  const taxable = args.taxConfig.enabled && !rate.isZero();
+  const total =
+    taxable && !args.taxConfig.includedInPrice
+      ? listedPrice
+          .mul(rate)
+          .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+          .add(listedPrice)
+      : listedPrice;
+  const amount =
+    taxable && args.taxConfig.includedInPrice
+      ? listedPrice
+          .div(rate.add(1))
+          .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+      : listedPrice;
+  const taxAmount = total.sub(amount);
   const now = new Date();
   const invoiceNumber = `INV-${now.getFullYear()}${String(
     now.getMonth() + 1,
   ).padStart(2, '0')}-${now.getTime().toString(36).toUpperCase()}`;
 
+  const taxSnapshot = {
+    enabled: args.taxConfig.enabled,
+    type: args.taxConfig.type,
+    rate: args.taxConfig.rate,
+    included_in_price: args.taxConfig.includedInPrice,
+    tax_number: args.taxConfig.taxNumber,
+    display_on_invoice: args.taxConfig.displayOnInvoice,
+  };
+  const lineItems: Prisma.JsonArray = [
+    {
+      description: 'Subscription charge',
+      plan_instance_id: args.instance.id,
+      quantity: 1,
+      unit_price: amount.toFixed(2),
+      amount: amount.toFixed(2),
+      tax_snapshot: taxSnapshot,
+    },
+  ];
+  if (taxable && args.taxConfig.displayOnInvoice) {
+    lineItems.push({
+      description: `${args.taxConfig.type.toUpperCase()} (${args.taxConfig.rate}%)`,
+      quantity: 1,
+      unit_price: taxAmount.toFixed(2),
+      amount: taxAmount.toFixed(2),
+      tax_number: args.taxConfig.taxNumber,
+    });
+  }
+
   return {
     tenant_id: args.tenantId,
+    plan_instance_id: args.instance.id,
     invoice_number: invoiceNumber,
     amount,
-    total_amount: amount,
+    tax_amount: taxAmount,
+    total_amount: total,
     billing_period_start: args.periodStart,
     billing_period_end: args.periodEnd,
     due_date: args.periodEnd,
     status: 'draft',
-    line_items: [
-      {
-        description: 'Subscription charge',
-        plan_instance_id: args.instance.id,
-        quantity: 1,
-        unit_price: amount.toNumber(),
-        amount: amount.toNumber(),
-      },
-    ],
+    line_items: lineItems,
   };
 }
 
@@ -165,49 +211,77 @@ export async function runGenerateInvoice(
   });
   if (!row) throw new NotFoundException('Plan instance not found');
 
-  const def = row.plan_definition_id
-    ? await prisma.plan_definitions.findUnique({
-        where: { id: row.plan_definition_id },
-        select: { monthly_price: true, yearly_price: true },
-      })
-    : null;
-  const instance: PlanInstanceRow = { ...row, plan_definitions: def };
-
   const periodStart = new Date(dto.billingPeriodStart);
   const periodEnd = new Date(dto.billingPeriodEnd);
 
-  // subscription_invoices has no @@unique on (tenant, plan-instance, period), so
-  // a plain findFirst→create lets two double-submitted requests both miss and
-  // both insert a duplicate draft. Serialize on the dedup key with a tx-scoped
-  // advisory lock: the second caller blocks until the first commits, then sees
-  // its row and returns it (the documented idempotent behaviour).
+  // Serialize normal retries on the durable plan-period key. Database
+  // uniqueness remains the authoritative fallback for every other writer.
   const lockKey = `owner-inv:${tenantId}:${dto.planInstanceId}:${periodStart.toISOString()}:${periodEnd.toISOString()}`;
-  return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw(
-      Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
-    );
-    const existing = await tx.subscription_invoices.findFirst({
-      where: existingPlanInvoiceWhere({
-        tenantId,
-        planInstanceId: dto.planInstanceId,
-        periodStart,
-        periodEnd,
-      }),
-      select: { id: true },
-    });
-    if (existing) return { invoiceId: existing.id };
+  return prisma
+    .$transaction(async (tx) => {
+      await tx.$executeRaw(
+        Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
+      );
+      const existing = await tx.subscription_invoices.findFirst({
+        where: existingPlanInvoiceWhere({
+          tenantId,
+          planInstanceId: dto.planInstanceId,
+          periodStart,
+          periodEnd,
+        }),
+        select: { id: true },
+      });
+      if (existing) return { invoiceId: existing.id };
 
-    const created = await tx.subscription_invoices.create({
-      data: buildPlanInvoiceData({
-        tenantId,
-        instance,
-        periodStart,
-        periodEnd,
-      }),
-      select: { id: true },
+      const def = row.plan_definition_id
+        ? await tx.plan_definitions.findFirst({
+            where: { id: row.plan_definition_id, status: 'active' },
+            select: { monthly_price: true, yearly_price: true },
+          })
+        : null;
+      const instance: PlanInstanceRow = { ...row, plan_definitions: def };
+      // Resolve price before any invoice create; this also validates the stored
+      // cycle and rejects a null, missing, inactive, or unsupported definition.
+      invoiceAmountForCycle(instance);
+
+      const tenant = await tx.tenants.findFirst({
+        where: { id: tenantId },
+        select: { settings: true },
+      });
+      const settings =
+        (tenant?.settings as Record<string, unknown> | null) ?? {};
+      const taxConfig = normalizeTaxConfig(settings.taxConfig);
+
+      const created = await tx.subscription_invoices.create({
+        data: buildPlanInvoiceData({
+          tenantId,
+          instance,
+          periodStart,
+          periodEnd,
+          taxConfig,
+        }),
+        select: { id: true },
+      });
+      return { invoiceId: created.id };
+    })
+    .catch(async (error: unknown) => {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const winner = await prisma.subscription_invoices.findFirst({
+          where: existingPlanInvoiceWhere({
+            tenantId,
+            planInstanceId: dto.planInstanceId,
+            periodStart,
+            periodEnd,
+          }),
+          select: { id: true },
+        });
+        if (winner) return { invoiceId: winner.id };
+      }
+      throw error;
     });
-    return { invoiceId: created.id };
-  });
 }
 
 /**
@@ -229,11 +303,11 @@ export async function runGenerateOverageInvoice(
   );
 
   const now = new Date();
-  const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const { monthStart: periodStart, monthEnd: periodEnd } =
+    await tenantLocalMonthBounds(prisma, targetTenantId, now);
 
-  const invoiceNumber = `OVG-${now.getFullYear()}${String(
-    now.getMonth() + 1,
+  const invoiceNumber = `OVG-${periodStart.getUTCFullYear()}${String(
+    periodStart.getUTCMonth() + 1,
   ).padStart(2, '0')}-${now.getTime().toString(36).toUpperCase()}`;
 
   // Same find-then-create race as runGenerateInvoice: no @@unique on (tenant,
@@ -250,6 +324,7 @@ export async function runGenerateOverageInvoice(
         periodStart,
         periodEnd,
       }),
+      omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
     if (existing) return existing;
 
@@ -265,6 +340,7 @@ export async function runGenerateOverageInvoice(
         status: 'draft',
         line_items: items as unknown as Prisma.InputJsonValue,
       },
+      omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
   });
 }

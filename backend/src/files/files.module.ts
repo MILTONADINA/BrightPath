@@ -22,6 +22,6 @@ import { FilesCronController } from './files-cron.controller';
     FilesCronController,
   ],
   providers: [FilesService, FilesStorageService, FilesUploadService],
-  exports: [FilesService],
+  exports: [FilesService, FilesStorageService],
 })
 export class FilesModule {}

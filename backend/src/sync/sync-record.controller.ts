@@ -29,12 +29,15 @@ import {
 } from './sync-helper.service';
 import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
+import {
+  definedSyncPushPayload,
+  SyncPushRecordDto,
+} from './dto/sync-push-record.dto';
+import { ApiSyncPushBody } from './sync-push-body.decorator';
 
 /**
- * Sync Record Controller
- * Handles the Flutter native sync record endpoints (POST/PATCH/DELETE
- * /sync/record/:table[/:id]). Shares the @Controller('sync') prefix with
- * SyncController (legacy PWA route) and SyncOfflineController (offline pack).
+ * Flutter native POST/PATCH/DELETE /sync/record/:table[/:id] endpoints. Shares
+ * the sync prefix with the legacy PWA and offline-pack controllers.
  * Uses parameterized Prisma queries — no raw SQL to prevent injection.
  */
 @ApiTags('Sync')
@@ -60,13 +63,13 @@ export class SyncRecordController {
   @ApiResponse({ status: 201, description: 'Sync record pushed' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncPushBody()
   async syncRecordCreate(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
-    // Loose body type on purpose: the global ValidationPipe would strip every
-    // field not on a DTO, so the per-table whitelist DTO is applied inside
-    // SyncUpsertService instead (where it knows which table's DTO to use).
-    @Body() data: Record<string, unknown>,
+    // The aggregate DTO powers the global whitelist; SyncUpsertService then
+    // applies the selected table's stricter required-field DTO.
+    @Body() data: SyncPushRecordDto,
   ) {
     return this.handleSyncPush(req, table, data);
   }
@@ -78,11 +81,12 @@ export class SyncRecordController {
   @ApiResponse({ status: 200, description: 'Sync record updated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncPushBody()
   async syncRecordUpdate(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
     @Param('id') id: string,
-    @Body() data: Record<string, unknown>,
+    @Body() data: SyncPushRecordDto,
   ) {
     return this.handleSyncPush(req, table, { ...data, id });
   }
@@ -123,7 +127,7 @@ export class SyncRecordController {
   private async handleSyncPush(
     req: AuthenticatedRequest,
     table: string,
-    data: Record<string, unknown>,
+    data: SyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
@@ -137,7 +141,7 @@ export class SyncRecordController {
     // client treated as success and so silently dropped the record.
     return this.upsertService.upsert(
       table as SyncableTable,
-      data,
+      definedSyncPushPayload(data),
       req.user.sub,
       tenantId,
       req.userRoles,

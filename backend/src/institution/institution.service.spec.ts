@@ -144,10 +144,17 @@ describe('PrePrimaryService', () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.activity_assessments.count
       .mockResolvedValueOnce(50) // totalAssessments
-      .mockResolvedValueOnce(10); // recentActivity
+      .mockResolvedValueOnce(10) // recentActivity
+      .mockResolvedValueOnce(6) // todayActivities
+      .mockResolvedValueOnce(18); // highEngagement
     const result = await service.getStats(userId);
     expect(result).toEqual(
-      expect.objectContaining({ totalAssessments: 50, recentActivity: 10 }),
+      expect.objectContaining({
+        totalAssessments: 50,
+        recentActivity: 10,
+        todayActivities: 6,
+        highEngagement: 18,
+      }),
     );
   });
 

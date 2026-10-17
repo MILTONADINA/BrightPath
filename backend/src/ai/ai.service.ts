@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AiClient, AI_MODEL, AI_MAX_TOKENS } from './ai-client';
 import { AiSettingsStore, AISettings } from './ai-settings.store';
+import { QuotaCounterKey } from '../entitlements/quota-counter-key';
 
 export type { AISettings } from './ai-settings.store';
 
@@ -53,7 +54,11 @@ export class AiService {
     recipientType: string,
     messageType: string,
   ): Promise<{ text: string }> {
-    await this.settings.assertAllowed(tenantId, 'message_suggestions_enabled');
+    await this.settings.assertAllowed(
+      tenantId,
+      'message_suggestions_enabled',
+      QuotaCounterKey.AI_MESSAGES,
+    );
     const audience =
       recipientType === 'parent' ? 'parents/guardians' : recipientType;
     const message = await this.client.invoke({
@@ -98,7 +103,11 @@ export class AiService {
     questions: unknown[];
     totalPoints: number;
   }> {
-    await this.settings.assertAllowed(tenantId, 'homework_generation_enabled');
+    await this.settings.assertAllowed(
+      tenantId,
+      'homework_generation_enabled',
+      QuotaCounterKey.AI_HOMEWORK,
+    );
     const count = input.questionCount ?? 5;
     const message = await this.client.invoke({
       model: AI_MODEL,
@@ -163,7 +172,11 @@ export class AiService {
     from: string,
     to: string,
   ): Promise<{ translatedText: string; from: string; to: string }> {
-    await this.settings.assertAllowed(tenantId, 'translation_enabled');
+    await this.settings.assertAllowed(
+      tenantId,
+      'translation_enabled',
+      QuotaCounterKey.AI_TRANSLATIONS,
+    );
     const message = await this.client.invoke({
       model: AI_MODEL,
       max_tokens: AI_MAX_TOKENS,

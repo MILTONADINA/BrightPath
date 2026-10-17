@@ -13,7 +13,5 @@ List<ClinicVisit> mergeClinicVisits(
 ) =>
     mergeQueuedRecords(server, queued, (visit) => visit.id);
 
-List<ClinicVisit> visitsForToday(List<ClinicVisit> visits) {
-  final today = DateTime.now().toIso8601String().split('T').first;
-  return visits.where((visit) => visit.visitDate == today).toList();
-}
+List<ClinicVisit> visitsForDay(List<ClinicVisit> visits, String calendarDay) =>
+    visits.where((visit) => visit.visitDate == calendarDay).toList();

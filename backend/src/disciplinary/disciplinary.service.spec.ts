@@ -74,6 +74,9 @@ describe('DisciplinaryService', () => {
     }).compile();
 
     service = module.get<DisciplinaryService>(DisciplinaryService);
+    mockPrismaService.behavior_incidents.count.mockResolvedValue(0);
+    mockPrismaService.disciplinary_hearings.count.mockResolvedValue(0);
+    mockPrismaService.disciplinary_sanctions.count.mockResolvedValue(0);
   });
 
   afterEach(() => {
@@ -96,7 +99,7 @@ describe('DisciplinaryService', () => {
 
       const result = await service.findAllIncidents('tenant-1');
 
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
       // R6-04: list reads must exclude soft-deleted incidents.
       expect(
         mockPrismaService.behavior_incidents.findMany,
@@ -106,6 +109,43 @@ describe('DisciplinaryService', () => {
             tenant_id: 'tenant-1',
             deleted_at: null,
           }),
+        }),
+      );
+    });
+
+    it('returns authoritative pages and keeps incident 101 reachable', async () => {
+      mockPrismaService.behavior_incidents.count.mockResolvedValue(101);
+      mockPrismaService.behavior_incidents.findMany
+        .mockResolvedValueOnce(
+          Array.from({ length: 100 }, (_, index) => ({
+            id: `incident-${index + 1}`,
+          })),
+        )
+        .mockResolvedValueOnce([{ id: 'incident-101' }]);
+
+      const first = await service.findAllIncidents('tenant-1', {
+        page: 1,
+        limit: 100,
+      });
+      const second = await service.findAllIncidents('tenant-1', {
+        page: 2,
+        limit: 100,
+      });
+
+      expect(first.meta).toEqual({
+        total: 101,
+        page: 1,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(second.data[0].id).toBe('incident-101');
+      expect(
+        mockPrismaService.behavior_incidents.findMany,
+      ).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          orderBy: [{ incident_date: 'desc' }, { id: 'desc' }],
+          skip: 100,
+          take: 100,
         }),
       );
     });
@@ -123,6 +163,7 @@ describe('DisciplinaryService', () => {
 
       expect(result.totalIncidents).toBe(50);
       expect(result.activeSanctions).toBe(5);
+      expect(result.totalSanctions).toBe(5);
     });
   });
 
@@ -305,7 +346,18 @@ describe('DisciplinaryService', () => {
 
       const result = await service.findAllIncidents('tenant-1');
 
-      expect(result[0].discipline_actions).toHaveLength(1);
+      expect(result.data[0].discipline_actions).toHaveLength(1);
+      expect(
+        mockPrismaService.behavior_incidents.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({
+            users: {
+              select: { id: true, first_name: true, last_name: true },
+            },
+          }),
+        }),
+      );
     });
   });
 
@@ -500,7 +552,7 @@ describe('DisciplinaryService', () => {
 
       const result = await service.findSanctions('tenant-1');
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
       expect(
         mockPrismaService.disciplinary_sanctions.findMany,
       ).toHaveBeenCalledWith(
@@ -512,6 +564,34 @@ describe('DisciplinaryService', () => {
           },
         }),
       );
+    });
+
+    it('returns authoritative pages and keeps sanction 101 reachable', async () => {
+      mockPrismaService.disciplinary_sanctions.count.mockResolvedValue(101);
+      mockPrismaService.disciplinary_sanctions.findMany
+        .mockResolvedValueOnce(
+          Array.from({ length: 100 }, (_, index) => ({
+            id: `sanction-${index + 1}`,
+          })),
+        )
+        .mockResolvedValueOnce([{ id: 'sanction-101' }]);
+
+      const first = await service.findSanctions('tenant-1', {
+        page: 1,
+        limit: 100,
+      });
+      const second = await service.findSanctions('tenant-1', {
+        page: 2,
+        limit: 100,
+      });
+
+      expect(first.meta).toEqual({
+        total: 101,
+        page: 1,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(second.data[0].id).toBe('sanction-101');
     });
 
     it('should filter by studentId', async () => {
@@ -596,7 +676,7 @@ describe('DisciplinaryService', () => {
         mockPrismaService.disciplinary_sanctions.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { start_date: 'desc' },
+          orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
         }),
       );
     });
@@ -878,6 +958,43 @@ describe('DisciplinaryService', () => {
             tenant_id: 'tenant-1',
             behavior_incidents: { deleted_at: null },
           },
+        }),
+      );
+    });
+
+    it('returns authoritative pages and keeps hearing 101 reachable', async () => {
+      mockPrismaService.disciplinary_hearings.count.mockResolvedValue(101);
+      mockPrismaService.disciplinary_hearings.findMany
+        .mockResolvedValueOnce(
+          Array.from({ length: 100 }, (_, index) => ({
+            id: `hearing-${index + 1}`,
+          })),
+        )
+        .mockResolvedValueOnce([{ id: 'hearing-101' }]);
+
+      const first = await service.findHearings('tenant-1', {
+        page: 1,
+        limit: 100,
+      });
+      const second = await service.findHearings('tenant-1', {
+        page: 2,
+        limit: 100,
+      });
+
+      expect(first.meta).toEqual({
+        total: 101,
+        page: 1,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(second.data[0].id).toBe('hearing-101');
+      expect(
+        mockPrismaService.disciplinary_hearings.findMany,
+      ).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          orderBy: [{ hearing_date: 'asc' }, { id: 'asc' }],
+          skip: 100,
+          take: 100,
         }),
       );
     });
@@ -1296,7 +1413,7 @@ describe('DisciplinaryService', () => {
       const result = await service.findAllIncidents('t1', {
         toDate: new Date('2026-12-31'),
       });
-      expect(result).toEqual([]);
+      expect(result.data).toEqual([]);
     });
   });
 

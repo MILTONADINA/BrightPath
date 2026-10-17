@@ -53,8 +53,12 @@ echo "=== 4. TypeScript Strict Mode ==="
 echo "--- Backend ---"
 (cd backend && npx tsc --noEmit 2>&1 | grep "error" | wc -l | xargs -I{} echo "Backend TS errors: {}")
 echo "--- Portal ---"
-(cd apps/portal && npx tsc --noEmit 2>&1 | grep "error" | wc -l | xargs -I{} echo "Portal TS errors: {}")
-PASS=$((PASS + 1))
+if bash scripts/portal-typecheck-ratchet.sh; then
+  PASS=$((PASS + 1))
+else
+  echo "✗ Portal TypeScript ratchet failed"
+  FAIL=$((FAIL + 1))
+fi
 
 # 5. RLS Cross-Tenant Probe
 echo ""

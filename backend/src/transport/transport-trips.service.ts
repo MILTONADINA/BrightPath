@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTripDto, UpdateTripDto } from './dto/transport-trips.dto';
@@ -10,6 +11,12 @@ import {
   assertDriverInTenant,
 } from './transport-tenant-guards';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { createTripWithLockedVehicle } from './transport-trip-create-helper';
+import {
+  TRANSPORT_OPERATION_ROLES,
+  authorizedTransportVehicleIds,
+} from './transport-read-organization-scope.helper';
+import { assertTransportTripOrganizations } from './transport-operation-scope.helper';
 
 /**
  * Transport trips (portal TransportTrip). Tenant is resolved from the caller's
@@ -31,19 +38,17 @@ export class TransportTripsService {
     return u?.tenant_id ?? null;
   }
 
-  private async assertVehicleInTenant(vehicleId: string, tenantId: string) {
-    const v = await this.prisma.transport_vehicles.findFirst({
-      where: { id: vehicleId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!v) throw new BadRequestException('Vehicle not found in tenant');
-  }
-
   async list(userId: string, limit = 20) {
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    if (!tenantId) throw new NotFoundException('No tenant for user');
+    const vehicleIds = await authorizedTransportVehicleIds(
+      this.prisma,
+      tenantId,
+      userId,
+      TRANSPORT_OPERATION_ROLES,
+    );
     return this.prisma.transport_trips.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
       orderBy: { trip_date: 'desc' },
       take: Math.min(limit, TransportTripsService.MAX_TAKE),
     });
@@ -51,7 +56,13 @@ export class TransportTripsService {
 
   async today(userId: string) {
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    if (!tenantId) throw new NotFoundException('No tenant for user');
+    const vehicleIds = await authorizedTransportVehicleIds(
+      this.prisma,
+      tenantId,
+      userId,
+      TRANSPORT_OPERATION_ROLES,
+    );
     // "Today" must be the TENANT-LOCAL calendar day, not server-UTC — on Vercel
     // the backend runs UTC, so getDate() would return yesterday's/tomorrow's
     // trips for a non-UTC tenant near midnight. trip_date is @db.Date (stored as
@@ -61,7 +72,11 @@ export class TransportTripsService {
     const end = new Date(start);
     end.setUTCDate(end.getUTCDate() + 1);
     return this.prisma.transport_trips.findMany({
-      where: { tenant_id: tenantId, trip_date: { gte: start, lt: end } },
+      where: {
+        tenant_id: tenantId,
+        vehicle_id: { in: vehicleIds },
+        trip_date: { gte: start, lt: end },
+      },
       orderBy: { departure_time: 'asc' },
       take: TransportTripsService.MAX_TAKE,
     });
@@ -69,9 +84,17 @@ export class TransportTripsService {
 
   async findOne(userId: string, id: string) {
     const tenantId = await this.tenant(userId);
+    const vehicleIds = tenantId
+      ? await authorizedTransportVehicleIds(
+          this.prisma,
+          tenantId,
+          userId,
+          TRANSPORT_OPERATION_ROLES,
+        )
+      : [];
     const row = tenantId
       ? await this.prisma.transport_trips.findFirst({
-          where: { id, tenant_id: tenantId },
+          where: { id, tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
         })
       : null;
     if (!row) throw new NotFoundException('Trip not found');
@@ -81,7 +104,14 @@ export class TransportTripsService {
   async create(userId: string, dto: CreateTripDto) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
-    await this.assertVehicleInTenant(dto.vehicle_id, tenantId);
+    await assertTransportTripOrganizations(
+      this.prisma,
+      tenantId,
+      userId,
+      dto.vehicle_id,
+      dto.route_id,
+      dto.driver_id,
+    );
     // A caller-supplied route/driver must ALSO belong to the caller's tenant —
     // the FK alone is satisfied by any real UUID, so without this a trip could
     // be attached to another tenant's route/driver (cross-tenant integrity).
@@ -89,20 +119,18 @@ export class TransportTripsService {
       await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
     if (dto.driver_id)
       await assertDriverInTenant(this.prisma, dto.driver_id, tenantId);
-    return this.prisma.transport_trips.create({
-      data: {
-        tenant_id: tenantId,
-        vehicle_id: dto.vehicle_id,
-        route_id: dto.route_id ?? null,
-        driver_id: dto.driver_id ?? null,
-        trip_date: new Date(dto.trip_date),
-        departure_time: dto.departure_time ?? null,
-        arrival_time: dto.arrival_time ?? null,
-        purpose: dto.purpose ?? null,
-        status: dto.status ?? 'scheduled',
-        passengers: dto.passengers ?? null,
-        notes: dto.notes ?? null,
-      },
+    return createTripWithLockedVehicle(this.prisma, tenantId, dto.vehicle_id, {
+      tenant_id: tenantId,
+      vehicle_id: dto.vehicle_id,
+      route_id: dto.route_id ?? null,
+      driver_id: dto.driver_id ?? null,
+      trip_date: new Date(dto.trip_date),
+      departure_time: dto.departure_time ?? null,
+      arrival_time: dto.arrival_time ?? null,
+      purpose: dto.purpose ?? null,
+      status: dto.status ?? 'scheduled',
+      passengers: dto.passengers ?? null,
+      notes: dto.notes ?? null,
     });
   }
 
@@ -111,6 +139,14 @@ export class TransportTripsService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('Trip not found');
     const existing = await this.findOne(userId, id);
+    await assertTransportTripOrganizations(
+      this.prisma,
+      tenantId,
+      userId,
+      existing.vehicle_id,
+      dto.route_id ?? existing.route_id,
+      dto.driver_id ?? existing.driver_id,
+    );
     // R77: terminal state-machine guard (mirrors maintenance-requests). A bare
     // `status: dto.status` write would let a completed/cancelled trip be flipped
     // back to scheduled/in_progress, resurrecting a finished trip into live
@@ -130,8 +166,8 @@ export class TransportTripsService {
       await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
     if (dto.driver_id)
       await assertDriverInTenant(this.prisma, dto.driver_id, tenantId);
-    return this.prisma.transport_trips.update({
-      where: { id },
+    const changed = await this.prisma.transport_trips.updateMany({
+      where: { id, tenant_id: tenantId, status: existing.status },
       data: {
         ...(dto.status !== undefined && { status: dto.status }),
         ...(dto.route_id !== undefined && { route_id: dto.route_id }),
@@ -150,6 +186,12 @@ export class TransportTripsService {
         ...(dto.notes !== undefined && { notes: dto.notes }),
         updated_at: new Date(),
       },
+    });
+    if (changed.count !== 1) {
+      throw new ConflictException('Trip changed during this update');
+    }
+    return this.prisma.transport_trips.findFirst({
+      where: { id, tenant_id: tenantId, vehicle_id: existing.vehicle_id },
     });
   }
 }

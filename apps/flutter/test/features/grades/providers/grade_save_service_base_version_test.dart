@@ -20,10 +20,12 @@ class _Recorder {
 // Real UUIDs — both save services now refuse non-UUID ids before enqueueing
 // (poison-op guard mirroring the sync DTOs' @IsUUID validation).
 const kStu1 = '11111111-1111-4111-8111-111111111111';
+const kClass = '33333333-3333-4333-8333-333333333333';
 const kSubj = '44444444-4444-4444-8444-444444444444';
 const kSec = '55555555-5555-4555-8555-555555555555';
 const kTerm = '66666666-6666-4666-8666-666666666666';
 const kAssess = '77777777-7777-4777-8777-777777777777';
+const kAttendanceDay = '2026-06-01';
 
 void main() {
   group('F-023 — attendance offline op carries the base version', () {
@@ -34,10 +36,12 @@ void main() {
         isOnline: () => false,
         enqueueSync: queue.enqueue,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-1',
+        loadedCalendarDay: kAttendanceDay,
       );
 
       await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: const [
           AttendanceStudent(id: kStu1, name: 'Ada', admissionNumber: 'A1'),
         ],
@@ -60,10 +64,12 @@ void main() {
         isOnline: () => false,
         enqueueSync: queue.enqueue,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-1',
+        loadedCalendarDay: kAttendanceDay,
       );
 
       await service.save(
-        classId: 'class-1',
+        classId: kClass,
         students: const [
           AttendanceStudent(id: kStu1, name: 'Ada', admissionNumber: 'A1'),
         ],
@@ -83,6 +89,7 @@ void main() {
         isOnline: () => false,
         enqueueSync: queue.enqueueBatch,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-a',
       );
 
       final payload = GradeSaveService.buildPayload(
@@ -122,6 +129,7 @@ void main() {
         isOnline: () => false,
         enqueueSync: queue.enqueueBatch,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-a',
       );
 
       final payload = GradeSaveService.buildPayload(

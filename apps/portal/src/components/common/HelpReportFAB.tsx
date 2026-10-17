@@ -116,7 +116,7 @@ export function HelpReportFAB() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Help & Support</DialogTitle>
+            <DialogTitle>Help &amp; Support</DialogTitle>
             <DialogDescription>
               Report an issue or request assistance. We typically respond within 24 hours.
             </DialogDescription>

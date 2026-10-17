@@ -1,54 +1,101 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const mocks = vi.hoisted(() => ({
+  event: 'INITIAL_SESSION' as string,
+  session: { user: { id: 'ordinary-user' } } as unknown,
+  navigate: vi.fn(),
+  toast: vi.fn(),
+  updateUser: vi.fn(),
+  unsubscribe: vi.fn(),
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
+vi.mock('@/lib/auth/supabase-client', () => ({
+  supabase: {
+    auth: {
+      onAuthStateChange: vi.fn((callback: (event: string, session: unknown) => void) => {
+        callback(mocks.event, mocks.session);
+        return { data: { subscription: { unsubscribe: mocks.unsubscribe } } };
+      }),
+      updateUser: mocks.updateUser,
+    },
+  },
+}));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <button {...props}>{children}</button>
+  ),
 }));
-
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
 }));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
+vi.mock('@/components/ui/label', () => ({ Label: ({ children }: { children: React.ReactNode }) => <label>{children}</label> }));
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+  Card: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  CardContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  CardDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  CardHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  CardTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
-
 vi.mock('@/components/auth/PasswordInput', () => ({
-  PasswordInput: ({ children, ...props }: any) => <div data-testid="passwordinput" {...props}>{children}</div>
+  PasswordInput: ({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) => (
+    <label>{label}<input aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} /></label>
+  ),
 }));
 
 import ResetPassword from '@/pages/ResetPassword';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+function renderRecoveryPage() {
+  mocks.event = 'PASSWORD_RECOVERY';
+  mocks.session = { user: { id: 'recovery-user' } };
+  return render(<ResetPassword />);
+}
+
+function submitPassword(password: string) {
+  fireEvent.change(screen.getByLabelText('New Password'), { target: { value: password } });
+  fireEvent.change(screen.getByPlaceholderText('Re-enter your password'), { target: { value: password } });
+  fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
+}
 
 describe('ResetPassword', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ResetPassword />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.event = 'INITIAL_SESSION';
+    mocks.session = { user: { id: 'ordinary-user' } };
+    mocks.updateUser.mockResolvedValue({ error: null });
+  });
+
+  it('rejects an ordinary authenticated session as recovery authorization', async () => {
+    render(<ResetPassword />);
+
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/auth'));
+    expect(screen.queryByText('Reset Your Password')).not.toBeInTheDocument();
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+  });
+
+  it.each(['GoodPass1!', 'GoodPass1!x'])('rejects a policy-complete %s password below 12 characters', async (password) => {
+    renderRecoveryPage();
+    expect(screen.getByText('At least 12 characters')).toBeInTheDocument();
+
+    submitPassword(password);
+
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Password Requirements Not Met' }),
+    ));
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('accepts a provider-verified recovery transition and a valid 12-character password', async () => {
+    renderRecoveryPage();
+    const password = 'GoodPass1!xy';
+
+    submitPassword(password);
+
+    await waitFor(() => expect(mocks.updateUser).toHaveBeenCalledWith({ password }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/auth');
   });
 });

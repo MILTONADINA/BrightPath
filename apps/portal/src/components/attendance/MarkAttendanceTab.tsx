@@ -1,6 +1,6 @@
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,13 +16,22 @@ import { useClassSections } from "@/hooks/useAcademicData";
 import { useNavigate } from "react-router-dom";
 import type { ClassSectionWithProgram } from "@/types/database";
 import { toast } from "sonner";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 export function MarkAttendanceTab() {
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const [selectedClass, setSelectedClass] = useState<string>("");
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split("T")[0]
-  );
+  const [selectedDate, setSelectedDate] = useState<string>("");
   const [sessionType, setSessionType] = useState<string>("daily");
+
+  useEffect(() => {
+    if (!configLoading && !selectedDate) {
+      // INV-TIME-001: attendance_records.date is @db.Date. Wait for the
+      // canonical tenant zone instead of freezing the UTC day at mount.
+      setSelectedDate(tenantToday(locale.timezone));
+    }
+  }, [configLoading, locale.timezone, selectedDate]);
 
   const { data: classSections, isLoading, isError, refetch } = useClassSections();
   const navigate = useNavigate();
@@ -94,12 +103,12 @@ export function MarkAttendanceTab() {
           </Box>
         </Box>
 
-        <Button onClick={handleStartAttendance} size="lg" sx={{ width: { md: 'auto' } }}>
+        <Button onClick={handleStartAttendance} disabled={configLoading} size="lg" sx={{ width: { md: 'auto' } }}>
           <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Start Attendance
         </Button>
 
-        {isLoading ? (
+        {isLoading || configLoading ? (
           <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary', borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
             <CircularProgress size={24} />
             <Box component="p" sx={{ mt: 1 }}>Loading classes…</Box>

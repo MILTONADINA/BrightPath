@@ -1,0 +1,94 @@
+import { Prisma } from '@prisma/client';
+import { toTimeOfDay } from '../common/time-of-day.helper';
+import { advanceAttendanceRecordVersions } from './attendance-record-version.helper';
+
+/** Upsert a complete entry batch on the caller-owned transaction client. */
+export async function upsertAttendanceEntriesInTransaction(
+  tx: Prisma.TransactionClient,
+  data: Prisma.attendance_entriesUncheckedCreateInput[],
+  tenantId: string,
+) {
+  if (data.length === 0) return [];
+  const studentIds = data.map((entry) => entry.student_id);
+  const recordIds = [
+    ...new Set(data.map((entry) => entry.attendance_record_id)),
+  ];
+  const existingEntries = await tx.attendance_entries.findMany({
+    where: {
+      attendance_record_id: { in: recordIds },
+      student_id: { in: studentIds },
+      tenant_id: tenantId,
+    },
+    take: 500,
+  });
+  const existingMap = new Map(
+    existingEntries.map((entry) => [
+      `${entry.attendance_record_id}|${entry.student_id}`,
+      entry,
+    ]),
+  );
+  const toUpdate: {
+    id: string;
+    status: string | undefined;
+    notes: string | undefined | null;
+    arrival_time: unknown;
+  }[] = [];
+  const toCreate: Prisma.attendance_entriesUncheckedCreateInput[] = [];
+  for (const entry of data) {
+    const key = `${entry.attendance_record_id}|${entry.student_id}`;
+    const existing = existingMap.get(key);
+    if (existing) {
+      toUpdate.push({
+        id: existing.id,
+        status: entry.status,
+        notes: entry.notes,
+        arrival_time: entry.arrival_time,
+      });
+    } else {
+      toCreate.push({
+        ...entry,
+        tenant_id: tenantId,
+        arrival_time: toTimeOfDay(entry.arrival_time),
+      });
+    }
+  }
+  await Promise.all(
+    toUpdate.map((entry) =>
+      tx.attendance_entries.update({
+        where: { id: entry.id },
+        data: {
+          status: entry.status,
+          notes: entry.notes as string | undefined,
+          arrival_time: toTimeOfDay(entry.arrival_time),
+        },
+      }),
+    ),
+  );
+  await Promise.all(
+    toCreate.map((entry) =>
+      tx.attendance_entries.upsert({
+        where: {
+          attendance_record_id_student_id: {
+            attendance_record_id: entry.attendance_record_id,
+            student_id: entry.student_id,
+          },
+        },
+        create: entry,
+        update: {
+          status: entry.status,
+          notes: entry.notes as string | undefined,
+          arrival_time: toTimeOfDay(entry.arrival_time),
+        },
+      }),
+    ),
+  );
+  await advanceAttendanceRecordVersions(tx, recordIds, tenantId);
+  return tx.attendance_entries.findMany({
+    where: {
+      attendance_record_id: { in: recordIds },
+      student_id: { in: studentIds },
+      tenant_id: tenantId,
+    },
+    take: 500,
+  });
+}

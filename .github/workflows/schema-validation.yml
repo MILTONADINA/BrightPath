@@ -9,7 +9,7 @@ on:
       - 'scripts/validate-schema.ts'
       - '.github/workflows/schema-validation.yml'
   push:
-    branches: [main, develop]
+    branches: [main, dev]
     paths:
       - 'supabase/migrations/**'
       - 'apps/portal/src/lib/api/**'
@@ -43,6 +43,47 @@ jobs:
       - name: Validate schema consistency
         run: pnpm --filter @brightpath/portal db:validate
 
+  # A SEPARATE JOB on purpose. This gate used to be the last two steps of
+  # `validate-schema`, sitting after `pnpm --filter @brightpath/portal
+  # db:validate`. That step exits 1 on every single run of this repository:
+  # apps/portal/src/lib/api/userConsents.ts reads public.user_consents, which
+  # exists in supabase/migrations/20260529195500_user_consents.sql but not in
+  # the committed apps/portal/src/integrations/supabase/types.ts, and the
+  # validator treats a table missing from the generated types as an error.
+  # Because steps in a job stop at the first failure, `supabase db start` and
+  # the drift check below had NEVER executed once — the authoritative,
+  # migration-derived gate was dead behind a red step that looked like it *was*
+  # the failure.
+  #
+  # The two checks are independent and must not be able to mask each other in
+  # either direction: a source-text mismatch must never hide column, enum,
+  # relationship, or function drift, and vice versa. Keep them in separate jobs.
+  #
+  # This job needs NO repository secret or variable - only Docker on the runner
+  # and the `supabase` CLI from the root devDependencies - so it is not gated on
+  # configuration this repository does not have.
+  generated-types-freshness:
+    name: Generated Supabase types match migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       # The CLI starts an isolated Postgres container and applies every local
       # migration. Generating from that database catches column, relationship,
       # enum, and function drift that a source-text reminder can never see.
@@ -54,6 +95,10 @@ jobs:
           set -euo pipefail
           # Run from the repo root that owns supabase/config.toml; a filtered
           # package script changes cwd and can target no local project at all.
+          if ! git ls-files --error-unmatch apps/portal/src/integrations/supabase/types.ts > /dev/null 2>&1; then
+            echo "::error::apps/portal/src/integrations/supabase/types.ts is not tracked by git - the drift gate has no committed baseline and would pass vacuously"
+            exit 1
+          fi
           pnpm exec supabase gen types typescript --local > apps/portal/src/integrations/supabase/types.ts
           if ! git diff --ignore-space-at-eol --exit-code --quiet -- apps/portal/src/integrations/supabase/types.ts; then
             echo "::error::Supabase types are stale. Regenerate from repo root with: pnpm exec supabase gen types typescript --local > apps/portal/src/integrations/supabase/types.ts"
@@ -64,13 +109,37 @@ jobs:
   advisor-gate:
     name: Supabase advisor regression gate
     runs-on: ubuntu-latest
-    # Only runs when SUPABASE_ACCESS_TOKEN is configured. Skipped on
-    # forks / unconfigured runners so contributors don't see false
-    # failures.
-    if: ${{ vars.SUPABASE_PROJECT_REF != '' }}
+    # Skipped ONLY for forks, which cannot read secrets. On this repository the
+    # gate must run and must fail loudly when it cannot.
+    #
+    # It previously read `if: vars.SUPABASE_PROJECT_REF != ''`. That repository
+    # variable has never existed (`gh api repos/:owner/:repo/actions/variables`
+    # returns total_count 0), so the condition was false on every trigger and
+    # the job was silently skipped — a skipped job fails nothing and blocks no
+    # required check, so the advisor regression gate has never once run while
+    # the board reported it fine. The old comment also named
+    # SUPABASE_ACCESS_TOKEN, a secret, while the condition tested a variable, so
+    # following the comment would not have switched it on either.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Require advisor gate configuration
+        env:
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          missing=0
+          if [ -z "$PROJECT_REF" ]; then
+            echo "::error::SUPABASE_PROJECT_REF repository VARIABLE is unset - the advisor regression gate cannot run"
+            missing=1
+          fi
+          if [ -z "$ACCESS_TOKEN" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN repository SECRET is unset - the advisor regression gate cannot run"
+            missing=1
+          fi
+          [ "$missing" -eq 0 ] || exit 1
 
       - name: Setup Node.js
         uses: actions/setup-node@v7

@@ -29,10 +29,36 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 
+const sectionRows = Array.from({ length: 101 }, (_, index) => ({
+  id: `section-${index + 1}`,
+  name: `Form ${index + 1}`,
+  class_id: `class-${index + 1}`,
+  grade_level_id: `grade-${index + 1}`,
+  academic_year_id: 'year-2026',
+  created_at: new Date(2026, 0, 1, 0, 0, index),
+  classes: { name: `Class ${index + 1}` },
+}));
+
 const prisma = {
   profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+  user_roles: {
+    findMany: jest
+      .fn()
+      .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+  },
   class_sections: {
-    findMany: jest.fn().mockResolvedValue([{ id: 'cs-1', name: 'Form 1A' }]),
+    findMany: jest
+      .fn()
+      .mockImplementation(
+        (query: { cursor?: { id: string }; skip?: number; take: number }) => {
+          const cursorIndex = query.cursor
+            ? sectionRows.findIndex((row) => row.id === query.cursor?.id)
+            : -1;
+          const start = cursorIndex >= 0 ? cursorIndex + (query.skip ?? 0) : 0;
+          return sectionRows.slice(start, start + query.take);
+        },
+      ),
+    count: jest.fn().mockResolvedValue(sectionRows.length),
   },
   grade_levels: {
     findMany: jest.fn().mockResolvedValue([{ id: 'gl-1', name: 'Form 1' }]),
@@ -84,13 +110,29 @@ describe('classes route resolution (literal routes vs :id)', () => {
     await app.close();
   });
 
-  it('GET /classes/sections resolves to findAllSections (NOT the :id 400)', async () => {
-    const res = await request(app.getHttpServer())
+  it('GET /classes/sections resolves and returns every tagged row across the real route', async () => {
+    const first = await request(app.getHttpServer())
       .get('/api/v1/classes/sections')
+      .query({ limit: 100 })
       .expect(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data).toEqual([{ id: 'cs-1', name: 'Form 1A' }]);
-    expect(prisma.class_sections.findMany).toHaveBeenCalled();
+    const firstPage = first.body.data;
+    const second = await request(app.getHttpServer())
+      .get('/api/v1/classes/sections')
+      .query({ limit: 100, after: firstPage.meta.nextCursor })
+      .expect(200);
+    const secondPage = second.body.data;
+    const rows = [...firstPage.data, ...secondPage.data];
+
+    expect(rows).toHaveLength(101);
+    expect([rows[0].id, rows[99].id, rows[100].id]).toEqual([
+      'section-1',
+      'section-100',
+      'section-101',
+    ]);
+    expect(new Set(rows.map((row) => row.id)).size).toBe(101);
+    expect(firstPage.meta.total).toBe(rows.length);
+    expect(secondPage.meta.total).toBe(rows.length);
+    expect(secondPage.meta.hasMore).toBe(false);
   });
 
   it('GET /classes/grade-levels resolves to the literal route (NOT the :id 400)', async () => {

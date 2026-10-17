@@ -8,6 +8,7 @@ import {
   Query,
   UseGuards,
   Request,
+  ParseIntPipe,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -26,6 +27,7 @@ import {
   UpdateUniversityApplicationDto,
   CreateCareerAssessmentDto,
 } from './dto/institution.dto';
+import { listUniApps } from './institution-secondary-uni-query.helper';
 
 @ApiTags('Institution')
 @ApiBearerAuth('supabase-jwt')
@@ -34,7 +36,7 @@ import {
 export class InstitutionSecondaryUniController {
   constructor(private readonly secondaryService: SecondaryService) {}
   @Get('secondary/university-applications')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.STUDENT)
   @ApiOperation({ summary: 'List university applications' })
   @ApiResponse({ status: 200, description: 'Applications returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -44,16 +46,11 @@ export class InstitutionSecondaryUniController {
     studentId?: string,
     @Query('status') status?: string,
   ) {
-    return this.secondaryService.getUniversityApplications(
-      req.user.sub,
-      studentId,
-      status,
-      req.authorizedRoles ?? req.userRoles,
-    );
+    return listUniApps(this.secondaryService, req, studentId, status);
   }
 
   @Post('secondary/university-applications')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.STUDENT)
   @ApiOperation({ summary: 'Create a university application' })
   @ApiResponse({
     status: 201,
@@ -96,21 +93,18 @@ export class InstitutionSecondaryUniController {
   }
 
   @Get('secondary/career-assessments')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all career assessments for the tenant' })
   @ApiResponse({ status: 200, description: 'Career assessments returned' })
   listCareerAssessments(
     @Request() req: AuthenticatedRequest,
-    @Query('limit') limit?: string,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
   ) {
-    return this.secondaryService.listCareerAssessments(
-      req.user.sub,
-      limit ? Number(limit) : undefined,
-    );
+    return this.secondaryService.listCareerAssessments(req.user.sub, limit);
   }
 
   @Get('secondary/career-assessments/stats')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Career-counseling summary stats for the tenant' })
   @ApiResponse({ status: 200, description: 'Career counseling stats returned' })
   getCareerStats(@Request() req: AuthenticatedRequest) {
@@ -129,11 +123,15 @@ export class InstitutionSecondaryUniController {
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
-    return this.secondaryService.getCareerAssessments(req.user.sub, studentId);
+    return this.secondaryService.getCareerAssessments(
+      req.user.sub,
+      studentId,
+      req.authorizedRoles ?? req.userRoles,
+    );
   }
 
   @Post('secondary/career-assessments')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a career assessment' })
   @ApiResponse({
     status: 201,

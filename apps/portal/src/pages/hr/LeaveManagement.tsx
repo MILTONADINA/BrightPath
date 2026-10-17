@@ -15,16 +15,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLeaveRequests } from "@/hooks/useLeave";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface LeaveRequest { id: string; leave_type: string; start_date: string; end_date: string; days_requested: number; status: string; reason?: string; }
 
 export default function LeaveManagement() {
   const { data: allRequests, isLoading, error, } = useLeaveRequests();
-  const { data: pending, } = useLeaveRequests("pending");
-  const { data: approved, } = useLeaveRequests("approved");
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -42,8 +40,8 @@ export default function LeaveManagement() {
     );
   }
   const typedAll = (allRequests || []) as LeaveRequest[];
-  const typedPending = (pending || []) as LeaveRequest[];
-  const typedApproved = (approved || []) as LeaveRequest[];
+  const typedPending = typedAll.filter(r => r.status === "pending");
+  const typedApproved = typedAll.filter(r => r.status === "approved");
   const rejected = typedAll.filter(r => r.status === "rejected");
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", rejected: "destructive", cancelled: "outline" };
@@ -54,11 +52,11 @@ export default function LeaveManagement() {
       <Table>
         <TableHeader><TableRow><TableHead>Type</TableHead><TableHead>From</TableHead><TableHead>To</TableHead><TableHead sx={{ textAlign: 'center' }}>Days</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
         <TableBody>
-          {requests.slice(0, 20).map((req) => (
+          {requests.map((req) => (
             <TableRow key={req.id}>
               <TableCell><Badge variant={typeColors[req.leave_type] || "outline"}>{req.leave_type}</Badge></TableCell>
-              <TableCell>{format(new Date(req.start_date), "MMM d, yyyy")}</TableCell>
-              <TableCell>{format(new Date(req.end_date), "MMM d, yyyy")}</TableCell>
+              <TableCell>{formatDbDate(req.start_date, "MMM d, yyyy")}</TableCell>
+              <TableCell>{formatDbDate(req.end_date, "MMM d, yyyy")}</TableCell>
               <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{req.days_requested}</TableCell>
               <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[req.status] || "outline"}>{req.status}</Badge></TableCell>
             </TableRow>

@@ -23,7 +23,8 @@ part 'create_program_dto.g.dart';
 /// * [admissionRequirements] - Admission requirements
 /// * [isActive] - Whether the program is active
 @BuiltValue()
-abstract class CreateProgramDto implements Built<CreateProgramDto, CreateProgramDtoBuilder> {
+abstract class CreateProgramDto
+    implements Built<CreateProgramDto, CreateProgramDtoBuilder> {
   /// Organization ID
   @BuiltValueField(wireName: r'organization_id')
   String? get organizationId;
@@ -70,17 +71,19 @@ abstract class CreateProgramDto implements Built<CreateProgramDto, CreateProgram
 
   CreateProgramDto._();
 
-  factory CreateProgramDto([void updates(CreateProgramDtoBuilder b)]) = _$CreateProgramDto;
+  factory CreateProgramDto([void updates(CreateProgramDtoBuilder b)]) =
+      _$CreateProgramDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateProgramDtoBuilder b) => b
-      ..isActive = true;
+  static void _defaults(CreateProgramDtoBuilder b) => b..isActive = true;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateProgramDto> get serializer => _$CreateProgramDtoSerializer();
+  static Serializer<CreateProgramDto> get serializer =>
+      _$CreateProgramDtoSerializer();
 }
 
-class _$CreateProgramDtoSerializer implements PrimitiveSerializer<CreateProgramDto> {
+class _$CreateProgramDtoSerializer
+    implements PrimitiveSerializer<CreateProgramDto> {
   @override
   final Iterable<Type> types = const [CreateProgramDto, _$CreateProgramDto];
 
@@ -169,7 +172,11 @@ class _$CreateProgramDtoSerializer implements PrimitiveSerializer<CreateProgramD
     CreateProgramDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -289,4 +296,3 @@ class _$CreateProgramDtoSerializer implements PrimitiveSerializer<CreateProgramD
     return result.build();
   }
 }
-

@@ -16,7 +16,7 @@ export function useReportTemplates() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: templates, isLoading, error } = useQuery({
+  const { data: templates, isLoading, error, refetch } = useQuery({
     queryKey: ["report-templates", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -97,7 +97,7 @@ export function useReportTemplates() {
   });
 
   return {
-    templates: templates || [], isLoading, error: (error as Error),
+    templates: templates || [], isLoading, error: (error as Error | null), refetch,
     createTemplate: createMutation.mutate, updateTemplate: updateMutation.mutate, deleteTemplate: deleteMutation.mutate,
     isCreating: createMutation.isPending, isUpdating: updateMutation.isPending, isDeleting: deleteMutation.isPending,
   };

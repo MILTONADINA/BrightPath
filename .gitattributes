@@ -1,1 +1,2 @@
 * text=auto eol=lf
+.claude/hooks/god-files-guard.mjs text eol=lf diff

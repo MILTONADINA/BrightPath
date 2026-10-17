@@ -5,9 +5,10 @@ import {
 } from './communication-broadcast-dispatch.util';
 
 /**
- * Resolve the audience to a de-duplicated set of tenant-scoped user ids.
+ * Resolve the audience to a de-duplicated set of school-scoped user ids.
  *
- * A broadcast targets the WHOLE tenant, so we cursor-page the full result set
+ * A broadcast targets the caller's authorized school, so we cursor-page the
+ * full result set
  * (no audience-wide `take` cap) — otherwise every recipient past the cap is
  * silently dropped from both recipient_count AND actual delivery. Each page is
  * itself a bounded findMany, so there is no unbounded scan.
@@ -15,6 +16,7 @@ import {
 export async function resolveBroadcastRecipients(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string,
   type: string,
   filterIds: string[],
 ): Promise<string[]> {
@@ -30,6 +32,7 @@ export async function resolveBroadcastRecipients(
           // and silently truncates the broadcast audience mid-run.
           where: {
             tenant_id: tenantId,
+            organization_id: organizationId,
             status: { notIn: BROADCAST_EXCLUDED_STATUSES },
             archived_at: null,
             ...(cursor ? { id: { gt: cursor } } : {}),
@@ -47,6 +50,13 @@ export async function resolveBroadcastRecipients(
         prisma.user_roles.findMany({
           where: {
             tenant_id: tenantId,
+            // A NULL role is the repository's canonical tenant-wide grant and
+            // is therefore effective inside this school too. The matching
+            // profile below still has to belong to this exact organization.
+            OR: [
+              { organization_id: organizationId },
+              { organization_id: null },
+            ],
             role: { in: filterIds },
             ...(cursor ? { id: { gt: cursor } } : {}),
           },
@@ -65,6 +75,7 @@ export async function resolveBroadcastRecipients(
       where: {
         id: { in: [...new Set(ids)] },
         tenant_id: tenantId,
+        organization_id: organizationId,
         status: { notIn: BROADCAST_EXCLUDED_STATUSES },
         archived_at: null,
       },
@@ -82,6 +93,7 @@ export async function resolveBroadcastRecipients(
     where: {
       id: { in: uniqueIds },
       tenant_id: tenantId,
+      organization_id: organizationId,
       status: { notIn: BROADCAST_EXCLUDED_STATUSES },
       archived_at: null,
     },

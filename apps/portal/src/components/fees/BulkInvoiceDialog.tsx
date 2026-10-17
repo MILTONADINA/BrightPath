@@ -10,16 +10,31 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useBulkGenerateInvoices } from "@/hooks/useBulkOperations";
 import { useTerms } from "@/hooks/useAcademicData";
-import { useFeeProfiles } from "@/hooks/useFees";
+import { useFeeProfiles, useFeeStats } from "@/hooks/useFees";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { StudentWithProfile } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
+import { BulkPartialResultAlert } from "@/components/shared/BulkPartialResultAlert";
+import { multiplyExactMoneyByInteger, sumExactMoney } from '@/lib/exact-money';
 
 interface BulkInvoiceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  students: StudentWithProfile[];
+  students: Array<{
+    id: string;
+    admission_number: string;
+    first_name?: string;
+    last_name?: string;
+    profiles?: { full_name?: string | null } | null;
+  }>;
+}
+
+function studentName(student: BulkInvoiceDialogProps['students'][number]) {
+  return student.profiles?.full_name ?? (
+    [student.first_name, student.last_name].filter(Boolean).join(' ') ||
+    student.admission_number
+  );
 }
 
 export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceDialogProps) {
@@ -30,7 +45,10 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
 
   const { data: terms } = useTerms();
   const { data: feeProfiles } = useFeeProfiles();
+  const { data: feeStats } = useFeeStats();
   const bulkInvoiceMutation = useBulkGenerateInvoices();
+  // INV-MONEY-001: bulk fee amounts use the tenant ledger unit returned by /finance/stats.
+  const feeCurrency = resolveNamedFeeCurrency(feeStats?.currency);
 
   const handleToggleStudent = (studentId: string) => {
     setSelectedStudentIds((prev) =>
@@ -54,9 +72,23 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
     );
   };
 
-  const totalAmount = feeProfiles
-    ?.filter((f) => selectedFeeProfileIds.includes(f.id))
-    .reduce((sum, f) => sum + Number(f.amount), 0) || 0;
+  let totalAmount: string | null = null;
+  try {
+    totalAmount = sumExactMoney(
+      (feeProfiles ?? [])
+        .filter((fee) => selectedFeeProfileIds.includes(fee.id))
+        .map((fee) => fee.amount),
+      'selected fee profile total',
+    );
+  } catch {
+    // A malformed fee is not a zero-value fee. The summary stays explicitly
+    // unavailable and the backend remains the authority for generation.
+    totalAmount = null;
+  }
+  const allStudentsTotal =
+    totalAmount === null
+      ? null
+      : multiplyExactMoneyByInteger(totalAmount, selectedStudentIds.length);
 
   const handleSubmit = async () => {
     const academicYearId = terms?.find((t) => t.id === termId)?.academic_year_id;
@@ -64,7 +96,7 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
       return;
     }
 
-    await bulkInvoiceMutation.mutateAsync({
+    const result = await bulkInvoiceMutation.mutateAsync({
       studentIds: selectedStudentIds,
       academicYearId,
       termId,
@@ -72,6 +104,16 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
       dueDate,
     });
 
+    if (result.failed > 0) {
+      setSelectedStudentIds(
+        result.outcomes
+          .filter((outcome) => outcome.status === "failed")
+          .map((outcome) => outcome.requestedId),
+      );
+      return;
+    }
+
+    bulkInvoiceMutation.reset?.();
     onOpenChange(false);
     setSelectedStudentIds([]);
     setSelectedFeeProfileIds([]);
@@ -110,7 +152,7 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
                       onCheckedChange={() => handleToggleStudent(student.id)}
                     />
                     <Box sx={{ flex: 1 }}>
-                      <Box component="p" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>{student.profiles?.full_name}</Box>
+                      <Box component="p" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>{studentName(student)}</Box>
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{student.admission_number}</Box>
                     </Box>
                   </Box>
@@ -174,7 +216,7 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
                           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{profile.description}</Box>
                         </div>
                       </Box>
-                      <Badge variant="outline">KES {Number(profile.amount).toLocaleString()}</Badge>
+                      <Badge variant="outline">{formatFeeAggregate(profile.amount, feeCurrency)}</Badge>
                     </Box>
                   ))}
                 </Box>
@@ -185,16 +227,24 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box component="span" sx={{ fontWeight: 600 }}>Total per Invoice:</Box>
                 <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>
-                  KES {totalAmount.toLocaleString()}
+                  {formatFeeAggregate(totalAmount, feeCurrency)}
                 </Box>
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
-                {selectedStudentIds.length} students × KES {totalAmount.toLocaleString()} = KES{" "}
-                {(selectedStudentIds.length * totalAmount).toLocaleString()}
+                {selectedStudentIds.length} students × {formatFeeAggregate(totalAmount, feeCurrency)} ={" "}
+                {formatFeeAggregate(allStudentsTotal, feeCurrency)}
               </Box>
             </Box>
           </Box>
         </Box>
+
+        <BulkPartialResultAlert
+          outcomes={bulkInvoiceMutation.data?.outcomes}
+          labelFor={(id) => {
+            const student = students.find((row) => row.id === id);
+            return student ? studentName(student) : id;
+          }}
+        />
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -34,8 +34,8 @@ export class FilesService {
 
   // ── Delegated to FilesUploadService ──
 
-  requestUploadUrl(dto: RequestUploadUrlDto, tenantId: string) {
-    return this.uploadService.requestUploadUrl(dto, tenantId);
+  requestUploadUrl(dto: RequestUploadUrlDto, tenantId: string, userId: string) {
+    return this.uploadService.requestUploadUrl(dto, tenantId, userId);
   }
 
   // ── Delegated to FilesStorageService ──

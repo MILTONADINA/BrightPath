@@ -7,6 +7,7 @@ import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import CheckIcon from "@mui/icons-material/Check";
 import PublicIcon from "@mui/icons-material/Public";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,17 +17,43 @@ import {
 import { useLocale } from "@/hooks/useLocale";
 
 export function LanguageSelector() {
-  const { supportedLocales, currentLocale, updatePreference, isUpdating } = useLocale();
+  const {
+    supportedLocales, currentLocale, updatePreference, isUpdating,
+    isLoading, error, retry,
+  } = useLocale();
 
   const handleLocaleChange = (localeCode: string) => {
     updatePreference({ locale_code: localeCode });
   };
 
-  if (!supportedLocales || supportedLocales.length === 0) {
+  if (isLoading) {
+    return (
+      <Button variant="ghost" size="sm" disabled aria-label="Loading language preference">
+        <PublicIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+      </Button>
+    );
+  }
+
+  if (error) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={retry}
+        aria-label="Language preference unavailable. Retry"
+        title="Language preference unavailable — retry"
+      >
+        <RefreshIcon sx={{ fontSize: 16, mr: 1 }} aria-hidden="true" />
+        Unavailable
+      </Button>
+    );
+  }
+
+  if (supportedLocales.length === 0) {
     return null;
   }
 
-  const currentLocaleName = supportedLocales.find(l => l.locale_code === currentLocale)?.locale_name || 'English';
+  const currentLocaleName = supportedLocales.find(l => l.locale_code === currentLocale)?.locale_name || 'Not set';
 
   return (
     <DropdownMenu>
@@ -62,10 +89,10 @@ export function LanguageSelector() {
           <DropdownMenuItem
             key={locale.id}
             onClick={() => handleLocaleChange(locale.locale_code)}
-            className="touch-target-sm" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}
             aria-selected={locale.locale_code === currentLocale}
           >
-            <span>{locale.locale_name}</span>
+            <Box component="span">{locale.locale_name}</Box>
             {locale.locale_code === currentLocale && (
               <CheckIcon sx={{ fontSize: 16, ml: 1 }} aria-hidden="true" />
             )}

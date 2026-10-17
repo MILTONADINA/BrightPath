@@ -4,6 +4,7 @@
  */
 
 import MenuBookIcon from "@mui/icons-material/MenuBook";
+import { isOverdue as isLoanOverdue, overdueLoans, tenantToday } from "./overdue";
 import { ErrorState } from "@/components/shared/ErrorState";
 import BookIcon from "@mui/icons-material/Book";
 import HistoryIcon from "@mui/icons-material/History";
@@ -15,20 +16,24 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLibraryBooks, useLibraryBorrowings, useLibraryStats } from "@/hooks/useLibrary";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { EmptyState } from "@/components/common/EmptyState";
 import { useNavigate } from "react-router-dom";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Book { id: string; title: string; author: string; isbn?: string; category?: string; total_copies: number; available_copies: number; }
 interface Borrowing { id: string; borrowed_date: string; due_date: string; returned_date?: string | null; library_books?: { title: string } }
 
 export default function LibraryDashboard() {
+  // library_fines are recorded in the tenant's currency; the tile printed a
+  // hard-coded "$" over a KES/NGN ledger.
+  const { formatCurrency, locale } = useTenantConfig();
   const navigate = useNavigate();
-  const { data: books, isLoading: booksLoading, } = useLibraryBooks();
-  const { data: borrowings, isLoading: borrowingsLoading, error, } = useLibraryBorrowings();
-  const { data: stats, } = useLibraryStats();
+  const { data: books, isLoading: booksLoading, error: booksError, refetch: refetchBooks } = useLibraryBooks();
+  const { data: borrowings, isLoading: borrowingsLoading, error: borrowingsError, refetch: refetchBorrowings } = useLibraryBorrowings();
+  const { data: stats, error: statsError, refetch: refetchStats } = useLibraryStats();
 
   const isLoading = booksLoading || borrowingsLoading;
 
@@ -37,22 +42,32 @@ export default function LibraryDashboard() {
   }
 
 
-  // Error state
+  const error = booksError || borrowingsError || statsError;
+  // INV-TRUTH-001: failed library reads are unavailable, not empty books or zero stats.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchBooks(), refetchBorrowings(), refetchStats()]); }}
       />
     );
   }
   const typedBooks = (books || []) as Book[];
   const typedBorrowings = (borrowings || []) as Borrowing[];
-  const typedStats = stats || { totalBooks: 0, totalBorrowed: 0, overdueBorrowings: 0, pendingFinesAmount: 0 };
+  const typedStats = stats || { totalBooks: 0, totalBorrowed: 0, overdueBorrowings: 0, pendingFinesAmount: '0.00' };
 
   const activeBorrowings = typedBorrowings.filter(b => !b.returned_date);
-  const overdue = typedBorrowings.filter(b => !b.returned_date && new Date(b.due_date) < new Date());
+  // due_date is @db.Date — a calendar DAY. Comparing it to `new Date()` made a
+  // loan due TODAY read as overdue from 00:00 UTC (03:00 in Nairobi), so this
+  // tile contradicted the server-filtered /library/overdue list all day.
+  // Resolved ONCE here so the tile and the per-row badge below cannot answer
+  // from different predicates — the badge used to keep its own `new Date()`
+  // comparison and so read "Overdue" on the very loans this tile counted as
+  // fine, 87 lines apart in the same component.
+  const today = tenantToday(locale?.timezone);
+  const overdue = overdueLoans(typedBorrowings, today);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -78,14 +93,19 @@ export default function LibraryDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
             <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.overdueBorrowings || overdue.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{/* Read the QUERY, not the zero-filled fallback: `typedStats` is
+                  `stats || { …overdueBorrowings: 0 }`, so `0 ?? overdue.length`
+                  is 0 and an unresolved or failed /library/stats printed a
+                  fabricated zero beside a non-empty overdue list.
+                  `undefined ?? …` falls through; a genuine server 0 still wins. */}
+              {stats?.overdueBorrowings ?? overdue.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Fines</CardTitle>
             <HistoryIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>${(typedStats.pendingFinesAmount || 0).toFixed(2)}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{formatCurrency(typedStats.pendingFinesAmount || 0)}</Box></CardContent>
         </Card>
       </Box>
 
@@ -133,12 +153,12 @@ export default function LibraryDashboard() {
                   <TableHeader><TableRow><TableHead>Book</TableHead><TableHead>Borrowed</TableHead><TableHead>Due</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {activeBorrowings.slice(0, 20).map((b) => {
-                      const isOverdue = new Date(b.due_date) < new Date();
+                      const isOverdue = isLoanOverdue(b, today);
                       return (
                         <TableRow key={b.id}>
                           <TableCell sx={{ fontWeight: 500 }}>{b.library_books?.title || "-"}</TableCell>
-                          <TableCell>{b.borrowed_date ? format(new Date(b.borrowed_date), "MMM d, yyyy") : "-"}</TableCell>
-                          <TableCell>{format(new Date(b.due_date), "MMM d, yyyy")}</TableCell>
+                          <TableCell>{b.borrowed_date ? formatDbDate(b.borrowed_date, "MMM d, yyyy") : "-"}</TableCell>
+                          <TableCell>{formatDbDate(b.due_date, "MMM d, yyyy")}</TableCell>
                           <TableCell sx={{ textAlign: 'center' }}><Badge sx={isOverdue ? { bgcolor: 'error.light', color: 'error.dark' } : { bgcolor: 'success.light', color: 'success.dark' }}>{isOverdue ? "Overdue" : "Active"}</Badge></TableCell>
                         </TableRow>
                       );

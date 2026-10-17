@@ -97,6 +97,26 @@ describe('HttpExceptionFilter', () => {
   // =========================================================================
 
   describe('HttpException', () => {
+    it('preserves a structured machine-readable code from an HttpException', () => {
+      const exception = new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: 'MFA_REQUIRED',
+        message: 'Complete MFA verification.',
+      });
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.json.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code: 'MFA_REQUIRED',
+            message: 'Complete MFA verification.',
+          }),
+        }),
+      );
+    });
+
     it('should handle string response exceptions', () => {
       const exception = new HttpException('Not found', HttpStatus.NOT_FOUND);
 

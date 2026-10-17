@@ -1,8 +1,11 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { MfaFactorProof } from '../security/security-mfa-factor-version.helper';
 
 export const MFA_SESSION_VERIFIED_AT = 'mfa_verified_at';
+export const MFA_SESSION_FACTOR_ID = 'mfa_factor_id';
+export const MFA_SESSION_FACTOR_VERSION = 'mfa_factor_version';
 
 interface MfaSessionIdentity {
   sub?: string;
@@ -27,12 +30,30 @@ function jsonObject(value: unknown): Record<string, Prisma.JsonValue> {
     : {};
 }
 
-/** Read a valid server-recorded MFA proof timestamp from session metadata. */
-export function mfaSessionProofAt(deviceInfo: unknown): Date | null {
-  const raw = jsonObject(deviceInfo)[MFA_SESSION_VERIFIED_AT];
+export interface MfaSessionProof {
+  at: Date;
+  factorId: string;
+  factorVersion: number;
+}
+
+/** Read a complete server-recorded proof bound to one factor version. */
+export function mfaSessionProof(deviceInfo: unknown): MfaSessionProof | null {
+  const metadata = jsonObject(deviceInfo);
+  const raw = metadata[MFA_SESSION_VERIFIED_AT];
+  const factorId = metadata[MFA_SESSION_FACTOR_ID];
+  const factorVersion = metadata[MFA_SESSION_FACTOR_VERSION];
   if (typeof raw !== 'string') return null;
   const time = Date.parse(raw);
-  return Number.isFinite(time) ? new Date(time) : null;
+  return Number.isFinite(time) &&
+    typeof factorId === 'string' &&
+    typeof factorVersion === 'number' &&
+    Number.isInteger(factorVersion)
+    ? { at: new Date(time), factorId, factorVersion }
+    : null;
+}
+
+export function mfaSessionProofAt(deviceInfo: unknown): Date | null {
+  return mfaSessionProof(deviceInfo)?.at ?? null;
 }
 
 /** Bind one successful MFA challenge to the exact Supabase session_id. */
@@ -40,6 +61,7 @@ export async function recordMfaSessionProof(
   prisma: PrismaService,
   userId: string,
   rawIdentity: unknown,
+  factor: MfaFactorProof,
 ): Promise<void> {
   const identity = identityFrom(rawIdentity);
   if (identity.sub !== userId) {
@@ -79,6 +101,8 @@ export async function recordMfaSessionProof(
   const deviceInfo = {
     ...jsonObject(existing?.device_info),
     [MFA_SESSION_VERIFIED_AT]: now.toISOString(),
+    [MFA_SESSION_FACTOR_ID]: factor.factorId,
+    [MFA_SESSION_FACTOR_VERSION]: factor.factorVersion,
   } as Prisma.InputJsonObject;
 
   if (existing) {

@@ -1,7 +1,7 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { assertNoConflict } from './sync-upsert.helpers';
+import { assertNoConflict, throwSyncConflict } from './sync-upsert.helpers';
 import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
 import { SyncUpsertResult } from './sync-upsert.runners';
 
@@ -9,6 +9,7 @@ import { SyncUpsertResult } from './sync-upsert.runners';
 // officer is confined to their own rounds (officer_id). Mirrors the per-record
 // ownership rule the online security-ops path enforces.
 const PRIVILEGED_ROUND_ROLES = ['admin', 'principal'];
+export const MAX_SECURITY_ROUND_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 /**
  * Tenant-scoped, idempotent, last-write-wins upsert of an offline security
@@ -29,6 +30,17 @@ export async function upsertSecurityRound(
   tenantId: string,
   roles?: string[],
 ): Promise<SyncUpsertResult> {
+  const capturedAt = dto.round_time ? new Date(dto.round_time) : undefined;
+  if (
+    capturedAt &&
+    capturedAt.getTime() > Date.now() + MAX_SECURITY_ROUND_CLOCK_SKEW_MS
+  ) {
+    throw new BadRequestException({
+      code: 'SYNC.ROUND_TIME_AHEAD',
+      message: 'round_time cannot be more than 5 minutes in the future',
+      corrected_round_time: new Date().toISOString(),
+    });
+  }
   const data = {
     checkpoint: dto.checkpoint,
     status: dto.status ?? 'clear',
@@ -38,7 +50,7 @@ export async function upsertSecurityRound(
     // no-signal area must keep its true time or rounds/today and the activity
     // log order by reconnect time. Absent (old clients), the DB default
     // now() applies.
-    ...(dto.round_time ? { round_time: new Date(dto.round_time) } : {}),
+    ...(capturedAt ? { round_time: capturedAt } : {}),
   };
 
   const existing = await prisma.security_rounds.findFirst({
@@ -54,11 +66,39 @@ export async function upsertSecurityRound(
     if (!privileged && existing.officer_id !== userId) {
       throw new ForbiddenException('You can only update your own rounds');
     }
+
+    // A payload without a base version is create-shaped. If its client UUID
+    // already exists, the original CREATE committed and this is an idempotent
+    // replay (typically after its response was lost). Never re-apply those
+    // stale create fields over later patrol corrections; real offline edits
+    // carry a base version and continue through conflict detection below.
+    if (!dto._base_updated_at) {
+      return {
+        success: true,
+        id: existing.id,
+        server_updated_at: existing.updated_at.toISOString(),
+        created: false,
+      };
+    }
+
     assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-    const u = await prisma.security_rounds.update({
-      where: { id: existing.id },
-      data: { ...data, updated_at: new Date() },
+    const updatedAt = new Date(
+      Math.max(Date.now(), existing.updated_at.getTime() + 1),
+    );
+    const [u] = await prisma.security_rounds.updateManyAndReturn({
+      where: {
+        id: existing.id,
+        tenant_id: tenantId,
+        updated_at: existing.updated_at,
+      },
+      data: { ...data, updated_at: updatedAt },
     });
+    if (!u) {
+      const current = await prisma.security_rounds.findFirst({
+        where: { id: existing.id, tenant_id: tenantId },
+      });
+      throwSyncConflict(current ?? existing);
+    }
     audit.log({
       tenantId,
       userId,

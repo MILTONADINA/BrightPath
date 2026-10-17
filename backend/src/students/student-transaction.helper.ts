@@ -35,3 +35,23 @@ export async function runStudentSerializableTransaction<T>(
     }
   }
 }
+
+/**
+ * A concurrent retry can lose the unique receipt insert after the winner
+ * commits. Re-run once so the callback observes and reconciles that receipt.
+ * A natural-key collision repeats and is still surfaced to the caller.
+ */
+export async function runStudentReceiptTransaction<T>(
+  prisma: PrismaService,
+  operation: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  try {
+    return await runStudentSerializableTransaction(prisma, operation);
+  } catch (error) {
+    const collision =
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002';
+    if (!collision) throw error;
+    return runStudentSerializableTransaction(prisma, operation);
+  }
+}

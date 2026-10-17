@@ -75,6 +75,22 @@ describe('CommunicationExtendedMessagesController', () => {
     ]);
   });
 
+  it('parentToSchool excludes support roles that did not authorize the parent route', () => {
+    service.parentToSchool.mockReturnValue({ delivered: true });
+    const req = {
+      user: { tenant_id: 't-3', sub: 'p-3' },
+      userRoles: ['parent', 'nurse'],
+      authorizedRoles: ['parent'],
+    } as never;
+    const dto = { childId: 'c-3', body: 'about my child' } as never;
+
+    controller.parentToSchool(dto, req);
+
+    expect(service.parentToSchool).toHaveBeenCalledWith('t-3', 'p-3', dto, [
+      'parent',
+    ]);
+  });
+
   it('parentToSchool defaults to empty roles when none on request', () => {
     service.parentToSchool.mockReturnValue({ delivered: true });
     const req = { user: { tenant_id: 't-3', sub: 'p-3' } } as never;
@@ -120,6 +136,40 @@ describe('CommunicationExtendedMessagesController', () => {
       'p-6',
       's-6',
       ['parent'],
+    );
+  });
+
+  it('studentMessages preserves family scope for an excluded support role', () => {
+    const req = {
+      user: { tenant_id: 't-6', sub: 'p-6' },
+      userRoles: ['parent', 'nurse'],
+      authorizedRoles: ['parent'],
+    } as never;
+
+    controller.studentMessages('s-6', req);
+
+    expect(studentThread.studentThread).toHaveBeenCalledWith(
+      't-6',
+      'p-6',
+      's-6',
+      ['parent'],
+    );
+  });
+
+  it('studentMessages retains tenant-wide scope for a staff role that authorized the route', () => {
+    const req = {
+      user: { tenant_id: 't-6', sub: 'teacher-6' },
+      userRoles: ['parent', 'teacher'],
+      authorizedRoles: ['parent', 'teacher'],
+    } as never;
+
+    controller.studentMessages('s-6', req);
+
+    expect(studentThread.studentThread).toHaveBeenCalledWith(
+      't-6',
+      'teacher-6',
+      's-6',
+      ['parent', 'teacher'],
     );
   });
 

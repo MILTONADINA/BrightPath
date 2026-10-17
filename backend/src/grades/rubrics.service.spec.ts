@@ -12,7 +12,10 @@ describe('RubricsService', () => {
     tx = {
       rubric_criteria: { findMany: jest.fn(), deleteMany: jest.fn() },
       rubric_levels: { deleteMany: jest.fn() },
-      submission_rubric_scores: { deleteMany: jest.fn() },
+      submission_rubric_scores: {
+        deleteMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+      },
       grading_rubrics: { deleteMany: jest.fn() },
     };
     prisma = {
@@ -99,13 +102,14 @@ describe('RubricsService', () => {
   });
 
   describe('remove', () => {
-    it('deletes a tenant-owned rubric and cascades children', async () => {
+    it('deletes an UNMARKED rubric and its authored config', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.grading_rubrics.findFirst.mockResolvedValue({ id: 'r1' });
       tx.rubric_criteria.findMany.mockResolvedValue([
         { id: 'c1' },
         { id: 'c2' },
       ]);
+      tx.submission_rubric_scores.count.mockResolvedValue(0);
 
       const result = await service.remove('r1', 'u1');
 
@@ -113,9 +117,8 @@ describe('RubricsService', () => {
         where: { id: 'r1', tenant_id: 't1' },
         select: { id: true },
       });
-      expect(tx.submission_rubric_scores.deleteMany).toHaveBeenCalledWith({
-        where: { criteria_id: { in: ['c1', 'c2'] }, tenant_id: 't1' },
-      });
+      // Student marking is never deleted by this path any more — it BLOCKS.
+      expect(tx.submission_rubric_scores.deleteMany).not.toHaveBeenCalled();
       expect(tx.rubric_levels.deleteMany).toHaveBeenCalledWith({
         where: { criteria_id: { in: ['c1', 'c2'] }, tenant_id: 't1' },
       });
@@ -126,6 +129,24 @@ describe('RubricsService', () => {
         where: { id: 'r1', tenant_id: 't1' },
       });
       expect(result).toEqual({ id: 'r1', deleted: true });
+    });
+
+    it('REGRESSION: refuses to delete a rubric that carries student marking', async () => {
+      // The service used to deleteMany() the scores itself, stepping around a
+      // foreign key the database declares ON DELETE NO ACTION precisely to
+      // stop this. points_awarded, feedback, graded_by and graded_at have no
+      // deleted_at, and the portal fires this from a single unconfirmed click.
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.grading_rubrics.findFirst.mockResolvedValue({ id: 'r1' });
+      tx.rubric_criteria.findMany.mockResolvedValue([{ id: 'c1' }]);
+      tx.submission_rubric_scores.count.mockResolvedValue(3);
+
+      await expect(service.remove('r1', 'u1')).rejects.toThrow(
+        /3 student rubric score\(s\)/,
+      );
+      expect(tx.grading_rubrics.deleteMany).not.toHaveBeenCalled();
+      expect(tx.rubric_criteria.deleteMany).not.toHaveBeenCalled();
+      expect(tx.rubric_levels.deleteMany).not.toHaveBeenCalled();
     });
 
     it('skips child cascade when the rubric has no criteria', async () => {

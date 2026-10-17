@@ -44,4 +44,13 @@ describe('BillingUsageHistoryService', () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
     await expect(service.history(U)).rejects.toThrow(ForbiddenException);
   });
+
+  it('uses the request tenant snapshot without re-reading a mutable profile', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: 'stale' });
+    await service.history(U, T);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(
+      prisma.tenant_usage_snapshots.findMany.mock.calls[0][0].where,
+    ).toEqual({ tenant_id: T });
+  });
 });

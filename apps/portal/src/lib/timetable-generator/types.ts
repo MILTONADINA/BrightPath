@@ -29,7 +29,7 @@ export interface Assignment {
   classSectionId: string;
   courseId: string;
   teacherId: string;
-  room: string;
+  room: string | null;
   slot: TimeSlot;
 }
 

@@ -42,17 +42,30 @@ export function useStoresStats() {
 // Store Item Hooks
 // ============================================
 
-export function useStoreItems(searchTerm?: string, limit?: number) {
+export function useStoreItems(searchTerm?: string, limit = 50, page = 1) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["store-items", profile?.tenant_id, searchTerm, limit],
+    queryKey: ["store-items", profile?.tenant_id, searchTerm, limit, page],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return storesApi.fetchStoreItems(profile.tenant_id, searchTerm, limit);
+      return storesApi.fetchStoreItems(profile.tenant_id, searchTerm, limit, page);
     },
     enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useCompleteStoreItemsForReport(enabled: boolean, searchTerm?: string) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["store-items-complete-report", profile?.tenant_id, searchTerm],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      return storesApi.fetchAllStoreItemsForReport(profile.tenant_id, searchTerm);
+    },
+    enabled: enabled && !!profile?.tenant_id,
+    staleTime: 60 * 1000,
   });
 }
 

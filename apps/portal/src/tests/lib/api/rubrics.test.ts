@@ -55,6 +55,12 @@ describe('api/rubrics', () => {
     expect(mockGet).toHaveBeenCalledWith('/rubrics', { params: { activeOnly: undefined } });
   });
 
+  it('fetchRubrics propagates failure instead of reporting no rubrics (INV-TRUTH-001)', async () => {
+    const failure = new Error('database unavailable');
+    mockGet.mockRejectedValue(failure);
+    await expect(fetchRubrics()).rejects.toBe(failure);
+  });
+
   it('fetchRubricDetails calls GET /rubrics/:id', async () => {
     const rubric = { id: 'r1', name: 'Essay', criteria: [{ id: 'c1', levels: [] }] };
     mockGet.mockResolvedValue({ data: rubric });

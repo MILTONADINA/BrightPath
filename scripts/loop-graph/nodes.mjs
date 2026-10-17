@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -15,9 +17,10 @@ export const DEFAULT_SCOPES = Object.freeze([
 
 export const GATE_COMMANDS = Object.freeze({
   backend: 'node scripts/canonical-backend-verification.mjs run',
+  portal: 'npm --prefix apps/portal test',
   local: 'bash scripts/ci-local-gates.sh',
-  deno: 'deno test --no-lock --no-check --allow-all supabase/functions/',
-  flutter: 'cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test',
+  deno: 'bash scripts/test-edge-functions.sh supabase/functions/',
+  flutter: 'cd apps/flutter && dart run build_runner build && FLUTTER_SUPPRESS_ANALYTICS=true flutter test',
 });
 
 const SCOPE_PATHS = Object.freeze({
@@ -65,6 +68,41 @@ function assertScope(scope) {
   }
 }
 
+function scopeSourceManifest(repoRoot, scope) {
+  let output = '';
+  try {
+    output = execFileSync(
+      'git',
+      [
+        '-C',
+        repoRoot,
+        'ls-files',
+        '--cached',
+        '--others',
+        '--exclude-standard',
+        '-z',
+      ],
+      { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+  } catch {
+    // Unit tests construct synthetic non-git roots. An operational repository
+    // always produces a non-empty manifest for every supported scope.
+  }
+
+  const matchesPattern = (file, pattern) =>
+    pattern.endsWith('/**')
+      ? file.startsWith(pattern.slice(0, -2))
+      : file === pattern;
+  const files = [...new Set(output.split('\0').filter(Boolean))]
+    .filter((file) => SCOPE_PATHS[scope].some((pattern) => matchesPattern(file, pattern)))
+    .sort();
+  const pathSetSha256 = createHash('sha256')
+    .update(files.length === 0 ? '' : `${files.join('\n')}\n`)
+    .digest('hex');
+
+  return Object.freeze({ file_count: files.length, path_set_sha256: pathSetSha256 });
+}
+
 function sharedAuditRules() {
   return [
     'Treat backend Prisma as service_role that bypasses RLS: every backend query needs explicit tenant_id scoping.',
@@ -75,7 +113,7 @@ function sharedAuditRules() {
   ].join('\n- ');
 }
 
-function detectPrompt(scope) {
+function detectPrompt(scope, sourceManifest) {
   return `You are the independent detector for BrightPath audit scope "${scope}".
 
 This is a READ-ONLY audit. Inspect only:
@@ -96,7 +134,13 @@ Your final response must match the supplied JSON schema. Each finding must conta
 - claim: a standalone, falsifiable claim with enough file/symbol detail for a fresh verifier
 
 Do not include rationale or evidence in the detector artifact. If there are no findings, return an
-empty findings array. Do not modify any file.`;
+empty findings array only after reviewing the full planned source set. The orchestrator computed
+this source manifest before launching you:
+${JSON.stringify(sourceManifest, null, 2)}
+
+Return that exact manifest in coverage, set reviewed_file_count to the number of planned files you
+actually reviewed, and set limit_hit=true if any context, tool, time, or output limit prevented a
+complete review. An incomplete artifact cannot certify a clean scope. Do not modify any file.`;
 }
 
 function verifyPrompt(scope, findings) {
@@ -145,13 +189,24 @@ If the confirmed list is empty, make no changes and report that no fix was neede
 summarize files changed and checks run.`;
 }
 
-function detectSchema(scope) {
+function detectSchema(scope, sourceManifest) {
   return {
     type: 'object',
     additionalProperties: false,
-    required: ['scope', 'findings'],
+    required: ['scope', 'coverage', 'findings'],
     properties: {
       scope: { type: 'string', const: scope },
+      coverage: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['file_count', 'path_set_sha256', 'reviewed_file_count', 'limit_hit'],
+        properties: {
+          file_count: { type: 'integer', const: sourceManifest.file_count },
+          path_set_sha256: { type: 'string', const: sourceManifest.path_set_sha256 },
+          reviewed_file_count: { type: 'integer', minimum: 0 },
+          limit_hit: { type: 'boolean' },
+        },
+      },
       findings: {
         type: 'array',
         items: {
@@ -207,11 +262,32 @@ function assertExactKeys(value, expectedKeys, label) {
   }
 }
 
-export function validateDetectArtifact(value, scope) {
+export function validateDetectArtifact(value, scope, sourceManifest) {
   assertPlainObject(value, 'Detector artifact');
-  assertExactKeys(value, ['scope', 'findings'], 'Detector artifact');
+  assertExactKeys(value, ['scope', 'coverage', 'findings'], 'Detector artifact');
   if (value.scope !== scope || !Array.isArray(value.findings)) {
     throw new Error(`Detector artifact must target scope ${scope} and contain findings[]`);
+  }
+  assertPlainObject(value.coverage, 'Detector coverage');
+  assertExactKeys(
+    value.coverage,
+    ['file_count', 'path_set_sha256', 'reviewed_file_count', 'limit_hit'],
+    'Detector coverage',
+  );
+  if (
+    value.coverage.file_count !== sourceManifest.file_count ||
+    value.coverage.path_set_sha256 !== sourceManifest.path_set_sha256
+  ) {
+    throw new Error(`Detector coverage does not match the planned ${scope} source manifest`);
+  }
+  if (value.coverage.limit_hit !== false) {
+    throw new Error(`Detector for ${scope} hit a limit and cannot certify a clean scope`);
+  }
+  if (value.coverage.reviewed_file_count !== sourceManifest.file_count) {
+    throw new Error(
+      `Detector reviewed ${value.coverage.reviewed_file_count} of ` +
+        `${sourceManifest.file_count} planned ${scope} files`,
+    );
   }
   const ids = new Set();
   for (const [index, finding] of value.findings.entries()) {
@@ -300,6 +376,9 @@ export function createRoundNodes({ repoRoot, roundNumber, scopes = DEFAULT_SCOPE
 
   const roundDir = path.join(repoRoot, '.loop-graph', `round-${roundNumber}`);
   const fixIds = uniqueScopes.map((scope) => `fix:${scope}`);
+  const sourceManifests = new Map(
+    uniqueScopes.map((scope) => [scope, scopeSourceManifest(repoRoot, scope)]),
+  );
 
   const artifactPath = (phase, scope) => path.join(roundDir, `${phase}-${scope}.json`);
   const schemaPath = (phase, scope) => path.join(roundDir, `.${phase}-${scope}.schema.json`);
@@ -316,8 +395,9 @@ export function createRoundNodes({ repoRoot, roundNumber, scopes = DEFAULT_SCOPE
     sandbox: 'read-only',
     logPath: logPath(`detect:${scope}`),
     artifactPath: artifactPath('detect', scope),
+    sourceManifest: sourceManifests.get(scope),
     outputSchemaPath: schemaPath('detect', scope),
-    outputSchema: detectSchema(scope),
+    outputSchema: detectSchema(scope, sourceManifests.get(scope)),
     async invocation({ attempt }) {
       const temporaryPath = `${artifactPath('detect', scope)}.attempt-${attempt}.tmp`;
       return {
@@ -332,7 +412,7 @@ export function createRoundNodes({ repoRoot, roundNumber, scopes = DEFAULT_SCOPE
           schemaPath('detect', scope),
           '--output-last-message',
           temporaryPath,
-          detectPrompt(scope),
+          detectPrompt(scope, sourceManifests.get(scope)),
         ],
         cwd: repoRoot,
         temporaryPath,
@@ -340,7 +420,8 @@ export function createRoundNodes({ repoRoot, roundNumber, scopes = DEFAULT_SCOPE
           promoteJsonArtifact({
             temporaryPath,
             artifactPath: artifactPath('detect', scope),
-            validate: (value) => validateDetectArtifact(value, scope),
+            validate: (value) =>
+              validateDetectArtifact(value, scope, sourceManifests.get(scope)),
           }),
       };
     },
@@ -363,6 +444,7 @@ export function createRoundNodes({ repoRoot, roundNumber, scopes = DEFAULT_SCOPE
       const detected = validateDetectArtifact(
         await readJsonArtifact(artifactPath('detect', scope)),
         scope,
+        sourceManifests.get(scope),
       );
       const temporaryPath = `${artifactPath('verify', scope)}.attempt-${attempt}.tmp`;
       return {
@@ -406,6 +488,7 @@ export function createRoundNodes({ repoRoot, roundNumber, scopes = DEFAULT_SCOPE
       const detected = validateDetectArtifact(
         await readJsonArtifact(artifactPath('detect', scope)),
         scope,
+        sourceManifests.get(scope),
       );
       const verified = validateVerifyArtifact(
         await readJsonArtifact(artifactPath('verify', scope)),
@@ -517,7 +600,11 @@ export async function validatePersistedArtifacts(nodes, nodeStates) {
     if (nodeStates[node.id]?.status !== 'SUCCEEDED') continue;
     try {
       if (node.phase === 'detect') {
-        validateDetectArtifact(await readJsonArtifact(node.artifactPath), node.scope);
+        validateDetectArtifact(
+          await readJsonArtifact(node.artifactPath),
+          node.scope,
+          node.sourceManifest,
+        );
       }
       if (node.phase === 'verify') {
         const detector = nodes.find(
@@ -526,6 +613,7 @@ export async function validatePersistedArtifacts(nodes, nodeStates) {
         const detected = validateDetectArtifact(
           await readJsonArtifact(detector.artifactPath),
           node.scope,
+          detector.sourceManifest,
         );
         validateVerifyArtifact(
           await readJsonArtifact(node.artifactPath),
@@ -558,6 +646,7 @@ export async function collectConfirmedFindings(nodes, nodeStates) {
     const detected = validateDetectArtifact(
       await readJsonArtifact(detector.artifactPath),
       node.scope,
+      detector.sourceManifest,
     );
     const verified = validateVerifyArtifact(
       await readJsonArtifact(node.artifactPath),

@@ -64,6 +64,7 @@ describe('persistCustomInvitation', () => {
         tenant_id: 'tenant-1',
         OR: [{ email: 'new@example.com' }, { username: 'new.user' }],
       },
+      omit: { school_id: true },
     });
     expect(prisma.user_invitations_v2.create).toHaveBeenCalledWith({
       data: {
@@ -71,7 +72,6 @@ describe('persistCustomInvitation', () => {
         phone: '+254700000001',
         role: 'org_admin',
         tenant_id: 'tenant-1',
-        school_id: 'org-1',
         organization_id: 'org-1',
         invited_by: 'owner-1',
         invitation_token: 'new-token',
@@ -127,7 +127,6 @@ describe('persistCustomInvitation', () => {
         },
         data: {
           invited_by: 'owner-1',
-          school_id: 'org-1',
           organization_id: 'org-1',
           email: 'new@example.com',
           phone: '+254700000001',

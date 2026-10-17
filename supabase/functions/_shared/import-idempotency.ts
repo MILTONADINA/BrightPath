@@ -21,9 +21,9 @@
 // conflict (23505) means a prior request already claimed the key — read it and
 // return the stored response ("cached") if the import already completed, or
 // "in_flight" (a concurrent request has reserved but not yet finished) so the
-// client backs off with a 409 instead of double-creating. An abandoned claim is
-// reclaimed after the short lease below, so a runtime-killed import does not
-// leave the tenant seeing "Import already in progress" for the full 24h TTL.
+// client backs off with a 409 instead of double-creating. A stale response-null
+// claim is intentionally "in_doubt": it may represent already-committed rows,
+// so only explicit reconciliation may clear it.
 //
 // It is dependency-free (typedef DI for the three DB ops) so it does not bloat
 // the edge bundle and is unit-testable with plain fakes. See
@@ -33,12 +33,18 @@
 export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 
 /**
+ * Open claims are not normal cache entries. They must survive the generic
+ * `expires_at < now()` cache reaper until an operator resolves their outcome.
+ */
+export const IN_DOUBT_EXPIRES_AT = "9999-12-31T23:59:59.999Z";
+
+/**
  * A live reservation lease is eight minutes.
  *
  * Supabase's longest hosted Edge Function wall-clock limit is 400 seconds.
- * Waiting 480 seconds prevents a second invocation from stealing a key from a
- * legitimate first invocation, while shrinking the user-visible retry wedge
- * from the 24-hour storage TTL to eight minutes after a runtime kill.
+ * Waiting 480 seconds prevents a second invocation from misclassifying a key
+ * owned by a legitimate first invocation. After that point the outcome is
+ * reported as in_doubt; the claim is never automatically stolen.
  */
 export const IN_FLIGHT_LEASE_MS = 8 * 60 * 1000;
 
@@ -61,6 +67,7 @@ export interface InsertResult {
 
 /** The stored columns read back on a key conflict. */
 export interface StoredKey {
+  path: string | null;
   response: unknown;
   status_code: number | null;
   created_at: string | null;
@@ -87,7 +94,9 @@ export type DeleteInFlightKeyFn = (
 export type ReserveOutcome =
   | { status: "reserved" }
   | { status: "cached"; response: unknown; statusCode: number }
-  | { status: "in_flight" };
+  | { status: "conflict" }
+  | { status: "in_flight" }
+  | { status: "in_doubt" };
 
 /**
  * Release an unfinished reservation after a failed invocation.
@@ -113,25 +122,31 @@ export async function releaseIdempotency(
   return deleted.data !== null;
 }
 
-/**
- * Stable, order-independent digest of the column mapping.
- *
- * Object key order is insertion order in JS, so `JSON.stringify(mapping)`
- * alone would produce different strings for the same mapping depending on how
- * the UI happened to build it — turning a replay into a re-run at random.
- * Sorting the entries first makes the digest depend on the mapping's meaning
- * rather than on its construction order.
- */
-function mappingFingerprint(mapping: Record<string, unknown> | undefined): string {
-  if (!mapping) return "-";
-  return Object.entries(mapping)
-    .map(([k, v]) => `${k}=${String(v ?? "")}`)
-    .sort()
-    .join(",");
+function canonicalJsonValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalJsonValue);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, item]) => [key, canonicalJsonValue(item)]),
+    );
+  }
+  return value === undefined ? null : value;
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 /**
- * Namespaced key so distinct tenants / clients never collide on the shared PK.
+ * Namespaced operation identity so distinct tenants / destinations never
+ * collide on the shared PK.
  *
  * `entityType` and the column mapping are part of the key, not just the file
  * digest. The portal passed the raw FILE hash as the whole key, so two
@@ -148,13 +163,48 @@ function mappingFingerprint(mapping: Record<string, unknown> | undefined): strin
  * Deriving the key here rather than trusting the client's means no caller can
  * reintroduce the collision.
  */
-export function buildIdempotencyKey(
+export async function buildIdempotencyKey(
   tenantId: string,
   rawKey: string,
   entityType?: string,
   mapping?: Record<string, unknown>,
+  organizationId?: string | null,
+): Promise<string> {
+  // Hash a canonical structured object rather than joining unescaped values.
+  // Separator-based encodings were non-injective (mapping keys/values may
+  // themselves contain ',' or '='). Payload is deliberately NOT in the PK:
+  // the same operation key + destination must collide so reserveIdempotency
+  // can compare its stored effect fingerprint and reject changed rows/options.
+  const identity = JSON.stringify(canonicalJsonValue({
+    rawKey,
+    entityType: entityType ?? null,
+    mapping: mapping ?? null,
+    organizationId: organizationId ?? null,
+  }));
+  return `bulk-import:${tenantId}:${await sha256Hex(identity)}`;
+}
+
+/** Digest of every requested effect stored alongside the stable operation key. */
+export async function buildIdempotencyFingerprint(
+  entityType: string,
+  mapping: Record<string, unknown> | undefined,
+  organizationId: string | null,
+  payload: unknown,
+): Promise<string> {
+  return await sha256Hex(JSON.stringify(canonicalJsonValue({
+    entityType,
+    mapping: mapping ?? null,
+    organizationId,
+    payload,
+  })));
+}
+
+/** Existing `path` column carries the server-owned effect digest. */
+export function idempotencyEffectPath(
+  requestPath: string,
+  fingerprint: string,
 ): string {
-  return `bulk-import:${tenantId}:${entityType ?? "-"}:${mappingFingerprint(mapping)}:${rawKey}`;
+  return `${requestPath}#effect=${fingerprint}`;
 }
 
 /**
@@ -164,8 +214,8 @@ export function buildIdempotencyKey(
  *   import, then persist its response via the returned row.
  * - INSERT fails with a unique violation → a prior request already claimed it:
  *   read the row and return "cached" (import already completed → replay the
- *   stored response verbatim) or "in_flight" (reserved but response still null
- *   → a concurrent request is mid-flight; caller returns 409).
+ *   stored response verbatim), "in_flight" (a fresh response-null claim), or
+ *   "in_doubt" (a stale response-null claim that may already have effects).
  * - Any other INSERT/SELECT error → throw, so the caller surfaces a 500 rather
  *   than silently double-processing (fail closed).
  */
@@ -193,6 +243,10 @@ export async function reserveIdempotency(
   }
 
   const stored = existing.data;
+  // The PK is the operation identity; the path suffix is the complete effect
+  // fingerprint. A caller reusing one operation key for changed rows/options
+  // must receive a conflict, never a stale replay or a second execution.
+  if (stored && stored.path !== row.path) return { status: "conflict" };
   if (stored && stored.response !== null && stored.response !== undefined) {
     return {
       status: "cached",
@@ -206,48 +260,9 @@ export async function reserveIdempotency(
     nowMs - createdAtMs >= IN_FLIGHT_LEASE_MS;
   if (!stored || !isStale) return { status: "in_flight" };
 
-  // A runtime kill never reaches the caller's catch cleanup. Reclaim only the
-  // exact unfinished row we observed; the response-null and created-at guards
-  // prevent deleting either a completed replay or a newer live reservation.
-  const released = await releaseIdempotency(
-    { deleteInFlight: deps.deleteInFlight },
-    row.key,
-    stored.created_at ?? undefined,
-  );
-  if (!released) return currentOutcome(deps.select, row.key);
-
-  const retried = await deps.insert(row);
-  if (!retried.error) return { status: "reserved" };
-  if (retried.error.code !== UNIQUE_VIOLATION) {
-    throw new Error(
-      retried.error.message ?? "idempotency key re-reservation failed",
-    );
-  }
-
-  // Another request won the narrow delete→insert race. Re-read so a completed
-  // winner can still be replayed; otherwise the caller receives the normal 409.
-  return currentOutcome(deps.select, row.key);
-}
-
-async function currentOutcome(
-  select: SelectKeyFn,
-  key: string,
-): Promise<ReserveOutcome> {
-  const current = await select(key);
-  if (current.error) {
-    throw new Error(
-      current.error.message ?? "idempotency key lookup failed",
-    );
-  }
-  if (
-    current.data?.response !== null &&
-    current.data?.response !== undefined
-  ) {
-    return {
-      status: "cached",
-      response: current.data.response,
-      statusCode: current.data.status_code ?? 200,
-    };
-  }
-  return { status: "in_flight" };
+  // A response-null row does not prove that no effects occurred. The runtime
+  // can die, or the final cache write can fail, after one or every row commits.
+  // Reclaiming solely because the lease elapsed replays the whole batch. Keep
+  // the claim intact and require explicit reconciliation instead.
+  return { status: "in_doubt" };
 }

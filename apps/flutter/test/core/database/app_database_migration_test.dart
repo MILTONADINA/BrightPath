@@ -1,4 +1,4 @@
-// A v1 -> v2 upgrade test.
+// A v1 -> current upgrade test.
 //
 // The existing app_database_test.dart only exercises `onCreate` (a FRESH
 // install), which creates every table and column outright — so it passes even
@@ -64,7 +64,7 @@ void main() {
         },
       );
 
-  test('v1 -> v2 adds cached_classes without destroying v1 rows', () async {
+  test('v1 upgrade adds cached_classes without destroying v1 rows', () async {
     final db = AppDatabase(v1Executor());
     addTearDown(db.close);
     // Any query forces the migration to run.
@@ -86,7 +86,7 @@ void main() {
     expect(grades.map((r) => r.read<String>('id')), ['g1']);
   });
 
-  test('v1 -> v2 adds the nullable discriminator columns', () async {
+  test('v1 upgrade adds the nullable discriminator columns', () async {
     final db = AppDatabase(v1Executor());
     addTearDown(db.close);
     await db.customSelect('SELECT 1').get();
@@ -106,12 +106,27 @@ void main() {
     expect(gradeRow.read<String?>('feed_scope'), isNull);
   });
 
-  test('the migrated database reports schemaVersion 2', () async {
+  test('upgrade creates every later table and reports schemaVersion 4', () async {
     final db = AppDatabase(v1Executor());
     addTearDown(db.close);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
 
-    expect(db.schemaVersion, 2);
-    expect(version.read<int>('user_version'), 2);
+    final clinicTable = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name='cached_clinic_visits'",
+        )
+        .getSingleOrNull();
+    expect(clinicTable, isNotNull);
+
+    final syncMutexTable = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name='sync_queue_mutexes'",
+        )
+        .getSingleOrNull();
+    expect(syncMutexTable, isNotNull);
+    expect(db.schemaVersion, 4);
+    expect(version.read<int>('user_version'), 4);
   });
 }

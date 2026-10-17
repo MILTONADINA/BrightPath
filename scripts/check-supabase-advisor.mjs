@@ -2,12 +2,11 @@
 // Compares the live Supabase advisor output against a frozen baseline
 // captured in `supabase/advisor-baseline.json`. Fails (exit 1) if there
 // are any ERROR-level findings or if the WARN count grows beyond the
-// baseline. Use `--update` to refresh the baseline after intentional
-// progress.
+// baseline. Use `--update` only to seal strict downward progress.
 //
 // Usage:
 //   node scripts/check-supabase-advisor.mjs        # gate
-//   node scripts/check-supabase-advisor.mjs --update  # write new baseline
+//   node scripts/check-supabase-advisor.mjs --update  # tighten reviewed baseline
 //
 // Requires `supabase` CLI on PATH and a linked project.
 
@@ -15,6 +14,10 @@ import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  compareCounterDebt,
+  updateShrinkOnlyRatchet,
+} from './shrink-only-ratchet.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
@@ -50,11 +53,30 @@ const counts = summarize(findings);
 console.log(`Live advisor: ERROR=${counts.ERROR} WARN=${counts.WARN} INFO=${counts.INFO ?? 0}`);
 
 if (update) {
-  writeFileSync(
-    baselinePath,
-    JSON.stringify({ updated_at: new Date().toISOString().slice(0, 10), counts }, null, 2),
-  );
-  console.log(`Wrote baseline -> ${baselinePath}`);
+  if (counts.ERROR > 0) {
+    console.error(`FAIL: ${counts.ERROR} ERROR-level finding(s); none may be ratcheted.`);
+    process.exit(1);
+  }
+  try {
+    const transition = updateShrinkOnlyRatchet({
+      baselinePath,
+      current: { ERROR: counts.ERROR, WARN: counts.WARN },
+      parseBaseline: (text) => {
+        const value = JSON.parse(text);
+        if (!value?.counts) throw new Error('missing counts object');
+        return { ERROR: value.counts.ERROR, WARN: value.counts.WARN };
+      },
+      compare: (current, baseline) =>
+        compareCounterDebt(current, baseline, ['ERROR', 'WARN']),
+      serialize: () =>
+        `${JSON.stringify({ updated_at: new Date().toISOString().slice(0, 10), counts }, null, 2)}\n`,
+      label: 'Supabase advisor baseline',
+    });
+    console.log(`Baseline ${transition.changed ? 'tightened' : 'unchanged'} -> ${baselinePath}`);
+  } catch (error) {
+    console.error(`FAIL: ${error.message}`);
+    process.exit(1);
+  }
   process.exit(0);
 }
 
@@ -74,7 +96,7 @@ if (counts.ERROR > 0) {
 if (counts.WARN > baseline.counts.WARN) {
   console.error(
     `FAIL: WARN count increased ${baseline.counts.WARN} -> ${counts.WARN}. ` +
-      'Either fix the regression or run with --update if the increase is intentional.',
+      'Fix the regression; maintenance mode cannot widen reviewed debt.',
   );
   failed = true;
 }

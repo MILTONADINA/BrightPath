@@ -23,6 +23,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { PrismaService } from '../prisma/prisma.service';
+import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
 
 /**
  * Grades Reports Controller (split from GradesWorkflowController)
@@ -33,7 +35,10 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesReportsController {
-  constructor(private readonly gradesService: GradesService) {}
+  constructor(
+    private readonly gradesService: GradesService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   // ============ REPORTS ============
 
@@ -42,6 +47,8 @@ export class GradesReportsController {
     UserRole.TEACHER,
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
+    UserRole.DEPUTY_ACADEMICS,
+    UserRole.DIRECTOR_OF_STUDIES,
     UserRole.PARENT,
     UserRole.STUDENT,
   )
@@ -49,7 +56,7 @@ export class GradesReportsController {
   @ApiOperation({ summary: 'Generate a report card for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiQuery({ name: 'termId', required: true })
-  getReportCard(
+  async getReportCard(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query('termId') termId: string,
     @Req() req: AuthenticatedRequest,
@@ -60,11 +67,26 @@ export class GradesReportsController {
         'Term ID is required for Report Card',
       );
     const tenantId = req.user.tenant_id || '';
+    await assertReportCardStudentAccess(
+      this.prisma,
+      tenantId,
+      studentId,
+      termId,
+      req.user.sub,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
     return this.gradesService.generateReportCard(studentId, termId, tenantId);
   }
 
   @Get('transcript/:studentId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.DEPUTY_ACADEMICS,
+    UserRole.DIRECTOR_OF_STUDIES,
+    UserRole.HOD,
+    UserRole.EXAM_OFFICER,
+  )
   @ApiOperation({
     summary: 'Generate a full academic transcript for a student',
   })
@@ -74,7 +96,10 @@ export class GradesReportsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.generateTranscript(studentId, tenantId);
+    return this.gradesService.generateTranscript(studentId, tenantId, {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    });
   }
 
   @Get('statistics')
@@ -85,6 +110,8 @@ export class GradesReportsController {
     UserRole.PRINCIPAL,
     UserRole.HOD,
     UserRole.EXAM_OFFICER,
+    UserRole.DEPUTY_ACADEMICS,
+    UserRole.DIRECTOR_OF_STUDIES,
   )
   @ApiOperation({
     summary:
@@ -100,6 +127,10 @@ export class GradesReportsController {
       query.classId ?? '',
       query.subjectId ?? '',
       query.assessmentId ?? '',
+      {
+        userId: req.user.sub,
+        roles: req.authorizedRoles ?? req.userRoles ?? [],
+      },
     );
   }
 }

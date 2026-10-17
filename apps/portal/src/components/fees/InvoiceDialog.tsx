@@ -23,15 +23,17 @@ import {
 import { useCreateInvoice, useFeeProfiles } from "@/hooks/useFees";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
-import { InvoiceNotificationOptions } from "./InvoiceNotificationOptions";
 import type { InvoiceItemInput } from "@/hooks/useFees";
 import { useInvoiceCurrency } from "@/hooks/useInvoiceCurrency";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { isExactMoney, isExactMoneyAtLeast, normalizeExactMoney, sumExactMoney } from "@/lib/exact-money";
+import { tenantInvoiceIssueDate } from "@/components/finance/invoice-issue-date";
 
 interface FeeProfile {
   id: string;
   name: string;
-  amount: number;
+  amount: string;
 }
 
 interface CreateInvoiceDialogProps {
@@ -46,6 +48,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
   // useFeeProfiles aliases useFeeStructures (query hook); list is under `data` not `feeStructures` (R74 #10)
   const { data: feeProfiles } = useFeeProfiles();
   const { currency, isCurrencyLoading, currencyError } = useInvoiceCurrency(open);
+  const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
   const usableCurrency = currencyError || isCurrencyLoading ? undefined : currency;
   const [formData, setFormData] = useState({
     student_id: "",
@@ -53,33 +56,41 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
     due_date: "",
     notes: "",
   });
-  type InvoiceItem = { description: string; amount: number; fee_profile_id?: string; id: string };
-  const [items, setItems] = useState<InvoiceItem[]>([{ description: "", amount: 0, id: crypto.randomUUID() }]);
-  const [sendNotification, setSendNotification] = useState(true);
-  const [sendEmail, setSendEmail] = useState(true);
-  const [sendSMS, setSendSMS] = useState(false);
-  const addItem = () => setItems([...items, { description: "", amount: 0, id: crypto.randomUUID() }]);
+  // INV-MONEY-002: InvoiceItemDto.amount/unit_price are @IsExactMoney, so the
+  // item amount is held as the user's typed decimal STRING all the way to the
+  // request body — a float round-trip could not represent it exactly.
+  type InvoiceItem = { description: string; amount: string; fee_profile_id?: string; id: string };
+  const [items, setItems] = useState<InvoiceItem[]>([{ description: "", amount: "", id: crypto.randomUUID() }]);
+  const addItem = () => setItems([...items, { description: "", amount: "", id: crypto.randomUUID() }]);
   const removeItem = (index: number) => setItems(items.filter((_, i) => i !== index));
   // Functional updater so chained calls in one handler compose (applyFeeProfile
   // writes description+amount+fee_profile_id back-to-back). R-fees stale-closure.
-  const updateItem = (index: number, field: string, value: string | number | undefined) =>
+  const updateItem = (index: number, field: string, value: string | undefined) =>
     setItems((prev) => prev.map((it, i) => (i === index ? { ...it, [field]: value } : it)));
   const applyFeeProfile = (index: number, profileId: string) => {
     const profile = feeProfiles?.find((p: FeeProfile) => p.id === profileId);
-    if (profile) { updateItem(index, "description", profile.name); updateItem(index, "amount", Number(profile.amount)); updateItem(index, "fee_profile_id", profileId); }
+    if (profile) { updateItem(index, "description", profile.name); updateItem(index, "amount", normalizeExactMoney(profile.amount) ?? ""); updateItem(index, "fee_profile_id", profileId); }
   };
+
+  // Totals are summed in integer MINOR UNITS, never with `+` over floats. A
+  // blank line counts as 0 for the running preview; null (→ "Amount
+  // unavailable") only when a line is not exactly representable, so the dialog
+  // never previews a rounded figure. Submit additionally requires every line to
+  // be a real amount — InvoiceItemDto.amount is @IsExactMoney with min 0.01.
+  const itemAmounts = items.map((item) => (item.amount.trim() === "" ? "0" : item.amount));
+  const itemsTotal = itemAmounts.every((amount) => isExactMoney(amount)) ? sumExactMoney(itemAmounts) : null;
+  const itemAmountsValid = items.every((item) => isExactMoneyAtLeast(item.amount, "0.01"));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // academic_year_id is a REQUIRED @IsUUID on CreateInvoiceWithItemsDto; resolve
     // it from the selected term row (terms carry their academic_year_id).
     const selectedTerm = terms?.find((t) => t.id === formData.term_id);
-    if (!usableCurrency || !formData.student_id || !formData.term_id || !selectedTerm?.academic_year_id || !formData.due_date || items.length === 0) return;
+    if (!usableCurrency || isTenantConfigLoading || !formData.student_id || !formData.term_id || !selectedTerm?.academic_year_id || !formData.due_date || items.length === 0 || itemsTotal === null || !itemAmountsValid) return;
     const formattedItems: InvoiceItemInput[] = items.map(item => ({
       description: item.description, amount: item.amount,
       fee_profile_id: item.fee_profile_id, quantity: 1, unit_price: item.amount
     }));
-    const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
 
     // invoice_number/academic_year_id/issue_date are DTO-required; top-level
     // `description` isn't whitelisted (maps to `notes`); client_request_id is the
@@ -89,19 +100,16 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       invoice_number: `INV-${Date.now()}`,
       academic_year_id: selectedTerm.academic_year_id,
       term_id: formData.term_id,
-      issue_date: new Date().toISOString().slice(0, 10),
+      issue_date: tenantInvoiceIssueDate(locale.timezone),
       due_date: formData.due_date,
       notes: formData.notes,
       client_request_id: crypto.randomUUID(),
       items: formattedItems,
-      total_amount: totalAmount,
+      total_amount: itemsTotal,
     }, {
       onSuccess: async () => {
         setFormData({ student_id: "", term_id: "", due_date: "", notes: "" });
-        setItems([{ description: "", amount: 0, id: crypto.randomUUID() }]);
-        setSendNotification(true);
-        setSendEmail(true);
-        setSendSMS(false);
+        setItems([{ description: "", amount: "", id: crypto.randomUUID() }]);
         onOpenChange(false);
       }
     });
@@ -201,13 +209,12 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                     <Select
                       value={item.fee_profile_id || ""}
                       onValueChange={(value) => {
-                        if (value) {
+                        if (value !== "manual") {
                           applyFeeProfile(index, value);
-                        } else {
-                          updateItem(index, "fee_profile_id", undefined);
-                          updateItem(index, "description", "");
-                          updateItem(index, "amount", 0);
+                          return;
                         }
+                        setItems((prev) => prev.map((current, itemIndex) => itemIndex === index
+                          ? { ...current, fee_profile_id: undefined, description: "", amount: "" } : current));
                       }}
                     >
                       <SelectTrigger>
@@ -234,8 +241,8 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       placeholder={`Amount (${usableCurrency || "currency unavailable"})`}
                       min="0"
                       step="0.01"
-                      value={item.amount || ""}
-                      onChange={(e) => updateItem(index, "amount", parseFloat(e.target.value) || 0)}
+                      value={item.amount}
+                      onChange={(e) => updateItem(index, "amount", e.target.value)}
                       required
                     />
                   </Box>
@@ -258,7 +265,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                 <Box sx={{ textAlign: 'right' }}>
                   <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>Total Amount</Box>
                   <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                    {formatStoredFeeMoney(items.reduce((sum, item) => sum + item.amount, 0), usableCurrency)}
+                    {formatStoredFeeMoney(itemsTotal, usableCurrency)}
                   </Box>
                 </Box>
               </Box>
@@ -276,20 +283,12 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
               />
             </Box>
 
-            <InvoiceNotificationOptions
-              sendNotification={sendNotification}
-              onSendNotificationChange={setSendNotification}
-              sendEmail={sendEmail}
-              onSendEmailChange={setSendEmail}
-              sendSMS={sendSMS}
-              onSendSMSChange={setSendSMS}
-            />
           </Box>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isCreating || !usableCurrency}>
+            <Button type="submit" disabled={isCreating || !usableCurrency || itemsTotal === null}>
               {isCreating ? "Creating..." : "Create Invoice"}
             </Button>
           </DialogFooter>

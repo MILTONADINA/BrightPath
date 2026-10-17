@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,7 +10,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -22,7 +22,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 vi.mock('@/hooks/queries/useStaff', () => ({
   // Real backend staff row shape: `profiles` is a SIBLING of `users`
   // (Prisma include `{ users: true, profiles: true }`), NOT users.profiles.
-  useStaff: () => ({
+  useAllStaff: () => ({
     data: [
       { id: 's1', staff_number: 'EMP-001', users: { email: 'grace@school.test' }, profiles: { full_name: 'Grace Mwangi' } },
       // No profiles → falls back to staff_number (the component's fallback).
@@ -60,6 +60,7 @@ import {
   TermSelector,
   GradeLevelSelector,
 } from '@/components/shared/Selectors';
+import { backendApi } from '@/lib/backend-api';
 
 // Each test gets its own QueryClient to avoid cross-test state
 const makeWrap = () => {
@@ -128,10 +129,16 @@ describe('Selectors', () => {
     expect(screen.getByTestId('select')).toBeTruthy();
   });
 
-  it('ClassSelector with filters renders', () => {
+  it('ClassSelector sends only the academic-year filter accepted by the backend', async () => {
+    vi.mocked(backendApi.get).mockClear();
     const wrap = makeWrap();
-    const { container } = wrap(<ClassSelector onValueChange={vi.fn()} gradeLevelId="gl1" academicYearId="ay1" />);
+    const { container } = wrap(<ClassSelector onValueChange={vi.fn()} academicYearId="ay1" />);
     expect(container).toBeTruthy();
+    await waitFor(() =>
+      expect(backendApi.get).toHaveBeenCalledWith(
+        '/classes?academic_year_id=ay1',
+      ),
+    );
   });
 
   it('HouseSelector renders a select', () => {

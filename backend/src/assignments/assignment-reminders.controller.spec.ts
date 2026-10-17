@@ -32,7 +32,7 @@ describe('AssignmentRemindersController', () => {
   it('lists reminders with the JWT subject', async () => {
     service.listReminders.mockResolvedValue([{ id: 'r1' }]);
     const result = await controller.listReminders('a1', req);
-    expect(service.listReminders).toHaveBeenCalledWith('a1', 'u1');
+    expect(service.listReminders).toHaveBeenCalledWith('a1', 'u1', []);
     expect(result).toEqual([{ id: 'r1' }]);
   });
 
@@ -65,6 +65,6 @@ describe('AssignmentRemindersController', () => {
   it('passes empty user id when the JWT user is absent', async () => {
     service.listReminders.mockResolvedValue([]);
     await controller.listReminders('a1', {} as any);
-    expect(service.listReminders).toHaveBeenCalledWith('a1', '');
+    expect(service.listReminders).toHaveBeenCalledWith('a1', '', []);
   });
 });

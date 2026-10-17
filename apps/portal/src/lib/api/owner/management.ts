@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { isAxiosError } from 'axios';
 import type {
   SchoolFormData,
   OrganizationSchool,
@@ -6,7 +7,10 @@ import type {
   TenantWithSchools,
   CreateInstitutionData,
 } from './types-and-context';
-import { fetchNetworkStats, fetchNetworkMetrics } from './network-and-analytics';
+import {
+  fetchNetworkStats,
+  fetchNetworkMetrics,
+} from './network-and-analytics';
 
 // ============================================================================
 // SCHOOL CRUD
@@ -26,6 +30,9 @@ function toSchoolDto(data: Partial<SchoolFormData>): Record<string, string> {
   if (data.phone?.trim()) dto.phone = data.phone.trim();
   if (data.email?.trim()) dto.email = data.email.trim();
   if (data.school_type?.trim()) dto.type = data.school_type.trim();
+  if (data.level?.trim()) dto.level = data.level.trim();
+  if (data.city?.trim()) dto.city = data.city.trim();
+  if (data.country?.trim()) dto.country = data.country.trim();
   return dto;
 }
 
@@ -35,13 +42,59 @@ function toSchoolDto(data: Partial<SchoolFormData>): Record<string, string> {
  */
 export async function createSchool(
   organizationId: string,
-  data: SchoolFormData
+  data: SchoolFormData,
+  idempotencyKey?: string,
 ): Promise<{ id: string }> {
-  const { data: result } = await backendApi.post<{ id: string }>(
-    `/owner/organizations/${organizationId}/schools`,
-    toSchoolDto(data)
+  const path = `/owner/organizations/${organizationId}/schools`;
+  const body = toSchoolDto(data);
+  const operationKey = idempotencyKey ?? crypto.randomUUID();
+  try {
+    const { data: result } = await backendApi.post<{ id: string }>(path, body, {
+      headers: { 'Idempotency-Key': operationKey },
+    });
+    return result;
+  } catch (error: unknown) {
+    // A timeout/5xx/indeterminate conflict can happen after the atomic pair
+    // committed. Resolve the stable operation identity before offering a retry;
+    // blindly using a new key could create a second school.
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    const mayHaveCommitted =
+      isAxiosError(error) &&
+      (!error.response || status === 409 || (status !== undefined && status >= 500));
+    if (mayHaveCommitted) {
+      try {
+        const recovered = await reconcileSchoolCreation(
+          organizationId,
+          operationKey,
+          body,
+        );
+        if (recovered.status === 'completed') {
+          return { id: recovered.school_id };
+        }
+      } catch {
+        // Preserve the original POST failure; the UI keeps the row retryable.
+      }
+    }
+    throw error;
+  }
+}
+
+export async function reconcileSchoolCreation(
+  organizationId: string,
+  operationKey: string,
+  request: Record<string, string>,
+): Promise<
+  | { status: 'completed'; school_id: string }
+  | { status: 'not_found' }
+> {
+  const { data } = await backendApi.post<
+    | { status: 'completed'; school_id: string }
+    | { status: 'not_found' }
+  >(
+    `/owner/organizations/${organizationId}/schools/provisioning/${encodeURIComponent(operationKey)}/reconcile`,
+    request,
   );
-  return result;
+  return data;
 }
 
 /**
@@ -50,11 +103,11 @@ export async function createSchool(
  */
 export async function updateSchool(
   schoolId: string,
-  data: Partial<SchoolFormData>
+  data: Partial<SchoolFormData>,
 ): Promise<OrganizationSchool> {
   const { data: result } = await backendApi.patch<OrganizationSchool>(
     `/owner/schools/${schoolId}`,
-    toSchoolDto(data)
+    toSchoolDto(data),
   );
   return result;
 }
@@ -75,11 +128,11 @@ export async function deleteSchool(schoolId: string): Promise<void> {
  */
 export async function suspendSchool(
   schoolId: string,
-  suspend: boolean
+  suspend: boolean,
 ): Promise<OrganizationSchool> {
   const { data } = await backendApi.patch<OrganizationSchool>(
     `/owner/schools/${schoolId}`,
-    { is_active: !suspend }
+    { is_active: !suspend },
   );
   return data;
 }
@@ -103,16 +156,18 @@ export async function fetchNetworkDashboardStats(): Promise<NetworkDashboardStat
     total_students: stats.totalStudents,
     total_staff: stats.totalStaff,
     total_revenue: metrics.total_revenue,
+    currency: metrics.currency ?? null,
     collection_rate: metrics.collection_rate,
     attendance_rate: metrics.attendance_rate,
-    active_subscriptions: stats.totalSchools,
-    schools_by_status: {
-      active: stats.totalSchools,
-      suspended: 0,
-      pending: 0,
-    },
-    recent_enrollments: 0,
-    monthly_revenue_trend: [],
+    // Nothing on either composed endpoint measures the four fields below. The
+    // school count is NOT a subscription count and NOT a per-status breakdown,
+    // and "0 recent enrolments" is not an observation — a stand-in constant may
+    // never be handed on as a measurement (INV-TRUTH-002). They are null so any
+    // consumer must render "not measured" instead of a plausible-looking figure.
+    active_subscriptions: null,
+    schools_by_status: null,
+    recent_enrollments: null,
+    monthly_revenue_trend: null,
   };
 }
 
@@ -126,7 +181,7 @@ export async function fetchNetworkDashboardStats(): Promise<NetworkDashboardStat
  */
 export async function fetchOwnerInstitutions(): Promise<TenantWithSchools[]> {
   const { data } = await backendApi.get<TenantWithSchools[]>(
-    '/owner/institutions'
+    '/owner/institutions',
   );
   return data;
 }
@@ -136,11 +191,11 @@ export async function fetchOwnerInstitutions(): Promise<TenantWithSchools[]> {
  * Backend endpoint: POST /owner/institutions (exists)
  */
 export async function createInstitution(
-  data: CreateInstitutionData
+  data: CreateInstitutionData,
 ): Promise<{ id: string }> {
   const { data: result } = await backendApi.post<{ id: string }>(
     '/owner/institutions',
-    data
+    data,
   );
   return result;
 }
@@ -155,20 +210,18 @@ export interface UsageSnapshot {
 }
 
 export async function fetchLatestUsageSnapshot(): Promise<UsageSnapshot> {
-  try {
-    const { data } = await backendApi.get<UsageSnapshot>('/owner/usage/latest');
-    return data;
-  } catch {
-    return { student_count: 0, storage_gb: 0 };
-  }
+  const { data } = await backendApi.get<UsageSnapshot>('/owner/usage/latest');
+  return data;
 }
 
-export async function fetchUsageHistory(tenantId: string): Promise<Array<{
-  snapshot_date: string;
-  active_students: number;
-  active_staff: number;
-  storage_used_mb: number;
-}>> {
+export async function fetchUsageHistory(tenantId: string): Promise<
+  Array<{
+    snapshot_date: string;
+    active_students: number;
+    active_staff: number;
+    storage_used_mb: number;
+  }>
+> {
   const { data } = await backendApi.get('/owner/usage/history', {
     params: { tenantId, limit: 6 },
   });
@@ -185,10 +238,10 @@ export async function fetchUsageMetrics(): Promise<{
 }
 
 export async function fetchTenantPlanCode(): Promise<string | null> {
-  try {
-    const { data } = await backendApi.get<{ planCode: string | null }>('/owner/plan-code');
-    return data.planCode;
-  } catch {
-    return null;
-  }
+  // INV-TRUTH-001: a successful null means no plan; transport/database failure
+  // must reject so quota metrics cannot present a genuine-looking empty state.
+  const { data } = await backendApi.get<{ planCode: string | null }>(
+    '/owner/plan-code',
+  );
+  return data.planCode;
 }

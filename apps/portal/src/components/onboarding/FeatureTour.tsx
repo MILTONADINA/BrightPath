@@ -176,7 +176,7 @@ export function useTeacherTour() {
 
   const steps: TourStep[] = [
     {
-      title: "Welcome to SchoolHub!",
+      title: "Welcome to BrightPath!",
       content: "Let's take a quick tour of the key features you'll use as a teacher.",
     },
     {
@@ -226,4 +226,3 @@ export { useStudentTour, useParentTour } from "./featureTourHooks";
 //   box-shadow: 0 0 0 4px hsl(var(--primary)), 0 0 0 9999px rgba(0, 0, 0, 0.5);
 //   border-radius: 0.5rem;
 // }
-

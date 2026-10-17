@@ -22,6 +22,7 @@ import Box from "@mui/material/Box";
 import { visuallyHidden } from "@mui/utils";
 import { RecentReconciledTable } from "./RecentReconciledTable";
 import { UnmatchedPaymentsPanel } from "./UnmatchedPaymentsPanel";
+import { PaymentContinuationControls } from "@/components/finance/PaymentContinuationControls";
 
 const PaymentsReceipts = () => {
   const navigate = useNavigate();
@@ -36,6 +37,12 @@ const PaymentsReceipts = () => {
     isLoading: isLoadingUnmatched,
     isError: isUnmatchedError,
     refetch: refetchUnmatched,
+    hasNextPage: hasMoreUnmatched,
+    fetchNextPage: fetchMoreUnmatched,
+    isFetchingNextPage: isLoadingMoreUnmatched,
+    loadMoreError: unmatchedLoadMoreError,
+    restartFromFirstPage: restartUnmatchedFromFirstPage,
+    snapshotConflict: unmatchedSnapshotConflict,
   } = usePayments({
     status: 'pending,processing',
     method: 'mpesa'
@@ -49,7 +56,8 @@ const PaymentsReceipts = () => {
     refetch: refetchRecent,
   } = usePayments({
     status: 'completed',
-    method: 'mpesa'
+    method: 'mpesa',
+    limit: 10,
   });
   const recentPayments = recentPaymentsData?.slice(0, 10) || [];
 
@@ -156,7 +164,7 @@ const PaymentsReceipts = () => {
           </DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             {/* Unmatched Payments */}
-            <UnmatchedPaymentsPanel
+            {!unmatchedSnapshotConflict && <UnmatchedPaymentsPanel
               payments={unmatchedPayments}
               isLoading={isLoadingUnmatched}
               isError={isUnmatchedError}
@@ -167,7 +175,8 @@ const PaymentsReceipts = () => {
               }
               onReconcile={handleManualReconcile}
               isReconciling={isReconciling || reconcileMutation.isPending}
-            />
+            />}
+            {!isUnmatchedError && <PaymentContinuationControls fetchNextPage={fetchMoreUnmatched} hasNextPage={hasMoreUnmatched} isFetchingNextPage={isLoadingMoreUnmatched} loadMoreError={unmatchedLoadMoreError} loadButtonLabel="Load older pending payments" loadingButtonLabel="Loading older pending payments…" restartFromFirstPage={restartUnmatchedFromFirstPage} snapshotConflict={unmatchedSnapshotConflict} />}
 
             {/* Recent Reconciled Payments */}
             {isRecentError ? (

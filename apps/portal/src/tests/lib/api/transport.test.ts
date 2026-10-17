@@ -65,11 +65,46 @@ describe('Transport API', () => {
         { id: 'r1', route_name: 'Route A - Westlands', is_active: true },
         { id: 'r2', route_name: 'Route B - Eastlands', is_active: true },
       ];
-      mockGet.mockResolvedValue({ data: routes });
+      mockGet.mockResolvedValue({
+        data: { data: routes, meta: { hasMore: false, nextCursor: null } },
+      });
       const result = await fetchTransportRoutes();
-      expect(mockGet).toHaveBeenCalledWith('/transport/routes');
+      expect(mockGet).toHaveBeenCalledWith('/transport/routes', {
+        params: { limit: 100 },
+      });
       expect(result).toHaveLength(2);
       expect(result[0].route_name).toBe('Route A - Westlands');
+    });
+
+    it('fails closed when authoritative route pagination metadata is absent', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+
+      await expect(fetchTransportRoutes()).rejects.toThrow(
+        'Transport route catalogue pagination omitted authoritative metadata',
+      );
+    });
+
+    it('walks every authoritative route page instead of treating page one as complete', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'r1', route_name: 'First', is_active: true }],
+            meta: { total: 2, limit: 100, hasMore: true, nextCursor: 'next' },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'r2', route_name: 'Second', is_active: true }],
+            meta: { total: 2, limit: 100, hasMore: false, nextCursor: null },
+          },
+        });
+
+      const result = await fetchTransportRoutes();
+
+      expect(result.map((route) => route.id)).toEqual(['r1', 'r2']);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/transport/routes', {
+        params: { limit: 100, after: 'next' },
+      });
     });
   });
 
@@ -110,8 +145,37 @@ describe('Transport API', () => {
         route_name: 'Route D',
         organization_id: 'org-1',
         vehicle_registration: 'KAA 123B',
-        monthly_fee: 2500,
+        // INV-MONEY-002: the legacy numeric key is converted, not forwarded.
+        monthly_fee: '2500.00',
       });
+    });
+
+    // INV-MONEY-002: CreateRouteDto.monthly_fee is @IsExactMoney — it accepts
+    // ONLY a string matching /^(0|[1-9]\d*)(\.\d{1,2})?$/, so a JSON number
+    // is a hard 400. The admin's typed text must survive to the request body.
+    it('sends monthly_fee as an exact decimal STRING, never a number', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'r5' } });
+      await createTransportRoute({
+        route_name: 'Route E',
+        organization_id: 'org-1',
+        monthly_fee: '4500.75',
+      });
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(typeof body.monthly_fee).toBe('string');
+      expect(body.monthly_fee).toBe('4500.75');
+      expect(body.monthly_fee).toMatch(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/);
+    });
+
+    it('refuses a monthly_fee that cannot be sent exactly', async () => {
+      await expect(
+        createTransportRoute({
+          route_name: 'Route F',
+          organization_id: 'org-1',
+          // Three decimals: Decimal(10,2) would silently drop the third.
+          monthly_fee: '4500.755',
+        })
+      ).rejects.toThrow(/monthly_fee/);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -122,6 +186,15 @@ describe('Transport API', () => {
       const result = await updateTransportRoute('r1', { is_active: false });
       expect(mockPatch).toHaveBeenCalledWith('/transport/routes/r1', { is_active: false });
       expect(result.is_active).toBe(false);
+    });
+
+    // UpdateRouteDto.monthly_fee carries the same @IsExactMoney contract.
+    it('sends monthly_fee as an exact decimal STRING on PATCH', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'r1' } });
+      await updateTransportRoute('r1', { monthly_fee: '600' });
+      const body = mockPatch.mock.calls[0][1] as Record<string, unknown>;
+      expect(typeof body.monthly_fee).toBe('string');
+      expect(body.monthly_fee).toBe('600.00');
     });
   });
 
@@ -280,13 +353,16 @@ describe('Transport API', () => {
         totalPassengers: 180,
         totalStudents: 175,
         utilizationRate: 0.875,
-        monthlyRevenue: 50000,
+        monthlyRevenue: '50000.00',
+        currency: 'NGN',
       };
       mockGet.mockResolvedValue({ data: stats });
       const result = await fetchTransportStats();
       expect(mockGet).toHaveBeenCalledWith('/transport/stats');
       expect(result.totalRoutes).toBe(5);
       expect(result.utilizationRate).toBe(0.875);
+      expect(result.monthlyRevenue).toBe('50000.00');
+      expect(result.currency).toBe('NGN');
     });
   });
 
@@ -440,7 +516,7 @@ describe('Transport API', () => {
         vehicle_id: 'v1',
         date: '2026-04-09',
         liters: 60,
-        cost: 9000,
+        cost: '9000.00',
         fuel_type: 'diesel',
       };
       mockPost.mockResolvedValue({ data: { id: 'fl1', tenant_id: 't1', created_at: '', ...input } });
@@ -465,38 +541,33 @@ describe('Transport API', () => {
   });
 
   // ============================================================================
-  // R19-08: honest degradation for unbuilt trips/fuel/officer-stats backend
+  // INV-TRUTH-001: implemented reads must not turn an outage into empty/zero data
   // ============================================================================
 
-  describe('unbuilt-backend graceful degradation (R19-08)', () => {
+  describe('implemented transport read failures', () => {
     it('exposes write-availability flags as true now that the backend ships', () => {
       expect(TRANSPORT_TRIPS_AVAILABLE).toBe(true);
       expect(TRANSPORT_FUEL_AVAILABLE).toBe(true);
     });
 
-    it('fetchTransportTrips returns [] (does not throw) when the route 404s', async () => {
+    it('fetchTransportTrips propagates a failed read', async () => {
       mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
-      await expect(fetchTransportTrips()).resolves.toEqual([]);
+      await expect(fetchTransportTrips()).rejects.toThrow('404');
     });
 
-    it('fetchTodayTrips returns [] (does not throw) when the route 404s', async () => {
+    it('fetchTodayTrips propagates a failed read', async () => {
       mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
-      await expect(fetchTodayTrips()).resolves.toEqual([]);
+      await expect(fetchTodayTrips()).rejects.toThrow('404');
     });
 
-    it('fetchFuelLogs returns [] (does not throw) when the route 404s', async () => {
+    it('fetchFuelLogs propagates a failed read', async () => {
       mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
-      await expect(fetchFuelLogs()).resolves.toEqual([]);
+      await expect(fetchFuelLogs()).rejects.toThrow('404');
     });
 
-    it('fetchTransportOfficerStats returns zeroed stats (does not throw) when the route 404s', async () => {
+    it('fetchTransportOfficerStats propagates a failed read', async () => {
       mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
-      await expect(fetchTransportOfficerStats()).resolves.toEqual({
-        totalVehicles: 0,
-        activeRoutes: 0,
-        todayTrips: 0,
-        needsService: 0,
-      });
+      await expect(fetchTransportOfficerStats()).rejects.toThrow('404');
     });
   });
 

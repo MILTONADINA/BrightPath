@@ -2,12 +2,10 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsOptional,
-  IsNumber,
   IsDateString,
   IsIn,
-  Min,
-  Max,
   MaxLength,
+  Matches,
 } from 'class-validator';
 
 /**
@@ -197,15 +195,15 @@ export class UpdateStaffDto {
   @ApiPropertyOptional({
     description:
       'DEPRECATED (removed in the contract step): compensation is an ' +
-      'effective-dated version, never an overwritten field. Change it with ' +
+      'effective-dated version, never an overwritten field. Legacy salary uses an exact Decimal(15,2) string. Change it with ' +
       'POST /staff/{id}/employment-terms (expected_version, compensation_ref).',
-    minimum: 0,
     deprecated: true,
+    type: String,
+    pattern: '^(?:0|[1-9]\\d{0,12})\\.\\d{2}$',
+    example: '85000.00',
   })
   @IsOptional()
-  // staff.salary is Decimal(15,2): clamp to 2dp + the column's max magnitude.
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(9999999999999.99)
-  salary?: number;
+  @IsString()
+  @Matches(/^(?:0|[1-9]\d{0,12})\.\d{2}$/)
+  salary?: string;
 }

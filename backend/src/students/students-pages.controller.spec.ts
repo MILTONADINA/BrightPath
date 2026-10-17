@@ -4,6 +4,7 @@ import { StudentsPagesService } from './students-pages.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('StudentsPagesController', () => {
   let controller: StudentsPagesController;
@@ -46,5 +47,15 @@ describe('StudentsPagesController', () => {
     const req = { user: { sub: 'u-2' } } as never;
     controller.classSection('s-2', req);
     expect(service.classSection).toHaveBeenCalledWith('u-2', 's-2');
+  });
+
+  it('classSection admits self-service roles behind ParentChildGuard', () => {
+    const handler = StudentsPagesController.prototype.classSection;
+    expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual(
+      expect.arrayContaining([UserRole.PARENT, UserRole.STUDENT]),
+    );
+    expect(Reflect.getMetadata('__guards__', handler)).toContain(
+      ParentChildGuard,
+    );
   });
 });

@@ -80,6 +80,14 @@ export class LeaveRequestsService {
     );
   }
 
+  findAllRequests(
+    tenantId: string,
+    query: LeaveRequestQueryDto,
+    actorUserId: string,
+  ) {
+    return this.findAll(tenantId, query, actorUserId);
+  }
+
   async findByStaff(
     staffId: string,
     tenantId: string,

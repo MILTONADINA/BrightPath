@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
@@ -42,11 +42,12 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const mockPayments: Payment[] = [
+const mockPayments: Array<Payment & { currency: string }> = [
   {
     id: 'pay1',
     invoice_id: 'inv1',
-    amount: 10000,
+    amount: '10000.00',
+    currency: 'GHS',
     payment_method: 'mpesa',
     reference: 'REF-001',
     status: 'completed',
@@ -62,7 +63,8 @@ const mockPayments: Payment[] = [
   {
     id: 'pay2',
     invoice_id: 'inv2',
-    amount: 5000,
+    amount: '5000.00',
+    currency: 'GHS',
     payment_method: 'bank_transfer',
     reference: 'REF-002',
     status: 'pending',
@@ -124,15 +126,32 @@ describe('PaymentHistoryCard', () => {
     expect(badges.length).toBeGreaterThan(0);
   });
 
-  it('displays amounts in KES format', () => {
+  it('displays each payment in its stored non-KES currency', () => {
     const { getByText } = wrap(<PaymentHistoryCard payments={mockPayments} />);
-    expect(getByText('KES 10,000')).toBeTruthy();
-    expect(getByText('KES 5,000')).toBeTruthy();
+    expect(getByText('GH₵ 10,000')).toBeTruthy();
+    expect(getByText('GH₵ 5,000')).toBeTruthy();
   });
 
   it('shows transaction ref or dash', () => {
     const { getByText } = wrap(<PaymentHistoryCard payments={mockPayments} />);
     expect(getByText('TXN-123')).toBeTruthy();
     expect(getByText('-')).toBeTruthy();
+  });
+
+  it('renders the canonical subscription-payment fields without a lossy cast', () => {
+    const { getAllByText, getByText } = wrap(<PaymentHistoryCard payments={[{
+      id: 'subscription-payment-1',
+      amount: '25.00',
+      currency: 'USD',
+      method: 'card',
+      status: 'completed',
+      transaction_id: 'SUB-TXN-1',
+      processed_at: '2024-03-05T12:00:00Z',
+      created_at: '2024-03-04T12:00:00Z',
+    }]} />);
+
+    expect(getAllByText('SUB-TXN-1')).toHaveLength(2);
+    expect(getByText('Card')).toBeTruthy();
+    expect(getByText('Mar 05, 2024')).toBeTruthy();
   });
 });

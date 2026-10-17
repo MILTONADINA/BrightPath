@@ -9,6 +9,7 @@ import {
   fetchParentLinkedStudents,
   fetchConsentRecords,
   grantConsent,
+  grantConsentsBatch,
   type LinkedStudent,
   type ConsentRecordWithStudent,
 } from '@/lib/api/parent';
@@ -78,20 +79,22 @@ export function useGrantConsent() {
  * Submit multiple consents at once
  */
 export function useSubmitConsents() {
-  const grantConsentMutation = useGrantConsent();
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (
       consents: { student_id: string; consent_type: string; granted: boolean }[]
     ) => {
-      for (const consent of consents) {
-        await grantConsentMutation.mutateAsync({
+      if (!profile?.id) throw new Error('Not authenticated');
+      await grantConsentsBatch(
+        profile.id,
+        consents.map((consent) => ({
           studentId: consent.student_id,
           consentType: consent.consent_type,
           granted: consent.granted,
-        });
-      }
+        }))
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['consent-records'] });

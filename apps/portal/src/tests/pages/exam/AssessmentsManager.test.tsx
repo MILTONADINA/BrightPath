@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,9 +9,22 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+const reads = vi.hoisted(() => ({ termsError: null as Error | null, assessmentsError: null as Error | null }));
+vi.mock('@/hooks/useAssessmentsManager', () => ({
+  useTermsForManager: () => ({ data: [], error: reads.termsError, refetch: vi.fn() }),
+  useAssessmentsForManager: () => ({ data: [], isLoading: false, error: reads.assessmentsError, refetch: vi.fn() }),
+  useCreateAssessment: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateAssessment: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteAssessment: () => ({ mutate: vi.fn(), isPending: false }),
+  useBulkPublishAssessments: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: any) => <div data-testid="assessments-error">{title}</div>,
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -56,9 +69,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  reads.termsError = null;
+  reads.assessmentsError = null;
+});
+
 describe('AssessmentsManager', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AssessmentsManager />);
     expect(container).toBeTruthy();
+  });
+
+  it.each(['termsError', 'assessmentsError'] as const)('renders an error instead of an empty manager when %s is set', (read) => {
+    reads[read] = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<AssessmentsManager />);
+    expect(getByTestId('assessments-error')).toHaveTextContent('Failed to load assessments');
+    expect(queryByText('No assessments found')).toBeNull();
+    expect(queryByText('Create Assessment')).toBeNull();
   });
 });

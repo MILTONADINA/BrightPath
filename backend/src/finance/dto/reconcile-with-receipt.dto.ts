@@ -4,10 +4,10 @@ import { ApiProperty } from '@nestjs/swagger';
 export class ReconcileWithReceiptDto {
   @ApiProperty({
     description: 'Receipt number to reconcile against',
-    maxLength: 255,
+    maxLength: 100,
   })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(255)
+  @MaxLength(100)
   receiptNumber!: string;
 }

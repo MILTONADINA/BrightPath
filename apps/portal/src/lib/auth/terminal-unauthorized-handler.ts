@@ -1,5 +1,5 @@
 import { backendApi } from "@/lib/api/backendApi";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 
 type RetriedUnauthorizedError = {

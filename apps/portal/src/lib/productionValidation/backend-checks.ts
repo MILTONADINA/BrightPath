@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client"; // For auth only
+import { supabase } from "@/lib/auth/supabase-client"; // For auth only
 import { backendApi } from "@/lib/api/backendApi";
 import type { ValidationResult } from "./types";
 
@@ -141,7 +141,8 @@ export async function checkIntegrationReadiness(): Promise<ValidationResult> {
 
 export async function checkAuthenticationSetup(): Promise<ValidationResult> {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (error) throw error;
 
     return {
       category: 'Authentication',

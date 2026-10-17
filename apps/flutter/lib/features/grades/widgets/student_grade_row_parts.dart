@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+import '../../../shared/utils/localized_decimal.dart';
 
 /// Compact student identity block (number + name + admission number).
 class StudentIdentityCell extends StatelessWidget {
@@ -77,13 +78,8 @@ class MarksInputField extends StatelessWidget {
       width: 72,
       child: TextField(
         controller: controller,
-        keyboardType: TextInputType.number,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(
-            maxMarks.toInt().toString().length + 1,
-          ),
-        ],
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: const [LocalizedDecimalInputFormatter()],
         textAlign: TextAlign.center,
         decoration: InputDecoration(
           hintText: '/${maxMarks.toInt()}',

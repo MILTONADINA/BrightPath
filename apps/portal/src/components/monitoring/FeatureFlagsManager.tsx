@@ -3,12 +3,22 @@ import FlagIcon from "@mui/icons-material/Flag";
 import { Switch } from "@/components/ui/switch";
 import { useTenantFeatureFlags } from "@/hooks/useTenantFeatureFlags";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export const FeatureFlagsManager = ({ tenantId }: { tenantId?: string }) => {
-  const { flags, isLoading, toggleFlag } = useTenantFeatureFlags(tenantId);
+  const { flags, isLoading, error, refetch, toggleFlag } = useTenantFeatureFlags(tenantId);
 
   if (isLoading) {
-    return <div>Loading feature flags...</div>;
+    return <Box role="status">Loading feature flags...</Box>;
+  }
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Failed to load feature flags"
+        retry={() => void refetch()}
+      />
+    );
   }
 
   return (
@@ -46,7 +56,7 @@ export const FeatureFlagsManager = ({ tenantId }: { tenantId?: string }) => {
           {(!flags || flags.length === 0) && (
             <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
               <FlagIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1 }} />
-              <p>No feature flags configured</p>
+              <Box component="p">No feature flags configured</Box>
             </Box>
           )}
         </Box>

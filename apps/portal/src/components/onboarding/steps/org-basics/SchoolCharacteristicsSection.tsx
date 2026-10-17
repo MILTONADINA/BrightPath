@@ -65,8 +65,10 @@ export function SchoolCharacteristicsSection({
           <Label htmlFor="boardingType">Boarding Type</Label>
           <Select
             value={watch("boardingType") ?? ""}
-            onValueChange={(value: "day" | "boarding" | "mixed") => {
-              setValue("boardingType", value);
+            onValueChange={(value) => {
+              if (value === "day" || value === "boarding" || value === "mixed") {
+                setValue("boardingType", value);
+              }
             }}
           >
             <SelectTrigger id="boardingType">
@@ -75,7 +77,7 @@ export function SchoolCharacteristicsSection({
             <SelectContent>
               <SelectItem value="day">Day School Only</SelectItem>
               <SelectItem value="boarding">Boarding School Only</SelectItem>
-              <SelectItem value="mixed">Day & Boarding</SelectItem>
+              <SelectItem value="mixed">Day &amp; Boarding</SelectItem>
             </SelectContent>
           </Select>
           {errors.boardingType && (
@@ -87,8 +89,10 @@ export function SchoolCharacteristicsSection({
           <Label htmlFor="gender">Gender</Label>
           <Select
             value={watch("gender") ?? ""}
-            onValueChange={(value: "co-ed" | "boys" | "girls") => {
-              setValue("gender", value);
+            onValueChange={(value) => {
+              if (value === "co-ed" || value === "boys" || value === "girls") {
+                setValue("gender", value);
+              }
             }}
           >
             <SelectTrigger id="gender">

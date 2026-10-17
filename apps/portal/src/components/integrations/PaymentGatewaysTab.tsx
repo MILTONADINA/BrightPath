@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { usePaymentGateways } from "@/hooks/usePaymentGateways";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 const gatewayInfo = {
   mpesa: { name: "M-Pesa", icon: "\uD83D\uDCF1" },
@@ -15,7 +16,9 @@ const gatewayInfo = {
 };
 
 export function PaymentGatewaysTab() {
-  const { gateways, isLoading, toggleGateway } = usePaymentGateways();
+  const { gateways, isLoading, error, refetch, toggleGateway } = usePaymentGateways();
+
+  if (error) return <ErrorState error={error} retry={() => void refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

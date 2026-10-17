@@ -1,5 +1,134 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsUUID, MaxLength, IsIn } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsUUID,
+  MaxLength,
+  IsIn,
+  IsInt,
+  Min,
+  Max,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class SessionPageQueryDto {
+  @ApiPropertyOptional({
+    description: 'Last session ID from the prior page',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  cursor?: string;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
+    default: 100,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+export class SessionListItemDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  user_id!: string;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  tenant_id!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  ip_address!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  user_agent!: string | null;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+  })
+  device_info!: Record<string, unknown> | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  started_at!: Date | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  last_active_at!: Date | null;
+
+  @ApiProperty({ format: 'date-time' })
+  expires_at!: Date;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  ended_at!: Date | null;
+
+  @ApiProperty({ type: Boolean, nullable: true })
+  is_active!: boolean | null;
+}
+
+export class SessionPageInfoDto {
+  @ApiProperty()
+  hasMore!: boolean;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  nextCursor!: string | null;
+}
+
+export class SessionPageResponseDto {
+  @ApiProperty({ type: [SessionListItemDto] })
+  items!: SessionListItemDto[];
+
+  @ApiProperty({ type: SessionPageInfoDto })
+  pageInfo!: SessionPageInfoDto;
+}
+
+export class SessionWithDetailsDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  user_id!: string;
+
+  @ApiProperty()
+  ip_address!: string;
+
+  @ApiProperty()
+  user_agent!: string;
+
+  @ApiProperty({ enum: ['desktop', 'mobile', 'tablet', 'unknown'] })
+  device_type!: 'desktop' | 'mobile' | 'tablet' | 'unknown';
+
+  @ApiPropertyOptional()
+  location?: string;
+
+  @ApiProperty()
+  is_current!: boolean;
+
+  @ApiProperty({ format: 'date-time' })
+  created_at!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  last_active_at!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  expires_at!: string;
+
+  @ApiPropertyOptional()
+  user_name?: string;
+
+  @ApiPropertyOptional()
+  user_email?: string;
+
+  @ApiPropertyOptional()
+  tenant_name?: string;
+}
 
 export class TerminateOtherSessionsDto {
   @ApiProperty({ description: 'Current session ID to keep alive' })
@@ -41,18 +170,12 @@ export class LogSecurityEventDto {
   @IsString()
   @MaxLength(2000)
   description!: string;
-
-  @ApiPropertyOptional({ description: 'IP address of the request origin' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(45)
-  ip_address?: string;
 }
 
 export class EnableMfaDto {
-  @ApiProperty({ description: 'MFA method (e.g. totp, sms)', default: 'totp' })
+  @ApiProperty({ description: 'MFA method', enum: ['totp'], default: 'totp' })
   @IsString()
-  @MaxLength(50)
+  @IsIn(['totp'])
   method!: string;
 }
 

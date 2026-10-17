@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,12 +9,14 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useMessaging', () => ({
-  useMessaging: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const messaging = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+vi.mock('@/hooks/useMessaging', () => ({ useMessaging: () => messaging.current }));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <button data-testid="messaging-error" onClick={retry}>{title}</button>,
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -53,9 +55,25 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  messaging.current = {
+    channels: [], optIns: [], channelsError: null, optInsError: null,
+    refetchChannels: vi.fn(), refetchOptIns: vi.fn(), updateOptIn: vi.fn(), isUpdating: false,
+  };
+});
+
 describe('MessagingChannelsPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<MessagingChannelsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it.each(['channelsError', 'optInsError'])('does not render zero messaging facts when %s is set', (key) => {
+    const retry = vi.fn();
+    messaging.current = { ...messaging.current, [key]: new Error('offline'),
+      refetchChannels: retry, refetchOptIns: retry };
+    const { getByTestId, queryByText } = wrap(<MessagingChannelsPage />);
+    expect(getByTestId('messaging-error')).toHaveTextContent('Failed to load messaging settings');
+    expect(queryByText('Coverage')).toBeNull();
   });
 });

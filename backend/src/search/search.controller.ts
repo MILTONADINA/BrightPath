@@ -115,7 +115,7 @@ export class SearchController {
    * Get search statistics
    */
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'Get search statistics' })
   async getStats() {
     return this.searchService.getStats();

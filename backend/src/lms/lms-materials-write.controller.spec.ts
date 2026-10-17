@@ -20,7 +20,7 @@ describe('LmsMaterialsWriteController', () => {
           useValue: {
             course_materials: {
               findFirst: jest.fn(),
-              update: jest.fn(),
+              updateMany: jest.fn(),
             },
           },
         },
@@ -49,18 +49,21 @@ describe('LmsMaterialsWriteController', () => {
 
   // ========== PATCH /lms/materials/:id ==========
   describe('setPublishStatus', () => {
-    const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+    const req: any = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      authorizedRoleRows: [{ role: 'teacher', organization_id: 'o1' }],
+    };
 
     it('maps isPublished=true → visibility students_only', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue({
-        uploaded_by: 'u1',
-        id: 'm1',
-        tenant_id: 't1',
-      });
-      prisma.course_materials.update.mockResolvedValue({
-        id: 'm1',
-        visibility: 'students_only',
-      });
+      prisma.course_materials.findFirst
+        .mockResolvedValueOnce({
+          uploaded_by: 'u1',
+          id: 'm1',
+          tenant_id: 't1',
+          organization_id: 'o1',
+        })
+        .mockResolvedValueOnce({ id: 'm1', visibility: 'students_only' });
+      prisma.course_materials.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await controller.setPublishStatus(
         'm1',
@@ -68,8 +71,8 @@ describe('LmsMaterialsWriteController', () => {
         req,
       );
 
-      expect(prisma.course_materials.update).toHaveBeenCalledWith({
-        where: { id: 'm1' },
+      expect(prisma.course_materials.updateMany).toHaveBeenCalledWith({
+        where: { id: 'm1', tenant_id: 't1', organization_id: 'o1' },
         data: expect.objectContaining({ visibility: 'students_only' }),
       });
       expect(result).toEqual({ id: 'm1', visibility: 'students_only' });
@@ -80,13 +83,14 @@ describe('LmsMaterialsWriteController', () => {
         uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
+        organization_id: 'o1',
       });
-      prisma.course_materials.update.mockResolvedValue({});
+      prisma.course_materials.updateMany.mockResolvedValue({ count: 1 });
 
       await controller.setPublishStatus('m1', { isPublished: false }, req);
 
-      expect(prisma.course_materials.update).toHaveBeenCalledWith({
-        where: { id: 'm1' },
+      expect(prisma.course_materials.updateMany).toHaveBeenCalledWith({
+        where: { id: 'm1', tenant_id: 't1', organization_id: 'o1' },
         data: expect.objectContaining({ visibility: 'draft' }),
       });
     });
@@ -96,7 +100,7 @@ describe('LmsMaterialsWriteController', () => {
       await expect(
         controller.setPublishStatus('m1', { isPublished: true }, req),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.course_materials.update).not.toHaveBeenCalled();
+      expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
     });
 
     it('scopes lookup to empty tenant when user absent', async () => {
@@ -112,13 +116,17 @@ describe('LmsMaterialsWriteController', () => {
 
   // ========== GET /lms/materials/:id/download ==========
   describe('getDownloadUrl', () => {
-    const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+    const req: any = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      authorizedRoleRows: [{ role: 'teacher', organization_id: 'o1' }],
+    };
 
     it('signs the stored file_url and returns the url', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
         uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
+        organization_id: 'o1',
         title: 'Notes',
         file_url: 't1/materials/notes.pdf',
       });
@@ -141,6 +149,7 @@ describe('LmsMaterialsWriteController', () => {
         uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
+        organization_id: 'o1',
         title: 'Notes',
         file_url: null,
       });
@@ -160,6 +169,7 @@ describe('LmsMaterialsWriteController', () => {
         uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
+        organization_id: 'o1',
         title: 'Notes',
         file_url: 't2/secret.pdf',
       });
@@ -173,6 +183,7 @@ describe('LmsMaterialsWriteController', () => {
         uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
+        organization_id: 'o1',
         title: 'Notes',
         file_url: null,
       });
@@ -186,6 +197,7 @@ describe('LmsMaterialsWriteController', () => {
         uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
+        organization_id: 'o1',
         title: 'Notes',
         file_url: 't1/materials/notes.pdf',
       });

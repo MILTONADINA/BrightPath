@@ -1,7 +1,19 @@
 import { test, expect } from '@playwright/test';
 import { requireApi } from './require-api';
+import {
+  STUDENT_DATA_LOCATOR,
+  STUDENT_DATA_LOCATOR_CLAUSES,
+  evaluateUnauthenticatedStudentRoute,
+} from './tenant-isolation-verdict';
 
-const API_URL = process.env.API_URL ?? 'http://localhost:3000/api/v1';
+// `||`, NOT `??`. A GitHub `${{ vars.X }}` for an UNSET repository variable
+// expands to the empty string, and `'' ?? fallback` is `''` — which turned
+// every absolute API probe below into a request relative to playwright's
+// baseURL (the Vite dev server on :8080). Vite answers the SPA html fallback
+// with 200, so `requireApi(response)` saw a truthy response and ran the
+// security assertions against the wrong server instead of reporting NOT
+// VERIFIED. An empty URL is absence, not a value.
+const API_URL = process.env.API_URL || 'http://localhost:3000/api/v1';
 
 /**
  * Tenant Isolation E2E Tests
@@ -27,22 +39,50 @@ test.describe('Tenant Isolation', () => {
     // SPA returns 200 for HTML shell. Wait for React to check auth and redirect.
     await page.waitForTimeout(5000);
 
-    const finalUrl = page.url();
+    const finalPath = new URL(page.url()).pathname;
+    const renderedTextLength = (
+      await page.locator('body').innerText()
+    ).trim().length;
 
-    // Unauthenticated: React should redirect away or show no student data
-    const stayedOnStudentPage = finalUrl.includes(`/students/${FAKE_TENANT_STUDENT_UUID}`);
+    // Presence control: prove the exact absence locator can see each of its
+    // shapes in this browser's live DOM before trusting a zero count from it.
+    await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.dataset.testid = 'tenant-isolation-locator-probe';
+      probe.hidden = true;
 
-    if (stayedOnStudentPage) {
-      // Even if URL didn't change, verify NO actual student data rendered
-      const studentDataVisible = await page.locator(
-        'td, [class*="StudentCard"], [data-testid*="student"]'
-      ).count();
-      expect(
-        studentDataVisible,
-        `Student page rendered ${studentDataVisible} data elements without auth`,
-      ).toBe(0);
-    }
-    // If redirected away, that's a pass
+      const table = document.createElement('table');
+      table.insertRow().insertCell().textContent = 'table-cell probe';
+      probe.append(table);
+
+      const card = document.createElement('div');
+      card.className = 'StudentCard__tenantIsolationProbe';
+      probe.append(card);
+
+      const testId = document.createElement('div');
+      testId.dataset.testid = 'student-tenant-isolation-probe';
+      probe.append(testId);
+      document.body.append(probe);
+    });
+    const probe = page.getByTestId('tenant-isolation-locator-probe');
+    const probeMatchCount = await probe.locator(STUDENT_DATA_LOCATOR).count();
+    await probe.evaluate((element) => element.remove());
+
+    const studentDataCount = await page.locator(STUDENT_DATA_LOCATOR).count();
+    const verdict = evaluateUnauthenticatedStudentRoute({
+      finalPath,
+      studentId: FAKE_TENANT_STUDENT_UUID,
+      probeMatchCount,
+      studentDataCount,
+      renderedTextLength,
+    });
+
+    // Unconditional: every redirect/stay/crash/leak branch reaches this exact
+    // assertion, and a dead absence selector is itself a failure.
+    expect(
+      verdict.pass,
+      `Locator presence control ${probeMatchCount}/${STUDENT_DATA_LOCATOR_CLAUSES}. ${verdict.reason}`,
+    ).toBe(true);
   });
 
   test('API call to GET /students/:fake-uuid returns 401 or 404 (not 200)', async ({ request }) => {

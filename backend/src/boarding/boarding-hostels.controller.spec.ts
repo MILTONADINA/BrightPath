@@ -8,6 +8,12 @@ import { Request } from 'express';
 
 describe('BoardingHostelsController + Service', () => {
   let controller: BoardingHostelsController;
+  let service: BoardingHostelsService;
+  const schoolAScope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  };
+  const emptyScope = { tenantWide: false, organizationIds: [] };
 
   const mockPrisma = {
     university_hostels: { findMany: jest.fn() },
@@ -28,11 +34,16 @@ describe('BoardingHostelsController + Service', () => {
       .compile();
 
     controller = module.get(BoardingHostelsController);
+    service = module.get(BoardingHostelsService);
+    jest.spyOn(service, 'findAll');
   });
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
+  const req = {
+    user: { tenant_id: 'tenant-1' },
+    organizationScope: schoolAScope,
+  } as unknown as Request;
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -45,8 +56,18 @@ describe('BoardingHostelsController + Service', () => {
 
     expect(mockPrisma.university_hostels.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 'tenant-1', hostel_type: 'boys', is_active: true },
+        where: {
+          tenant_id: 'tenant-1',
+          organization_id: { in: ['school-a'] },
+          hostel_type: 'boys',
+          is_active: true,
+        },
       }),
+    );
+    expect(service.findAll).toHaveBeenCalledWith(
+      'tenant-1',
+      { type: 'boys', status: 'active' },
+      schoolAScope,
     );
     expect(result).toEqual([{ id: 'h-1' }]);
   });
@@ -55,13 +76,37 @@ describe('BoardingHostelsController + Service', () => {
     mockPrisma.university_hostels.findMany.mockResolvedValue([]);
     await controller.findAll(req, undefined, 'inactive');
     const arg = mockPrisma.university_hostels.findMany.mock.calls[0][0];
-    expect(arg.where).toEqual({ tenant_id: 'tenant-1', is_active: false });
+    expect(arg.where).toEqual({
+      tenant_id: 'tenant-1',
+      organization_id: { in: ['school-a'] },
+      is_active: false,
+    });
   });
 
   it('omits filters when none provided', async () => {
     mockPrisma.university_hostels.findMany.mockResolvedValue([]);
     await controller.findAll(req);
     const arg = mockPrisma.university_hostels.findMany.mock.calls[0][0];
-    expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+    expect(arg.where).toEqual({
+      tenant_id: 'tenant-1',
+      organization_id: { in: ['school-a'] },
+    });
+  });
+
+  it('fails closed when RolesGuard did not attach an organization scope', async () => {
+    mockPrisma.university_hostels.findMany.mockResolvedValue([]);
+
+    await controller.findAll({ user: { tenant_id: 'tenant-1' } } as never);
+
+    expect(service.findAll).toHaveBeenCalledWith(
+      'tenant-1',
+      { type: undefined, status: undefined },
+      emptyScope,
+    );
+    expect(mockPrisma.university_hostels.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ organization_id: { in: [] } }),
+      }),
+    );
   });
 });

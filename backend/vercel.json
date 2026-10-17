@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci --workspaces=false --include-workspace-root=false",
   "buildCommand": "npx prisma generate && npm run build",
   "functions": {
     "api/index.js": {
@@ -23,6 +24,10 @@
     {
       "path": "/api/v1/internal/cron/file-purge",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/event-feed-retention",
+      "schedule": "15 * * * *"
     }
   ],
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]

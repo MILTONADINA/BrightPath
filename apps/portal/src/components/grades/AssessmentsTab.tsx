@@ -26,12 +26,14 @@ import {
 import { useAssessments, useDeleteAssessment, useUpdateAssessmentStatus } from "@/hooks/useGrades";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useTerms } from "@/hooks/useAcademicData";
-import { format } from "date-fns";
 import { CreateAssessmentDialog } from "./AssessmentDialog";
 import { useNavigate } from "react-router-dom";
 import { useVerifyAsHOD, useVerifyAsExamOfficer, useReleaseGrades, useRejectAssessment } from "@/hooks/useGradeVerification";
-import type { Assessment } from "@/types/database";
+import type { Assessment } from "@/lib/api/grades";
 import { RejectAssessmentDialog } from "./RejectAssessmentDialog";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { gradeEntryPath, gradeEntryUnavailableReason } from "./assessmentView";
 
 export function AssessmentsTab() {
   const [selectedTerm, setSelectedTerm] = useState<string>("");
@@ -42,7 +44,7 @@ export function AssessmentsTab() {
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const { data: terms } = useTerms();
-  const { data: assessments, isLoading } = useAssessments(
+  const { data: assessments, isLoading, error, refetch } = useAssessments(
     selectedTerm && selectedTerm !== "all" ? selectedTerm : undefined,
   );
   const deleteMutation = useDeleteAssessment();
@@ -149,6 +151,12 @@ export function AssessmentsTab() {
             <Box sx={{ textAlign: 'center', py: { xs: 6, sm: 5, md: 4 } }}>
               <Box component="p" sx={{ fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' } ,  color: 'text.secondary' }}>Loading...</Box>
             </Box>
+          ) : error ? (
+            <ErrorState
+              error={error}
+              title="Assessments unavailable"
+              retry={() => void refetch()}
+            />
           ) : !assessments || assessments.length === 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 8, sm: 7, md: 6 }, textAlign: 'center' }}>
               <DescriptionIcon sx={{ height: { md: 48 }, width: { md: 48 }, color: 'text.secondary', mb: { md: 2 } }} />
@@ -186,7 +194,7 @@ export function AssessmentsTab() {
                       {assessment.subjects?.code || "N/A"}
                     </TableCell>
                     <TableCell>
-                      {assessment.due_date ? format(new Date(assessment.due_date), "MMM d, yyyy") : "N/A"}
+                      {assessment.due_date ? formatDbDate(assessment.due_date, "MMM d, yyyy") : "N/A"}
                     </TableCell>
                     <TableCell>{assessment.max_marks}</TableCell>
                     <TableCell>{assessment._count?.grades || 0}</TableCell>
@@ -202,7 +210,11 @@ export function AssessmentsTab() {
                         canVerifyAsHOD={canVerifyAsHOD}
                         canVerifyAsExam={canVerifyAsExam}
                         canRelease={canRelease}
-                        onViewDetails={(id) => navigate(`/teacher/grade-entry/${id}`)}
+                        onViewDetails={() => {
+                          const path = gradeEntryPath(assessment);
+                          if (path) navigate(path);
+                        }}
+                        gradeEntryDisabledReason={gradeEntryUnavailableReason(assessment)}
                         onManageWorkflow={(id) => navigate(`/grades/assessment/${id}`)}
                         onEdit={handleEdit}
                         onPublish={(id) => handleStatusChange(id, "published")}

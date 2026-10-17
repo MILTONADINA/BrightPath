@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/responsive_builder.dart';
+import '../../../core/time/tenant_clock_provider.dart';
+import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../providers/attendance_classes_provider.dart';
 import 'attendance_class_card.dart';
@@ -32,6 +34,7 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
   @override
   Widget build(BuildContext context) {
     final classesAsync = ref.watch(attendanceClassesProvider);
+    final tenantNow = ref.watch(tenantClockProvider).now;
 
     return classesAsync.when(
       loading: () => const Scaffold(
@@ -41,6 +44,7 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
       data: (classes) => ResponsiveBuilder(
         mobile: (_) => _MobileAttendanceView(
           classes: classes,
+          date: tenantNow,
           onClassTap: (cls) => context.push(
             '/attendance/mark',
             extra: {
@@ -55,12 +59,14 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
           selectedClass: _selectedClass,
           onClassSelected: (cls) => setState(() => _selectedClass = cls),
           extended: false,
+          date: tenantNow,
         ),
         desktop: (_) => AttendanceMasterDetailView(
           classes: classes,
           selectedClass: _selectedClass,
           onClassSelected: (cls) => setState(() => _selectedClass = cls),
           extended: true,
+          date: tenantNow,
         ),
       ),
     );
@@ -68,18 +74,18 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
 
   Widget _buildErrorScaffold() {
     return Scaffold(
-      appBar: AppBar(title: const Text('Attendance')),
+      appBar: AppBar(title: Text(context.l10n.attendance)),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.error_outline, size: 48, color: Colors.red),
             const SizedBox(height: 16),
-            const Text('Failed to load classes'),
+            Text(context.l10n.failedLoadClasses),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: () => ref.invalidate(attendanceClassesProvider),
-              child: const Text('Retry'),
+              child: Text(context.l10n.retry),
             ),
           ],
         ),
@@ -93,10 +99,12 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
 class _MobileAttendanceView extends StatelessWidget {
   final List<AttendanceClassItem> classes;
   final ValueChanged<AttendanceClassItem> onClassTap;
+  final DateTime date;
 
   const _MobileAttendanceView({
     required this.classes,
     required this.onClassTap,
+    required this.date,
   });
 
   @override
@@ -104,7 +112,7 @@ class _MobileAttendanceView extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Attendance'),
+        title: Text(context.l10n.attendance),
         actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
       ),
       body: AttendanceClassList(
@@ -112,7 +120,9 @@ class _MobileAttendanceView extends StatelessWidget {
         selectedId: null,
         onTap: onClassTap,
         dateHeader: Text(
-          'Today — ${formatAttendanceDate(DateTime.now())}',
+          context.l10n.todayDate(
+            MaterialLocalizations.of(context).formatMediumDate(date),
+          ),
           style: theme.textTheme.titleMedium
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),

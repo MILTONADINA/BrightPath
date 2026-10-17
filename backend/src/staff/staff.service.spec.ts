@@ -29,16 +29,23 @@ import {
   touchedFeature43,
 } from '../../test/support/recording-prisma';
 
+jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
+  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('StaffService', () => {
   let service: StaffService;
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   const mockPrismaService = {
+    organizations: { findFirst: jest.fn() },
     staff: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateManyAndReturn: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
     },
@@ -69,6 +76,11 @@ describe('StaffService', () => {
       findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
       groupBy: jest.fn().mockResolvedValue([{ role: 'admin' }]),
     },
+    security_audit_events: {
+      create: jest.fn().mockResolvedValue({}),
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     // Support both Prisma transaction forms used by the staff facade.
     $transaction: jest.fn(function (operation: unknown) {
       if (typeof operation === 'function') {
@@ -86,6 +98,10 @@ describe('StaffService', () => {
       admin: {
         createUser: jest.fn().mockResolvedValue({
           data: { user: { id: 'user-123' } },
+          error: null,
+        }),
+        listUsers: jest.fn().mockResolvedValue({
+          data: { users: [], nextPage: null },
           error: null,
         }),
       },
@@ -145,6 +161,9 @@ describe('StaffService', () => {
       }
       return Promise.all(operation as Promise<unknown>[]);
     });
+    (mockPrismaService as any).$queryRaw = jest
+      .fn()
+      .mockResolvedValue([{ locked: true }]);
   });
 
   afterEach(() => {
@@ -189,6 +208,7 @@ describe('StaffService', () => {
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
+            security_audit_events: mockPrismaService.security_audit_events,
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
@@ -253,6 +273,7 @@ describe('StaffService', () => {
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
+            security_audit_events: mockPrismaService.security_audit_events,
             profiles: { upsert: profilesUpsertMock },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
@@ -335,6 +356,7 @@ describe('StaffService', () => {
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
+            security_audit_events: mockPrismaService.security_audit_events,
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: jest.fn().mockResolvedValue(mockStaff) },
@@ -530,6 +552,10 @@ describe('StaffService', () => {
         tenantId: 'tenant-1',
         organizationId: 'org-9',
         employmentType: 'permanent',
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['org-9'],
+        },
       });
 
       expect(mockPrismaService.staff.findMany).toHaveBeenCalledWith(
@@ -553,19 +579,40 @@ describe('StaffService', () => {
       };
       mockPrismaService.staff.findFirst.mockResolvedValue(mockStaff);
 
-      const result = await service.findOne('staff-1', 'tenant-1');
+      const result = await service.findOne(
+        'staff-1',
+        'tenant-1',
+        tenantWideScope,
+      );
 
       expect(result).toEqual(mockStaff);
       const arg = mockPrismaService.staff.findFirst.mock.calls[0][0];
-      expect(arg.where).toEqual({
-        id: 'staff-1',
-        tenant_id: 'tenant-1',
-        deleted_at: null,
-      });
+      expect(arg.where).toEqual(
+        expect.objectContaining({
+          id: 'staff-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          users: { is: { tenant_id: 'tenant-1' } },
+        }),
+      );
+      expect(arg.where.AND).toEqual([
+        {
+          OR: [
+            { profile_id: null },
+            { profiles: { is: { tenant_id: 'tenant-1' } } },
+          ],
+        },
+      ]);
       // users is a secret-stripped SELECT (no password_hash/two_factor_secret).
       expect(arg.include.users.select.password_hash).toBeUndefined();
       expect(arg.include.users.select.two_factor_secret).toBeUndefined();
-      expect(arg.include.profiles).toBe(true);
+      // INV-CONTRACT-008: this used to assert `profiles === true`, i.e. it
+      // pinned the P2022 — a bare include projects the desired model's
+      // `school_id`, which production does not have. profiles must be an
+      // explicit applied-schema SELECT that never names school_id.
+      expect(arg.include.profiles.select.school_id).toBeUndefined();
+      expect(arg.include.profiles.select.id).toBe(true);
+      expect(arg.include.profiles.select.full_name).toBe(true);
     });
 
     it('should return null when staff not found', async () => {
@@ -580,24 +627,30 @@ describe('StaffService', () => {
   describe('update', () => {
     it('should update staff record after tenant verification', async () => {
       const existing = { id: 'staff-1', tenant_id: 'tenant-1' };
-      mockPrismaService.staff.findFirst.mockResolvedValue(existing);
-      mockPrismaService.staff.update.mockResolvedValue({
-        ...existing,
-        designation: 'Senior Teacher',
-      });
+      mockPrismaService.staff.updateManyAndReturn.mockResolvedValue([
+        { ...existing, designation: 'Senior Teacher' },
+      ]);
 
-      const result = await service.update('staff-1', 'tenant-1', {
-        designation: 'Senior Teacher',
-      });
+      const result = await service.update(
+        'staff-1',
+        'tenant-1',
+        { designation: 'Senior Teacher' },
+        tenantWideScope,
+      );
 
       expect(result.designation).toBe('Senior Teacher');
     });
 
     it('should throw BadRequestException when staff not found for tenant', async () => {
-      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+      mockPrismaService.staff.updateManyAndReturn.mockResolvedValue([]);
 
       await expect(
-        service.update('bad-id', 'tenant-1', { designation: 'X' }),
+        service.update(
+          'bad-id',
+          'tenant-1',
+          { designation: 'X' },
+          tenantWideScope,
+        ),
       ).rejects.toThrow('Staff member not found');
     });
 
@@ -605,7 +658,9 @@ describe('StaffService', () => {
       const existing = { id: 'staff-1', tenant_id: 'tenant-1' };
       const stored = () => {
         mockPrismaService.staff.findFirst.mockResolvedValue(existing);
-        mockPrismaService.staff.update.mockResolvedValue(existing);
+        mockPrismaService.staff.updateManyAndReturn.mockResolvedValue([
+          existing,
+        ]);
       };
 
       it('refuses an in-place salary overwrite for an admitted tenant and names the versioned route', async () => {
@@ -613,7 +668,7 @@ describe('StaffService', () => {
         mockFlags.isEnabled.mockResolvedValue(true);
 
         const refusal = await service
-          .update('staff-1', 'tenant-1', { salary: 90000 })
+          .update('staff-1', 'tenant-1', { salary: '90000.00' })
           .catch(
             (error: { code: string; getStatus(): number; details: object }) =>
               error,
@@ -630,6 +685,9 @@ describe('StaffService', () => {
         );
         // nothing was read or written: the refusal comes before any data access
         expect(mockPrismaService.staff.update).not.toHaveBeenCalled();
+        expect(
+          mockPrismaService.staff.updateManyAndReturn,
+        ).not.toHaveBeenCalled();
         expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
       });
 
@@ -638,7 +696,12 @@ describe('StaffService', () => {
         mockFlags.isEnabled.mockResolvedValue(true);
 
         await expect(
-          service.update('staff-1', 'tenant-1', { designation: 'Head' }),
+          service.update(
+            'staff-1',
+            'tenant-1',
+            { designation: 'Head' },
+            tenantWideScope,
+          ),
         ).resolves.toBeDefined();
         // without a salary the flag is not even consulted
         expect(mockFlags.isEnabled).not.toHaveBeenCalled();
@@ -648,11 +711,18 @@ describe('StaffService', () => {
         stored();
         mockFlags.isEnabled.mockResolvedValue(false);
 
-        await service.update('staff-1', 'tenant-1', { salary: 90000 });
+        await service.update(
+          'staff-1',
+          'tenant-1',
+          { salary: '90000.00' },
+          tenantWideScope,
+        );
 
-        expect(mockPrismaService.staff.update).toHaveBeenCalledWith(
+        expect(
+          mockPrismaService.staff.updateManyAndReturn,
+        ).toHaveBeenCalledWith(
           expect.objectContaining({
-            data: expect.objectContaining({ salary: 90000 }),
+            data: expect.objectContaining({ salary: '90000.00' }),
           }),
         );
       });
@@ -662,7 +732,7 @@ describe('StaffService', () => {
         mockFlags.isEnabled.mockRejectedValue(new Error('flag store down'));
 
         const refusal = await service
-          .update('staff-1', 'tenant-1', { salary: 90000 })
+          .update('staff-1', 'tenant-1', { salary: '90000.00' })
           .catch((error: { code: string; getStatus(): number }) => error);
 
         expect(refusal).toMatchObject({
@@ -670,6 +740,9 @@ describe('StaffService', () => {
         });
         expect((refusal as { getStatus(): number }).getStatus()).toBe(503);
         expect(mockPrismaService.staff.update).not.toHaveBeenCalled();
+        expect(
+          mockPrismaService.staff.updateManyAndReturn,
+        ).not.toHaveBeenCalled();
       });
     });
   });
@@ -729,6 +802,31 @@ describe('StaffService', () => {
       expect(result.fullTime).toBe(35);
       expect(result.partTime).toBe(10);
       expect(result.contract).toBe(5);
+    });
+
+    it('authorizes an organization against the actor before scoped counts', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.staff.count.mockResolvedValue(0);
+
+      await service.getStats('tenant-1', 'org-1', 'principal-1', {
+        tenantWide: false,
+        organizationIds: ['org-1'],
+      });
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'org-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'principal-1', tenant_id: 'tenant-1' },
+        }),
+      );
+      for (const [args] of mockPrismaService.staff.count.mock.calls) {
+        expect(args.where.organization_id).toBe('org-1');
+      }
     });
   });
 
@@ -803,11 +901,14 @@ describe('StaffService', () => {
         isClassTeacher: true,
       });
 
-      // Both writes must be batched into a single atomic $transaction — not
-      // two sequential awaits where a create failure strands the reassigned
-      // class_teacher_id with no assignment row.
+      // The advisory lock and both writes share one transaction callback.
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-      expect(mockPrismaService.$transaction.mock.calls[0][0]).toHaveLength(2);
+      expect(mockPrismaService.$transaction.mock.calls[0][0]).toEqual(
+        expect.any(Function),
+      );
+      expect((mockPrismaService as any).$queryRaw).toHaveBeenCalled();
+      expect(mockPrismaService.classes.updateMany).toHaveBeenCalled();
+      expect(mockPrismaService.subject_assignments.create).toHaveBeenCalled();
       expect(result).toEqual({ id: 'assign-1' });
     });
 
@@ -1356,6 +1457,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
       staff: {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
         update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+        updateManyAndReturn: jest.fn().mockResolvedValue([{ id: 'staff-1' }]),
       },
     });
     const audit = { log: jest.fn() };
@@ -1377,7 +1479,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
     return {
       service,
       touched,
-      staff: (proxy as unknown as { staff: Record<string, jest.Mock> }).staff,
+      staff: proxy.staff,
     };
   };
 
@@ -1392,7 +1494,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
     return {
       tx: proxy,
       touched,
-      db: proxy as unknown as Record<string, Record<string, jest.Mock>>,
+      db: proxy,
     };
   };
   const createDto = {
@@ -1462,6 +1564,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
       ).rejects.toMatchObject({ code: WL_CODES.MONITORING_FIELD });
     }
     expect(staff.update).not.toHaveBeenCalled();
+    expect(staff.updateManyAndReturn).not.toHaveBeenCalled();
     const { tx, db, touched } = provisioning();
     await expect(
       provision(tx, { biometric_template: 'AAAA' }),
@@ -1620,6 +1723,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
       ).rejects.toMatchObject({ code: WL_CODES.MONITORING_FIELD });
     }
     expect(staff.update).not.toHaveBeenCalled();
+    expect(staff.updateManyAndReturn).not.toHaveBeenCalled();
     expect(w.rows('time_observations')).toHaveLength(1);
     // And enabling location later requires its approvals, and another school's admin cannot
     await refused(

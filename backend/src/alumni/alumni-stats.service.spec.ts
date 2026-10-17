@@ -3,6 +3,7 @@ import { AlumniStatsService } from './alumni-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const TENANT = 't-1';
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 
 describe('AlumniStatsService', () => {
   let service: AlumniStatsService;
@@ -23,6 +24,16 @@ describe('AlumniStatsService', () => {
       ],
     }).compile();
     service = module.get(AlumniStatsService);
+    const getStatistics = service.getStatistics.bind(service);
+    service.getStatistics = ((tenantId, scope = TENANT_WIDE) =>
+      getStatistics(tenantId, scope)) as AlumniStatsService['getStatistics'];
+    const getDonationStats = service.getDonationStats.bind(service);
+    service.getDonationStats = ((tenantId, year, scope = TENANT_WIDE) =>
+      getDonationStats(
+        tenantId,
+        year,
+        scope,
+      )) as AlumniStatsService['getDonationStats'];
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -51,38 +62,49 @@ describe('AlumniStatsService', () => {
       prisma.alumni_contributions.groupBy.mockResolvedValueOnce([
         {
           contribution_type: 'monetary',
+          currency: 'KES',
           _count: { _all: 4 },
           _sum: { amount: 4000 },
         },
         {
           contribution_type: 'Scholarship Fund',
+          currency: 'KES',
           _count: { _all: 2 },
           _sum: { amount: 2000 },
         },
         {
           contribution_type: 'in_kind',
+          currency: 'KES',
           _count: { _all: 1 },
           _sum: { amount: null },
         },
         {
           contribution_type: 'infrastructure',
+          currency: 'KES',
           _count: { _all: 1 },
           _sum: { amount: 500 },
         },
         {
           contribution_type: 'mystery',
+          currency: 'KES',
           _count: { _all: 3 },
           _sum: { amount: 100 },
         },
       ]);
       const res = await service.getDonationStats(TENANT);
       expect(res.totalDonations).toBe(11);
-      expect(res.totalAmount).toBe(6600);
+      // Money crosses the API as an EXACT decimal string, never a float
+      // (INV-MONEY / no-float-money): `_sum.amount` is a Prisma Decimal on a
+      // `Decimal(12,2)` column, and the service sums it with Decimal.plus and
+      // serialises with toFixed(2). Asserting 6600 (a JS number) asserted the
+      // lossy representation this column type exists to avoid.
+      expect(res.totalAmount).toBe('6600.00');
       expect(res.byType).toEqual({
         monetary: 4,
         inKind: 1,
         scholarship: 2,
         infrastructure: 1,
+        other: 3,
       });
     });
 
@@ -117,9 +139,9 @@ describe('AlumniStatsService', () => {
   // a number in no currency, ~2x the true KES value and ~13x the true USD one.
   describe('currency', () => {
     // `amount` is typed unknown, not number: Prisma returns `_sum.amount` as a
-    // Decimal (or null), and the service coerces it with Number(). Typing the
-    // mock as a float would both misrepresent the contract and trip the
-    // no-float-money invariant.
+    // Decimal (or null), which the service re-wraps in Prisma.Decimal and
+    // serialises as an exact 2dp string. Typing the mock as a float would both
+    // misrepresent the contract and trip the no-float-money invariant.
     const group = (
       contribution_type: string,
       currency: string | null,
@@ -139,6 +161,12 @@ describe('AlumniStatsService', () => {
       ]);
       const res = await service.getDonationStats('t-1');
       expect(res.mixedCurrency).toBe(true);
+      expect(res.totalAmount).toBeNull();
+      expect(res.amountsByCurrency.length).toBeGreaterThan(0);
+      expect(res.amountsByCurrency).toEqual([
+        { currency: 'KES', amount: '100000.00' },
+        { currency: 'USD', amount: '5000.00' },
+      ]);
     });
 
     it('reports the currency alongside the amount for a single-currency set', async () => {
@@ -152,14 +180,36 @@ describe('AlumniStatsService', () => {
 
     // alumni_contributions.currency is String? with NO db default (unlike
     // invoices.currency, which defaults KES), so a null is "not recorded".
-    it('reads an unrecorded currency as the school default, not its own currency', async () => {
+    it('reports an unrecorded historical currency as unknown, never KES', async () => {
       prisma.alumni_contributions.groupBy.mockResolvedValue([
-        group('monetary', null, 100000),
-        group('scholarship', 'KES', 50000),
+        group('financial', null, 100000),
       ]);
       const res = await service.getDonationStats('t-1');
-      expect(res.currency).toBe('KES');
+      expect(res.currency).toBeNull();
+      expect(res.totalAmount).toBeNull();
       expect(res.mixedCurrency).toBe(false);
+      expect(res.unknownCurrency).toBe(true);
+      expect(res.amountsByCurrency).toEqual([
+        { currency: null, amount: '100000.00' },
+      ]);
+    });
+
+    it('maps the documented financial type to monetary and preserves other buckets', async () => {
+      prisma.alumni_contributions.groupBy.mockResolvedValue([
+        group('financial', 'NGN', 7000, 2),
+        group('scholarship', 'NGN', 3000, 1),
+        group('mentoring-hours', 'NGN', 0, 4),
+      ]);
+
+      const res = await service.getDonationStats('t-1');
+
+      expect(res.totalDonations).toBe(7);
+      expect(res.byType).toMatchObject({
+        monetary: 2,
+        scholarship: 1,
+        other: 4,
+      });
+      expect(res.byType.scholarship).not.toBe(res.byType.monetary);
     });
 
     it('groups by currency so the buckets can be distinguished at all', async () => {

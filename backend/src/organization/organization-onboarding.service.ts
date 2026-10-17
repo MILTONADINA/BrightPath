@@ -18,7 +18,11 @@ export class OrganizationOnboardingService {
     persona = 'school_admin',
   ) {
     let state = await this.prisma.onboarding_state.findFirst({
-      where: { user_id: userId, persona },
+      where: {
+        user_id: userId,
+        persona,
+        ...(tenantId ? { tenant_id: tenantId } : {}),
+      },
     });
 
     if (!state) {
@@ -47,7 +51,11 @@ export class OrganizationOnboardingService {
     const persona = data.persona || 'school_admin';
 
     let state = await this.prisma.onboarding_state.findFirst({
-      where: { user_id: userId, persona },
+      where: {
+        user_id: userId,
+        persona,
+        ...(tenantId ? { tenant_id: tenantId } : {}),
+      },
     });
 
     if (!state) {
@@ -86,25 +94,36 @@ export class OrganizationOnboardingService {
     }
 
     return this.prisma.onboarding_state.update({
-      where: { id: state.id },
+      where: { id: state.id, ...(tenantId ? { tenant_id: tenantId } : {}) },
       data: updateData,
     });
   }
 
-  async completeOnboarding(userId: string, persona = 'school_admin') {
+  async completeOnboarding(
+    userId: string,
+    persona = 'school_admin',
+    tenantId?: string,
+  ) {
     const state = await this.prisma.onboarding_state.findFirst({
-      where: { user_id: userId, persona },
+      where: {
+        user_id: userId,
+        persona,
+        ...(tenantId ? { tenant_id: tenantId } : {}),
+      },
     });
 
     if (!state) throw new NotFoundException('Onboarding state not found');
 
     await this.prisma.$transaction([
       this.prisma.onboarding_state.update({
-        where: { id: state.id },
+        where: {
+          id: state.id,
+          ...(tenantId ? { tenant_id: tenantId } : {}),
+        },
         data: { completed_at: new Date(), last_updated_at: new Date() },
       }),
       this.prisma.profiles.update({
-        where: { id: userId },
+        where: { id: userId, ...(tenantId ? { tenant_id: tenantId } : {}) },
         data: { onboarding_complete: true },
       }),
     ]);

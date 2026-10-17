@@ -21,7 +21,17 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import { useTenantCountsByLevel } from "@/hooks/usePlatformSettings";
+import {
+  INSTITUTION_LEVELS_NOT_ENFORCED_NOTICE,
+  INSTITUTION_LEVELS_SETTING_KEY,
+  buildInstitutionLevelSavePayload,
+  describeInstitutionLevelToggle,
+  institutionLevelsCardCopy,
+  parseInstitutionLevelsSetting,
+  type StoredInstitutionLevels,
+} from "./institution-level-policy";
 
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 
 interface InstitutionLevel {
@@ -59,29 +69,26 @@ const INSTITUTION_LEVELS: Omit<InstitutionLevel, "enabled">[] = [
   },
 ];
 
-const DEFAULT_LEVELS = { primary: true, secondary: true, tertiary: true, tvet: true };
-
 export default function InstitutionLevelManager() {
   const { toast, } = useToast();
 
   // Use hooks instead of inline Supabase calls
-  const { data: settings, isLoading, error, } = usePlatformSettingsValue<Record<string, boolean>>("institution_levels_enabled");
+  const { data: settings, isLoading, error, } = usePlatformSettingsValue<StoredInstitutionLevels>(INSTITUTION_LEVELS_SETTING_KEY);
   const saveMutation = useSavePlatformSettingsValue();
   const { data: tenantCounts, isError: countsError, } = useTenantCountsByLevel();
 
-  const enabledSettings = settings || DEFAULT_LEVELS;
+  // Enforcement is believed ONLY when the server states it. Nothing on the
+  // signup path reads this key today, so the console must not claim it does.
+  const { levels: enabledSettings, signupEnforced, notes } = parseInstitutionLevelsSetting(settings);
 
   const handleToggle = (level: string, enabled: boolean) => {
-    const newSettings = { ...enabledSettings, [level]: enabled };
+    const levelName = INSTITUTION_LEVELS.find((l) => l.key === level)?.name ?? level;
     saveMutation.mutate({
-      key: "institution_levels_enabled",
-      value: newSettings,
+      key: INSTITUTION_LEVELS_SETTING_KEY,
+      value: buildInstitutionLevelSavePayload(settings, level, enabled),
     }, {
       onSuccess: () => {
-        toast({
-          title: `${level} ${enabled ? "enabled" : "disabled"}`,
-          description: `New tenants ${enabled ? "can now" : "cannot"} select ${level} as their institution type.`,
-        });
+        toast(describeInstitutionLevelToggle(levelName, enabled, signupEnforced));
       },
       onError: (error) => {
         toast({
@@ -121,21 +128,31 @@ export default function InstitutionLevelManager() {
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Institution Levels</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
-            Control which institution types are available for new signups
+            {signupEnforced
+              ? "Control which institution types are available for new signups"
+              : "Recorded platform preference — signup forms are not gated by these switches yet"}
           </Box>
         </div>
+
+        {!signupEnforced && (
+          <Alert severity="warning" data-testid="institution-levels-not-enforced">
+            {INSTITUTION_LEVELS_NOT_ENFORCED_NOTICE}
+            {notes.map((note) => (
+              <Box component="p" key={note} sx={{ mt: 1 }}>{note}</Box>
+            ))}
+          </Alert>
+        )}
 
         <Card>
           <CardHeader>
             <CardTitle>Available Institution Types</CardTitle>
             <CardDescription>
-              Toggle institution levels on or off. Disabled levels will not appear in signup.
-              Existing tenants are not affected.
+              {institutionLevelsCardCopy(signupEnforced)}
             </CardDescription>
           </CardHeader>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {INSTITUTION_LEVELS.map((level) => {
-              const isEnabled = settings?.[level.key] ?? true;
+              const isEnabled = enabledSettings[level.key] ?? true;
               const count = tenantCounts?.[level.key] || 0;
 
               return (
@@ -183,12 +200,28 @@ export default function InstitutionLevelManager() {
             <CardTitle>How It Works</CardTitle>
           </CardHeader>
           <CardContent sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <p>
-              <strong>Enabled levels</strong> appear in the signup flow when new schools register.
-            </p>
-            <p>
-              <strong>Disabled levels</strong> are hidden from signup but existing tenants continue to operate normally.
-            </p>
+            {signupEnforced ? (
+              <>
+                <p>
+                  <strong>Enabled levels</strong> appear in the signup flow when new schools register.
+                </p>
+                <p>
+                  <strong>Disabled levels</strong> are hidden from signup but existing tenants continue to operate normally.
+                </p>
+              </>
+            ) : (
+              <>
+                <p>
+                  <strong>These switches record platform preference.</strong> They are stored against
+                  the platform settings and read back here — nothing else consults them yet.
+                </p>
+                <p>
+                  <strong>Signup is not gated.</strong> The standalone and group onboarding forms
+                  hardcode their own level lists, so every level is still offered to new tenants
+                  regardless of what is switched off above.
+                </p>
+              </>
+            )}
             <Box component="p" sx={{ color: 'warning.dark', fontWeight: 500 }}>
               ⚠️ Disabling a level does not affect existing tenants of that type.
             </Box>

@@ -11,18 +11,14 @@ part 'create_academic_year_dto.g.dart';
 /// CreateAcademicYearDto
 ///
 /// Properties:
-/// * [tenantId] - Tenant ID
 /// * [name] - Academic year name
 /// * [startDate] - Start date
 /// * [endDate] - End date
 /// * [isCurrent] - Whether this is the current academic year
 /// * [status] - Status of the academic year
 @BuiltValue()
-abstract class CreateAcademicYearDto implements Built<CreateAcademicYearDto, CreateAcademicYearDtoBuilder> {
-  /// Tenant ID
-  @BuiltValueField(wireName: r'tenant_id')
-  String get tenantId;
-
+abstract class CreateAcademicYearDto
+    implements Built<CreateAcademicYearDto, CreateAcademicYearDtoBuilder> {
   /// Academic year name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -45,19 +41,25 @@ abstract class CreateAcademicYearDto implements Built<CreateAcademicYearDto, Cre
 
   CreateAcademicYearDto._();
 
-  factory CreateAcademicYearDto([void updates(CreateAcademicYearDtoBuilder b)]) = _$CreateAcademicYearDto;
+  factory CreateAcademicYearDto([
+    void updates(CreateAcademicYearDtoBuilder b),
+  ]) = _$CreateAcademicYearDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateAcademicYearDtoBuilder b) => b
-      ..isCurrent = false;
+  static void _defaults(CreateAcademicYearDtoBuilder b) => b..isCurrent = false;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateAcademicYearDto> get serializer => _$CreateAcademicYearDtoSerializer();
+  static Serializer<CreateAcademicYearDto> get serializer =>
+      _$CreateAcademicYearDtoSerializer();
 }
 
-class _$CreateAcademicYearDtoSerializer implements PrimitiveSerializer<CreateAcademicYearDto> {
+class _$CreateAcademicYearDtoSerializer
+    implements PrimitiveSerializer<CreateAcademicYearDto> {
   @override
-  final Iterable<Type> types = const [CreateAcademicYearDto, _$CreateAcademicYearDto];
+  final Iterable<Type> types = const [
+    CreateAcademicYearDto,
+    _$CreateAcademicYearDto,
+  ];
 
   @override
   final String wireName = r'CreateAcademicYearDto';
@@ -67,11 +69,6 @@ class _$CreateAcademicYearDtoSerializer implements PrimitiveSerializer<CreateAca
     CreateAcademicYearDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'tenant_id';
-    yield serializers.serialize(
-      object.tenantId,
-      specifiedType: const FullType(String),
-    );
     yield r'name';
     yield serializers.serialize(
       object.name,
@@ -107,7 +104,11 @@ class _$CreateAcademicYearDtoSerializer implements PrimitiveSerializer<CreateAca
     CreateAcademicYearDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -122,13 +123,6 @@ class _$CreateAcademicYearDtoSerializer implements PrimitiveSerializer<CreateAca
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.tenantId = valueDes;
-          break;
         case r'name':
           final valueDes = serializers.deserialize(
             value,
@@ -192,4 +186,3 @@ class _$CreateAcademicYearDtoSerializer implements PrimitiveSerializer<CreateAca
     return result.build();
   }
 }
-

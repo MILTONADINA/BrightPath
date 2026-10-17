@@ -96,6 +96,48 @@ describe('TeacherWidgetsService', () => {
       );
     });
 
+    it('INV-TRUTH-004 de-duplicates the complete timetable after a duplicate prefix', async () => {
+      withContext('t1', 's1');
+      const repeated = {
+        class_section_id: 'cs1',
+        class_sections: {
+          name: 'Form 1A',
+          _count: { student_enrollments: 30 },
+        },
+      };
+      const rawRows = [
+        ...Array.from({ length: 100 }, () => repeated),
+        {
+          class_section_id: 'cs-after-prefix',
+          class_sections: {
+            name: 'Form 1B',
+            _count: { student_enrollments: 12 },
+          },
+        },
+      ];
+      mockPrisma.timetable_entries.findMany.mockImplementation(async (args) => {
+        // Prisma applies native distinct in JS after the raw query take.
+        const fetched = args.take ? rawRows.slice(0, args.take) : rawRows;
+        const seen = new Set<string>();
+        return fetched.filter((row) => {
+          if (seen.has(row.class_section_id)) return false;
+          seen.add(row.class_section_id);
+          return true;
+        });
+      });
+      mockPrisma.grades.groupBy.mockResolvedValue([]);
+
+      const result = await service.classPerformance('u1');
+
+      expect(result.map((section) => section.name)).toEqual([
+        'Form 1A',
+        'Form 1B',
+      ]);
+      expect(
+        mockPrisma.timetable_entries.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
+    });
+
     it('defaults missing average to 0 (trend down)', async () => {
       withContext('t1', 's1');
       mockPrisma.timetable_entries.findMany.mockResolvedValue([
@@ -135,7 +177,7 @@ describe('TeacherWidgetsService', () => {
       expect(mockPrisma.assignment_submissions.groupBy).not.toHaveBeenCalled();
     });
 
-    it('aggregates submission counts and keeps only pending>0', async () => {
+    it('aggregates submission counts for pending assignments', async () => {
       withContext('t1', 's1');
       const due = new Date('2026-03-01T09:00:00.000Z');
       mockPrisma.lms_assignments.findMany.mockResolvedValue([
@@ -146,22 +188,13 @@ describe('TeacherWidgetsService', () => {
           classes: { name: 'Form 1A' },
           subjects: { name: 'English' },
         },
-        {
-          id: 'a2',
-          title: 'Graded',
-          due_date: null,
-          classes: null,
-          subjects: null,
-        },
       ]);
       mockPrisma.assignment_submissions.groupBy.mockResolvedValue([
         { assignment_id: 'a1', status: 'submitted', _count: { _all: 3 } },
         { assignment_id: 'a1', status: 'late', _count: { _all: 1 } },
         { assignment_id: 'a1', status: 'graded', _count: { _all: 2 } },
-        { assignment_id: 'a2', status: 'graded', _count: { _all: 4 } },
       ]);
       const r = await service.gradingTasks('u1');
-      // a2 has 0 pending, dropped. a1 total=6, pending=4.
       expect(r).toEqual([
         {
           id: 'a1',
@@ -176,7 +209,42 @@ describe('TeacherWidgetsService', () => {
       ]);
     });
 
-    it('treats an assignment with no submissions as no pending task', async () => {
+    it('INV-TRUTH-004 qualifies pending tasks before the assignment cap', async () => {
+      withContext('t1', 's1');
+      mockPrisma.lms_assignments.findMany.mockImplementationOnce(
+        async (args) =>
+          args.where.assignment_submissions?.some
+            ? [
+                {
+                  id: 'pending-after-page',
+                  title: 'Late work',
+                  due_date: null,
+                  classes: null,
+                  subjects: null,
+                },
+              ]
+            : Array.from({ length: 100 }, (_, index) => ({
+                id: `graded-${index}`,
+                title: 'Already graded',
+                due_date: null,
+                classes: null,
+                subjects: null,
+              })),
+      );
+      mockPrisma.assignment_submissions.groupBy.mockResolvedValue([
+        {
+          assignment_id: 'pending-after-page',
+          status: 'submitted',
+          _count: { _all: 1 },
+        },
+      ]);
+
+      const result = await service.gradingTasks('u1');
+
+      expect(result.map((task) => task.id)).toEqual(['pending-after-page']);
+    });
+
+    it('returns zero counts if a qualifying submission disappears concurrently', async () => {
       withContext('t1', 's1');
       mockPrisma.lms_assignments.findMany.mockResolvedValue([
         {
@@ -188,7 +256,9 @@ describe('TeacherWidgetsService', () => {
         },
       ]);
       mockPrisma.assignment_submissions.groupBy.mockResolvedValue([]);
-      expect(await service.gradingTasks('u1')).toEqual([]);
+      expect(await service.gradingTasks('u1')).toEqual([
+        expect.objectContaining({ id: 'a1', pending: 0, total: 0 }),
+      ]);
     });
   });
 

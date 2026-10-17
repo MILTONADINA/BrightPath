@@ -28,7 +28,7 @@ interface ClaimableInvitation {
   id: string;
   tenant_id: string;
   organization_id: string | null;
-  school_id: string | null;
+  school_id?: string | null;
   role: string;
 }
 
@@ -38,7 +38,8 @@ export async function validateInvitationOrganization(
   tx: OrganizationLookupClient,
   invitation: ClaimableInvitation,
 ): Promise<string | null> {
-  const organizationId = invitation.organization_id ?? invitation.school_id;
+  const organizationId =
+    invitation.organization_id ?? invitation.school_id ?? null;
   if (!organizationId && roleRequiresOrganization(invitation.role)) {
     throw new InvitationAcceptanceGuardError(INVALID_ORGANIZATION);
   }
@@ -59,8 +60,15 @@ export async function claimInvitation(
   invitation: ClaimableInvitation,
   token: string,
   acceptedAt: Date,
-): Promise<{ organizationId: string | null; role: string }> {
-  const role = normalizeCustomInvitationRole(invitation.role);
+): Promise<{
+  organizationId: string | null;
+  role: string;
+  provisionsPrincipal: boolean;
+}> {
+  const identityRole = normalizeCustomInvitationRole(invitation.role);
+  const normalizedRole = normalizeRole(invitation.role);
+  const provisionsPrincipal = normalizedRole === APP_ROLES.PRINCIPAL;
+  const role = identityRole ?? (provisionsPrincipal ? normalizedRole : null);
   if (!role) {
     throw new InvitationAcceptanceGuardError(DOMAIN_ONBOARDING_REQUIRED);
   }
@@ -81,5 +89,6 @@ export async function claimInvitation(
   return {
     organizationId: await validateInvitationOrganization(tx, invitation),
     role,
+    provisionsPrincipal,
   };
 }

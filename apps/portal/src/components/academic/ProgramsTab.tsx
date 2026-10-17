@@ -25,16 +25,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { usePrograms, useCreateProgram, useUpdateProgram, useDeleteProgram } from "@/hooks/useAcademicData";
-import { Program, ProgramFormData } from "@/types/database";
+import {
+  usePrograms,
+  useCreateProgram,
+  useUpdateProgram,
+  useDeleteProgram,
+  type Program,
+} from "@/hooks/useAcademicData";
+import { ProgramFormData } from "@/types/database";
 import { useCountryPreset } from "@/hooks/useCountryPreset";
 import { useAuth } from "@/contexts/AuthContext";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function ProgramsTab() {
   const { profile } = useAuth();
-  const { data: programs, isLoading } = usePrograms();
+  const { data: programs, isLoading, error, refetch } = usePrograms();
   const { getEducationLevels } = useCountryPreset(profile?.tenant_id || "");
   const createMutation = useCreateProgram();
   const updateMutation = useUpdateProgram();
@@ -98,6 +105,17 @@ export function ProgramsTab() {
 
   if (isLoading) {
     return <div>Loading...</div>;
+  }
+
+  if (error || programs === undefined) {
+    return (
+      <ErrorState
+        error={error}
+        title="Programs unavailable"
+        message={error ? undefined : "School scope is unavailable, so programs cannot be loaded."}
+        retry={() => void refetch()}
+      />
+    );
   }
 
   return (
@@ -209,10 +227,10 @@ export function ProgramsTab() {
                   }
                   required
                 >
-                  <SelectTrigger id="level" sx={{ height: { md: 44 } }}>
+                  <SelectTrigger id="level">
                     <SelectValue placeholder="Select educational level" />
                   </SelectTrigger>
-                  <SelectContent sx={{ zIndex: 50 }}>
+                  <SelectContent>
                     <ScrollArea sx={{ height: '200px' }}>
                       {educationLevels.length > 0 ? (
                         educationLevels.map((level: { key: string; label: string }) => (

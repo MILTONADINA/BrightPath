@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { resolveTenantInstant } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class ActivitiesSportsService {
@@ -26,7 +27,10 @@ export class ActivitiesSportsService {
     return this.prisma.sports_teams.findMany({
       where: { tenant_id: tenantId },
       include: {
-        sports_team_members: { select: { id: true, status: true } },
+        sports_team_members: {
+          where: { tenant_id: tenantId },
+          select: { id: true, status: true },
+        },
         staff: { select: { id: true } },
         students: { select: { id: true, first_name: true, last_name: true } },
       },
@@ -103,7 +107,19 @@ export class ActivitiesSportsService {
         sport: data.sport,
         opponent: data.opponent,
         location: data.location,
-        event_date: new Date(data.event_date),
+        // R120-25 / INV-TIME-001: `new Date(data.event_date)` parsed the
+        // offset-less `<input type="datetime-local">` value in the RUNTIME's
+        // zone. Vercel runs UTC, so a Nairobi coach entering 15:30 had the
+        // fixture stored at 15:30Z and re-rendered as 18:30 — and a 21:30 entry
+        // moved to the FOLLOWING calendar day, so the "EEE, MMM d" label on the
+        // fixture card was wrong too. The tenant's IANA zone is the authority
+        // (not the device's: INV-TIME-001 forbids that as well). A value that
+        // already carries `Z`/`±HH:MM` is honoured as written.
+        event_date: await resolveTenantInstant(
+          this.prisma,
+          tenantId,
+          data.event_date,
+        ),
         notes: data.notes,
       },
     });
@@ -119,7 +135,7 @@ export class ActivitiesSportsService {
     });
     if (!event) throw new NotFoundException('Sports event not found');
     return this.prisma.sports_events.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { result: data.result, score: data.score, updated_at: new Date() },
     });
   }

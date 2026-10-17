@@ -17,8 +17,10 @@ import {
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
-import { format, isPast, parseISO } from "date-fns";
 import type { BorrowedBook, BorrowedStats, DueStatus } from "./hooks/useStudentLibrary";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { compareExactMoney } from "@/lib/exact-money";
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -35,6 +37,7 @@ export function BorrowedBooksList({
   borrowedStats,
   getDueStatus,
 }: BorrowedBooksListProps) {
+  const { formatCurrency } = useTenantConfig();
   return (
     <>
       {/* Stats Summary */}
@@ -79,7 +82,7 @@ export function BorrowedBooksList({
           </Card>
           <Card
             sx={
-              borrowedStats.totalFines > 0
+              compareExactMoney(borrowedStats.totalFines, "0.00") === 1
                 ? { borderColor: 'warning.main' }
                 : undefined
             }
@@ -95,10 +98,10 @@ export function BorrowedBooksList({
                 sx={{
                   fontSize: '1.5rem',
                   fontWeight: 700,
-                  color: borrowedStats.totalFines > 0 ? 'warning.dark' : undefined,
+                  color: compareExactMoney(borrowedStats.totalFines, "0.00") === 1 ? 'warning.dark' : undefined,
                 }}
               >
-                ${borrowedStats.totalFines.toFixed(2)}
+                {formatCurrency(borrowedStats.totalFines)}
               </Box>
             </CardContent>
           </Card>
@@ -110,7 +113,7 @@ export function BorrowedBooksList({
         <Box sx={{ display: 'grid', gap: 2 }}>
           {borrowedBooks.map((transaction) => {
             const dueStatus = getDueStatus(transaction.due_date);
-            const isOverdue = isPast(new Date(transaction.due_date));
+            const isOverdue = dueStatus.variant === "destructive";
 
             return (
               <Card
@@ -146,10 +149,7 @@ export function BorrowedBooksList({
                           <CalendarTodayIcon sx={{ fontSize: 16 }} />
                           <span>
                             Issued:{" "}
-                            {format(
-                              parseISO(transaction.issue_date),
-                              "MMM d, yyyy"
-                            )}
+                            {formatDbDate(transaction.issue_date, "MMM d, yyyy")}
                           </span>
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -160,11 +160,11 @@ export function BorrowedBooksList({
                         </Box>
                       </Box>
                       {transaction.fine_amount &&
-                        transaction.fine_amount > 0 && (
+                        compareExactMoney(transaction.fine_amount, "0.00") === 1 && (
                           <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 0.5, color: 'error.main', fontSize: '0.875rem' }}>
                             <ErrorIcon sx={{ fontSize: 16 }} />
                             <span>
-                              Fine: ${transaction.fine_amount.toFixed(2)}
+                              Fine: {formatCurrency(transaction.fine_amount)}
                             </span>
                           </Box>
                         )}

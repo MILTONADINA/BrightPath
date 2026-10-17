@@ -21,8 +21,12 @@ import { Request } from 'express';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { AwardHousePointsDto } from './dto/activities.dto';
+import {
+  ACTIVITIES_HOUSE_POINTS_WRITE_ROLES,
+  ACTIVITIES_HOUSE_READ_ROLES,
+} from './activities-house-policy.roles';
 
 /**
  * Activities House Points Controller (split from ActivitiesHousesController)
@@ -37,7 +41,7 @@ export class ActivitiesHousePointsController {
   ) {}
 
   @Post('houses/:houseId/points')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_HOUSE_POINTS_WRITE_ROLES)
   @ApiOperation({ summary: 'Award points to a house' })
   @ApiParam({ name: 'houseId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Points awarded' })
@@ -63,7 +67,7 @@ export class ActivitiesHousePointsController {
   }
 
   @Post('houses/:houseId/deduct')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_HOUSE_POINTS_WRITE_ROLES)
   @ApiOperation({ summary: 'Deduct points from a house' })
   @ApiParam({ name: 'houseId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Points deducted' })
@@ -89,13 +93,7 @@ export class ActivitiesHousePointsController {
   }
 
   @Get('houses/leaderboard')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.STUDENT,
-    UserRole.PARENT,
-  )
+  @Roles(...ACTIVITIES_HOUSE_READ_ROLES)
   @ApiOperation({ summary: 'Get house points leaderboard' })
   @ApiResponse({ status: 200, description: 'House points leaderboard' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -106,12 +104,13 @@ export class ActivitiesHousePointsController {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.getHousePointsLeaderboard(
       tenantId,
+      req.user?.sub ?? '',
       academicYearId,
     );
   }
 
   @Get('houses/:houseId/points-history')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_HOUSE_POINTS_WRITE_ROLES)
   @ApiOperation({ summary: 'Get points history for a house' })
   @ApiParam({ name: 'houseId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Points transaction history' })
@@ -122,6 +121,10 @@ export class ActivitiesHousePointsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.getHousePointsHistory(houseId, tenantId);
+    return this.activitiesService.getHousePointsHistory(
+      houseId,
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 }

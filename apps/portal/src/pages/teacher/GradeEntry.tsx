@@ -52,7 +52,7 @@ const GradeEntry = () => {
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string | null>(null);
 
   // Get teacher's classes and subjects from timetable
-  const { data: timetableData, isLoading: timetableLoading } = useTeacherTimetable(user?.id || "");
+  const { data: timetableData, isLoading: timetableLoading, error: timetableError, refetch: refetchTimetable } = useTeacherTimetable(user?.id || "");
 
   // Derive unique class-subject combinations from timetable
   const teacherClasses = useMemo(() => {
@@ -102,7 +102,7 @@ const GradeEntry = () => {
   });
 
   // Get grade entry status for selected class-subject
-  const { data: gradeStatus } = useQuery({
+  const { data: gradeStatus, error: statusError, refetch: refetchStatus } = useQuery({
     queryKey: ["grade-status", selectedClass?.class_id, selectedClass?.subject_id, profile?.tenant_id],
     queryFn: async () => {
       if (!selectedClass || !profile?.tenant_id) return null;
@@ -116,7 +116,7 @@ const GradeEntry = () => {
   });
 
   // Get student count for selected class
-  const { data: studentCount } = useQuery({
+  const { data: studentCount, error: countError, refetch: refetchCount } = useQuery({
     queryKey: ["class-student-count", selectedClass?.class_id, profile?.tenant_id],
     queryFn: async () => {
       if (!selectedClass || !profile?.tenant_id) return 0;
@@ -135,11 +135,13 @@ const GradeEntry = () => {
     );
   }
 
-  if (assessmentsError) {
+  const readError = timetableError || assessmentsError || statusError || countError;
+  // INV-TRUTH-001: failed timetable/status/count reads cannot become no classes or zero students.
+  if (readError) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="Grade Entry" description="Enter and edit marks for your classes" />
-        <ErrorState error={assessmentsError} retry={() => refetchAssessments()} />
+        <ErrorState error={readError} retry={() => { void refetchTimetable(); void refetchAssessments(); if (selectedClass) { void refetchStatus(); void refetchCount(); } }} />
       </Box>
     );
   }

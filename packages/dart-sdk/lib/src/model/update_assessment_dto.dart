@@ -12,20 +12,24 @@ part 'update_assessment_dto.g.dart';
 /// UpdateAssessmentDto
 ///
 /// Properties:
-/// * [tenantId] - Tenant identifier
+/// * [tenantId] - Tenant identifier (ignored; resolved server-side)
 /// * [name] - Assessment name
 /// * [description] - Assessment description
 /// * [type] - Type of assessment
 /// * [subjectId] - Subject identifier
 /// * [classSectionId] - Class section identifier
 /// * [termId] - Term identifier
+/// * [courseId] - Course identifier
 /// * [totalMarks] - Total marks for the assessment
 /// * [weight] - Weight of assessment in final grade
+/// * [passingMarks] - Passing mark
+/// * [date] - Assessment date in ISO 8601 format
 /// * [dueDate] - Due date in ISO 8601 format
 /// * [status] - Assessment status
 @BuiltValue()
-abstract class UpdateAssessmentDto implements Built<UpdateAssessmentDto, UpdateAssessmentDtoBuilder> {
-  /// Tenant identifier
+abstract class UpdateAssessmentDto
+    implements Built<UpdateAssessmentDto, UpdateAssessmentDtoBuilder> {
+  /// Tenant identifier (ignored; resolved server-side)
   @BuiltValueField(wireName: r'tenant_id')
   String? get tenantId;
 
@@ -54,6 +58,10 @@ abstract class UpdateAssessmentDto implements Built<UpdateAssessmentDto, UpdateA
   @BuiltValueField(wireName: r'term_id')
   String? get termId;
 
+  /// Course identifier
+  @BuiltValueField(wireName: r'course_id')
+  String? get courseId;
+
   /// Total marks for the assessment
   @BuiltValueField(wireName: r'total_marks')
   num? get totalMarks;
@@ -61,6 +69,14 @@ abstract class UpdateAssessmentDto implements Built<UpdateAssessmentDto, UpdateA
   /// Weight of assessment in final grade
   @BuiltValueField(wireName: r'weight')
   num? get weight;
+
+  /// Passing mark
+  @BuiltValueField(wireName: r'passing_marks')
+  num? get passingMarks;
+
+  /// Assessment date in ISO 8601 format
+  @BuiltValueField(wireName: r'date')
+  String? get date;
 
   /// Due date in ISO 8601 format
   @BuiltValueField(wireName: r'due_date')
@@ -73,18 +89,24 @@ abstract class UpdateAssessmentDto implements Built<UpdateAssessmentDto, UpdateA
 
   UpdateAssessmentDto._();
 
-  factory UpdateAssessmentDto([void updates(UpdateAssessmentDtoBuilder b)]) = _$UpdateAssessmentDto;
+  factory UpdateAssessmentDto([void updates(UpdateAssessmentDtoBuilder b)]) =
+      _$UpdateAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAssessmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateAssessmentDto> get serializer => _$UpdateAssessmentDtoSerializer();
+  static Serializer<UpdateAssessmentDto> get serializer =>
+      _$UpdateAssessmentDtoSerializer();
 }
 
-class _$UpdateAssessmentDtoSerializer implements PrimitiveSerializer<UpdateAssessmentDto> {
+class _$UpdateAssessmentDtoSerializer
+    implements PrimitiveSerializer<UpdateAssessmentDto> {
   @override
-  final Iterable<Type> types = const [UpdateAssessmentDto, _$UpdateAssessmentDto];
+  final Iterable<Type> types = const [
+    UpdateAssessmentDto,
+    _$UpdateAssessmentDto,
+  ];
 
   @override
   final String wireName = r'UpdateAssessmentDto';
@@ -143,6 +165,13 @@ class _$UpdateAssessmentDtoSerializer implements PrimitiveSerializer<UpdateAsses
         specifiedType: const FullType(String),
       );
     }
+    if (object.courseId != null) {
+      yield r'course_id';
+      yield serializers.serialize(
+        object.courseId,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.totalMarks != null) {
       yield r'total_marks';
       yield serializers.serialize(
@@ -155,6 +184,20 @@ class _$UpdateAssessmentDtoSerializer implements PrimitiveSerializer<UpdateAsses
       yield serializers.serialize(
         object.weight,
         specifiedType: const FullType(num),
+      );
+    }
+    if (object.passingMarks != null) {
+      yield r'passing_marks';
+      yield serializers.serialize(
+        object.passingMarks,
+        specifiedType: const FullType(num),
+      );
+    }
+    if (object.date != null) {
+      yield r'date';
+      yield serializers.serialize(
+        object.date,
+        specifiedType: const FullType(String),
       );
     }
     if (object.dueDate != null) {
@@ -179,7 +222,11 @@ class _$UpdateAssessmentDtoSerializer implements PrimitiveSerializer<UpdateAsses
     UpdateAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -243,6 +290,13 @@ class _$UpdateAssessmentDtoSerializer implements PrimitiveSerializer<UpdateAsses
           ) as String;
           result.termId = valueDes;
           break;
+        case r'course_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.courseId = valueDes;
+          break;
         case r'total_marks':
           final valueDes = serializers.deserialize(
             value,
@@ -256,6 +310,20 @@ class _$UpdateAssessmentDtoSerializer implements PrimitiveSerializer<UpdateAsses
             specifiedType: const FullType(num),
           ) as num;
           result.weight = valueDes;
+          break;
+        case r'passing_marks':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.passingMarks = valueDes;
+          break;
+        case r'date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.date = valueDes;
           break;
         case r'due_date':
           final valueDes = serializers.deserialize(
@@ -301,60 +369,85 @@ class _$UpdateAssessmentDtoSerializer implements PrimitiveSerializer<UpdateAsses
 }
 
 class UpdateAssessmentDtoTypeEnum extends EnumClass {
-
   /// Type of assessment
   @BuiltValueEnumConst(wireName: r'exam')
-  static const UpdateAssessmentDtoTypeEnum exam = _$updateAssessmentDtoTypeEnum_exam;
+  static const UpdateAssessmentDtoTypeEnum exam =
+      _$updateAssessmentDtoTypeEnum_exam;
+
   /// Type of assessment
   @BuiltValueEnumConst(wireName: r'quiz')
-  static const UpdateAssessmentDtoTypeEnum quiz = _$updateAssessmentDtoTypeEnum_quiz;
+  static const UpdateAssessmentDtoTypeEnum quiz =
+      _$updateAssessmentDtoTypeEnum_quiz;
+
   /// Type of assessment
   @BuiltValueEnumConst(wireName: r'assignment')
-  static const UpdateAssessmentDtoTypeEnum assignment = _$updateAssessmentDtoTypeEnum_assignment;
+  static const UpdateAssessmentDtoTypeEnum assignment =
+      _$updateAssessmentDtoTypeEnum_assignment;
+
   /// Type of assessment
   @BuiltValueEnumConst(wireName: r'project')
-  static const UpdateAssessmentDtoTypeEnum project = _$updateAssessmentDtoTypeEnum_project;
+  static const UpdateAssessmentDtoTypeEnum project =
+      _$updateAssessmentDtoTypeEnum_project;
+
   /// Type of assessment
   @BuiltValueEnumConst(wireName: r'cat')
-  static const UpdateAssessmentDtoTypeEnum cat = _$updateAssessmentDtoTypeEnum_cat;
+  static const UpdateAssessmentDtoTypeEnum cat =
+      _$updateAssessmentDtoTypeEnum_cat;
+
   /// Type of assessment
   @BuiltValueEnumConst(wireName: r'midterm')
-  static const UpdateAssessmentDtoTypeEnum midterm = _$updateAssessmentDtoTypeEnum_midterm;
+  static const UpdateAssessmentDtoTypeEnum midterm =
+      _$updateAssessmentDtoTypeEnum_midterm;
+
   /// Type of assessment
   @BuiltValueEnumConst(wireName: r'final')
-  static const UpdateAssessmentDtoTypeEnum final_ = _$updateAssessmentDtoTypeEnum_final_;
+  static const UpdateAssessmentDtoTypeEnum final_ =
+      _$updateAssessmentDtoTypeEnum_final_;
 
-  static Serializer<UpdateAssessmentDtoTypeEnum> get serializer => _$updateAssessmentDtoTypeEnumSerializer;
+  static Serializer<UpdateAssessmentDtoTypeEnum> get serializer =>
+      _$updateAssessmentDtoTypeEnumSerializer;
 
-  const UpdateAssessmentDtoTypeEnum._(String name): super(name);
+  const UpdateAssessmentDtoTypeEnum._(String name) : super(name);
 
-  static BuiltSet<UpdateAssessmentDtoTypeEnum> get values => _$updateAssessmentDtoTypeEnumValues;
-  static UpdateAssessmentDtoTypeEnum valueOf(String name) => _$updateAssessmentDtoTypeEnumValueOf(name);
+  static BuiltSet<UpdateAssessmentDtoTypeEnum> get values =>
+      _$updateAssessmentDtoTypeEnumValues;
+  static UpdateAssessmentDtoTypeEnum valueOf(String name) =>
+      _$updateAssessmentDtoTypeEnumValueOf(name);
 }
 
 class UpdateAssessmentDtoStatusEnum extends EnumClass {
-
   /// Assessment status
   @BuiltValueEnumConst(wireName: r'draft')
-  static const UpdateAssessmentDtoStatusEnum draft = _$updateAssessmentDtoStatusEnum_draft;
+  static const UpdateAssessmentDtoStatusEnum draft =
+      _$updateAssessmentDtoStatusEnum_draft;
+
   /// Assessment status
   @BuiltValueEnumConst(wireName: r'published')
-  static const UpdateAssessmentDtoStatusEnum published = _$updateAssessmentDtoStatusEnum_published;
+  static const UpdateAssessmentDtoStatusEnum published =
+      _$updateAssessmentDtoStatusEnum_published;
+
   /// Assessment status
   @BuiltValueEnumConst(wireName: r'submitted')
-  static const UpdateAssessmentDtoStatusEnum submitted = _$updateAssessmentDtoStatusEnum_submitted;
+  static const UpdateAssessmentDtoStatusEnum submitted =
+      _$updateAssessmentDtoStatusEnum_submitted;
+
   /// Assessment status
   @BuiltValueEnumConst(wireName: r'verified')
-  static const UpdateAssessmentDtoStatusEnum verified = _$updateAssessmentDtoStatusEnum_verified;
+  static const UpdateAssessmentDtoStatusEnum verified =
+      _$updateAssessmentDtoStatusEnum_verified;
+
   /// Assessment status
   @BuiltValueEnumConst(wireName: r'released')
-  static const UpdateAssessmentDtoStatusEnum released = _$updateAssessmentDtoStatusEnum_released;
+  static const UpdateAssessmentDtoStatusEnum released =
+      _$updateAssessmentDtoStatusEnum_released;
 
-  static Serializer<UpdateAssessmentDtoStatusEnum> get serializer => _$updateAssessmentDtoStatusEnumSerializer;
+  static Serializer<UpdateAssessmentDtoStatusEnum> get serializer =>
+      _$updateAssessmentDtoStatusEnumSerializer;
 
-  const UpdateAssessmentDtoStatusEnum._(String name): super(name);
+  const UpdateAssessmentDtoStatusEnum._(String name) : super(name);
 
-  static BuiltSet<UpdateAssessmentDtoStatusEnum> get values => _$updateAssessmentDtoStatusEnumValues;
-  static UpdateAssessmentDtoStatusEnum valueOf(String name) => _$updateAssessmentDtoStatusEnumValueOf(name);
+  static BuiltSet<UpdateAssessmentDtoStatusEnum> get values =>
+      _$updateAssessmentDtoStatusEnumValues;
+  static UpdateAssessmentDtoStatusEnum valueOf(String name) =>
+      _$updateAssessmentDtoStatusEnumValueOf(name);
 }
-

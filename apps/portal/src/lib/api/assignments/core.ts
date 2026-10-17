@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchCompleteAssignments } from './pages';
 
 import type {
   Assignment,
@@ -10,7 +11,6 @@ import type {
   AssignmentFile,
   SubmissionFile,
   AssignmentStatus,
-  AssignmentType,
 } from '@/types/database';
 
 // ============================================================================
@@ -81,7 +81,7 @@ export interface AssignmentFormData {
   title: string;
   description?: string;
   instructions?: string;
-  assignment_type: AssignmentType;
+  assignment_type: string;
   course_id: string;
   class_section_id: string;
   term_id: string;
@@ -110,11 +110,13 @@ export async function fetchTeacherAssignments(options?: {
   termId?: string;
   status?: AssignmentStatus;
 }): Promise<AssignmentWithDetails[]> {
-  const { data } = await backendApi.get<AssignmentWithDetails[]>(
-    '/assignments',
-    { params: { courseId: options?.courseId, classId: options?.classId, termId: options?.termId, status: options?.status } }
-  );
-  return data.map((row) => normalizeAssignment(row as AssignmentApiRow));
+  const rows = await fetchCompleteAssignments<AssignmentWithDetails>({
+    courseId: options?.courseId,
+    classId: options?.classId,
+    termId: options?.termId,
+    status: options?.status,
+  });
+  return rows.map((row) => normalizeAssignment(row as AssignmentApiRow));
 }
 
 export async function fetchAssignment(id: string): Promise<AssignmentWithDetails> {
@@ -127,7 +129,10 @@ export async function createAssignment(data: AssignmentFormData): Promise<Assign
   return result;
 }
 
-export async function updateAssignment(id: string, data: Partial<AssignmentFormData>): Promise<Assignment> {
+export async function updateAssignment(
+  id: string,
+  data: Partial<AssignmentFormData>
+): Promise<Assignment> {
   const { data: result } = await backendApi.patch<Assignment>(`/assignments/${id}`, data);
   return result;
 }
@@ -150,16 +155,27 @@ export async function deleteAssignment(id: string): Promise<void> {
 // SUBMISSIONS
 // ============================================================================
 
-export async function fetchAssignmentSubmissions(assignmentId: string): Promise<SubmissionWithDetails[]> {
-  const { data } = await backendApi.get<SubmissionWithDetails[]>(`/assignments/${assignmentId}/submissions`);
+export async function fetchAssignmentSubmissions(
+  assignmentId: string
+): Promise<SubmissionWithDetails[]> {
+  const { data } = await backendApi.get<SubmissionWithDetails[]>(
+    `/assignments/${assignmentId}/submissions`
+  );
   return data;
 }
 
 export async function fetchStudentSubmissions(studentId: string): Promise<SubmissionWithDetails[]> {
-  const { data } = await backendApi.get<SubmissionWithDetails[]>(`/assignments/submissions/student/${studentId}`);
+  const { data } = await backendApi.get<SubmissionWithDetails[]>(
+    `/assignments/submissions/student/${studentId}`
+  );
   return data;
 }
 
+/**
+ * OUTBOUND only. `text_content` IS the DTO contract on the write side
+ * (save-draft.dto.ts:18, create-submission.dto.ts:18); the backend maps it to
+ * the `submission_text` column. The RESPONSE never carries `text_content`.
+ */
 export interface SubmissionPayload {
   text_content?: string;
   submission_notes?: string;
@@ -170,21 +186,40 @@ export interface SubmissionFormData extends SubmissionPayload {
   assignment_id: string;
 }
 
-export async function submitAssignment(assignmentId: string, submissionData: SubmissionPayload): Promise<AssignmentSubmission> {
-  const { data } = await backendApi.post<AssignmentSubmission>(`/assignments/${assignmentId}/submit`, submissionData);
-  return data;
-}
-
-export async function gradeSubmission(gradeData: GradeSubmissionData): Promise<AssignmentSubmission> {
+export async function submitAssignment(
+  assignmentId: string,
+  submissionData: SubmissionPayload
+): Promise<AssignmentSubmission> {
   const { data } = await backendApi.post<AssignmentSubmission>(
-    `/assignments/submissions/${gradeData.submission_id}/grade`,
-    { score: gradeData.score, grade: gradeData.grade, feedback: gradeData.feedback, return_to_student: gradeData.return_to_student }
+    `/assignments/${assignmentId}/submit`,
+    submissionData
   );
   return data;
 }
 
-export async function returnSubmission(submissionId: string, feedback?: string): Promise<AssignmentSubmission> {
-  const { data } = await backendApi.patch<AssignmentSubmission>(`/assignments/submissions/${submissionId}/return`, { feedback });
+export async function gradeSubmission(
+  gradeData: GradeSubmissionData
+): Promise<AssignmentSubmission> {
+  const { data } = await backendApi.post<AssignmentSubmission>(
+    `/assignments/submissions/${gradeData.submission_id}/grade`,
+    {
+      score: gradeData.score,
+      grade: gradeData.grade,
+      feedback: gradeData.feedback,
+      return_to_student: gradeData.return_to_student,
+    }
+  );
+  return data;
+}
+
+export async function returnSubmission(
+  submissionId: string,
+  feedback?: string
+): Promise<AssignmentSubmission> {
+  const { data } = await backendApi.patch<AssignmentSubmission>(
+    `/assignments/submissions/${submissionId}/return`,
+    { feedback }
+  );
   return data;
 }
 
@@ -192,17 +227,31 @@ export async function returnSubmission(submissionId: string, feedback?: string):
 // FILES
 // ============================================================================
 
-export async function uploadAssignmentFile(assignmentId: string, file: File): Promise<UploadedFileRecord> {
+export async function uploadAssignmentFile(
+  assignmentId: string,
+  file: File
+): Promise<UploadedFileRecord> {
   const formData = new FormData();
   formData.append('file', file);
-  const { data } = await backendApi.post<UploadedFileRecord>(`/assignments/${assignmentId}/files`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  const { data } = await backendApi.post<UploadedFileRecord>(
+    `/assignments/${assignmentId}/files`,
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  );
   return data;
 }
 
-export async function uploadSubmissionFile(submissionId: string, file: File): Promise<UploadedFileRecord> {
+export async function uploadSubmissionFile(
+  submissionId: string,
+  file: File
+): Promise<UploadedFileRecord> {
   const formData = new FormData();
   formData.append('file', file);
-  const { data } = await backendApi.post<UploadedFileRecord>(`/assignments/submissions/${submissionId}/files`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  const { data } = await backendApi.post<UploadedFileRecord>(
+    `/assignments/submissions/${submissionId}/files`,
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  );
   return data;
 }
 

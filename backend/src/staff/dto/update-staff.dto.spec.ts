@@ -1,3 +1,6 @@
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { buildStaffUpdateData } from '../staff-update.helper';
 import { DECORATORS } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
 import { UpdateStaffDto } from './update-staff.dto';
@@ -27,13 +30,13 @@ describe('UpdateStaffDto', () => {
 
   it('clamps salary to the column scale and range', async () => {
     await expect(
-      validates(UpdateStaffDto, { salary: 85000.5 }),
+      validates(UpdateStaffDto, { salary: '85000.50' }),
     ).resolves.toBeDefined();
     await expect(
-      validates(UpdateStaffDto, { salary: 1.234 }),
+      validates(UpdateStaffDto, { salary: '1.234' }),
     ).rejects.toBeDefined();
     await expect(
-      validates(UpdateStaffDto, { salary: -1 }),
+      validates(UpdateStaffDto, { salary: '-1.00' }),
     ).rejects.toBeDefined();
   });
 });
@@ -149,4 +152,24 @@ describe('graph-work-and-leave D3 contract', () => {
       validates(D.SchedulePublishDto, intent()),
     ).rejects.toBeDefined();
   });
+});
+
+describe('UpdateStaffDto salary contract', () => {
+  it('accepts and preserves an exact Decimal(15,2) string', async () => {
+    const dto = plainToInstance(UpdateStaffDto, { salary: '85000.25' });
+    expect(await validate(dto)).toHaveLength(0);
+    expect((buildStaffUpdateData(dto) as { salary?: unknown }).salary).toBe(
+      '85000.25',
+    );
+  });
+
+  it.each([85000.25, '85000.2', '-1.00', '10000000000000.00'])(
+    'rejects a non-canonical salary %p',
+    async (salary) => {
+      const errors = await validate(
+        plainToInstance(UpdateStaffDto, { salary }),
+      );
+      expect(errors.some((error) => error.property === 'salary')).toBe(true);
+    },
+  );
 });

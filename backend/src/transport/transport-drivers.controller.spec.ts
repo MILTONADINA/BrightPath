@@ -69,10 +69,10 @@ describe('TransportDriversController', () => {
     it('should call service with tenant_id merged into data', () => {
       const data = { name: 'John', license_number: 'DL123' } as any;
       controller.createDriver(data, mockReq());
-      expect(mockTransportService.createDriver).toHaveBeenCalledWith({
-        ...data,
-        tenant_id: 'tenant-1',
-      });
+      expect(mockTransportService.createDriver).toHaveBeenCalledWith(
+        { ...data, tenant_id: 'tenant-1' },
+        'user-1',
+      );
     });
 
     it('should throw BadRequestException when tenant_id is empty', () => {
@@ -85,10 +85,16 @@ describe('TransportDriversController', () => {
 
   describe('findAllDrivers', () => {
     it('should call service with tenant_id and filters', () => {
-      controller.findAllDrivers(mockReq(), 'active', 'John');
+      controller.findAllDrivers(mockReq(), {
+        status: 'active',
+        search: 'John',
+        page: 2,
+        limit: 25,
+      });
       expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith(
         'tenant-1',
-        { status: 'active', search: 'John' },
+        'user-1',
+        { status: 'active', search: 'John', page: 2, limit: 25 },
       );
     });
 
@@ -96,7 +102,8 @@ describe('TransportDriversController', () => {
       controller.findAllDrivers(mockReq());
       expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith(
         'tenant-1',
-        { status: undefined, search: undefined },
+        'user-1',
+        { status: undefined, search: undefined, page: 1, limit: 50 },
       );
     });
   });
@@ -107,6 +114,7 @@ describe('TransportDriversController', () => {
       expect(mockTransportService.findDriverById).toHaveBeenCalledWith(
         'd1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -119,6 +127,7 @@ describe('TransportDriversController', () => {
         'd1',
         'tenant-1',
         data,
+        'user-1',
       );
     });
   });
@@ -129,6 +138,7 @@ describe('TransportDriversController', () => {
       expect(mockTransportService.deleteDriver).toHaveBeenCalledWith(
         'd1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -144,16 +154,18 @@ describe('TransportDriversController', () => {
     });
     it('findAllDrivers with missing tenant_id', () => {
       controller.findAllDrivers(reqNoTenant());
-      expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith('', {
-        status: undefined,
-        search: undefined,
-      });
+      expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith(
+        '',
+        'u1',
+        { status: undefined, search: undefined, page: 1, limit: 50 },
+      );
     });
     it('findDriver with missing tenant_id', () => {
       controller.findDriver('d1', reqNoTenant());
       expect(mockTransportService.findDriverById).toHaveBeenCalledWith(
         'd1',
         '',
+        'u1',
       );
     });
     it('updateDriver with missing tenant_id', () => {
@@ -162,11 +174,16 @@ describe('TransportDriversController', () => {
         'd1',
         '',
         {},
+        'u1',
       );
     });
     it('deleteDriver with missing tenant_id', () => {
       controller.deleteDriver('d1', reqNoTenant());
-      expect(mockTransportService.deleteDriver).toHaveBeenCalledWith('d1', '');
+      expect(mockTransportService.deleteDriver).toHaveBeenCalledWith(
+        'd1',
+        '',
+        'u1',
+      );
     });
   });
 

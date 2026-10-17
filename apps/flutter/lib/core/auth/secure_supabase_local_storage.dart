@@ -8,10 +8,9 @@ import 'app_secure_storage.dart';
 /// Keychain) instead of supabase_flutter's default [SharedPreferencesLocalStorage].
 ///
 /// The default writes the whole persisted Supabase session — INCLUDING the
-/// long-lived `refresh_token` — as PLAINTEXT into shared_prefs XML. On a rooted
-/// device, an adb backup, or FS-reading malware that refresh token is readable
-/// and can silently mint access tokens indefinitely (account takeover). Keeping
-/// the session in the hardware-backed keystore closes that hole.
+/// long-lived `refresh_token` — as PLAINTEXT into shared_prefs XML. This adapter
+/// removes that plaintext copy. Platform storage reduces at-rest exposure; it
+/// does not establish safety on a compromised device or prove backup policy.
 ///
 /// The persisted value is the opaque session string gotrue hands to
 /// [persistSession]; [accessToken] returns it verbatim (mirroring
@@ -21,7 +20,9 @@ class SecureSupabaseLocalStorage extends LocalStorage {
   SecureSupabaseLocalStorage({
     required this.persistSessionKey,
     FlutterSecureStorage secureStorage = appSecureStorage,
-  }) : _storage = secureStorage;
+    Future<SharedPreferences> Function()? legacyPreferences,
+  })  : _storage = secureStorage,
+        _legacyPreferences = legacyPreferences ?? SharedPreferences.getInstance;
 
   /// The key under which the session string is stored. Matches the default
   /// supabase_flutter key (`sb-<ref>-auth-token`) so a legacy plaintext session
@@ -29,9 +30,15 @@ class SecureSupabaseLocalStorage extends LocalStorage {
   final String persistSessionKey;
 
   final FlutterSecureStorage _storage;
+  final Future<SharedPreferences> Function() _legacyPreferences;
+  bool _initialized = false;
 
   @override
-  Future<void> initialize() => _migrateLegacyPlaintextSession();
+  Future<void> initialize() async {
+    if (_initialized) return;
+    await _migrateLegacyPlaintextSession();
+    _initialized = true;
+  }
 
   @override
   Future<bool> hasAccessToken() => _storage.containsKey(key: persistSessionKey);
@@ -47,20 +54,25 @@ class SecureSupabaseLocalStorage extends LocalStorage {
   Future<void> persistSession(String persistSessionString) =>
       _storage.write(key: persistSessionKey, value: persistSessionString);
 
-  /// One-time, best-effort move of any pre-existing PLAINTEXT session out of
-  /// shared_prefs and into the keystore, then scrub the plaintext copy. A fresh
-  /// install has no legacy session, so this must never throw or block boot.
+  /// Startup must not admit Auth until obsolete plaintext is gone. A failed
+  /// transfer leaves its source intact so the explicit startup retry can recover.
   Future<void> _migrateLegacyPlaintextSession() async {
-    try {
-      // Never clobber a session already in secure storage.
-      if (await _storage.containsKey(key: persistSessionKey)) return;
-      final prefs = await SharedPreferences.getInstance();
-      final legacy = prefs.getString(persistSessionKey);
-      if (legacy == null) return;
+    final prefs = await _legacyPreferences();
+    final legacy = prefs.getString(persistSessionKey);
+    if (legacy == null) return;
+    final current = await _storage.read(key: persistSessionKey);
+    if (current == null) {
       await _storage.write(key: persistSessionKey, value: legacy);
-      await prefs.remove(persistSessionKey);
-    } catch (_) {
-      // Best-effort — a migration failure must not break sign-in or boot.
+      if (await _storage.read(key: persistSessionKey) != legacy) {
+        throw StateError('Secure session migration could not be verified');
+      }
+    }
+    if (!await prefs.remove(persistSessionKey)) {
+      throw StateError('Legacy session cleanup failed');
+    }
+    await prefs.reload();
+    if (prefs.containsKey(persistSessionKey)) {
+      throw StateError('Legacy session cleanup could not be verified');
     }
   }
 }

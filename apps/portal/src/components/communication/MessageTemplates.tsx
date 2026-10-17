@@ -27,6 +27,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 const extractVariables = (text: string): string[] => {
   const regex = /{([^}]+)}/g;
@@ -38,7 +40,7 @@ export function MessageTemplates() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: templates = [] } = useQuery({
+  const { data: templates = [], isLoading, error, refetch } = useQuery({
     queryKey: ["message-templates"],
     queryFn: () => fetchMessageTemplates(),
   });
@@ -126,6 +128,17 @@ export function MessageTemplates() {
   const handleDeleteTemplate = (id: string) => {
     deleteMutation.mutate(id);
   };
+
+  if (isLoading) return <LoadingSpinner />;
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Message templates unavailable"
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

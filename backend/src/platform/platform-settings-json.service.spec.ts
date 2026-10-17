@@ -4,11 +4,33 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('PlatformSettingsJsonService', () => {
   let service: PlatformSettingsJsonService;
+  const executeRaw = jest.fn();
+  const transactionFindUnique = jest.fn();
+  const transactionUpsert = jest.fn();
+  const transactionSystemFindFirst = jest.fn();
+  const transactionSystemUpdate = jest.fn();
+  const transactionSystemCreate = jest.fn();
+  const transaction = jest.fn((callback: (tx: unknown) => unknown) =>
+    callback({
+      $executeRaw: executeRaw,
+      tenant_admin_settings: {
+        findUnique: transactionFindUnique,
+        upsert: transactionUpsert,
+      },
+      system_settings: {
+        findFirst: transactionSystemFindFirst,
+        update: transactionSystemUpdate,
+        create: transactionSystemCreate,
+      },
+    }),
+  );
   const prisma = {
+    $transaction: transaction,
     tenant_admin_settings: {
       findUnique: jest.fn(),
       upsert: jest.fn(),
     },
+    system_settings: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -20,6 +42,10 @@ describe('PlatformSettingsJsonService', () => {
     }).compile();
     service = module.get(PlatformSettingsJsonService);
     jest.clearAllMocks();
+    executeRaw.mockResolvedValue(1);
+    transactionUpsert.mockResolvedValue({});
+    transactionSystemUpdate.mockResolvedValue({});
+    transactionSystemCreate.mockResolvedValue({});
   });
 
   it('should be defined', () => {
@@ -57,6 +83,25 @@ describe('PlatformSettingsJsonService', () => {
       const result = await service.getValue('tenant-1', 'cleared_key');
       expect(result).toBeNull();
     });
+
+    it('reads a null-tenant platform administrator from the global namespace', async () => {
+      prisma.system_settings.findFirst.mockResolvedValue({
+        value: [{ id: 'global-backup' }],
+      });
+
+      await expect(service.getValue(null, 'backup_history')).resolves.toEqual([
+        { id: 'global-backup' },
+      ]);
+      expect(prisma.system_settings.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: null,
+          category: 'platform_json',
+          key: 'backup_history',
+        },
+        select: { value: true },
+      });
+      expect(prisma.tenant_admin_settings.findUnique).not.toHaveBeenCalled();
+    });
   });
 
   describe('setValue', () => {
@@ -88,6 +133,98 @@ describe('PlatformSettingsJsonService', () => {
       const call = prisma.tenant_admin_settings.upsert.mock.calls[0][0];
       expect(call.create.value).toBeNull();
       expect(call.update.value).toBeNull();
+    });
+
+    it('atomically creates a global setting when tenant context is null', async () => {
+      transactionSystemFindFirst.mockResolvedValue(null);
+
+      await expect(
+        service.setValue(null, 'backup_history', [{ id: 'global-backup' }]),
+      ).resolves.toEqual({ success: true });
+
+      expect(transactionSystemCreate).toHaveBeenCalledWith({
+        data: {
+          tenant_id: null,
+          category: 'platform_json',
+          key: 'backup_history',
+          value: [{ id: 'global-backup' }],
+        },
+      });
+      expect(prisma.tenant_admin_settings.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('atomic array-item mutations', () => {
+    it('locks, rereads, and preserves an unrelated item while upserting one id', async () => {
+      transactionFindUnique.mockResolvedValue({
+        value: [
+          { id: 'existing-a', value: 1 },
+          { id: 'existing-b', value: 2 },
+        ],
+      });
+
+      await expect(
+        service.upsertArrayItem('tenant-1', 'webhooks', 'existing-b', {
+          value: 20,
+        }),
+      ).resolves.toEqual({ success: true });
+
+      expect(transaction).toHaveBeenCalledTimes(1);
+      expect(executeRaw).toHaveBeenCalledTimes(1);
+      expect(executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        transactionFindUnique.mock.invocationCallOrder[0],
+      );
+      expect(transactionUpsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({
+            value: [
+              { id: 'existing-a', value: 1 },
+              { id: 'existing-b', value: 20 },
+            ],
+          }),
+        }),
+      );
+    });
+
+    it('deletes only the addressed item from the locked current value', async () => {
+      transactionFindUnique.mockResolvedValue({
+        value: [
+          { id: 'existing-a', value: 1 },
+          { id: 'existing-b', value: 2 },
+        ],
+      });
+
+      await service.deleteArrayItem('tenant-1', 'webhooks', 'existing-a');
+
+      expect(transactionUpsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({
+            value: [{ id: 'existing-b', value: 2 }],
+          }),
+        }),
+      );
+    });
+
+    it('mutates an existing global array without using tenant UUID storage', async () => {
+      transactionSystemFindFirst.mockResolvedValue({
+        id: 'global-row',
+        value: [{ id: 'existing-a', value: 1 }],
+      });
+
+      await service.upsertArrayItem(null, 'webhooks', 'existing-b', {
+        value: 2,
+      });
+
+      expect(transactionSystemUpdate).toHaveBeenCalledWith({
+        where: { id: 'global-row' },
+        data: expect.objectContaining({
+          value: [
+            { id: 'existing-a', value: 1 },
+            { id: 'existing-b', value: 2 },
+          ],
+        }),
+      });
+      expect(transactionUpsert).not.toHaveBeenCalled();
     });
   });
 });

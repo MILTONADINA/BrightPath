@@ -83,6 +83,21 @@ export default function NotificationCenter() {
       />
     );
   }
+  if (!data?.available) {
+    return (
+      <DashboardLayout>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Notification Delivery Analytics</Box>
+          <Card>
+            <CardHeader><CardTitle>Telemetry unavailable</CardTitle></CardHeader>
+            <CardContent>
+              <Box sx={{ color: 'text.secondary' }}>{data?.unavailableReason}</Box>
+            </CardContent>
+          </Card>
+        </Box>
+      </DashboardLayout>
+    );
+  }
   return (
     <DashboardLayout>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

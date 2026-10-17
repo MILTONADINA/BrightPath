@@ -112,7 +112,7 @@ Configured via `.github/workflows/zap-scan.yml`. Trigger: `workflow_dispatch` wi
 
 | Check | Status | Notes |
 |-------|--------|-------|
-| Certificate pinning configured | **PASS** | `CertificatePinner` with SHA-256 pins (config-driven, placeholder until production) |
+| Mobile transport trust | **SUPERSEDED** | The former pinning claim was unsafe and is not current evidence. Flutter now uses fail-closed platform TLS with no pin activation path; gate `[58]` verifies repository state and release-profile approval still requires real-device invalid-chain/hostname/expiry evidence. |
 | Secure token storage | **PASS** | Uses `flutter_secure_storage` (Keychain/Keystore) |
 | No hardcoded API keys | **PASS** | All keys via `--dart-define` compile-time env |
 | Sentry DSN via compile-time env | **PASS** | `String.fromEnvironment('SENTRY_DSN')` |

@@ -15,7 +15,12 @@
 // caught.
 //
 // Run: deno test --allow-read supabase/functions/_shared/test-connection-auth_test.ts
-import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  assert,
+  assertEquals,
+  assertRejects,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import { isPlatformAdmin } from "./test-connection-auth.ts";
 
 const authFile = new URL("./test-connection-auth.ts", import.meta.url);
 
@@ -30,8 +35,9 @@ Deno.test("isPlatformAdmin gates on user_roles, not the non-existent profiles.ro
     "must resolve the caller's role from the user_roles table",
   );
   assert(
-    /\.eq\(\s*['"]role['"]\s*,\s*['"]platform_admin['"]\s*\)/.test(src),
-    "must filter user_roles by role = platform_admin",
+    /\.in\(\s*['"]role['"]/.test(src) &&
+      src.includes("PLATFORM_ADMIN_ROLE_VALUES"),
+    "must filter user_roles through the canonical platform role aliases",
   );
   assert(
     /\.eq\(\s*['"]user_id['"]\s*,\s*userId\s*\)/.test(src),
@@ -52,13 +58,54 @@ Deno.test("isPlatformAdmin no longer reads the phantom profiles.role column", as
   );
 });
 
-Deno.test("isPlatformAdmin fails closed on a null/zero admin count", async () => {
+Deno.test("isPlatformAdmin distinguishes a failed count from an honest zero", async () => {
   const src = await readAuth();
-  // count is null/0 on error or no matching role -> (count ?? 0) > 0 is false.
   assert(
-    /count:\s*['"]?exact['"]?/.test(src) && /\(\s*count\s*\?\?\s*0\s*\)\s*>\s*0/.test(src),
-    "must derive the boolean from an exact count and fail closed when falsy",
+    /count:\s*['"]?exact['"]?/.test(src) &&
+      src.includes("if (error || count === null)") &&
+      src.includes("return count > 0"),
+    "zero means no role, while an error/null count must surface as unavailable",
   );
+
+  const query = {
+    select() {
+      return query;
+    },
+    eq() {
+      return query;
+    },
+    in() {
+      return Promise.resolve({ count: null, error: { message: "down" } });
+    },
+  };
+  const client = { from: () => query };
+  await assertRejects(
+    () => isPlatformAdmin(client as never, "user-1"),
+    Error,
+    "Platform role lookup unavailable",
+  );
+});
+
+Deno.test("isPlatformAdmin queries every canonical platform-admin alias", async () => {
+  let queriedRoles: unknown[] = [];
+  const query = {
+    select() {
+      return query;
+    },
+    eq() {
+      return query;
+    },
+    in(_column: string, roles: unknown[]) {
+      queriedRoles = roles;
+      return Promise.resolve({ count: 1, error: null });
+    },
+  };
+
+  assertEquals(
+    await isPlatformAdmin({ from: () => query } as never, "user-1"),
+    true,
+  );
+  assertEquals(queriedRoles, ["platform_admin", "super_admin"]);
 });
 
 Deno.test("verifyUser rejects the anon/publishable key explicitly", async () => {

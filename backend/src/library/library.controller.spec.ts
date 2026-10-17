@@ -22,6 +22,11 @@ describe('LibraryController', () => {
   // client omits it (resolveTenantOrganizationId → organizations.findFirst).
   const mockPrisma = {
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'librarian', organization_id: 'org-1' }]),
+    },
   };
 
   const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
@@ -54,6 +59,11 @@ describe('LibraryController', () => {
     it('should list books', () => {
       service.findAllBooks.mockResolvedValue([]);
       expect(controller.findAllBooks(req)).resolves.toEqual([]);
+      expect(service.findAllBooks).toHaveBeenCalledWith(
+        't1',
+        'u1',
+        expect.any(Object),
+      );
     });
 
     it('should delete a book', () => {
@@ -61,6 +71,7 @@ describe('LibraryController', () => {
       expect(controller.deleteBook('b1', req)).resolves.toEqual({
         deleted: true,
       });
+      expect(service.deleteBook).toHaveBeenCalledWith('b1', 't1', 'u1');
     });
   });
 
@@ -68,6 +79,7 @@ describe('LibraryController', () => {
     it('should return library stats', () => {
       service.getLibraryStats.mockResolvedValue({ totalBooks: 100 });
       expect(controller.getStats(req)).resolves.toEqual({ totalBooks: 100 });
+      expect(service.getLibraryStats).toHaveBeenCalledWith('t1', 'u1');
     });
   });
 
@@ -79,6 +91,7 @@ describe('LibraryController', () => {
       expect(result).toEqual({ id: 'b1', title: 'Test' });
       expect(service.createBook).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 't1', organization_id: 'org-1' }),
+        'u1',
       );
     });
 
@@ -89,6 +102,7 @@ describe('LibraryController', () => {
       expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
       expect(service.createBook).toHaveBeenCalledWith(
         expect.objectContaining({ organization_id: 'org-explicit' }),
+        'u1',
       );
     });
 
@@ -106,7 +120,7 @@ describe('LibraryController', () => {
       service.findBookById.mockResolvedValue({ id: 'b1' });
       const result = await controller.findBook('b1', req);
       expect(result).toEqual({ id: 'b1' });
-      expect(service.findBookById).toHaveBeenCalledWith('b1', 't1');
+      expect(service.findBookById).toHaveBeenCalledWith('b1', 't1', 'u1');
     });
   });
 
@@ -119,6 +133,9 @@ describe('LibraryController', () => {
         req,
       );
       expect(result.title).toBe('Updated');
+      expect(service.updateBook).toHaveBeenCalledWith('b1', 't1', 'u1', {
+        title: 'Updated',
+      });
     });
   });
 
@@ -143,6 +160,7 @@ describe('LibraryController', () => {
       await controller.findAllBooks(noTenantReq());
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         '',
+        'u1',
         expect.any(Object),
       );
     });
@@ -158,6 +176,7 @@ describe('LibraryController', () => {
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
+        '',
         expect.objectContaining({ available: true }),
       );
     });
@@ -171,6 +190,7 @@ describe('LibraryController', () => {
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
+        '',
         expect.objectContaining({ available: false }),
       );
     });
@@ -184,6 +204,7 @@ describe('LibraryController', () => {
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
+        '',
         expect.objectContaining({ available: undefined }),
       );
     });
@@ -193,7 +214,7 @@ describe('LibraryController', () => {
     it('should fall back to empty string', async () => {
       getSvc().findBookById = jest.fn().mockResolvedValue(null);
       await controller.findBook('b1', noTenantReq());
-      expect(getSvc().findBookById).toHaveBeenCalledWith('b1', '');
+      expect(getSvc().findBookById).toHaveBeenCalledWith('b1', '', 'u1');
     });
   });
 
@@ -201,7 +222,7 @@ describe('LibraryController', () => {
     it('should fall back to empty string', async () => {
       getSvc().updateBook = jest.fn().mockResolvedValue({});
       await controller.updateBook('b1', {} as any, noTenantReq());
-      expect(getSvc().updateBook).toHaveBeenCalledWith('b1', '', {});
+      expect(getSvc().updateBook).toHaveBeenCalledWith('b1', '', 'u1', {});
     });
   });
 
@@ -209,7 +230,7 @@ describe('LibraryController', () => {
     it('should fall back to empty string', async () => {
       getSvc().deleteBook = jest.fn().mockResolvedValue({});
       await controller.deleteBook('b1', noTenantReq());
-      expect(getSvc().deleteBook).toHaveBeenCalledWith('b1', '');
+      expect(getSvc().deleteBook).toHaveBeenCalledWith('b1', '', 'u1');
     });
   });
 
@@ -217,7 +238,7 @@ describe('LibraryController', () => {
     it('should fall back to empty string', async () => {
       getSvc().getLibraryStats = jest.fn().mockResolvedValue({});
       await controller.getStats(noTenantReq());
-      expect(getSvc().getLibraryStats).toHaveBeenCalledWith('');
+      expect(getSvc().getLibraryStats).toHaveBeenCalledWith('', 'u1');
     });
   });
 
@@ -231,31 +252,35 @@ describe('LibraryController', () => {
   it('findAllBooks with undefined req.user', () => {
     getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
     controller.findAllBooks(reqNoUser());
-    expect(getSvc().findAllBooks).toHaveBeenCalledWith('', expect.any(Object));
+    expect(getSvc().findAllBooks).toHaveBeenCalledWith(
+      '',
+      '',
+      expect.any(Object),
+    );
   });
 
   it('findBook with undefined req.user', () => {
     getSvc().findBookById = jest.fn().mockResolvedValue({});
     controller.findBook('b1', reqNoUser());
-    expect(getSvc().findBookById).toHaveBeenCalledWith('b1', '');
+    expect(getSvc().findBookById).toHaveBeenCalledWith('b1', '', '');
   });
 
   it('updateBook with undefined req.user', () => {
     getSvc().updateBook = jest.fn().mockResolvedValue({});
     controller.updateBook('b1', {} as any, reqNoUser());
-    expect(getSvc().updateBook).toHaveBeenCalledWith('b1', '', {});
+    expect(getSvc().updateBook).toHaveBeenCalledWith('b1', '', '', {});
   });
 
   it('deleteBook with undefined req.user', () => {
     getSvc().deleteBook = jest.fn().mockResolvedValue({});
     controller.deleteBook('b1', reqNoUser());
-    expect(getSvc().deleteBook).toHaveBeenCalledWith('b1', '');
+    expect(getSvc().deleteBook).toHaveBeenCalledWith('b1', '', '');
   });
 
   it('getStats with undefined req.user', () => {
     getSvc().getLibraryStats = jest.fn().mockResolvedValue({});
     controller.getStats(reqNoUser());
-    expect(getSvc().getLibraryStats).toHaveBeenCalledWith('');
+    expect(getSvc().getLibraryStats).toHaveBeenCalledWith('', '');
   });
 
   // =========================================================================
@@ -267,6 +292,7 @@ describe('LibraryController', () => {
       controller.findAllBooks(req, undefined, 'true');
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
+        'u1',
         expect.objectContaining({ available: true }),
       );
     });
@@ -276,6 +302,7 @@ describe('LibraryController', () => {
       controller.findAllBooks(req, undefined, 'false');
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
+        'u1',
         expect.objectContaining({ available: false }),
       );
     });
@@ -285,6 +312,7 @@ describe('LibraryController', () => {
       controller.findAllBooks(req);
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
+        'u1',
         expect.objectContaining({ available: undefined }),
       );
     });
@@ -294,6 +322,7 @@ describe('LibraryController', () => {
       controller.findAllBooks(req, undefined, 'yes');
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
+        'u1',
         expect.objectContaining({ available: undefined }),
       );
     });
@@ -313,7 +342,7 @@ describe('LibraryController', () => {
     it('should pass category and search', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       controller.findAllBooks(req, 'fiction', 'true', 'harry');
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', {
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', 'u1', {
         category: 'fiction',
         available: true,
         search: 'harry',

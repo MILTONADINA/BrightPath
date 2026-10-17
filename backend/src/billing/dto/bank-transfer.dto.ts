@@ -1,13 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsIn,
-  IsNumber,
+  IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 // Shared monetary cap mirroring finance-writes.dto.ts (MONEY_MAX). amount is
 // stored as Decimal(15,2); without an upper bound an oversized value passes
@@ -21,6 +25,25 @@ export class ListBankTransfersQueryDto {
   @IsString()
   @MaxLength(50)
   status?: string;
+
+  @ApiPropertyOptional({ description: 'Last payment id from the prior page' })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit: number = 50;
+
+  @ApiPropertyOptional({ description: 'Reference or invoice number search' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  search?: string;
 }
 
 /** Verify / reject a bank-transfer request; optional reviewer notes. */
@@ -48,15 +71,17 @@ export class CreatePaymentEventDto {
   @MaxLength(50)
   payment_method!: string;
 
-  @ApiProperty({ description: 'Amount (>= 0)', maximum: MONEY_MAX })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
-  amount!: number;
+  @ApiProperty({
+    description: 'Exact decimal amount (>= 0)',
+    maximum: MONEY_MAX,
+    example: '100.00',
+    type: String,
+  })
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount!: string;
 
   @ApiProperty({ description: 'ISO currency code' })
-  @IsString()
-  @MaxLength(3)
+  @IsCanonicalCurrencyCode()
   currency!: string;
 
   @ApiProperty({ enum: ['completed', 'failed', 'pending'] })

@@ -1,25 +1,35 @@
 /**
  * Tests for usePayments hook
- * Exports: usePaymentPlans, useInstallments, useCreditNotes,
- *          useOverdueInstallments, usePaymentStats
+ * Exports: usePaymentPlans, useCreditNotes, useApplyCreditNote
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
 const mockFetchPaymentPlans = vi.fn();
-const mockFetchInstallments = vi.fn();
 const mockFetchCreditNotes = vi.fn();
-const mockFetchOverdueInstallments = vi.fn();
-const mockFetchPaymentStats = vi.fn();
 
-vi.mock('@/lib/api/financial', () => ({
-  fetchPaymentPlans: (...args: unknown[]) => mockFetchPaymentPlans(...args),
-  fetchInstallments: (...args: unknown[]) => mockFetchInstallments(...args),
-  fetchCreditNotes: (...args: unknown[]) => mockFetchCreditNotes(...args),
-  fetchOverdueInstallments: (...args: unknown[]) => mockFetchOverdueInstallments(...args),
-  fetchPaymentStats: (...args: unknown[]) => mockFetchPaymentStats(...args),
+vi.mock('@/lib/api/financial', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api/financial')>();
+  return {
+    ...actual,
+    fetchPaymentPlans: (...args: unknown[]) => mockFetchPaymentPlans(...args),
+    fetchCreditNotes: (...args: unknown[]) => mockFetchCreditNotes(...args),
+  };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: {
+      id: 'user-1',
+      tenant_id: 'tenant-1',
+      organization_id: 'organization-1',
+      status: 'active',
+    },
+    roles: [{ role: 'finance' }],
+    user: { id: 'user-1' },
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -28,10 +38,7 @@ vi.mock('@/lib/production-logger', () => ({
 
 import {
   usePaymentPlans,
-  useInstallments,
   useCreditNotes,
-  useOverdueInstallments,
-  usePaymentStats,
 } from '@/hooks/usePayments';
 
 describe('usePayments hooks', () => {
@@ -91,47 +98,74 @@ describe('usePayments hooks', () => {
   });
 
   // ---------------------------------------------------------------------------
-  describe('useInstallments', () => {
-    it('fetches installments for a given planId', async () => {
-      const installments = [{ id: 'inst-1', plan_id: 'plan-1', amount: 10000 }];
-      mockFetchInstallments.mockResolvedValue(installments);
-
-      const { result } = renderHook(() => useInstallments('plan-1'), { wrapper });
-
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(result.current.data).toEqual(installments);
-      expect(mockFetchInstallments).toHaveBeenCalledWith('plan-1');
-    });
-
-    it('is disabled when planId is empty string', () => {
-      const { result } = renderHook(() => useInstallments(''), { wrapper });
-
-      expect(result.current.fetchStatus).toBe('idle');
-      expect(mockFetchInstallments).not.toHaveBeenCalled();
-    });
-
-    it('returns error state on API failure', async () => {
-      mockFetchInstallments.mockRejectedValue(new Error('Installments error'));
-
-      const { result } = renderHook(() => useInstallments('plan-1'), { wrapper });
-
-      await waitFor(() => expect(result.current.isError).toBe(true));
-    });
-  });
-
-  // ---------------------------------------------------------------------------
   describe('useCreditNotes', () => {
     it('fetches credit notes for a given studentId', async () => {
       const notes = [{ id: 'cn-1', student_id: 'student-1', amount: 5000 }];
-      mockFetchCreditNotes.mockResolvedValue(notes);
+      mockFetchCreditNotes.mockResolvedValue({
+        data: notes,
+        meta: {
+          total: 1,
+          limit: 25,
+          hasMore: false,
+          nextCursor: null,
+          generation: 'a'.repeat(32),
+        },
+      });
 
       const { result } = renderHook(() => useCreditNotes('student-1'), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
       expect(result.current.data).toEqual(notes);
-      expect(mockFetchCreditNotes).toHaveBeenCalledWith('student-1');
+      expect(mockFetchCreditNotes).toHaveBeenCalledWith('student-1', { limit: 25 });
+    });
+
+    it('keeps 25 loaded credits through a continuation failure and reaches credit 26 on retry', async () => {
+      const first = Array.from({ length: 25 }, (_, index) => ({
+        id: `cn-${index + 1}`,
+        student_id: 'student-1',
+        amount: '1.00',
+      }));
+      const firstPage = {
+        data: first,
+        meta: {
+          total: 26,
+          limit: 25,
+          hasMore: true,
+          nextCursor: 'credit-cursor-26',
+          generation: 'b'.repeat(32),
+        },
+      };
+      const finalPage = {
+        data: [{ id: 'cn-26', student_id: 'student-1', amount: '1.00' }],
+        meta: {
+          total: 26,
+          limit: 25,
+          hasMore: false,
+          nextCursor: null,
+          generation: 'b'.repeat(32),
+        },
+      };
+      mockFetchCreditNotes
+        .mockResolvedValueOnce(firstPage)
+        .mockRejectedValueOnce(new Error('continuation unavailable'))
+        .mockResolvedValueOnce(finalPage);
+
+      const { result } = renderHook(() => useCreditNotes('student-1'), { wrapper });
+      await waitFor(() => expect(result.current.data).toHaveLength(25));
+
+      await act(async () => { await result.current.fetchNextPage(); });
+      await waitFor(() => expect(result.current.loadMoreError).toBeInstanceOf(Error));
+      expect(result.current.data).toHaveLength(25);
+      expect(result.current.isError).toBe(false);
+
+      await act(async () => { await result.current.fetchNextPage(); });
+      await waitFor(() => expect(result.current.data).toHaveLength(26));
+      expect(result.current.data?.slice(-1)[0]?.id).toBe('cn-26');
+      expect(mockFetchCreditNotes).toHaveBeenLastCalledWith('student-1', {
+        limit: 25,
+        after: 'credit-cursor-26',
+      });
     });
 
     it('is disabled when studentId is empty', () => {
@@ -140,82 +174,59 @@ describe('usePayments hooks', () => {
       expect(result.current.fetchStatus).toBe('idle');
       expect(mockFetchCreditNotes).not.toHaveBeenCalled();
     });
-  });
 
-  // ---------------------------------------------------------------------------
-  describe('useOverdueInstallments', () => {
-    it('fetches overdue installments unconditionally', async () => {
-      const overdue = [{ id: 'inst-1', days_overdue: 30 }];
-      mockFetchOverdueInstallments.mockResolvedValue(overdue);
-
-      const { result } = renderHook(() => useOverdueInstallments(), { wrapper });
-
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(result.current.data).toEqual(overdue);
-      expect(mockFetchOverdueInstallments).toHaveBeenCalled();
-    });
-
-    it('returns error state on API failure', async () => {
-      mockFetchOverdueInstallments.mockRejectedValue(new Error('Overdue error'));
-
-      const { result } = renderHook(() => useOverdueInstallments(), { wrapper });
+    it('preserves a first-page credit failure as an initial error', async () => {
+      mockFetchCreditNotes.mockRejectedValue(new Error('credit service unavailable'));
+      const { result } = renderHook(() => useCreditNotes('student-1'), { wrapper });
 
       await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.data).toBeUndefined();
+      expect(result.current.error).toBeInstanceOf(Error);
+      expect(result.current.loadMoreError).toBeNull();
+    });
+
+    it('quarantines a generation conflict and restarts credit notes at page one', async () => {
+      const first = [{ id: 'cn-generation-a', student_id: 'student-1', amount: '1.00' }];
+      const refreshed = [{ id: 'cn-generation-b', student_id: 'student-1', amount: '2.00' }];
+      const conflict = Object.assign(new Error('snapshot changed'), {
+        response: { status: 409 },
+      });
+      mockFetchCreditNotes
+        .mockResolvedValueOnce({
+          data: first,
+          meta: {
+            total: 2,
+            limit: 25,
+            hasMore: true,
+            nextCursor: 'stale-credit-cursor',
+            generation: 'c'.repeat(32),
+          },
+        })
+        .mockRejectedValueOnce(conflict)
+        .mockResolvedValueOnce({
+          data: refreshed,
+          meta: {
+            total: 1,
+            limit: 25,
+            hasMore: false,
+            nextCursor: null,
+            generation: 'd'.repeat(32),
+          },
+        });
+
+      const { result } = renderHook(() => useCreditNotes('student-1'), { wrapper });
+      await waitFor(() => expect(result.current.data).toEqual(first));
+
+      await act(async () => { await result.current.fetchNextPage(); });
+      await waitFor(() => expect(result.current.snapshotConflict).toBe(true));
+      expect(result.current.data).toBeUndefined();
+
+      await act(async () => { await result.current.restartFromFirstPage(); });
+      await waitFor(() => expect(result.current.data).toEqual(refreshed));
+      expect(mockFetchCreditNotes).toHaveBeenNthCalledWith(3, 'student-1', {
+        limit: 25,
+      });
     });
   });
 
-  // ---------------------------------------------------------------------------
-  describe('usePaymentStats', () => {
-    it('fetches payment stats without dates (uses 30-day default)', async () => {
-      const stats = { totalCollected: 500000, pending: 50000 };
-      mockFetchPaymentStats.mockResolvedValue(stats);
-
-      const { result } = renderHook(() => usePaymentStats(), { wrapper });
-
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(result.current.data).toEqual(stats);
-      expect(mockFetchPaymentStats).toHaveBeenCalledWith(
-        expect.any(Date),
-        expect.any(Date)
-      );
-    });
-
-    it('passes custom date range to the API', async () => {
-      const start = new Date('2026-01-01');
-      const end = new Date('2026-01-31');
-      mockFetchPaymentStats.mockResolvedValue({});
-
-      const { result } = renderHook(() => usePaymentStats(start, end), { wrapper });
-
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(mockFetchPaymentStats).toHaveBeenCalledWith(start, end);
-    });
-
-    it('the default date range spans ~30 days', async () => {
-      const beforeCall = Date.now();
-      mockFetchPaymentStats.mockResolvedValue({});
-
-      const { result } = renderHook(() => usePaymentStats(), { wrapper });
-
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      const [start, end] = mockFetchPaymentStats.mock.calls[0] as [Date, Date];
-      const afterCall = Date.now();
-
-      expect(end.getTime()).toBeGreaterThanOrEqual(beforeCall);
-      expect(end.getTime()).toBeLessThanOrEqual(afterCall);
-      expect(end.getTime() - start.getTime()).toBeCloseTo(30 * 24 * 60 * 60 * 1000, -3);
-    });
-
-    it('returns error state on API failure', async () => {
-      mockFetchPaymentStats.mockRejectedValue(new Error('Stats error'));
-
-      const { result } = renderHook(() => usePaymentStats(), { wrapper });
-
-      await waitFor(() => expect(result.current.isError).toBe(true));
-    });
-  });
 });

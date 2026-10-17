@@ -35,10 +35,29 @@ describe('AiService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    // The daily meter's window boundary is the TENANT-LOCAL calendar day
+    // (tenantAiDayKey -> resolveTenantLocalDate), which reads the tenant's
+    // configured IANA zone. INV-TIME-001: the util must fail loudly rather than
+    // silently fall back to a UTC day, so the mock has to carry a real zone.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     // updateSettings merges the settings JSONB atomically via a single
-    // `$executeRaw` `||` UPDATE (no whole-column read-modify-write).
+    // `$executeRaw` `||` UPDATE (no whole-column read-modify-write). The daily
+    // AI meter uses the same raw channel: assertAllowed RESERVES a unit with a
+    // guarded UPDATE (rows affected = the verdict) before the provider call,
+    // and recordInvocation only tallies the feature afterwards.
     $executeRaw: jest.fn().mockResolvedValue(1),
-    // Daily-limit counter home (assertAllowed reads, recordInvocation writes).
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([
+        { entitled: true, limit_value: null, reserved: true },
+      ]),
+    $transaction: jest.fn((operation: (tx: unknown) => unknown) =>
+      operation(mockPrisma),
+    ),
+    // Legacy counter home — the insert violated a live FK on every call, so the
+    // cap never fired. Kept mocked so a regression back to it is visible.
     resource_usage_logs: {
       count: jest.fn(),
       create: jest.fn(),
@@ -51,7 +70,13 @@ describe('AiService', () => {
     }).compile();
     service = module.get<AiService>(AiService);
     jest.clearAllMocks();
-    // Default: under the daily limit, writes succeed (happy path proceeds).
+    // Default: the meter grants the reservation (1 row affected) — the happy
+    // path proceeds. jest.clearAllMocks() clears calls, not implementations,
+    // so this must be re-stated for every test that overrides it.
+    mockPrisma.$executeRaw.mockResolvedValue(1);
+    mockPrisma.$queryRaw.mockResolvedValue([
+      { entitled: true, limit_value: null, reserved: true },
+    ]);
     mockPrisma.resource_usage_logs.count.mockResolvedValue(0);
     mockPrisma.resource_usage_logs.create.mockResolvedValue({ id: 'u1' });
   });
@@ -294,6 +319,42 @@ describe('AiService', () => {
       expect(mockCreate).toHaveBeenCalled();
     });
 
+    it('denies an active plan with no authoritative AI grant before provider spend', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { entitled: false, limit_value: null, reserved: false },
+      ]);
+
+      await expect(
+        service.suggestMessage(tenantId, 'event', 'parent', 'announcement'),
+      ).rejects.toMatchObject({
+        response: { code: 'AI_PLAN_NOT_ENTITLED' },
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('denies an exhausted canonical plan quota before provider spend', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { entitled: true, limit_value: 25, reserved: false },
+      ]);
+
+      await expect(
+        service.generateHomework(tenantId, {
+          subject: 'Math',
+          topic: 'Algebra',
+          gradeLevel: 'Grade 8',
+          difficulty: 'medium',
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.TOO_MANY_REQUESTS,
+        response: { code: 'AI_PLAN_QUOTA_REACHED' },
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
     // CONTRACT CHANGE (was: "skips the toggle check when tenantId is empty").
     // The old test asserted the BUG: an empty tenant short-circuited
     // assertAllowed, so a principal with no profiles.tenant_id bypassed BOTH
@@ -354,20 +415,24 @@ describe('AiService', () => {
         created_at: null,
         updated_at: null,
       });
-      mockPrisma.resource_usage_logs.count.mockResolvedValue(50);
+      // The meter refuses: the guarded UPDATE matches no row (tenant is at the
+      // cap) and the seed INSERT conflicts with the existing row.
+      mockPrisma.$executeRaw.mockResolvedValue(0);
       await expect(
         service.translate(tenantId, 'Hello', 'en', 'sw'),
-      ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
+      ).rejects.toMatchObject({
+        status: HttpStatus.TOO_MANY_REQUESTS,
+        response: { code: 'AI_DAILY_LIMIT_REACHED' },
+      });
+      // No paid provider call was made after the refusal.
       expect(mockCreate).not.toHaveBeenCalled();
-      // the counter query scoped the count to this tenant + the ai action
-      expect(mockPrisma.resource_usage_logs.count).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            tenant_id: tenantId,
-            action: 'ai_invocation',
-          }),
-        }),
-      );
+      // …and the reservation was scoped to this tenant.
+      const reserve = mockPrisma.$executeRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      expect(reserve.strings.join(' ')).toContain('UPDATE tenant_settings');
+      expect(reserve.values).toContain(tenantId);
     });
 
     it('proceeds and records the invocation when under the daily limit', async () => {
@@ -377,34 +442,40 @@ describe('AiService', () => {
         created_at: null,
         updated_at: null,
       });
-      mockPrisma.resource_usage_logs.count.mockResolvedValue(3);
       await service.translate(tenantId, 'Hello', 'en', 'sw');
       expect(mockCreate).toHaveBeenCalled();
-      expect(mockPrisma.resource_usage_logs.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            tenant_id: tenantId,
-            action: 'ai_invocation',
-          }),
-        }),
+      // The unit is reserved BEFORE the provider call and the feature tallied
+      // after it — both tenant-scoped, neither via resource_usage_logs (whose
+      // FK rejected every one of these writes).
+      const statements = mockPrisma.$executeRaw.mock.calls.map((c) =>
+        (c[0] as { strings: string[] }).strings.join(' ').replace(/\s+/g, ' '),
       );
+      expect(statements.length).toBeGreaterThanOrEqual(2);
+      expect(statements[0]).toContain("'count'");
+      expect(statements[statements.length - 1]).toContain("'features'");
+      expect(mockPrisma.resource_usage_logs.create).not.toHaveBeenCalled();
     });
 
-    it('fails OPEN when the usage counter query throws (never breaks a live feature)', async () => {
+    it('fails CLOSED (503) when the usage meter is unavailable — an outage must not lift the cap', async () => {
       mockPrisma.tenant_settings.findFirst.mockResolvedValue({
         id: 's1',
         settings: { daily_limit: 10 },
         created_at: null,
         updated_at: null,
       });
-      mockPrisma.resource_usage_logs.count.mockRejectedValue(
+      mockPrisma.$executeRaw.mockRejectedValue(
         new Error('relation does not exist'),
       );
-      await service.translate(tenantId, 'Hello', 'en', 'sw');
-      expect(mockCreate).toHaveBeenCalled();
+      await expect(
+        service.translate(tenantId, 'Hello', 'en', 'sw'),
+      ).rejects.toMatchObject({
+        status: HttpStatus.SERVICE_UNAVAILABLE,
+        response: { code: 'AI_USAGE_METER_UNAVAILABLE' },
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
     });
 
-    it('treats daily_limit <= 0 as uncapped (never counts)', async () => {
+    it('treats daily_limit <= 0 as uncapped (never reserves)', async () => {
       mockPrisma.tenant_settings.findFirst.mockResolvedValue({
         id: 's1',
         settings: { daily_limit: 0 },
@@ -412,6 +483,10 @@ describe('AiService', () => {
         updated_at: null,
       });
       await service.translate(tenantId, 'Hello', 'en', 'sw');
+      const reservations = mockPrisma.$executeRaw.mock.calls.filter((c) =>
+        (c[0] as { strings: string[] }).strings.join(' ').includes("'count'"),
+      );
+      expect(reservations).toHaveLength(0);
       expect(mockPrisma.resource_usage_logs.count).not.toHaveBeenCalled();
       expect(mockCreate).toHaveBeenCalled();
     });
@@ -423,10 +498,10 @@ describe('AiService', () => {
         created_at: null,
         updated_at: null,
       });
-      mockPrisma.resource_usage_logs.count.mockResolvedValue(1);
-      mockPrisma.resource_usage_logs.create.mockRejectedValue(
-        new Error('write failed'),
-      );
+      // Reservation succeeds; only the post-response feature tally fails.
+      mockPrisma.$executeRaw
+        .mockResolvedValueOnce(1)
+        .mockRejectedValueOnce(new Error('write failed'));
       const result = await service.translate(tenantId, 'Hello', 'en', 'sw');
       expect(result.translatedText).toBe('ok');
     });

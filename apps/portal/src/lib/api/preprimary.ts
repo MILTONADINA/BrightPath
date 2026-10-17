@@ -128,6 +128,7 @@ export interface DailyActivityReport {
   bathroom_notes?: string;
   sent_to_parent: boolean;
   sent_at?: string;
+  created_at?: string; // daily_activity_reports.created_at (@db.Timestamptz)
   students?: {
     first_name: string;
     last_name: string;

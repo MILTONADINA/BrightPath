@@ -30,6 +30,14 @@ describe('mapPrismaError', () => {
     expect(mapPrismaError(known('P2000'))?.status).toBe(HttpStatus.BAD_REQUEST);
   });
 
+  it('maps P2020 (numeric value out of range) to a clean 400', () => {
+    expect(mapPrismaError(known('P2020'))).toEqual({
+      status: HttpStatus.BAD_REQUEST,
+      code: 'BAD_REQUEST',
+      message: 'A provided value is out of range.',
+    });
+  });
+
   it.each(['P2023', 'P2005', 'P2006', 'P2007', 'P2019'])(
     'maps %s (invalid input) to 400 BAD_REQUEST',
     (code) => {

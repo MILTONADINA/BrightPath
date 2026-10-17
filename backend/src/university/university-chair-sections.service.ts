@@ -1,14 +1,16 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateChairSectionDto,
   UpdateChairSectionDto,
 } from './dto/university-chair-sections.dto';
-import { assertInstructorInTenant } from './university-fk-guards';
+import { assertInstructorInOrganization } from './university-fk-guards';
+import {
+  courseDepartmentScopeWhere,
+  resolveUniversityLeaderScope,
+  sectionDepartmentScopeWhere,
+} from './university-leader-scope.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 
 /**
  * UniversityChairSectionsService — create/update course_sections for the
@@ -20,23 +22,25 @@ import { assertInstructorInTenant } from './university-fk-guards';
 export class UniversityChairSectionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
-      throw new BadRequestException('No tenant resolved for caller');
-    }
-    return profile.tenant_id;
-  }
-
-  async createSection(userId: string, dto: CreateChairSectionDto) {
-    const tenantId = await this.resolveTenant(userId);
+  async createSection(
+    context: UniversityAuthorizationContext,
+    dto: CreateChairSectionDto,
+  ) {
+    const { tenantId, userId, roleRows } = context;
+    const scope = await resolveUniversityLeaderScope(
+      this.prisma,
+      tenantId,
+      userId,
+      roleRows,
+    );
 
     // The section's course must exist within the caller's tenant.
     const course = await this.prisma.university_courses.findFirst({
-      where: { id: dto.courseId, tenant_id: tenantId },
+      where: {
+        id: dto.courseId,
+        tenant_id: tenantId,
+        ...courseDepartmentScopeWhere(scope),
+      },
       select: { id: true },
     });
     if (!course) {
@@ -68,16 +72,35 @@ export class UniversityChairSectionsService {
   }
 
   async updateSection(
-    userId: string,
+    context: UniversityAuthorizationContext,
     sectionId: string,
     dto: UpdateChairSectionDto,
   ) {
-    const tenantId = await this.resolveTenant(userId);
+    const { tenantId, userId, roleRows } = context;
+    const scope = await resolveUniversityLeaderScope(
+      this.prisma,
+      tenantId,
+      userId,
+      roleRows,
+    );
 
     // Tenant-scope the section before mutating it (guards against IDOR).
     const existing = await this.prisma.course_sections.findFirst({
-      where: { id: sectionId, tenant_id: tenantId },
-      select: { id: true },
+      where: {
+        id: sectionId,
+        tenant_id: tenantId,
+        ...sectionDepartmentScopeWhere(scope),
+      },
+      select: {
+        id: true,
+        university_courses: {
+          select: {
+            academic_departments: {
+              select: { faculties: { select: { organization_id: true } } },
+            },
+          },
+        },
+      },
     });
     if (!existing) {
       throw new NotFoundException('Section not found for this tenant');
@@ -86,7 +109,15 @@ export class UniversityChairSectionsService {
     // The client-supplied instructor (an FK to the global users table that
     // Prisma reads bypassing RLS) must belong to the caller's tenant, else a
     // foreign user's email leaks via the dean dashboard's eager users join.
-    await assertInstructorInTenant(this.prisma, tenantId, dto.instructor_id);
+    if (dto.instructor_id) {
+      await assertInstructorInOrganization(
+        this.prisma,
+        tenantId,
+        existing.university_courses.academic_departments.faculties
+          .organization_id,
+        dto.instructor_id,
+      );
+    }
 
     return this.prisma.course_sections.update({
       where: { id: sectionId },

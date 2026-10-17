@@ -11,16 +11,19 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateClassDto {
-  @ApiProperty({ description: 'Class name' })
+  @ApiProperty({
+    description: 'Class name',
+    maxLength: 89,
+  })
   @IsNotEmpty()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(89)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Class code' })
+  @ApiPropertyOptional({ description: 'Class code', maxLength: 48 })
   @IsOptional()
   @IsString()
-  @MaxLength(50)
+  @MaxLength(48)
   code?: string;
 
   @ApiProperty({ description: 'Organization identifier', format: 'uuid' })

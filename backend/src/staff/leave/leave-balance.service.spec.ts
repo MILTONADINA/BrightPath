@@ -1,4 +1,5 @@
-import { Logger } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { LeaveBalanceService } from './leave-balance.service';
 import { WL_SIGNALS } from '../../common/graph-work-and-leave-policy-helper';
@@ -12,6 +13,8 @@ import {
   actor,
   U1,
   createWorld,
+  uniqueError,
+  refused,
   intent,
   routesOf,
   validates,
@@ -298,5 +301,273 @@ describe('graph-work-and-leave D3 contract', () => {
     const [balance] = await w.balance.getBalance(S1, T);
     expect(typeof balance.remaining_days).toBe('string');
     expect(balance.remaining_days).toBe('2.00');
+  });
+});
+
+/**
+ * r124 balance regressions on the admitted ledger path. Allocations are explicit
+ * employer policy grants, never code defaults. Materialised-row/P2002 checks
+ * now bind to the durable posting intent and its in-tenant replay lookup.
+ */
+describe('r124 LeaveBalanceService regressions on the ledger', () => {
+  const entry = (extra: Partial<D.LedgerEntryDto> = {}): D.LedgerEntryDto => ({
+    leave_type: 'annual',
+    entry_type: 'ACCRUAL',
+    days: '21',
+    effective_on: '2026-02-01',
+    reason: 'Policy grant',
+    intent_id: intent(),
+    ...extra,
+  });
+  async function policy(w: World, types = ['annual']) {
+    await w.balance.publishPolicy(T, ADMIN, {
+      organization_id: O1,
+      expected_version: 0,
+      effective_from: '2026-01-01',
+      leave_types: types.map((code) => ({
+        code,
+        label: code,
+        half_days_allowed: false,
+      })),
+      authority_ref: 'SIGNED-r124',
+      intent_id: intent(),
+    });
+  }
+  async function request(w: World) {
+    return w.leaveService.createRequest(
+      {
+        tenant_id: T,
+        staff_id: S1,
+        leave_type: 'annual',
+        start_date: '2026-06-01',
+        end_date: '2026-06-03',
+        total_days: 3,
+        reason: 'Trip',
+      },
+      actor(U1),
+    );
+  }
+
+  it('materialises an explicit five-day bereavement allocation scoped to the caller tenant', async () => {
+    const w = createWorld();
+    await policy(w, ['bereavement']);
+    await w.balance.postEntry(
+      T,
+      S1,
+      ADMIN,
+      entry({ leave_type: 'bereavement', days: '5' }),
+    );
+    const balance = await w.balance.getBalance(S1, T);
+    expect(balance).toEqual([
+      expect.objectContaining({
+        leave_type: 'bereavement',
+        total_days: '5.00',
+        remaining_days: '5.00',
+        policy_confirmed: true,
+      }),
+    ]);
+    expect(w.rows('leave_balance_ledger')).toEqual([
+      expect.objectContaining({
+        tenant_id: T,
+        staff_id: S1,
+        leave_type_ref: 'bereavement',
+      }),
+    ]);
+    await expect(w.balance.getBalance(S1, 'another-tenant')).resolves.toEqual(
+      [],
+    );
+  });
+
+  it('falls back to zero allocation for a leave type outside the policy, without inventing an entitlement', async () => {
+    const w = createWorld();
+    await policy(w);
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([]);
+    await refused(
+      () =>
+        w.leaveService.postEntry(
+          actor(ADMIN),
+          S1,
+          entry({ leave_type: 'sabbatical' }),
+        ),
+      422,
+    );
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+  });
+
+  it('honours an explicit effective year across a grant, debit and refund', async () => {
+    const w = createWorld();
+    await policy(w);
+    await w.balance.postEntry(
+      T,
+      S1,
+      ADMIN,
+      entry({ effective_on: '2027-02-01' }),
+    );
+    const head = await w.leaveService.createRequest(
+      {
+        tenant_id: T,
+        staff_id: S1,
+        leave_type: 'annual',
+        start_date: '2027-06-01',
+        end_date: '2027-06-03',
+        total_days: 3,
+        reason: 'Trip',
+      },
+      actor(U1),
+    );
+    await w.leaveService.approve(actor(ADMIN), String(head.id));
+    await w.leaveService.cancel(actor(U1), String(head.id));
+    expect(w.rows('leave_balance_ledger')[0]).toMatchObject({
+      tenant_id: T,
+      effective_on: new Date('2027-02-01T00:00:00.000Z'),
+    });
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
+      expect.objectContaining({ remaining_days: '21.00', used_days: '0.00' }),
+    ]);
+  });
+
+  it('re-fetches the winning in-tenant entry when a durable posting intent loses the P2002 race', async () => {
+    const w = createWorld();
+    await policy(w);
+    const dto = entry();
+    const first = await w.balance.postEntry(T, S1, ADMIN, dto);
+    const replay = await w.balance.postEntry(T, S1, ADMIN, dto);
+    expect(replay).toEqual({ ...first, replayed: true });
+    expect(w.rows('leave_balance_ledger')).toHaveLength(1);
+    expect(w.rows('leave_balance_ledger')[0]).toMatchObject({
+      tenant_id: T,
+      staff_id: S1,
+    });
+  });
+
+  it('propagates a NON-P2002 create failure instead of treating it as a race', async () => {
+    const w = createWorld();
+    await policy(w);
+    const error = new Prisma.PrismaClientKnownRequestError('unreachable', {
+      code: 'P1001',
+      clientVersion: 'test',
+    });
+    w.db.intercept = (call) => {
+      if (call.table === 'leave_balance_ledger' && call.op === 'create')
+        throw error;
+    };
+    await expect(w.balance.postEntry(T, S1, ADMIN, entry())).rejects.toBe(
+      error,
+    );
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+  });
+
+  it('propagates a plain non-Prisma create failure untouched', async () => {
+    const w = createWorld();
+    await policy(w);
+    const error = new Error('boom');
+    w.db.intercept = (call) => {
+      if (call.table === 'leave_balance_ledger' && call.op === 'create')
+        throw error;
+    };
+    await expect(w.balance.postEntry(T, S1, ADMIN, entry())).rejects.toBe(
+      error,
+    );
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+  });
+
+  it('fails loudly when a P2002 re-fetch resolves nothing, never a silent zero-day balance', async () => {
+    const w = createWorld();
+    await policy(w);
+    w.db.intercept = (call) => {
+      if (call.table === 'leave_balance_ledger' && call.op === 'create')
+        throw uniqueError(['intent_id']);
+    };
+    await refused(() => w.balance.postEntry(T, S1, ADMIN, entry()), 409);
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+    expect(
+      w
+        .rows('audit_logs')
+        .filter((row) => row.action === 'leave.ledger.posted'),
+    ).toEqual([]);
+  });
+
+  it('returns one row per policy-granted leave type, each resolved in-tenant', async () => {
+    const w = createWorld();
+    const types = [
+      'annual',
+      'sick',
+      'maternity',
+      'paternity',
+      'unpaid',
+      'bereavement',
+      'study',
+      'other',
+    ];
+    await policy(w, types);
+    for (const leave_type of types)
+      await w.balance.postEntry(T, S1, ADMIN, entry({ leave_type }));
+    const balance = await w.balance.getBalance(S1, T);
+    expect(balance).toHaveLength(8);
+    expect(balance.map((row) => row.leave_type).sort()).toEqual(types.sort());
+    expect(balance.every((row) => row.total_days === '21.00')).toBe(true);
+    await expect(w.balance.getBalance(S1, 'another-tenant')).resolves.toEqual(
+      [],
+    );
+  });
+
+  it('approval spends days: used up, remaining down, on the in-tenant ledger', async () => {
+    const w = createWorld();
+    await policy(w);
+    await w.balance.postEntry(T, S1, ADMIN, entry());
+    const head = await request(w);
+    await w.leaveService.approve(actor(ADMIN), String(head.id));
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
+      expect.objectContaining({
+        total_days: '21.00',
+        used_days: '3.00',
+        remaining_days: '18.00',
+      }),
+    ]);
+    expect(
+      w
+        .rows('leave_balance_ledger')
+        .filter((row) => row.entry_type === 'DEBIT'),
+    ).toEqual([expect.objectContaining({ tenant_id: T, staff_id: S1 })]);
+  });
+
+  it('refund gives days back: used down, remaining up, the exact inverse', async () => {
+    const w = createWorld();
+    await policy(w);
+    await w.balance.postEntry(T, S1, ADMIN, entry());
+    const head = await request(w);
+    await w.leaveService.approve(actor(ADMIN), String(head.id));
+    await w.leaveService.cancel(actor(U1), String(head.id));
+    await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
+      expect.objectContaining({
+        total_days: '21.00',
+        used_days: '0.00',
+        remaining_days: '21.00',
+      }),
+    ]);
+    expect(
+      w
+        .rows('leave_balance_ledger')
+        .filter((row) => row.entry_type === 'REFUND'),
+    ).toHaveLength(1);
+  });
+
+  it('requires an explicit grant before spending when staff have no balance yet', async () => {
+    const w = createWorld();
+    await policy(w);
+    await refused(() => request(w), 409);
+    expect(w.rows('staff_leave_requests')).toEqual([]);
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+    await w.balance.postEntry(T, S1, ADMIN, entry());
+    await expect(request(w)).resolves.toMatchObject({ status: 'pending' });
+  });
+
+  it('does not write when the staff balance scope cannot be resolved', async () => {
+    const w = createWorld();
+    await expect(
+      w.balance.postEntry(T, randomUUID(), ADMIN, entry()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+    expect(w.rows('audit_logs')).toEqual([]);
   });
 });

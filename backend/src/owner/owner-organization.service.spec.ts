@@ -9,6 +9,7 @@ describe('OwnerOrganizationService', () => {
     organizations: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
 
@@ -66,7 +67,7 @@ describe('OwnerOrganizationService', () => {
     });
 
     expect(mockPrisma.organizations.update).toHaveBeenCalledWith({
-      where: { id: orgId },
+      where: { id: orgId, tenant_id: tenantId },
       data: expect.objectContaining({
         name: 'New Name',
         code: 'REG-123',

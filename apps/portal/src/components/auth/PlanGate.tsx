@@ -1,19 +1,21 @@
-import { useEntitlements } from "@/hooks/useEntitlements";
-import LockIcon from "@mui/icons-material/Lock";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { useFeatureAccess } from "@/hooks/usePlanGating";
-import { getFeature } from "@/lib/features/featureRegistry";
-import { ReactNode, useMemo } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router-dom";
-import { Box } from "@mui/material";
+import { useEntitlements } from '@/hooks/useEntitlements';
+import LockIcon from '@mui/icons-material/Lock';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import { useFeatureAccess } from '@/hooks/usePlanGating';
+import { getFeature } from '@/lib/features/featureRegistry';
+import { ReactNode, useMemo } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { useNavigate } from 'react-router-dom';
+import { Box } from '@mui/material';
+import CircularProgress from '@mui/material/CircularProgress';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 interface PlanGateProps {
   /** The feature key required to view the content (preferred). */
   featureKey?: string;
   /** The plan required to view the content (legacy, use featureKey instead). */
-  plan?: "free" | "pro" | "premium";
+  plan?: 'free' | 'pro' | 'premium';
   /** The content to render if the user has the required feature/plan. */
   children: ReactNode;
   /** An optional fallback component to render if the user does not have access. */
@@ -24,10 +26,10 @@ interface PlanGateProps {
   featureDescription?: string;
 }
 
-const PLAN_NAMES: Record<"free" | "pro" | "premium", string> = {
-  free: "Free",
-  pro: "Pro",
-  premium: "Enterprise",
+const PLAN_NAMES: Record<'free' | 'pro' | 'premium', string> = {
+  free: 'Free',
+  pro: 'Pro',
+  premium: 'Enterprise',
 };
 
 /**
@@ -41,11 +43,13 @@ export function PlanGate({
   children,
   fallback,
   featureName,
-  featureDescription
+  featureDescription,
 }: PlanGateProps) {
-  const { hasPlan, planCatalog } = useEntitlements();
+  const planAccess = useEntitlements();
+  const { hasPlan, planCatalog } = planAccess;
   // Always call hook - pass empty string if featureKey is not provided (hook should handle this safely)
-  const { hasAccess: hasFeatureAccess } = useFeatureAccess(featureKey || "");
+  const featureAccess = useFeatureAccess(featureKey || '');
+  const { hasAccess: hasFeatureAccess } = featureAccess;
   const navigate = useNavigate();
 
   // Get feature metadata if featureKey is provided
@@ -57,11 +61,42 @@ export function PlanGate({
   }, [featureKey]);
 
   // Check access: feature-based (preferred) or plan-based (legacy)
-  const hasAccess = featureKey
-    ? hasFeatureAccess
-    : plan
-      ? hasPlan(plan)
-      : true; // If neither provided, allow access (backward compatibility)
+  const hasAccess = featureKey ? hasFeatureAccess : plan ? hasPlan(plan) : true; // If neither provided, allow access (backward compatibility)
+
+  const accessLoading = featureKey ? featureAccess.isLoading : plan ? planAccess.isLoading : false;
+  const accessError = featureKey ? featureAccess.error : plan ? planAccess.error : null;
+  const accessKnown = featureKey ? featureAccess.isKnown : plan ? planAccess.isKnown : true;
+  const retryAccess = featureKey ? featureAccess.refetch : planAccess.refetch;
+
+  if (accessLoading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+        <CircularProgress size={28} />
+      </Box>
+    );
+  }
+
+  if (accessError) {
+    return (
+      <ErrorState
+        error={accessError}
+        title="Feature access unavailable"
+        message="BrightPath could not verify this tenant's plan entitlements."
+        retry={() => void retryAccess()}
+      />
+    );
+  }
+
+  if (!accessKnown) {
+    return (
+      <ErrorState
+        error={new Error('Entitlement state is not available')}
+        title="Feature access unavailable"
+        message="BrightPath has not received an authoritative entitlement result."
+        retry={() => void retryAccess()}
+      />
+    );
+  }
 
   if (hasAccess) {
     return <>{children}</>;
@@ -73,17 +108,20 @@ export function PlanGate({
   }
 
   // Determine display name and description
-  const displayName = featureName || feature?.label || "This feature";
-  const displayDescription = featureDescription || feature?.description || `Get access to powerful tools and capabilities for your school.`;
+  const displayName = featureName || feature?.label || 'This feature';
+  const displayDescription =
+    featureDescription ||
+    feature?.description ||
+    `Get access to powerful tools and capabilities for your school.`;
 
   // Determine required plan name
-  let planName = "a higher tier";
+  let planName = 'a higher tier';
   if (plan) {
     planName = PLAN_NAMES[plan];
   } else if (feature) {
     // Try to determine plan from feature registry or plan matrix
     // For now, use a generic message
-    planName = "a higher tier";
+    planName = 'a higher tier';
   }
 
   return (
@@ -95,9 +133,7 @@ export function PlanGate({
           </Box>
           <Box sx={{ flex: 1 }}>
             <CardTitle sx={{ fontSize: '1.125rem' }}>{displayName}</CardTitle>
-            <CardDescription>
-              Available on {planName} plan and higher
-            </CardDescription>
+            <CardDescription>Available on {planName} plan and higher</CardDescription>
           </Box>
         </Box>
       </CardHeader>
@@ -106,21 +142,15 @@ export function PlanGate({
           {displayDescription}
         </Box>
         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-          Your current plan ({planCatalog?.tier_name || "Free"}) does not include this feature.
+          Your current plan ({planCatalog?.tier_name || 'Free'}) does not include this feature.
           Upgrade to unlock powerful tools for your school.
         </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button
-            onClick={() => navigate("/settings/billing")}
-            sx={{ flex: 1 }}
-          >
+          <Button onClick={() => navigate('/settings/billing')} sx={{ flex: 1 }}>
             <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Request Upgrade
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => navigate("/settings")}
-          >
+          <Button variant="outline" onClick={() => navigate('/settings')}>
             Contact Sales
           </Button>
         </Box>

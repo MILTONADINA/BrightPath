@@ -10,7 +10,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -55,8 +55,8 @@ const baseInvoice = {
   id: 'inv-1',
   invoice_number: 'INV-001',
   student_id: 'stu-1',
-  total_amount: 10000,
-  amount_paid: 4000,
+  total_amount: '10000.00',
+  amount_paid: '4000.00',
   currency: 'KES',
   status: 'pending',
   due_date: '2026-03-01',
@@ -141,7 +141,7 @@ describe('InvoiceDesktopRow', () => {
   });
 
   it('does not show payment buttons when invoice is paid', () => {
-    const paid = { ...baseInvoice, status: 'paid', amount_paid: 10000 };
+    const paid = { ...baseInvoice, status: 'paid', amount_paid: '10000.00' };
     wrap(<InvoiceDesktopRow invoice={paid} onView={vi.fn()} onDelete={vi.fn()} onDownload={vi.fn()} onMpesaPayment={vi.fn()} onStripePayment={vi.fn()} />);
     expect(screen.queryByTestId('pay-with-mpesa-button')).toBeNull();
   });

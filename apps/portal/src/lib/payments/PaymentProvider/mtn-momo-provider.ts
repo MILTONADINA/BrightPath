@@ -5,6 +5,7 @@
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "../errors";
+import { normalizeExactMoney, toExactMoneyString } from "@/lib/exact-money";
 import type {
   PaymentProvider,
   PaymentInitiateResponse,
@@ -18,7 +19,7 @@ export class MTNMoMoProvider implements PaymentProvider {
   constructor(private config: { apiKey: string; apiUser: string; subscriptionKey: string }) {}
 
   async initiate(params: {
-    amount: number;
+    amount: string;
     currency: string;
     phoneNumber?: string;
     reference: string;
@@ -38,7 +39,8 @@ export class MTNMoMoProvider implements PaymentProvider {
       const { data } = await backendApi.post('/finance/payments/mtn/initiate', {
         invoiceId: params.reference,
         phoneNumber: params.phoneNumber,
-        amount: params.amount,
+        // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney.
+        amount: toExactMoneyString(params.amount),
         currency: params.currency,
       }, {
         headers: { "idempotency-key": idempotencyKey },
@@ -69,7 +71,7 @@ export class MTNMoMoProvider implements PaymentProvider {
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
       const { data: payment } = await backendApi.get<{
-        status: string; amount?: number; paid_at?: string; metadata?: Record<string, unknown>;
+        status: string; amount?: string; paid_at?: string; metadata?: Record<string, unknown>;
       }>(`/payments/status/${transactionId}`);
 
       if (!payment) throw new VerificationError("Payment not found", this.name);
@@ -102,7 +104,7 @@ export class MTNMoMoProvider implements PaymentProvider {
 
       return {
         provider: this.name, transactionId: data.referenceId, status,
-        amount: parseFloat(data.amount || "0"), currency: data.currency || "UGX",
+        amount: normalizeExactMoney(data.amount || "0") ?? "0.00", currency: data.currency || "UGX",
         reference: data.externalId || data.referenceId, timestamp: new Date().toISOString(), raw: payload,
       };
     } catch (error) {

@@ -2,7 +2,10 @@ import 'reflect-metadata';
 import { ReportCardEmailController } from './report-card-email.controller';
 
 const USER = '22222222-2222-2222-2222-222222222222';
-const req = { user: { sub: USER } } as never;
+const req = {
+  user: { sub: USER },
+  authorizedRoles: ['teacher'],
+} as never;
 
 describe('ReportCardEmailController', () => {
   let service: { send: jest.Mock };
@@ -24,8 +27,8 @@ describe('ReportCardEmailController', () => {
       recipientEmail: 'parent@example.com',
     };
     const res = await controller.send(dto, req);
-    expect(service.send).toHaveBeenCalledWith(USER, dto);
-    expect(res.status).toBe('sent');
+    expect(service.send).toHaveBeenCalledWith(USER, dto, ['teacher']);
+    expect(res).toEqual({ success: true, logId: 'l1', status: 'sent' });
   });
 
   // POST /notifications/send-report-card renders a PDF AND sends an email per

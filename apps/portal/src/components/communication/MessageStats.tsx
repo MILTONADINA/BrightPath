@@ -7,17 +7,33 @@ import SendIcon from "@mui/icons-material/Send";
 import { fetchMessageStats } from "@/lib/api/communication";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function MessageStats() {
   const { user } = useAuth();
 
-  const { data: stats } = useQuery({
+  const { data: stats, isLoading, error, refetch } = useQuery({
     queryKey: ["message-stats", user?.id],
     queryFn: async () => {
       return fetchMessageStats();
     },
     enabled: !!user?.id,
   });
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Message statistics unavailable"
+        message="We couldn't verify the message totals."
+        retry={() => void refetch()}
+      />
+    );
+  }
+
+  if (isLoading) {
+    return <Box role="status" aria-label="Loading message statistics" sx={{ minHeight: 120 }} />;
+  }
 
   const statCards = [
     {

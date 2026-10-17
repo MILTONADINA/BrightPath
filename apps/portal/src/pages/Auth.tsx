@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
@@ -204,15 +204,15 @@ function Auth() {
         >
           <TextField
             id="email-login"
-            label="Email or Username"
-            type="text"
-            placeholder="your.email@school.edu or username"
+            label="Email"
+            type="email"
+            placeholder="your.email@school.edu"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
             fullWidth
             size="small"
-            helperText="You can log in with your email address or username"
+            helperText="Use the email address registered with your school"
             inputProps={{ autoComplete: "email" }}
           />
 

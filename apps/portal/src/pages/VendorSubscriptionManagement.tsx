@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { formatCurrency } from "@/lib/utils";
+import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 import { toast } from "sonner";
 import type { SubscriptionAddon } from "@/lib/api/financial";
 import type { SubscriptionPlanData } from "@/lib/api/financial";
@@ -109,7 +110,7 @@ const VendorSubscriptionManagement = () => {
                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
                               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                                 <Box component="span" sx={{ color: 'text.secondary' }}>Price:</Box>
-                                <Box component="span" sx={{ fontWeight: 600 }}>{formatCurrency(plan.price_monthly ?? 0, "KES")} / month</Box>
+                                <Box component="span" sx={{ fontWeight: 600 }}>{formatCurrency(plan.price_monthly ?? 0, PLAN_CATALOG_CURRENCY)} / month</Box>
                               </Box>
                               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                                 <Box component="span" sx={{ color: 'text.secondary' }}>Institutions:</Box>

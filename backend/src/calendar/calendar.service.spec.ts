@@ -1,13 +1,30 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { CalendarService } from './calendar.service';
 import { CalendarEventsService } from './calendar-events.service';
 import { CalendarAcademicService } from './calendar-academic.service';
 import { PrismaService } from '../prisma/prisma.service';
+import type { CalendarEventUpdateCaller } from './calendar-event-update-authz.helper';
 
 describe('CalendarService', () => {
   let service: CalendarService;
+  const ADMIN_CALLER: CalendarEventUpdateCaller = {
+    userId: 'admin-1',
+    roles: ['admin'],
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  };
 
   const mockPrismaService = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
+    user_roles: {
+      findMany: jest.fn(),
+    },
+    organizations: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
     calendar_events: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -15,6 +32,10 @@ describe('CalendarService', () => {
       update: jest.fn(),
       delete: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    $transaction: jest.fn((operation: (tx: any) => unknown) =>
+      operation(mockPrismaService),
+    ),
   };
 
   beforeEach(async () => {
@@ -31,6 +52,29 @@ describe('CalendarService', () => {
     }).compile();
 
     service = module.get<CalendarService>(CalendarService);
+    const originalGet = service.getEventById.bind(service);
+    service.getEventById = ((eventId, tenantId, scope) =>
+      originalGet(
+        eventId,
+        tenantId,
+        scope ?? { tenantWide: true, organizationIds: [] },
+      )) as typeof service.getEventById;
+    const originalUpdate = service.updateEvent.bind(service);
+    service.updateEvent = ((eventId, tenantId, updates, caller) =>
+      originalUpdate(eventId, tenantId, updates, {
+        ...caller,
+        organizationScope: caller?.organizationScope ?? {
+          tenantWide: true,
+          organizationIds: [],
+        },
+      })) as typeof service.updateEvent;
+    const originalDelete = service.deleteEvent.bind(service);
+    service.deleteEvent = ((eventId, tenantId, scope) =>
+      originalDelete(
+        eventId,
+        tenantId,
+        scope ?? { tenantWide: true, organizationIds: [] },
+      )) as typeof service.deleteEvent;
   });
 
   afterEach(() => {
@@ -92,9 +136,85 @@ describe('CalendarService', () => {
           start_date: { lte: new Date('2025-01-31') },
           end_date: { gte: new Date('2025-01-01') },
         },
-        orderBy: { start_date: 'asc' },
+        orderBy: [{ start_date: 'asc' }, { id: 'asc' }],
         take: 200,
       });
+    });
+
+    it('INV-TRUTH-004 exhausts event pages before conflict callers filter', async () => {
+      const row = (index: number) => ({
+        id: `event-${index}`,
+        title: `Event ${index}`,
+        tenant_id: 'tenant-1',
+        start_date: new Date(1_800_000_000_000 + index),
+        end_date: new Date(1_800_000_100_000 + index),
+        event_type: 'meeting',
+        description: null,
+        location: null,
+        recurrence_pattern: null,
+        all_day: true,
+        created_by: null,
+        meeting_url: null,
+      });
+      mockPrismaService.calendar_events.findMany.mockImplementation(
+        ({ cursor }) =>
+          Promise.resolve(
+            cursor
+              ? [row(200)]
+              : Array.from({ length: 200 }, (_, index) => row(index)),
+          ),
+      );
+
+      const result = await service.getEvents(
+        'tenant-1',
+        new Date('2025-01-01'),
+        new Date('2035-01-01'),
+      );
+
+      expect(result).toHaveLength(201);
+      expect(result.at(-1)?.id).toBe('event-200');
+      expect(
+        mockPrismaService.calendar_events.findMany,
+      ).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ cursor: { id: 'event-199' }, skip: 1 }),
+      );
+    });
+
+    it('scopes actor-facing event reads to the caller school plus tenant-wide events', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: 'school-a' },
+        { role: 'finance', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.calendar_events.findMany.mockResolvedValue([]);
+
+      await service.getEvents(
+        'tenant-1',
+        new Date('2026-01-01'),
+        new Date('2026-01-31'),
+        { userId: 'principal-a', capabilityRoles: ['principal'] },
+      );
+
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'principal-a', tenant_id: 'tenant-1' },
+        }),
+      );
+      expect(mockPrismaService.calendar_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            AND: [
+              {
+                OR: [
+                  { organization_id: { in: ['school-a'] } },
+                  { organization_id: null },
+                ],
+              },
+            ],
+          }),
+        }),
+      );
     });
   });
 
@@ -221,20 +341,70 @@ describe('CalendarService', () => {
       expect(result.recurrence).toEqual({ frequency: 'weekly', interval: 1 });
     });
 
-    it('should throw BadRequestException when Prisma create fails', async () => {
-      mockPrismaService.calendar_events.create.mockRejectedValue(
-        new Error('DB constraint violation'),
+    it('stamps the event from the school row authorizing calendar writes', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'school-a',
+      });
+      mockPrismaService.calendar_events.create.mockResolvedValue({
+        id: 'ev-school',
+        tenant_id: 'tenant-1',
+        organization_id: 'school-a',
+        title: 'Sports Day',
+        description: null,
+        start_date: new Date('2026-06-01'),
+        end_date: new Date('2026-06-01'),
+        event_type: 'event',
+        location: null,
+        recurrence_pattern: null,
+        all_day: true,
+        created_by: 'principal-a',
+        meeting_url: null,
+      });
+
+      await service.createEvent(
+        {
+          tenantId: 'tenant-1',
+          title: 'Sports Day',
+          startDate: new Date('2026-06-01'),
+          endDate: new Date('2026-06-01'),
+          type: 'event',
+        },
+        'principal-a',
       );
 
-      await expect(
-        service.createEvent({
+      expect(mockPrismaService.calendar_events.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ organization_id: 'school-a' }),
+      });
+    });
+
+    // INV-SEC-005: this used to assert the create failure was re-wrapped as
+    // `BadRequest("Failed to create calendar event: <raw driver message>")`,
+    // which echoed the failing query + tenant_id straight to the client in
+    // every environment. The driver error is now logged server-side and
+    // rethrown so the global filter classifies it (client faults -> 4xx with a
+    // sanitised message, server faults -> 500 + Sentry).
+    it('propagates a create failure without echoing the driver message', async () => {
+      const driverError = new Error('DB constraint violation');
+      mockPrismaService.calendar_events.create.mockRejectedValue(driverError);
+
+      const thrown = await service
+        .createEvent({
           tenantId: 'tenant-1',
           title: 'Bad Event',
           startDate: new Date(),
           endDate: new Date(),
           type: 'meeting',
-        }),
-      ).rejects.toThrow('Failed to create calendar event');
+        })
+        .catch((error: unknown) => error);
+
+      // Identity proves the service did not author a public 400 around raw
+      // driver prose; the global filter remains the sole error classifier.
+      expect(thrown).toBe(driverError);
+      expect(thrown).not.toBeInstanceOf(BadRequestException);
     });
 
     // R91: an event must not end before it starts (date-only columns, single-day
@@ -314,6 +484,23 @@ describe('CalendarService', () => {
   });
 
   describe('getUpcomingEvents', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('includes today from the tenant-local @db.Date boundary', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-22T21:30:00.000Z'));
+      mockPrismaService.calendar_events.findMany.mockResolvedValue([]);
+
+      await service.getUpcomingEvents('tenant-1');
+
+      expect(mockPrismaService.calendar_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            end_date: { gte: new Date('2026-08-23T00:00:00.000Z') },
+          }),
+        }),
+      );
+    });
+
     it('should return limited number of upcoming events', async () => {
       const mockRows = Array.from({ length: 5 }, (_, i) => ({
         id: `ev-${i}`,
@@ -404,6 +591,84 @@ describe('CalendarService', () => {
   });
 
   describe('updateEvent', () => {
+    it('blocks a teacher from rewriting a principal-created institutional event', async () => {
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue({
+        created_by: 'principal-owner',
+      });
+      mockPrismaService.calendar_events.update.mockResolvedValue({
+        id: 'institutional-event',
+        tenant_id: 'tenant-1',
+        title: 'tampered-institutional-event',
+        description: null,
+        start_date: new Date('2026-01-01'),
+        end_date: new Date('2026-01-02'),
+        event_type: 'academic',
+        location: null,
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: 'principal-owner',
+        meeting_url: null,
+        created_at: new Date('2025-01-01'),
+        updated_at: new Date('2026-01-01'),
+      });
+
+      await expect(
+        service.updateEvent(
+          'institutional-event',
+          'tenant-1',
+          { title: 'tampered-institutional-event' },
+          { userId: 'teacher-attacker', roles: ['teacher'] },
+        ),
+      ).rejects.toThrow('You can only update events you created');
+
+      expect(mockPrismaService.calendar_events.findFirst).toHaveBeenCalledWith({
+        where: { id: 'institutional-event', tenant_id: 'tenant-1' },
+        select: { id: true, organization_id: true, created_by: true },
+      });
+      expect(mockPrismaService.calendar_events.update).toHaveBeenCalledTimes(0);
+    });
+
+    it('updates and returns the tagged event when a teacher owns it', async () => {
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue({
+        created_by: 'teacher-owner',
+      });
+      mockPrismaService.calendar_events.update.mockResolvedValue({
+        id: 'teacher-event',
+        tenant_id: 'tenant-1',
+        title: 'teacher-owned-update',
+        description: null,
+        start_date: new Date('2026-02-01'),
+        end_date: new Date('2026-02-01'),
+        event_type: 'meeting',
+        location: 'Room 8',
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: 'teacher-owner',
+        meeting_url: null,
+        created_at: new Date('2026-01-01'),
+        updated_at: new Date('2026-02-01'),
+      });
+
+      const out = await service.updateEvent(
+        'teacher-event',
+        'tenant-1',
+        { title: 'teacher-owned-update' },
+        { userId: 'teacher-owner', roles: ['teacher'] },
+      );
+
+      expect(mockPrismaService.calendar_events.update).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.calendar_events.update).toHaveBeenCalledWith({
+        where: { id: 'teacher-event', tenant_id: 'tenant-1' },
+        data: expect.objectContaining({ title: 'teacher-owned-update' }),
+      });
+      expect(out).toMatchObject({
+        id: 'teacher-event',
+        title: 'teacher-owned-update',
+        type: 'meeting',
+        location: 'Room 8',
+      });
+    });
+
     it('should update event fields and return mapped result', async () => {
       const mockRow = {
         id: 'ev-1',
@@ -423,11 +688,16 @@ describe('CalendarService', () => {
       };
       mockPrismaService.calendar_events.update.mockResolvedValue(mockRow);
 
-      const result = await service.updateEvent('ev-1', 'tenant-1', {
-        title: 'Updated Title',
-        description: 'New description',
-        location: 'Room 101',
-      });
+      const result = await service.updateEvent(
+        'ev-1',
+        'tenant-1',
+        {
+          title: 'Updated Title',
+          description: 'New description',
+          location: 'Room 101',
+        },
+        ADMIN_CALLER,
+      );
 
       expect(result.title).toBe('Updated Title');
       expect(result.location).toBe('Room 101');
@@ -439,7 +709,7 @@ describe('CalendarService', () => {
       );
 
       await expect(
-        service.updateEvent('bad-id', 'tenant-1', { title: 'X' }),
+        service.updateEvent('bad-id', 'tenant-1', { title: 'X' }, ADMIN_CALLER),
       ).rejects.toThrow('Record not found'); // raw error propagates; global filter maps P2025->404
     });
 
@@ -480,11 +750,16 @@ describe('CalendarService', () => {
         updated_at: new Date(),
       });
 
-      await service.updateEvent('ev-1', 'tenant-1', {
-        type: 'exam',
-        startDate: newStart,
-        endDate: newEnd,
-      });
+      await service.updateEvent(
+        'ev-1',
+        'tenant-1',
+        {
+          type: 'exam',
+          startDate: newStart,
+          endDate: newEnd,
+        },
+        ADMIN_CALLER,
+      );
 
       expect(mockPrismaService.calendar_events.update).toHaveBeenCalledWith({
         where: { id: 'ev-1', tenant_id: 'tenant-1' },
@@ -515,9 +790,12 @@ describe('CalendarService', () => {
       };
       mockPrismaService.calendar_events.update.mockResolvedValue(mockRow);
 
-      await service.updateEvent('ev-1', 'tenant-1', {
-        recurrence: { frequency: 'monthly', interval: 1 },
-      });
+      await service.updateEvent(
+        'ev-1',
+        'tenant-1',
+        { recurrence: { frequency: 'monthly', interval: 1 } },
+        ADMIN_CALLER,
+      );
 
       expect(mockPrismaService.calendar_events.update).toHaveBeenCalledWith({
         where: { id: 'ev-1', tenant_id: 'tenant-1' },
@@ -548,9 +826,12 @@ describe('CalendarService', () => {
       });
 
       await expect(
-        service.updateEvent('ev-1', 'tenant-1', {
-          endDate: new Date('2026-06-01'),
-        }),
+        service.updateEvent(
+          'ev-1',
+          'tenant-1',
+          { endDate: new Date('2026-06-01') },
+          ADMIN_CALLER,
+        ),
       ).rejects.toThrow('end_date must be on or after start_date');
       expect(mockPrismaService.calendar_events.update).not.toHaveBeenCalled();
     });
@@ -559,9 +840,12 @@ describe('CalendarService', () => {
       mockPrismaService.calendar_events.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateEvent('ghost', 'tenant-1', {
-          startDate: new Date('2026-06-01'),
-        }),
+        service.updateEvent(
+          'ghost',
+          'tenant-1',
+          { startDate: new Date('2026-06-01') },
+          ADMIN_CALLER,
+        ),
       ).rejects.toThrow('Calendar event not found');
       expect(mockPrismaService.calendar_events.update).not.toHaveBeenCalled();
     });
@@ -569,6 +853,11 @@ describe('CalendarService', () => {
 
   describe('deleteEvent', () => {
     it('should delete a calendar event', async () => {
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+        organization_id: 'school-1',
+        created_by: 'admin-1',
+      });
       mockPrismaService.calendar_events.delete.mockResolvedValue({});
 
       await expect(
@@ -581,6 +870,11 @@ describe('CalendarService', () => {
     });
 
     it('should throw NotFoundException when event to delete not found', async () => {
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue({
+        id: 'bad-id',
+        organization_id: 'school-1',
+        created_by: 'admin-1',
+      });
       mockPrismaService.calendar_events.delete.mockRejectedValue(
         new Error('Record not found'),
       );
@@ -839,7 +1133,12 @@ describe('CalendarService', () => {
     it('updateEvent: string throw (L184)', async () => {
       mockPrismaService.calendar_events.update.mockRejectedValueOnce('str-err');
       try {
-        await service.updateEvent('e1', 't1', { title: 'T' } as any);
+        await service.updateEvent(
+          'e1',
+          't1',
+          { title: 'T' } as any,
+          ADMIN_CALLER,
+        );
       } catch (_) {}
     });
     it('deleteEvent: string throw (L200)', async () => {

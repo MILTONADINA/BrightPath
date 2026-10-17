@@ -64,6 +64,7 @@ function signTestToken(
       sub: 'user-test-001',
       email: 'test@example.com',
       role: 'authenticated',
+      session_id: 'integration-session-001',
       // Real Supabase access tokens carry aud "authenticated" and an issuer of
       // "<project-url>/auth/v1"; the strategy now enforces both, so fixtures
       // must include them to mirror reality.
@@ -74,6 +75,31 @@ function signTestToken(
     JWT_SECRET,
     { expiresIn: '1h', ...options },
   );
+}
+
+function rawSqlText(call: unknown[]): string {
+  const first = call[0] as
+    { strings?: readonly string[] } | readonly string[] | undefined;
+  if (first && 'strings' in first && Array.isArray(first.strings)) {
+    return first.strings.join(' ');
+  }
+  return Array.isArray(first) ? first.join(' ') : String(first ?? '');
+}
+
+function rawSqlValues(call: unknown[]): unknown[] {
+  const first = call[0] as { values?: readonly unknown[] } | undefined;
+  return first && Array.isArray(first.values)
+    ? [...first.values]
+    : call.slice(1);
+}
+
+function reauthPersistenceCalls(executeRaw: jest.Mock): unknown[][] {
+  return executeRaw.mock.calls.filter((call: unknown[]) => {
+    const sql = rawSqlText(call);
+    return (
+      sql.includes('session_reauth_proofs') || sql.includes('last_reauth_at')
+    );
+  });
 }
 
 // ── Factory to build an app instance with configurable throttle limits ─────
@@ -154,14 +180,64 @@ async function buildApp(
 
 // ── Main test suite (generous throttle limits — never hit during normal tests)
 
+/**
+ * PENDING-MIGRATION-COVERAGE: session_reauth_proofs @ 20260817012200_session_bound_reauth_proofs.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: the replay simulation models the desired
+ * post-migration contract; it does not prove step-up works in production.
+ */
 describe('Auth flow integration (contract tests)', () => {
   let app: INestApplication;
   let mockPrisma: Record<string, jest.Mock>;
 
   beforeAll(async () => {
     mockPrisma = {
-      $queryRaw: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          // Hybrid fixture: permission checks consume the top-level role while
+          // GET /auth/roles consumes the atomic JSON authority snapshot.
+          role: 'admin',
+          role_rows: [
+            {
+              role: 'admin',
+              tenant_id: 'tenant-001',
+              organization_id: null,
+              department: null,
+              title: null,
+            },
+          ],
+          profile_rows: [
+            {
+              tenant_id: 'tenant-001',
+              organization_id: null,
+              school_id: null,
+            },
+          ],
+          family_rows: [],
+        },
+      ]),
+      // The strategy refuses a decommissioned tenant now
+      // (auth/tenant-active.guard.ts); these contract tests run as an active one.
+      tenants: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ status: 'active', is_active: true }),
+      },
       $executeRaw: jest.fn().mockResolvedValue(1),
+      // The re-auth path claims its nonce inside prisma.$transaction(cb) so the
+      // claim and the audit write cannot half-commit. Without $transaction here
+      // the controller threw "prisma.$transaction is not a function" and every
+      // step-up returned 500 — which this contract test could not distinguish
+      // from a genuine auth rejection until it asserted the 201.
+      // tx.$executeRaw is the SAME jest fn as prisma.$executeRaw so the
+      // call-count and once-value assertions below span both.
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+        typeof cb === 'function'
+          ? cb({
+              $executeRaw: mockPrisma.$executeRaw,
+              $queryRaw: mockPrisma.$queryRaw,
+            })
+          : Promise.resolve([]),
+      ),
       user_roles: {
         findMany: jest
           .fn()
@@ -175,6 +251,12 @@ describe('Auth flow integration (contract tests)', () => {
           .fn()
           .mockResolvedValue({ tenant_id: 'tenant-001', status: 'active' }),
         update: jest.fn().mockResolvedValue({}),
+      },
+      user_sessions: {
+        findMany: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
       },
     };
 
@@ -191,7 +273,28 @@ describe('Auth flow integration (contract tests)', () => {
   afterEach(() => {
     jest.clearAllMocks();
     // Re-prime mocks after clearAllMocks removes the mock implementations
-    mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+    mockPrisma.$queryRaw.mockResolvedValue([
+      {
+        role: 'admin',
+        role_rows: [
+          {
+            role: 'admin',
+            tenant_id: 'tenant-001',
+            organization_id: null,
+            department: null,
+            title: null,
+          },
+        ],
+        profile_rows: [
+          {
+            tenant_id: 'tenant-001',
+            organization_id: null,
+            school_id: null,
+          },
+        ],
+        family_rows: [],
+      },
+    ]);
     mockPrisma.$executeRaw.mockResolvedValue(1);
     (
       mockPrisma.user_roles as Record<string, jest.Mock>
@@ -208,6 +311,18 @@ describe('Auth flow integration (contract tests)', () => {
     (mockPrisma.profiles as Record<string, jest.Mock>).update.mockResolvedValue(
       {},
     );
+    (
+      mockPrisma.user_sessions as Record<string, jest.Mock>
+    ).findMany.mockResolvedValue([]);
+    (
+      mockPrisma.user_sessions as Record<string, jest.Mock>
+    ).updateMany.mockResolvedValue({ count: 0 });
+    (
+      mockPrisma.user_sessions as Record<string, jest.Mock>
+    ).findFirst.mockResolvedValue(null);
+    (
+      mockPrisma.user_sessions as Record<string, jest.Mock>
+    ).create.mockResolvedValue({});
   });
 
   // ── 1. Protected endpoint rejects missing token ──────────────────────────
@@ -278,6 +393,7 @@ describe('Auth flow integration (contract tests)', () => {
       // The controller returns { roles: [...] }; the response interceptor wraps it
       expect(res.body.data).toHaveProperty('roles');
       expect(Array.isArray(res.body.data.roles)).toBe(true);
+      expect(res.body.data.authorityVersion).toMatch(/^v1:[0-9a-f]{64}$/);
     });
 
     it('JWT sub claim is available in the controller (roles query uses userId from token)', async () => {
@@ -291,6 +407,137 @@ describe('Auth flow integration (contract tests)', () => {
 
       // The controller queries Prisma using req.user.sub — verify Prisma was called
       expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+    });
+  });
+
+  describe('step-up proof is bound to Supabase-signed JWT claims', () => {
+    it('rejects a valid bearer that has no timestamped password proof', async () => {
+      const token = signTestToken({ sub: 'reauth-signed-bare-attacker' });
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/identity/reauth-signed-bare-attacker/reauth')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ reauthenticated: true })
+        .expect(401);
+
+      expect(res.body).toMatchObject({
+        success: false,
+        error: {
+          message: 'Fresh password re-authentication proof required',
+        },
+      });
+      // SupabaseStrategy records the authenticated device under a per-session
+      // advisory lock before the controller runs. That serialization call is
+      // not a re-auth proof write.
+      expect(reauthPersistenceCalls(mockPrisma.$executeRaw)).toEqual([]);
+    });
+
+    it('accepts a recent provider-signed password AMR and records its timestamp [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
+      const authenticatedAt = Math.floor(Date.now() / 1000);
+      const token = signTestToken({
+        sub: 'reauth-signed-valid-user',
+        iat: authenticatedAt,
+        amr: [{ method: 'password', timestamp: authenticatedAt }],
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/identity/ignored-signed-path-user/reauth')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+        .expect(201);
+
+      expect(res.body).toMatchObject({
+        success: true,
+        message: 'Re-authentication recorded',
+      });
+      const claim = mockPrisma.$executeRaw.mock.calls.find((call: unknown[]) =>
+        rawSqlText(call).includes('session_reauth_proofs'),
+      );
+      expect(claim).toBeDefined();
+      if (!claim) throw new Error('re-auth claim SQL was not executed');
+      expect(rawSqlValues(claim)).toContain('reauth-signed-valid-user');
+      expect(rawSqlValues(claim)).toContain('tenant-001');
+      expect(rawSqlValues(claim)).not.toContain('ignored-signed-path-user');
+      expect(rawSqlValues(claim)).toContainEqual(
+        new Date(authenticatedAt * 1000),
+      );
+    });
+
+    it('rejects a provider-signed token whose password event is stale', async () => {
+      const issuedAt = Math.floor(Date.now() / 1000);
+      const token = signTestToken({
+        sub: 'reauth-signed-stale-user',
+        iat: issuedAt,
+        amr: [{ method: 'password', timestamp: issuedAt - 300 }],
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/identity/reauth-signed-stale-user/reauth')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+        .expect(401);
+
+      expect(res.body).toMatchObject({
+        success: false,
+        error: { message: 'Re-authentication proof is stale' },
+      });
+      expect(reauthPersistenceCalls(mockPrisma.$executeRaw)).toEqual([]);
+    });
+
+    it('rejects replay of the same signed password event [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
+      const authenticatedAt = Math.floor(Date.now() / 1000);
+      const token = signTestToken({
+        sub: 'reauth-signed-replay-user',
+        iat: authenticatedAt,
+        amr: [{ method: 'password', timestamp: authenticatedAt }],
+      });
+      // A successful step-up now issues TWO statements inside one transaction:
+      // it claims the single-use proof, then writes the account-level audit
+      // timestamp. A flat mockResolvedValueOnce(1)/Once(0) pair fed the "0" to
+      // the audit write instead of the replay's claim, so the replay saw the
+      // default 1 and was accepted — the exact escape this test exists to
+      // catch. Drive the mock off the statement instead of call order.
+      let proofClaimed = false;
+      mockPrisma.$executeRaw.mockImplementation((...args: unknown[]) => {
+        const sql = rawSqlText(args);
+        if (!sql.includes('session_reauth_proofs')) return Promise.resolve(1);
+        if (proofClaimed) return Promise.resolve(0); // nonce already spent
+        proofClaimed = true;
+        return Promise.resolve(1);
+      });
+
+      const first = await request(app.getHttpServer())
+        .post('/api/v1/auth/identity/reauth-signed-replay-user/reauth')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+        .expect(201);
+      const replay = await request(app.getHttpServer())
+        .post('/api/v1/auth/identity/reauth-signed-replay-user/reauth')
+        .set('Authorization', `Bearer ${token}`)
+        .send({})
+        .expect(401);
+
+      expect(first.body).toEqual({
+        success: true,
+        message: 'Re-authentication recorded',
+      });
+      expect(replay.body).toMatchObject({
+        success: false,
+        error: { message: 'Re-authentication proof already used' },
+      });
+      // The two requests also acquire their device-session locks. Count only
+      // the re-auth persistence contract: two claims and one accepted audit.
+      const proofCalls = reauthPersistenceCalls(mockPrisma.$executeRaw);
+      expect(
+        proofCalls.filter((call) =>
+          rawSqlText(call).includes('session_reauth_proofs'),
+        ),
+      ).toHaveLength(2);
+      expect(
+        proofCalls.filter((call) =>
+          rawSqlText(call).includes('last_reauth_at'),
+        ),
+      ).toHaveLength(1);
     });
   });
 
@@ -352,9 +599,19 @@ describe('Auth rate limiting enforcement (isolated throttle limits)', () => {
   let rateLimitApp: INestApplication;
 
   beforeAll(async () => {
-    const prisma = {
+    const prisma: Record<string, jest.Mock> = {
       $queryRaw: jest.fn().mockResolvedValue([]),
+      tenants: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ status: 'active', is_active: true }),
+      } as never,
       $executeRaw: jest.fn().mockResolvedValue(0),
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+        typeof cb === 'function'
+          ? cb({ $executeRaw: prisma.$executeRaw, $queryRaw: prisma.$queryRaw })
+          : Promise.resolve([]),
+      ),
       user_roles: {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue(null),

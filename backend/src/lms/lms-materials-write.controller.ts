@@ -9,6 +9,7 @@ import {
   UseGuards,
   Req,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,13 +20,17 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FilesStorageService } from '../files/files-storage.service';
 import { assertSafeTenantPath } from '../files/path-safety.helper';
 import { UpdateMaterialPublishDto } from './dto/update-material-publish.dto';
-import { assertCourseMaterialOwner } from '../academic/course-material-ownership.helper';
+import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
+import {
+  authorizeLmsMaterialTarget,
+  lmsMaterialIdentityWhere,
+} from './lms-material-authorization.helper';
 
 /**
  * LmsMaterialsWriteController — publish-toggle + signed-download operations on
@@ -42,25 +47,6 @@ export class LmsMaterialsWriteController {
     private readonly storage: FilesStorageService,
   ) {}
 
-  /** Resolve a course material owned by the caller's tenant or throw 404. */
-  private async getOwnedMaterial(
-    materialId: string,
-    tenantId: string,
-    userId?: string,
-    roles?: string[],
-  ) {
-    const material = await this.prisma.course_materials.findFirst({
-      where: { id: materialId, tenant_id: tenantId },
-    });
-    if (!material) {
-      throw new NotFoundException('Course material not found');
-    }
-    // Ownership is enforced only for MUTATIONS (publish toggle) — callers that
-    // read (download) pass no userId, so the check is skipped there.
-    assertCourseMaterialOwner(material.uploaded_by, userId, roles);
-    return material;
-  }
-
   /**
    * PATCH /api/v1/lms/materials/:id
    * Toggle a course material's published state. course_materials has no
@@ -68,7 +54,7 @@ export class LmsMaterialsWriteController {
    * (published → 'students_only', unpublished → 'draft'). Tenant-scoped.
    */
   @Patch('materials/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
+  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Publish or unpublish a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Material publish status updated' })
@@ -76,16 +62,28 @@ export class LmsMaterialsWriteController {
   async setPublishStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateMaterialPublishDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    await this.getOwnedMaterial(id, tenantId, req.user?.sub, req.userRoles);
-    return this.prisma.course_materials.update({
-      where: { id },
+    const material = await authorizeLmsMaterialTarget(this.prisma, {
+      materialId: id,
+      tenantId,
+      userId: req.user?.sub ?? '',
+      authorizedRoleRows: req.authorizedRoleRows ?? [],
+      requireOwner: true,
+    });
+    const changed = await this.prisma.course_materials.updateMany({
+      where: lmsMaterialIdentityWhere(material),
       data: {
         visibility: dto.isPublished ? 'students_only' : 'draft',
         updated_at: new Date(),
       },
+    });
+    if (changed.count !== 1) {
+      throw new ConflictException('Course material scope changed');
+    }
+    return this.prisma.course_materials.findFirst({
+      where: lmsMaterialIdentityWhere(material),
     });
   }
 
@@ -98,18 +96,24 @@ export class LmsMaterialsWriteController {
    * signing — never trusting an arbitrary client path.
    */
   @Get('materials/:id/download')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
+  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Get a signed download URL for a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Signed download URL returned' })
   @ApiResponse({ status: 404, description: 'Course material file not found' })
   async getDownloadUrl(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Query('filePath') filePath?: string,
   ): Promise<{ url: string }> {
     const tenantId = req.user?.tenant_id ?? '';
-    const material = await this.getOwnedMaterial(id, tenantId);
+    const material = await authorizeLmsMaterialTarget(this.prisma, {
+      materialId: id,
+      tenantId,
+      userId: req.user?.sub ?? '',
+      authorizedRoleRows: req.authorizedRoleRows ?? [],
+      requireOwner: false,
+    });
     const path = material.file_url || filePath;
     if (!path) {
       throw new NotFoundException('Course material has no stored file');

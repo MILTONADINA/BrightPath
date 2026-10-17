@@ -20,7 +20,8 @@ part 'create_class_dto.g.dart';
 /// * [capacity] - Maximum student capacity
 /// * [roomNumber] - Room number
 @BuiltValue()
-abstract class CreateClassDto implements Built<CreateClassDto, CreateClassDtoBuilder> {
+abstract class CreateClassDto
+    implements Built<CreateClassDto, CreateClassDtoBuilder> {
   /// Class name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -55,16 +56,19 @@ abstract class CreateClassDto implements Built<CreateClassDto, CreateClassDtoBui
 
   CreateClassDto._();
 
-  factory CreateClassDto([void updates(CreateClassDtoBuilder b)]) = _$CreateClassDto;
+  factory CreateClassDto([void updates(CreateClassDtoBuilder b)]) =
+      _$CreateClassDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateClassDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateClassDto> get serializer => _$CreateClassDtoSerializer();
+  static Serializer<CreateClassDto> get serializer =>
+      _$CreateClassDtoSerializer();
 }
 
-class _$CreateClassDtoSerializer implements PrimitiveSerializer<CreateClassDto> {
+class _$CreateClassDtoSerializer
+    implements PrimitiveSerializer<CreateClassDto> {
   @override
   final Iterable<Type> types = const [CreateClassDto, _$CreateClassDto];
 
@@ -132,7 +136,11 @@ class _$CreateClassDtoSerializer implements PrimitiveSerializer<CreateClassDto> 
     CreateClassDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -231,4 +239,3 @@ class _$CreateClassDtoSerializer implements PrimitiveSerializer<CreateClassDto> 
     return result.build();
   }
 }
-

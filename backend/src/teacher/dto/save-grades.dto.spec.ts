@@ -64,4 +64,40 @@ describe('SaveGradesDto', () => {
     const gradesErr = errors.find((e) => e.property === 'grades');
     expect(gradesErr?.constraints).toHaveProperty('arrayMaxSize');
   });
+
+  /**
+   * `grades.letter_grade` is `@db.VarChar(5)` (model grades; baseline DDL
+   * "letter_grade" VARCHAR(5), never widened). This cap was 8, so a 6-8
+   * character grade passed validation and then hit P2000 INSIDE the
+   * SERIALIZABLE upsert transaction — aborting every grade in the chunk, not
+   * just the offending one, and surfacing as a bare "value is too long" 400.
+   * The portal's own input allowed 8 characters, so teachers were invited to
+   * type exactly the values that would fail.
+   */
+  it('REGRESSION: rejects a letter grade longer than the VarChar(5) column', async () => {
+    const dto = plainToInstance(SaveGradesDto, {
+      grades: [{ student_id: UUID, marks: 85, grade: 'A+++++' }],
+    });
+    const errors = await validate(dto);
+    const gradesErr = errors.find((e) => e.property === 'grades');
+    const childErr = gradesErr?.children?.[0]?.children?.find(
+      (e) => e.property === 'grade',
+    );
+    expect(childErr?.constraints).toHaveProperty('maxLength');
+  });
+
+  it('still accepts every grade the column can hold', async () => {
+    for (const grade of ['A', 'B+', 'C-', 'A++', 'PASS']) {
+      const dto = plainToInstance(SaveGradesDto, {
+        grades: [{ student_id: UUID, marks: 85, grade }],
+      });
+      const errors = await validate(dto);
+      expect(errors).toHaveLength(0);
+    }
+    // Exactly at the column width.
+    const atLimit = plainToInstance(SaveGradesDto, {
+      grades: [{ student_id: UUID, marks: 85, grade: 'ABCDE' }],
+    });
+    expect(await validate(atLimit)).toHaveLength(0);
+  });
 });

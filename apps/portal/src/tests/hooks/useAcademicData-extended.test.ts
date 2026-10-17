@@ -26,6 +26,15 @@ vi.mock('@/lib/api/backend-api-client', () => ({
   },
 }));
 
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
 vi.mock('@/lib/api/enrollments', () => ({
   fetchSchoolIdByTenant: vi.fn().mockResolvedValue('school1'),
 }));
@@ -254,7 +263,12 @@ describe('useAcademicData Extended', () => {
 
   describe('usePrograms', () => {
     it('should fetch programs', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'p1', name: 'Science' }] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'p1', program_name: 'Science' }],
+          meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        },
+      });
       const { result } = renderHook(() => usePrograms(), { wrapper });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
     });
@@ -315,7 +329,9 @@ describe('useAcademicData Extended', () => {
       });
       const { result } = renderHook(() => useClassSections('p1'), { wrapper });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockGet).toHaveBeenCalledWith('/classes', { params: { program_id: 'p1' } });
+      expect(mockGet).toHaveBeenCalledWith('/classes', {
+        params: { program_id: 'p1', page: 1, limit: 100 },
+      });
       expect(result.current.data).toEqual([{ id: 'cs1', name: 'Form 1A' }]);
     });
 
@@ -372,7 +388,12 @@ describe('useAcademicData Extended', () => {
 
   describe('useCourses', () => {
     it('should fetch courses with program filter', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'co1', name: 'Math' }] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'co1', course_name: 'Math' }],
+          meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        },
+      });
       const { result } = renderHook(() => useCourses('p1'), { wrapper });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
     });

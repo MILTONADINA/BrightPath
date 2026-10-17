@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,36 +9,40 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: (amount: number, currency: string) => `${currency} ${amount}`,
 }));
 
 vi.mock('@/components/fees/MpesaPaymentDialog', () => ({
-  MpesaPaymentDialog: ({ children, ...props }: any) => <div data-testid="mpesapaymentdialog" {...props}>{children}</div>
+  MpesaPaymentDialog: () => <div data-testid="mpesapaymentdialog" />
 }));
 
 vi.mock('@/components/fees/AirtelMoneyPaymentDialog', () => ({
-  AirtelMoneyPaymentDialog: ({ children, ...props }: any) => <div data-testid="airtelmoneypaymentdialog" {...props}>{children}</div>
+  AirtelMoneyPaymentDialog: () => <div data-testid="airtelmoneypaymentdialog" />
 }));
 
 vi.mock('@/components/fees/MTNMobileMoneyPaymentDialog', () => ({
-  MTNMobileMoneyPaymentDialog: ({ children, ...props }: any) => <div data-testid="mtnmobilemoneypaymentdialog" {...props}>{children}</div>
+  MTNMobileMoneyPaymentDialog: () => <div data-testid="mtnmobilemoneypaymentdialog" />
 }));
 
 vi.mock('@/components/fees/StripePaymentDialog', () => ({
-  StripePaymentDialog: ({ children, ...props }: any) => <div data-testid="stripepaymentdialog" {...props}>{children}</div>
+  StripePaymentDialog: () => <div data-testid="stripepaymentdialog" />
 }));
 
 vi.mock('@/components/fees/ManualPaymentDialog', () => ({
-  ManualPaymentDialog: ({ children, ...props }: any) => <div data-testid="manualpaymentdialog" {...props}>{children}</div>
+  ManualPaymentDialog: ({ currency }: { currency?: string }) => (
+    <div data-testid="manualpaymentdialog" data-currency={currency} />
+  )
 }));
 
 vi.mock('@/components/fees/BankTransferDialog', () => ({
-  BankTransferDialog: ({ children, ...props }: any) => <div data-testid="banktransferdialog" {...props}>{children}</div>
+  BankTransferDialog: ({ currency }: { currency?: string | null }) => (
+    <div data-testid="banktransferdialog" data-currency={currency ?? undefined} />
+  )
 }));
 
 vi.mock('@/components/fees/PaymentMethodSelector', () => ({
@@ -67,7 +71,39 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('FeesPaymentDialogs', () => {
   it('renders FeesPaymentDialogs without crashing', () => {
-    const { container } = wrap(<FeesPaymentDialogs selectedInvoice={undefined as any} paymentMethod={undefined as any} paymentMethodDialogOpen={undefined as any} setPaymentMethodDialogOpen={undefined as any} handlePaymentMethodSelect={undefined as any} mpesaDialogOpen={undefined as any} setMpesaDialogOpen={undefined as any} airtelDialogOpen={undefined as any} setAirtelDialogOpen={undefined as any} mtnDialogOpen={undefined as any} setMtnDialogOpen={undefined as any} manualPaymentDialogOpen={undefined as any} setManualPaymentDialogOpen={undefined as any} bankTransferDialogOpen={undefined as any} setBankTransferDialogOpen={undefined as any} stripeDialogOpen={undefined as any} setStripeDialogOpen={undefined as any} currency={undefined as any} />);
+    const { container } = wrap(<FeesPaymentDialogs selectedInvoice={undefined as any} paymentMethod={undefined as any} paymentMethodDialogOpen={undefined as any} setPaymentMethodDialogOpen={undefined as any} handlePaymentMethodSelect={undefined as any} mpesaDialogOpen={undefined as any} setMpesaDialogOpen={undefined as any} airtelDialogOpen={undefined as any} setAirtelDialogOpen={undefined as any} mtnDialogOpen={undefined as any} setMtnDialogOpen={undefined as any} manualPaymentDialogOpen={undefined as any} setManualPaymentDialogOpen={undefined as any} bankTransferDialogOpen={undefined as any} setBankTransferDialogOpen={undefined as any} stripeDialogOpen={undefined as any} setStripeDialogOpen={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  // INV-MONEY-001 regression: every child payment surface must receive the
+  // selected invoice row's unit, not a tenant/profile default.
+  it('carries the selected invoice currency into amount and payment dialogs', () => {
+    const noop = vi.fn();
+    wrap(<FeesPaymentDialogs
+      selectedInvoice={{
+        id: 'inv-1', invoice_number: 'INV-1', total_amount: '6000.00',
+        paid_amount: '1000.00', balance: '5000.00', currency: 'NGN', status: 'partial',
+        due_date: '2026-08-31', student_id: 'student-1',
+      }}
+      paymentMethod="bank_transfer"
+      paymentMethodDialogOpen
+      setPaymentMethodDialogOpen={noop}
+      handlePaymentMethodSelect={noop}
+      mpesaDialogOpen={false}
+      setMpesaDialogOpen={noop}
+      airtelDialogOpen={false}
+      setAirtelDialogOpen={noop}
+      mtnDialogOpen={false}
+      setMtnDialogOpen={noop}
+      manualPaymentDialogOpen={false}
+      setManualPaymentDialogOpen={noop}
+      bankTransferDialogOpen={false}
+      setBankTransferDialogOpen={noop}
+      stripeDialogOpen={false}
+      setStripeDialogOpen={noop}
+    />);
+    expect(screen.getByText('NGN 5000.00')).toBeInTheDocument();
+    expect(screen.getByTestId('banktransferdialog')).toHaveAttribute('data-currency', 'NGN');
+    expect(screen.getByTestId('manualpaymentdialog')).toHaveAttribute('data-currency', 'NGN');
   });
 });

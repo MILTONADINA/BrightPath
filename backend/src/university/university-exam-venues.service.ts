@@ -1,7 +1,6 @@
 import {
   Injectable,
   NotFoundException,
-  BadRequestException,
   ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -10,6 +9,8 @@ import {
   AssignTertiaryInvigilatorDto,
   CreateExamVenueDto,
 } from './dto/university-exams.dto';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * UniversityExamVenuesService — tertiary exam venues + invigilator
@@ -19,20 +20,10 @@ import {
 export class UniversityExamVenuesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
-      throw new BadRequestException('No tenant resolved for caller');
-    }
-    return profile.tenant_id;
-  }
-
   // ---- Venues ----
-  async listVenues(userId: string) {
-    const tenantId = await this.resolveTenant(userId);
+  async listVenues(context: UniversityAuthorizationContext) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
     return this.prisma.university_exam_venues.findMany({
       where: { tenant_id: tenantId },
       orderBy: { venue_name: 'asc' },
@@ -40,8 +31,12 @@ export class UniversityExamVenuesService {
     });
   }
 
-  async createVenue(userId: string, dto: CreateExamVenueDto) {
-    const tenantId = await this.resolveTenant(userId);
+  async createVenue(
+    context: UniversityAuthorizationContext,
+    dto: CreateExamVenueDto,
+  ) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
     return this.prisma.university_exam_venues.create({
       data: {
         tenant_id: tenantId,
@@ -54,8 +49,12 @@ export class UniversityExamVenuesService {
   }
 
   // ---- Invigilators ----
-  async assignInvigilator(userId: string, dto: AssignTertiaryInvigilatorDto) {
-    const tenantId = await this.resolveTenant(userId);
+  async assignInvigilator(
+    context: UniversityAuthorizationContext,
+    dto: AssignTertiaryInvigilatorDto,
+  ) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
 
     // The timetable slot must belong to the caller's tenant.
     const slot = await this.prisma.university_exam_timetable.findFirst({
@@ -68,7 +67,12 @@ export class UniversityExamVenuesService {
 
     // The staff member must belong to the caller's tenant.
     const staff = await this.prisma.staff.findFirst({
-      where: { id: dto.staff_id, tenant_id: tenantId },
+      where: {
+        id: dto.staff_id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        employment_status: { in: ['active', 'probation', 'on_leave'] },
+      },
       select: { id: true },
     });
     if (!staff) {

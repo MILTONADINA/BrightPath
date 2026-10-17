@@ -18,39 +18,94 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { useAlumniDonations, useAlumniDonationStats } from "@/hooks/queries/useDocumentsAlumni";
 import { useAlumniStats } from "@/hooks/useAlumni";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { divideExactMoneyByInteger } from "@/lib/exact-money";
 
-interface Donation { id: string; donor_name: string; amount: number; currency: string; donation_type: string; donation_date: string; thank_you_sent: boolean; }
-interface DonationStats { totalDonations: number; totalAmount: number; byType?: Record<string, number>; }
+// `amount` is @db.Decimal(12,2) — an exact decimal STRING on the wire.
+interface Donation { id: string; donor_name: string; amount: string; currency: string | null; donation_type: string; donation_date: string; thank_you_sent: boolean; }
+/**
+ * The real /alumni/stats/donations payload (backend/src/alumni/
+ * alumni-stats.service.ts). `totalAmount` is `null` ON PURPOSE when the gifts
+ * span more than one denomination or any of them has no currency recorded —
+ * alumni_contributions.currency is `String? @db.VarChar(3)` with NO default and
+ * the write DTO makes it optional. The old local type declared it `number`, so
+ * the null was typed away and `null?.toLocaleString() || 0` printed "$0" over
+ * real money.
+ */
+interface DonationStats {
+  totalDonations: number;
+  /**
+   * INV-MONEY-002: an exact decimal STRING (`Prisma.Decimal.toFixed(2)`), or
+   * `'0.00'` for an empty tenant — NOT a number. Declaring it `number` let
+   * `totalAmount / totalDonations` below rely on JS string coercion, and let
+   * `formatCurrency` receive a string it never declared.
+   */
+  totalAmount: string | null;
+  currency?: string | null;
+  mixedCurrency?: boolean;
+  unknownCurrency?: boolean;
+  amountsByCurrency?: Array<{ currency: string | null; amount: string }>;
+  byType?: Record<string, number>;
+}
 
 export default function AlumniDonations() {
   const [year, setYear] = useState<number | undefined>(new Date().getFullYear());
 
-  const { data: donations, isLoading, error, } = useAlumniDonations({});
-  const { data: donationStats, } = useAlumniDonationStats(year);
+  const { data: donations, isLoading, error: donationsError, refetch: refetchDonations } = useAlumniDonations({});
+  const { data: donationStats, error: donationStatsError, refetch: refetchDonationStats } = useAlumniDonationStats(year);
   // GET /alumni/stats/overview returns activeAlumni; /alumni/statistics does not.
-  const { data: alumniStats, } = useAlumniStats();
+  const { data: alumniStats, error: alumniStatsError, refetch: refetchAlumniStats } = useAlumniStats();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
+  const error = donationsError || donationStatsError || alumniStatsError;
+  // INV-TRUTH-001: failed donation/alumni reads cannot become zero gifts or donors.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchDonations(), refetchDonationStats(), refetchAlumniStats()]); }}
       />
     );
   }
   const typedDonations = (donations || []) as unknown as Donation[];
-  const typedStats = (donationStats || { totalDonations: 0, totalAmount: 0 }) as DonationStats;
+  const typedStats = (donationStats || { totalDonations: 0, totalAmount: '0.00' }) as DonationStats;
   const activeAlumni = alumniStats?.activeAlumni ?? 0;
+
+  // A `null` total is the server saying "there is no single number that means
+  // anything here" — never 0, and never a dollar sign over a shilling ledger.
+  const donationTotal = (): string => {
+    const buckets = typedStats.amountsByCurrency ?? [];
+    if (typedStats.totalAmount === null || typedStats.totalAmount === undefined) {
+      return buckets.length > 0
+        ? buckets
+            .map((b) => formatStoredFeeMoney(b.amount, b.currency))
+            .join(" + ")
+        : "Amount unavailable";
+    }
+    return formatStoredFeeMoney(typedStats.totalAmount, typedStats.currency);
+  };
+
+  const averageDonation = (): string => {
+    // Dividing a coerced 0 by the count produced a confident "$0" average for a
+    // tenant whose gifts simply span two currencies.
+    const average = divideExactMoneyByInteger(
+      typedStats.totalAmount,
+      typedStats.totalDonations,
+    );
+    if (average === null) {
+      return "—";
+    }
+    return formatStoredFeeMoney(average, typedStats.currency);
+  };
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
@@ -65,7 +120,7 @@ export default function AlumniDonations() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Donations</CardTitle>
             <VolunteerActivismIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${typedStats.totalAmount?.toLocaleString() || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{donationTotal()}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -79,7 +134,7 @@ export default function AlumniDonations() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Average Donation</CardTitle>
             <VolunteerActivismIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>${typedStats.totalDonations ? Math.round((typedStats.totalAmount || 0) / typedStats.totalDonations) : 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{averageDonation()}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -108,11 +163,9 @@ export default function AlumniDonations() {
                 {typedDonations.map((don) => (
                   <TableRow key={don.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{don.donor_name}</TableCell>
-                    {/* amount is @db.Decimal → a JSON string; Number()-coerce so
-                        toLocaleString actually groups thousands. */}
-                    <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{don.currency || "$"}{Number(don.amount ?? 0).toLocaleString()}</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{formatStoredFeeMoney(don.amount, don.currency)}</TableCell>
                     <TableCell><Badge variant="outline">{don.donation_type}</Badge></TableCell>
-                    <TableCell>{format(new Date(don.donation_date), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(don.donation_date, "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={don.thank_you_sent ? "default" : "secondary"}>{don.thank_you_sent ? "Sent" : "Pending"}</Badge></TableCell>
                   </TableRow>
                 ))}

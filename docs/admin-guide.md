@@ -327,9 +327,9 @@ REINDEX DATABASE postgres;
 VITE_SUPABASE_URL=https://[ref].supabase.co
 VITE_SUPABASE_ANON_KEY=[key]
 
-# Payment Gateways
-VITE_MPESA_CONSUMER_KEY=[production-key]
-# ... other payment configs
+# Payment gateways are configured only in backend or approved edge-function
+# secret stores. Never use a VITE_-prefixed variable for payment credentials;
+# Vite publishes it in the browser bundle.
 
 # Monitoring
 VITE_SENTRY_DSN=***REMOVED***
@@ -372,30 +372,25 @@ VITE_FEATURE_TIMETABLE_ENABLED=true
 **Application Health:**
 
 ```bash
-# Check main application
-curl https://app.brightpath.education/api/health
+# Nest liveness only
+curl -i https://brightpath-backend-delta.vercel.app/api/v1/health
 
-# Expected response:
-{
-  "status": "ok",
-  "timestamp": "2025-12-18T20:00:00Z",
-  "version": "2.1.0"
-}
+# No-profile readiness must be unavailable
+curl -i https://brightpath-backend-delta.vercel.app/api/v1/health/detailed
+# Expected while ADR-007 is Proposed: HTTP 503 and releaseAuthority=down
 ```
 
-**Database Health:**
+**Legacy Edge Health Containment:**
 
 ```bash
-# Via Edge Function
-curl https://[PROJECT_REF].supabase.co/functions/v1/health
-
-# Expected response:
-{
-  "status": "healthy",
-  "database": "healthy",
-  "storage": "healthy"
-}
+curl -i https://[PROJECT_REF].supabase.co/functions/v1/health
+# Expected after the containment artifact is deployed: HTTP 503 with
+# code EDGE_RELEASE_AUTHORITY_UNAVAILABLE and no handler-owned CORS headers.
 ```
+
+The Edge health function is not a third readiness authority. Its checked-in
+containment is `FIXED_NOT_LIVE`; consult `docs/OWNER_ACTIONS.md` for the measured
+deployment mismatch before trusting any live result.
 
 ### Monitoring Dashboards
 
@@ -452,7 +447,8 @@ curl https://[PROJECT_REF].supabase.co/functions/v1/health
 
 1. Post notice on status page
 2. Email all administrators
-3. Put application in maintenance mode (optional)
+3. Apply the approved provider-level containment plan if required (BrightPath
+   has no in-app maintenance-mode enforcement)
 4. Perform updates/maintenance
 5. Verify system health
 6. Update status page to "Operational"

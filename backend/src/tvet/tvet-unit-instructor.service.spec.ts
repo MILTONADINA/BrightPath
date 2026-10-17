@@ -32,8 +32,14 @@ describe('TvetUnitInstructorService', () => {
     }).compile();
     service = module.get(TvetUnitInstructorService);
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-    prisma.competency_units.findFirst.mockResolvedValue({ id: 'unit1' });
-    prisma.staff.findFirst.mockResolvedValue({ id: 'inst1' });
+    prisma.competency_units.findFirst.mockResolvedValue({
+      id: 'unit1',
+      programs: { organization_id: 'org-a' },
+    });
+    prisma.staff.findFirst.mockResolvedValue({
+      id: 'inst1',
+      organization_id: 'org-a',
+    });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -157,6 +163,23 @@ describe('TvetUnitInstructorService', () => {
     await expect(service.assign(dto, 'u1')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('rejects pairing a school-A unit with a school-B instructor', async () => {
+    prisma.staff.findFirst.mockResolvedValue({
+      id: 'inst1',
+      organization_id: 'org-b',
+    });
+
+    await expect(
+      service.assign(dto, 'u1', {
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['org-a', 'org-b'],
+        },
+      }),
+    ).rejects.toThrow(/same organization/i);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('rejects a caller with no tenant', async () => {

@@ -13,7 +13,7 @@ part 'update_medical_record_dto.g.dart';
 /// UpdateMedicalRecordDto
 ///
 /// Properties:
-/// * [tenantId] - Tenant UUID
+/// * [tenantId] - Tenant UUID (server-injected; do not send)
 /// * [studentId] - Student UUID
 /// * [bloodGroup] - Blood group
 /// * [genotype] - Genotype
@@ -27,8 +27,9 @@ part 'update_medical_record_dto.g.dart';
 /// * [emergencyMedicalContact] - Emergency medical contact
 /// * [specialDietaryRequirements] - Special dietary requirements
 @BuiltValue()
-abstract class UpdateMedicalRecordDto implements Built<UpdateMedicalRecordDto, UpdateMedicalRecordDtoBuilder> {
-  /// Tenant UUID
+abstract class UpdateMedicalRecordDto
+    implements Built<UpdateMedicalRecordDto, UpdateMedicalRecordDtoBuilder> {
+  /// Tenant UUID (server-injected; do not send)
   @BuiltValueField(wireName: r'tenant_id')
   String? get tenantId;
 
@@ -84,18 +85,25 @@ abstract class UpdateMedicalRecordDto implements Built<UpdateMedicalRecordDto, U
 
   UpdateMedicalRecordDto._();
 
-  factory UpdateMedicalRecordDto([void updates(UpdateMedicalRecordDtoBuilder b)]) = _$UpdateMedicalRecordDto;
+  factory UpdateMedicalRecordDto([
+    void updates(UpdateMedicalRecordDtoBuilder b),
+  ]) = _$UpdateMedicalRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateMedicalRecordDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateMedicalRecordDto> get serializer => _$UpdateMedicalRecordDtoSerializer();
+  static Serializer<UpdateMedicalRecordDto> get serializer =>
+      _$UpdateMedicalRecordDtoSerializer();
 }
 
-class _$UpdateMedicalRecordDtoSerializer implements PrimitiveSerializer<UpdateMedicalRecordDto> {
+class _$UpdateMedicalRecordDtoSerializer
+    implements PrimitiveSerializer<UpdateMedicalRecordDto> {
   @override
-  final Iterable<Type> types = const [UpdateMedicalRecordDto, _$UpdateMedicalRecordDto];
+  final Iterable<Type> types = const [
+    UpdateMedicalRecordDto,
+    _$UpdateMedicalRecordDto,
+  ];
 
   @override
   final String wireName = r'UpdateMedicalRecordDto';
@@ -165,7 +173,9 @@ class _$UpdateMedicalRecordDtoSerializer implements PrimitiveSerializer<UpdateMe
       yield r'immunization_status';
       yield serializers.serialize(
         object.immunizationStatus,
-        specifiedType: const FullType(BuiltList, [FullType(ImmunizationRecord)]),
+        specifiedType: const FullType(BuiltList, [
+          FullType(ImmunizationRecord),
+        ]),
       );
     }
     if (object.insuranceProvider != null) {
@@ -204,7 +214,11 @@ class _$UpdateMedicalRecordDtoSerializer implements PrimitiveSerializer<UpdateMe
     UpdateMedicalRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -278,7 +292,9 @@ class _$UpdateMedicalRecordDtoSerializer implements PrimitiveSerializer<UpdateMe
         case r'immunization_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(ImmunizationRecord)]),
+            specifiedType: const FullType(BuiltList, [
+              FullType(ImmunizationRecord),
+            ]),
           ) as BuiltList<ImmunizationRecord>;
           result.immunizationStatus.replace(valueDes);
           break;
@@ -340,63 +356,90 @@ class _$UpdateMedicalRecordDtoSerializer implements PrimitiveSerializer<UpdateMe
 }
 
 class UpdateMedicalRecordDtoBloodGroupEnum extends EnumClass {
-
   /// Blood group
   @BuiltValueEnumConst(wireName: r'A+')
-  static const UpdateMedicalRecordDtoBloodGroupEnum aPlus = _$updateMedicalRecordDtoBloodGroupEnum_aPlus;
+  static const UpdateMedicalRecordDtoBloodGroupEnum aPlus =
+      _$updateMedicalRecordDtoBloodGroupEnum_aPlus;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'A-')
-  static const UpdateMedicalRecordDtoBloodGroupEnum A_ = _$updateMedicalRecordDtoBloodGroupEnum_A_;
+  static const UpdateMedicalRecordDtoBloodGroupEnum A_ =
+      _$updateMedicalRecordDtoBloodGroupEnum_A_;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'B+')
-  static const UpdateMedicalRecordDtoBloodGroupEnum bPlus = _$updateMedicalRecordDtoBloodGroupEnum_bPlus;
+  static const UpdateMedicalRecordDtoBloodGroupEnum bPlus =
+      _$updateMedicalRecordDtoBloodGroupEnum_bPlus;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'B-')
-  static const UpdateMedicalRecordDtoBloodGroupEnum B_ = _$updateMedicalRecordDtoBloodGroupEnum_B_;
+  static const UpdateMedicalRecordDtoBloodGroupEnum B_ =
+      _$updateMedicalRecordDtoBloodGroupEnum_B_;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'AB+')
-  static const UpdateMedicalRecordDtoBloodGroupEnum aBPlus = _$updateMedicalRecordDtoBloodGroupEnum_aBPlus;
+  static const UpdateMedicalRecordDtoBloodGroupEnum aBPlus =
+      _$updateMedicalRecordDtoBloodGroupEnum_aBPlus;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'AB-')
-  static const UpdateMedicalRecordDtoBloodGroupEnum AB_ = _$updateMedicalRecordDtoBloodGroupEnum_AB_;
+  static const UpdateMedicalRecordDtoBloodGroupEnum AB_ =
+      _$updateMedicalRecordDtoBloodGroupEnum_AB_;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'O+')
-  static const UpdateMedicalRecordDtoBloodGroupEnum oPlus = _$updateMedicalRecordDtoBloodGroupEnum_oPlus;
+  static const UpdateMedicalRecordDtoBloodGroupEnum oPlus =
+      _$updateMedicalRecordDtoBloodGroupEnum_oPlus;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'O-')
-  static const UpdateMedicalRecordDtoBloodGroupEnum O_ = _$updateMedicalRecordDtoBloodGroupEnum_O_;
+  static const UpdateMedicalRecordDtoBloodGroupEnum O_ =
+      _$updateMedicalRecordDtoBloodGroupEnum_O_;
 
-  static Serializer<UpdateMedicalRecordDtoBloodGroupEnum> get serializer => _$updateMedicalRecordDtoBloodGroupEnumSerializer;
+  static Serializer<UpdateMedicalRecordDtoBloodGroupEnum> get serializer =>
+      _$updateMedicalRecordDtoBloodGroupEnumSerializer;
 
-  const UpdateMedicalRecordDtoBloodGroupEnum._(String name): super(name);
+  const UpdateMedicalRecordDtoBloodGroupEnum._(String name) : super(name);
 
-  static BuiltSet<UpdateMedicalRecordDtoBloodGroupEnum> get values => _$updateMedicalRecordDtoBloodGroupEnumValues;
-  static UpdateMedicalRecordDtoBloodGroupEnum valueOf(String name) => _$updateMedicalRecordDtoBloodGroupEnumValueOf(name);
+  static BuiltSet<UpdateMedicalRecordDtoBloodGroupEnum> get values =>
+      _$updateMedicalRecordDtoBloodGroupEnumValues;
+  static UpdateMedicalRecordDtoBloodGroupEnum valueOf(String name) =>
+      _$updateMedicalRecordDtoBloodGroupEnumValueOf(name);
 }
 
 class UpdateMedicalRecordDtoGenotypeEnum extends EnumClass {
-
   /// Genotype
   @BuiltValueEnumConst(wireName: r'AA')
-  static const UpdateMedicalRecordDtoGenotypeEnum AA = _$updateMedicalRecordDtoGenotypeEnum_AA;
+  static const UpdateMedicalRecordDtoGenotypeEnum AA =
+      _$updateMedicalRecordDtoGenotypeEnum_AA;
+
   /// Genotype
   @BuiltValueEnumConst(wireName: r'AS')
-  static const UpdateMedicalRecordDtoGenotypeEnum AS = _$updateMedicalRecordDtoGenotypeEnum_AS;
+  static const UpdateMedicalRecordDtoGenotypeEnum AS =
+      _$updateMedicalRecordDtoGenotypeEnum_AS;
+
   /// Genotype
   @BuiltValueEnumConst(wireName: r'AC')
-  static const UpdateMedicalRecordDtoGenotypeEnum AC = _$updateMedicalRecordDtoGenotypeEnum_AC;
+  static const UpdateMedicalRecordDtoGenotypeEnum AC =
+      _$updateMedicalRecordDtoGenotypeEnum_AC;
+
   /// Genotype
   @BuiltValueEnumConst(wireName: r'SS')
-  static const UpdateMedicalRecordDtoGenotypeEnum SS = _$updateMedicalRecordDtoGenotypeEnum_SS;
+  static const UpdateMedicalRecordDtoGenotypeEnum SS =
+      _$updateMedicalRecordDtoGenotypeEnum_SS;
+
   /// Genotype
   @BuiltValueEnumConst(wireName: r'SC')
-  static const UpdateMedicalRecordDtoGenotypeEnum SC = _$updateMedicalRecordDtoGenotypeEnum_SC;
+  static const UpdateMedicalRecordDtoGenotypeEnum SC =
+      _$updateMedicalRecordDtoGenotypeEnum_SC;
 
-  static Serializer<UpdateMedicalRecordDtoGenotypeEnum> get serializer => _$updateMedicalRecordDtoGenotypeEnumSerializer;
+  static Serializer<UpdateMedicalRecordDtoGenotypeEnum> get serializer =>
+      _$updateMedicalRecordDtoGenotypeEnumSerializer;
 
-  const UpdateMedicalRecordDtoGenotypeEnum._(String name): super(name);
+  const UpdateMedicalRecordDtoGenotypeEnum._(String name) : super(name);
 
-  static BuiltSet<UpdateMedicalRecordDtoGenotypeEnum> get values => _$updateMedicalRecordDtoGenotypeEnumValues;
-  static UpdateMedicalRecordDtoGenotypeEnum valueOf(String name) => _$updateMedicalRecordDtoGenotypeEnumValueOf(name);
+  static BuiltSet<UpdateMedicalRecordDtoGenotypeEnum> get values =>
+      _$updateMedicalRecordDtoGenotypeEnumValues;
+  static UpdateMedicalRecordDtoGenotypeEnum valueOf(String name) =>
+      _$updateMedicalRecordDtoGenotypeEnumValueOf(name);
 }
-

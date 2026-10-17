@@ -9,6 +9,7 @@ import {
   UnauthorizedException,
   HttpCode,
   HttpStatus,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,7 +20,7 @@ import {
 import { Response } from 'express';
 import { CalendarService } from './calendar.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -28,6 +29,11 @@ import {
   CheckConflictsDto,
   ExportCalendarQueryDto,
 } from './dto/calendar.dto';
+import {
+  resolveAcademicCalendarDates,
+  resolveCalendarDateRange,
+} from './calendar-tools-date-input.helper';
+import { CALENDAR_EVENT_EXPORT_ROLES } from './calendar-event-policy.roles';
 
 @ApiTags('Calendar')
 @ApiBearerAuth('supabase-jwt')
@@ -50,18 +56,8 @@ export class CalendarToolsController {
     return profile.tenant_id;
   }
 
-  // ============ EXPORT ============
-
   @Get('export/ical')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.OWNER,
-  )
+  @Roles(...CALENDAR_EVENT_EXPORT_ROLES)
   @ApiOperation({ summary: 'Export calendar events as iCal (.ics) file' })
   @ApiResponse({ status: 200, description: 'iCal file download' })
   async exportToICal(
@@ -70,10 +66,17 @@ export class CalendarToolsController {
     @Res() res: Response,
   ) {
     const tenantId = await this.getTenantId(user.sub);
+    const [startDate, endDate] = await resolveCalendarDateRange(
+      this.prisma,
+      tenantId,
+      query.startDate,
+      query.endDate,
+    );
     const events = await this.calendarService.getEvents(
       tenantId,
-      new Date(query.startDate),
-      new Date(query.endDate),
+      startDate,
+      endDate,
+      { userId: user.sub, capabilityRoles: CALENDAR_EVENT_EXPORT_ROLES },
     );
     const ical = await this.calendarService.exportToICal(events);
     res.setHeader('Content-Type', 'text/calendar');
@@ -84,8 +87,6 @@ export class CalendarToolsController {
     res.send(ical);
   }
 
-  // ============ ACADEMIC YEAR ============
-
   @Post('academic-year')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create academic year calendar with terms' })
@@ -95,20 +96,23 @@ export class CalendarToolsController {
   })
   async createAcademicYearCalendar(
     @Body() dto: CreateAcademicYearCalendarDto,
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = await this.getTenantId(user.sub);
-    return this.calendarService.createAcademicYearCalendar(tenantId, {
-      name: dto.name,
-      startDate: new Date(dto.startDate),
-      endDate: new Date(dto.endDate),
-      terms: (dto.terms || []).map((t) => ({
-        name: t.name,
-        startDate: new Date(t.startDate),
-        endDate: new Date(t.endDate),
-      })),
-      holidays: [],
-    });
+    const tenantId = await this.getTenantId(req.user.sub);
+    const dates = await resolveAcademicCalendarDates(
+      this.prisma,
+      tenantId,
+      dto,
+    );
+    return this.calendarService.createAcademicYearCalendar(
+      tenantId,
+      {
+        name: dto.name,
+        ...dates,
+        holidays: [],
+      },
+      req.user.sub,
+    );
   }
 
   // ============ CONFLICTS ============
@@ -124,14 +128,22 @@ export class CalendarToolsController {
   @ApiResponse({ status: 200, description: 'Conflict check results' })
   async checkConflicts(
     @Body() dto: CheckConflictsDto,
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = await this.getTenantId(user.sub);
+    const tenantId = await this.getTenantId(req.user.sub);
+    const [startDate, endDate] = await resolveCalendarDateRange(
+      this.prisma,
+      tenantId,
+      dto.startDate,
+      dto.endDate,
+    );
     return this.calendarService.checkConflicts(
       tenantId,
-      new Date(dto.startDate),
-      new Date(dto.endDate),
+      startDate,
+      endDate,
       dto.attendees,
+      req.user.sub,
+      [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD],
     );
   }
 }

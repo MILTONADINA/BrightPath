@@ -6,6 +6,7 @@ import {
   MANAGER_ROLES,
   assertHrAdmitted,
 } from '../staff/dto/work-and-leave.dto';
+import { requirePrincipalApprovalScope } from './principal-approval-scope.helper';
 
 /** An assessment awaiting principal sign-off. */
 export interface PendingAssessment {
@@ -48,7 +49,7 @@ export interface RecentCommunication {
 /**
  * Read-side lists for the principal approvals page and dashboard. Tenant id is
  * resolved from the JWT subject (never request input); every query is
- * tenant-scoped and capped. No tenant → an honest empty list.
+ * tenant-scoped and capped. Missing approval authority fails closed.
  */
 @Injectable()
 export class PrincipalApprovalsListService {
@@ -57,21 +58,19 @@ export class PrincipalApprovalsListService {
     private readonly flags: FeatureFlagsService,
   ) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /** Assessments awaiting sign-off (unpublished, pending/submitted). */
   async pendingAssessments(userId: string): Promise<PendingAssessment[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    const scope = await requirePrincipalApprovalScope(this.prisma, userId);
     const rows = await this.prisma.assessments.findMany({
       where: {
-        tenant_id: tenantId,
+        tenant_id: scope.tenantId,
+        ...(scope.tenantWide
+          ? {}
+          : {
+              classes: {
+                is: { organization_id: { in: scope.organizationIds } },
+              },
+            }),
         is_published: false,
         status: { in: ['pending', 'submitted'] },
       },
@@ -99,17 +98,31 @@ export class PrincipalApprovalsListService {
    * grants none, ADR-006 section 5) and carries the category, never the reason.
    */
   async pendingLeaveRequests(userId: string): Promise<PendingLeaveRequest[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
-    await assertHrAdmitted(this.flags, tenantId);
+    const scope = await requirePrincipalApprovalScope(
+      this.prisma,
+      userId,
+      (tenantId) => assertHrAdmitted(this.flags, tenantId),
+    );
     const leaves = [
-      ...(await managedLeaves(this.prisma, tenantId, userId, MANAGER_ROLES)),
+      ...(await managedLeaves(
+        this.prisma,
+        scope.tenantId,
+        userId,
+        MANAGER_ROLES,
+      )),
     ];
     const rows = await this.prisma.staff_leave_requests.findMany({
       where: {
-        tenant_id: tenantId,
+        tenant_id: scope.tenantId,
         organization_id: { in: leaves },
         status: 'pending',
+        ...(scope.tenantWide
+          ? {}
+          : {
+              staff: {
+                is: { organization_id: { in: scope.organizationIds } },
+              },
+            }),
       },
       select: {
         id: true,
@@ -148,10 +161,12 @@ export class PrincipalApprovalsListService {
    * returned as null by contract.
    */
   async recentCommunications(userId: string): Promise<RecentCommunication[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    const scope = await requirePrincipalApprovalScope(this.prisma, userId);
+    // Communications carry no organization key. A school-scoped principal
+    // cannot safely receive a tenant-wide fallback view.
+    if (!scope.tenantWide) return [];
     const rows = await this.prisma.communications.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: scope.tenantId },
       select: {
         id: true,
         subject: true,

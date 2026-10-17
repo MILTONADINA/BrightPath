@@ -17,13 +17,14 @@ import {
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { GradesOwnershipService } from './grades-ownership.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
 import { PublishBulkGradesDto } from './dto/publish-bulk-grades.dto';
 import { PublishAssessmentsDto } from './dto/publish-assessments.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { authorizedAssessmentRoles } from './grades-assessment-route-caller.helper';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * Grades Workflow Controller
@@ -55,14 +56,14 @@ export class GradesWorkflowController {
   @ApiParam({ name: 'id', format: 'uuid' })
   async publish(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
     await this.ownership.assertCanMutate(
       id,
       tenantId,
       req.user.sub,
-      req.userRoles,
+      req.authorizedRoles ?? req.userRoles,
     );
     return this.gradesService.publish(id, tenantId, req.user.sub);
   }
@@ -78,14 +79,14 @@ export class GradesWorkflowController {
   @ApiOperation({ summary: 'Bulk publish multiple grades' })
   async publishBulk(
     @Body() dto: PublishBulkGradesDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
     await this.ownership.assertCanMutateMany(
       dto.ids,
       tenantId,
       req.user.sub,
-      req.userRoles,
+      req.authorizedRoles ?? req.userRoles,
     );
     return this.gradesService.publishBulk(dto.ids, tenantId, req.user.sub);
   }
@@ -95,19 +96,20 @@ export class GradesWorkflowController {
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,
     UserRole.PRINCIPAL,
-    UserRole.HOD,
     UserRole.EXAM_OFFICER,
+    UserRole.DEPUTY_ACADEMICS,
   )
   @ApiOperation({ summary: 'Publish every grade for the given assessments' })
   publishByAssessments(
     @Body() dto: PublishAssessmentsDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.publishByAssessments(
       dto.assessmentIds,
       tenantId,
       req.user.sub,
+      authorizedAssessmentRoles(req),
     );
   }
 
@@ -121,8 +123,12 @@ export class GradesWorkflowController {
   @ApiResponse({ status: 201, description: 'Grading systems configured' })
   setupGradingSystems(
     @Body() dto: SetupGradingSystemsDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required to configure grading systems',
+    );
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.setupGradingSystems(dto, tenantId, req.user.sub);
   }

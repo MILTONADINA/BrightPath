@@ -4,7 +4,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/inventory', () => ({
-  fetchInventoryItems: vi.fn().mockResolvedValue([]),
+  fetchInventoryItems: vi.fn().mockResolvedValue({ data: [], meta: { page: 1, limit: 50, total: 0, hasMore: false } }),
   createInventoryItem: vi.fn().mockResolvedValue({ id: 'inv1', name: 'Projector' }),
   updateInventoryItem: vi.fn().mockResolvedValue({ id: 'inv1', name: 'Projector Updated' }),
   deleteInventoryItem: vi.fn().mockResolvedValue({ success: true }),
@@ -14,7 +14,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),

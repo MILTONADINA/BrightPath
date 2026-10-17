@@ -35,15 +35,16 @@ vi.mock('@/components/ui/dialog', () => ({
 }));
 
 import { CreateTemplateDialog } from '@/pages/admin/CreateTemplateDialog';
+import type { TemplateFormData } from '@/pages/admin/CreateTemplateDialog';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const defaultFormData = {
+const defaultFormData: TemplateFormData = {
   template_name: '',
-  template_type: 'fee_reminder',
+  template_type: 'reminder',
   subject_template: '',
   body_template: '',
   default_channels: [],
@@ -59,7 +60,7 @@ describe('CreateTemplateDialog', () => {
         onOpenChange={vi.fn()}
         formData={defaultFormData}
         setFormData={vi.fn()}
-        templateTypes={[{ id: 'fee_reminder', label: 'Fee Reminder' }]}
+        templateTypes={[{ id: 'reminder', label: 'Reminder' }]}
         channels={['email', 'sms']}
         channelIcons={{ email: () => <span />, sms: () => <span /> }}
         onSubmit={vi.fn()}

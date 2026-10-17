@@ -32,7 +32,7 @@ describe('LmsForumsController', () => {
     service.createForum.mockResolvedValue({ id: 'f1' });
     const dto = { title: 'Week 1' } as any;
     const out = await controller.createForum(dto, req);
-    expect(service.createForum).toHaveBeenCalledWith('u1', dto);
+    expect(service.createForum).toHaveBeenCalledWith('u1', dto, []);
     expect(out).toEqual({ id: 'f1' });
   });
 
@@ -40,7 +40,7 @@ describe('LmsForumsController', () => {
     service.createPost.mockResolvedValue({ id: 'p1' });
     const dto = { content: 'hello' } as any;
     const out = await controller.createPost('forum-1', dto, req);
-    expect(service.createPost).toHaveBeenCalledWith('u1', 'forum-1', dto);
+    expect(service.createPost).toHaveBeenCalledWith('u1', 'forum-1', dto, []);
     expect(out).toEqual({ id: 'p1' });
   });
 });

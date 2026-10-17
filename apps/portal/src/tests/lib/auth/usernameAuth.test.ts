@@ -18,7 +18,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signInWithPassword: vi.fn(),
@@ -39,8 +39,10 @@ import {
   updateLastReauth,
   isReauthRequired,
   loginWithUsernameOrEmail,
+  GENERIC_LOGIN_FAILURE,
 } from '@/lib/auth/usernameAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
+import { prodConsole } from '@/lib/production-logger';
 
 describe('usernameAuth', () => {
   beforeEach(() => {
@@ -118,10 +120,10 @@ describe('usernameAuth', () => {
       expect(result).toEqual(identity);
     });
 
-    it('returns null on error', async () => {
-      mockGet.mockRejectedValueOnce(new Error('fail'));
-      const result = await getUserIdentity('u1');
-      expect(result).toBeNull();
+    it('propagates a failed identity request', async () => {
+      const requestFailure = new Error('fail');
+      mockGet.mockRejectedValueOnce(requestFailure);
+      await expect(getUserIdentity('u1')).rejects.toBe(requestFailure);
     });
   });
 
@@ -135,10 +137,12 @@ describe('usernameAuth', () => {
       });
     });
 
-    it('returns null on error', async () => {
-      mockGet.mockRejectedValueOnce(new Error('fail'));
-      const result = await getUserIdentityByUsername('test');
-      expect(result).toBeNull();
+    it('propagates a failed username identity request', async () => {
+      const requestFailure = new Error('fail');
+      mockGet.mockRejectedValueOnce(requestFailure);
+      await expect(getUserIdentityByUsername('test')).rejects.toBe(
+        requestFailure,
+      );
     });
   });
 
@@ -257,37 +261,31 @@ describe('usernameAuth', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('looks up email for username login', async () => {
-      mockPost.mockResolvedValueOnce({ data: { email: 'found@test.com' } }); // lookup
-      (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-        data: { user: { id: 'u1' } },
-        error: null,
+    it('rejects username sign-in without calling the public email oracle', async () => {
+      const result = await loginWithUsernameOrEmail(
+        'jdoe',
+        'pass123',
+        'client-tenant',
+      );
+      expect(result).toEqual({
+        success: false,
+        error: 'Please sign in with your email address',
       });
-      mockPost.mockResolvedValueOnce({}); // updateLastReauth
-
-      const result = await loginWithUsernameOrEmail('jdoe', 'pass123', 'tenant1');
-      expect(result.success).toBe(true);
-      expect(mockPost).toHaveBeenCalledWith('/auth/username/lookup-email', {
-        username: 'jdoe',
-        tenantId: 'tenant1',
-      });
+      expect(mockPost).not.toHaveBeenCalledWith(
+        '/auth/username/lookup-email',
+        expect.anything(),
+      );
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
-    it('returns error when username lookup fails', async () => {
-      mockPost.mockResolvedValueOnce({ data: { error: 'Not found' } });
-      const result = await loginWithUsernameOrEmail('unknown', 'pass');
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('Not found');
-    });
-
-    it('returns error when supabase auth fails', async () => {
+    it('maps revealing provider auth failures to one opaque credential error', async () => {
       (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
         data: { user: null },
-        error: { message: 'Invalid credentials' },
+        error: { message: 'User not found: email does not exist' },
       });
       const result = await loginWithUsernameOrEmail('user@test.com', 'wrong');
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('Invalid credentials');
+      expect(result).toEqual({ success: false, error: GENERIC_LOGIN_FAILURE });
+      expect(result.error).not.toMatch(/user not found|email does not exist/i);
     });
 
     it('returns error when no user returned', async () => {
@@ -297,16 +295,18 @@ describe('usernameAuth', () => {
       });
       const result = await loginWithUsernameOrEmail('user@test.com', 'pass');
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Login failed');
+      expect(result.error).toBe(GENERIC_LOGIN_FAILURE);
     });
 
-    it('handles thrown exceptions', async () => {
+    it('keeps thrown provider details out of the response and client diagnostics', async () => {
       (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-        new Error('Network timeout')
+        new Error('User not found: email does not exist')
       );
       const result = await loginWithUsernameOrEmail('user@test.com', 'pass');
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Network timeout');
+      expect(result.error).toBe(GENERIC_LOGIN_FAILURE);
+      expect(prodConsole.error).not.toHaveBeenCalled();
+      expect(prodConsole.warn).not.toHaveBeenCalled();
     });
   });
 });

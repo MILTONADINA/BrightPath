@@ -30,10 +30,44 @@ describe('initSentry', () => {
   });
 
   it('is callable multiple times without throwing', async () => {
-    await initSentry();
-    await initSentry();
-    // No error
-    expect(true).toBe(true);
+    // A DSN is present, so the ONLY thing keeping the SDK from booting is the
+    // DEV guard. Assert the guard holds however many times we call in.
+    vi.stubEnv('VITE_SENTRY_DSN', 'https://abc123@o1.ingest.sentry.io/1');
+    try {
+      const Sentry = await import('@sentry/browser');
+      await expect(initSentry()).resolves.toBeUndefined();
+      await expect(initSentry()).resolves.toBeUndefined();
+      expect(Sentry.init).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('boots the SDK in DEV only when VITE_SENTRY_FORCE_DEV=true', async () => {
+    vi.stubEnv('VITE_SENTRY_DSN', 'https://abc123@o1.ingest.sentry.io/1');
+    vi.stubEnv('VITE_SENTRY_FORCE_DEV', 'true');
+    try {
+      const Sentry = await import('@sentry/browser');
+      await initSentry();
+      expect(Sentry.init).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(Sentry.init).mock.calls[0][0]).toEqual(
+        expect.objectContaining({ dsn: 'https://abc123@o1.ingest.sentry.io/1' })
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('never boots the SDK when the DSN is a placeholder', async () => {
+    vi.stubEnv('VITE_SENTRY_DSN', '<your-dsn-here>');
+    vi.stubEnv('VITE_SENTRY_FORCE_DEV', 'true');
+    try {
+      const Sentry = await import('@sentry/browser');
+      await initSentry();
+      expect(Sentry.init).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
@@ -56,9 +90,14 @@ describe('clearSentryUser', () => {
   });
 
   it('is idempotent — can be called multiple times', async () => {
+    const Sentry = await import('@sentry/browser');
     await clearSentryUser();
     await clearSentryUser();
-    expect(true).toBe(true);
+    // Every call must actually clear the user; a no-op second call would leave
+    // the previous user attached to later events.
+    expect(Sentry.setUser).toHaveBeenCalledTimes(2);
+    expect(Sentry.setUser).toHaveBeenNthCalledWith(1, null);
+    expect(Sentry.setUser).toHaveBeenNthCalledWith(2, null);
   });
 });
 
@@ -66,17 +105,18 @@ describe('clearSentryUser', () => {
 describe('PII scrubbing via beforeSend', () => {
   it('setSentryUser does NOT include email in the call (no PII)', async () => {
     const Sentry = await import('@sentry/browser');
-    const mockSetUser = vi.mocked(Sentry.setUser);
 
     await setSentryUser('user-id', 'tenant-id');
 
-    // Sentry.setUser may not be called (DEV mode skips init/tags)
-    // What we assert: if it was called, no email field is passed
-    for (const call of mockSetUser.mock.calls) {
-      const userObj = call[0];
-      if (userObj && typeof userObj === 'object' && userObj !== null) {
-        expect(userObj).not.toHaveProperty('email');
-      }
-    }
+    // setUser IS called — the DEV early return lives in initSentry, not here.
+    // Looping over mock.calls and asserting only "if it was called" would pass
+    // just as happily if the call vanished.
+    expect(Sentry.setUser).toHaveBeenCalledTimes(1);
+    const userObj = vi.mocked(Sentry.setUser).mock.calls[0][0];
+    expect(userObj).toEqual({ id: 'user-id' });
+    // Key-level, not toEqual-level: an `email: undefined` field would slip past
+    // toEqual but still ship a PII-shaped key to Sentry.
+    expect(Object.keys(userObj as Record<string, unknown>)).toEqual(['id']);
+    expect(Sentry.setTag).toHaveBeenCalledWith('tenant_id', 'tenant-id');
   });
 });

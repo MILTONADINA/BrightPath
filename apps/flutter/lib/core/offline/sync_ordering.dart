@@ -14,28 +14,66 @@ import 'sync_queue.dart' show SyncOperation, SyncStatus;
 ///
 /// Returns true when [op] (a `messages` op or chat-image upload) must WAIT this
 /// drain because an earlier-composed chat op for the SAME conversation is still
-/// DELIVERABLE — i.e. `pending` (queued/backing off) or `syncing` (in flight).
+/// DELIVERABLE — i.e. `pending` (queued/backing off), `syncing` (in flight),
+/// or `indeterminate` (a stable-identity reconciliation is still required).
 /// Completed ops are removed from the queue, and a TERMINAL predecessor
 /// (`failed` after retry exhaustion, or `conflicted`) will never send again, so
 /// it must NOT block: without this status filter one permanently-failed message
 /// froze every later message in the conversation as silently pending, forever.
 /// Ownership is part of the stream key: a preserved user-A/tenant-A predecessor
 /// is fenced from replay and must not freeze user B's same-id conversation.
-/// Ordering key is (timestamp, id) for a deterministic total order on a
-/// same-ms tie. Non-chat ops are never blocked.
+/// New operations use a durable monotonic enqueue sequence. Legacy operations
+/// without one fall back to (timestamp,id) so an upgrade never strands them.
 bool blockedByEarlierMessage(SyncOperation op, List<SyncOperation> all) {
   final conversationId = _chatConversationId(op);
   if (conversationId == null) return false;
   return all.any(
     (o) =>
         o.id != op.id &&
-        (o.status == SyncStatus.pending || o.status == SyncStatus.syncing) &&
+        _isDeliverable(o.status) &&
         o.userId == op.userId &&
         o.tenantId == op.tenantId &&
         _chatConversationId(o) == conversationId &&
-        (o.timestamp < op.timestamp ||
-            (o.timestamp == op.timestamp && o.id.compareTo(op.id) < 0)),
+        _isEarlier(o, op),
   );
+}
+
+/// Preserve ordered successor intent for one stable domain entity. In
+/// particular, a base-less grade edit cannot pass the ambiguous predecessor
+/// whose server equality/version is needed to classify that later edit.
+bool blockedByEarlierEntityIntent(
+  SyncOperation operation,
+  List<SyncOperation> all,
+) =>
+    all.any(
+      (candidate) =>
+          candidate.id != operation.id &&
+          candidate.table == operation.table &&
+          candidate.entityId == operation.entityId &&
+          candidate.userId == operation.userId &&
+          candidate.tenantId == operation.tenantId &&
+          _isEarlier(candidate, operation) &&
+          (_isDeliverable(candidate.status) ||
+              (_isAmbiguousGradeCreate(candidate) &&
+                  (candidate.status == SyncStatus.failed ||
+                      candidate.status == SyncStatus.conflicted))),
+    );
+
+bool _isDeliverable(SyncStatus status) =>
+    status == SyncStatus.pending ||
+    status == SyncStatus.syncing ||
+    status == SyncStatus.indeterminate;
+
+bool _isAmbiguousGradeCreate(SyncOperation operation) =>
+    operation.table == 'grades' && operation.data['_client_intent'] == 'create';
+
+bool _isEarlier(SyncOperation candidate, SyncOperation operation) {
+  final left = candidate.enqueueSequence;
+  final right = operation.enqueueSequence;
+  if (left != null && right != null) return left < right;
+  return candidate.timestamp < operation.timestamp ||
+      (candidate.timestamp == operation.timestamp &&
+          candidate.id.compareTo(operation.id) < 0);
 }
 
 /// Serialize two in-flight writes only when they belong to the same owner.

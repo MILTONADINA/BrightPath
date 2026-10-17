@@ -15,6 +15,8 @@ import {
   ExplicitOptOuts,
   OPT_OUTS_UNSET,
 } from './notification-fanout-policy.helper';
+import { isInNotificationQuietHours } from './notification-quiet-hours.helper';
+import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 
 export type NotificationDeliveryOutcome = 'sent' | 'failed' | 'suppressed';
 
@@ -29,36 +31,7 @@ export class NotificationDeliveryService {
   ) {}
 
   isInQuietHours(start: string, end: string, timezone: string): boolean {
-    let nowInTz: Date;
-    try {
-      const formatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: timezone,
-        hour: 'numeric',
-        minute: 'numeric',
-        hour12: false,
-      });
-      const parts = formatter.formatToParts(new Date());
-      const hour = parseInt(
-        parts.find((p) => p.type === 'hour')?.value ?? '0',
-        10,
-      );
-      const minute = parseInt(
-        parts.find((p) => p.type === 'minute')?.value ?? '0',
-        10,
-      );
-      nowInTz = new Date(2000, 0, 1, hour, minute);
-    } catch {
-      const now = new Date();
-      nowInTz = new Date(2000, 0, 1, now.getUTCHours(), now.getUTCMinutes());
-    }
-    const [startH, startM] = start.split(':').map(Number);
-    const [endH, endM] = end.split(':').map(Number);
-    const currentMinutes = nowInTz.getHours() * 60 + nowInTz.getMinutes();
-    const startMinutes = startH * 60 + startM;
-    const endMinutes = endH * 60 + endM;
-    if (startMinutes <= endMinutes)
-      return currentMinutes >= startMinutes && currentMinutes < endMinutes;
-    return currentMinutes >= startMinutes || currentMinutes < endMinutes;
+    return isInNotificationQuietHours(start, end, timezone);
   }
 
   /**
@@ -74,8 +47,11 @@ export class NotificationDeliveryService {
   ): Promise<NotificationDeliveryOutcome> {
     const resolved =
       prefs === PREFS_UNSET
-        ? await this.prisma.notification_preferences.findUnique({
-            where: { user_id: notification.userId },
+        ? await this.prisma.notification_preferences.findFirst({
+            where: {
+              user_id: notification.userId,
+              tenant_id: notification.tenantId,
+            },
           })
         : prefs;
     const decision = applyPreferences(notification, resolved);
@@ -129,7 +105,12 @@ export class NotificationDeliveryService {
         return this.pushService.sendPushNotification(fullNotification);
       }),
     );
-    return this.reconcile(savedNotification.id, channels, results);
+    const outcome = await this.reconcile(
+      savedNotification.id,
+      channels,
+      results,
+    );
+    return outcome;
   }
 
   // R7-18: reconcile to the real outcome AFTER channels run — 'sent' if any
@@ -188,6 +169,19 @@ export class NotificationDeliveryService {
       to: user.phone,
       message: `${n.title}: ${n.message}`,
       tenantId: n.tenantId,
+      // Attendance/fee notification fan-out is a system alias of the paid SMS
+      // channel. Carry an explicit, stable governance identity through the
+      // durable job so the worker reaches the same pre-provider entitlement
+      // and reservation boundary as the dedicated SMS routes.
+      governance: {
+        reservationKey: `notification:${n.id}`,
+        channel: 'sms',
+        audience: 'send',
+        actorId: 'system:notifications',
+        actorKind: 'system_notification',
+        permissionVerified: true,
+        throttleClaimed: false,
+      } satisfies SmsDispatchContext,
     });
   }
 }

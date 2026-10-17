@@ -32,10 +32,16 @@ import { useUpdateFeeStructure } from "@/hooks/useFees";
 import { useToast } from "@/hooks/useToast";
 import type { FeeStructure } from "@/lib/api/financial";
 import { Box } from "@mui/material";
+import { feeCurrencyUnitLabel, type FeeCurrencyResolution } from "@/lib/fee-currency";
+import { isExactMoneyInRange } from "@/lib/exact-money";
 
 const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),
-  amount: z.string().min(1, "Amount is required"),
+  // INV-MONEY-002: FinanceUpdateFeeStructureDto.amount is @IsExactMoney, so the typed text is validated and sent verbatim rather than coerced through a float.
+  amount: z.string().min(1, "Amount is required").refine(
+    (value) => isExactMoneyInRange(value, "0", "10000000"),
+    { message: "Enter an amount up to 10,000,000 with at most 2 decimal places" },
+  ),
   category: z.enum([
     "tuition",
     "boarding",
@@ -63,12 +69,14 @@ interface EditFeeStructureDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   feeStructure: FeeStructure | null;
+  feeCurrency?: FeeCurrencyResolution;
 }
 
 export function EditFeeStructureDialog({
   open,
   onOpenChange,
   feeStructure,
+  feeCurrency,
 }: EditFeeStructureDialogProps) {
   const { toast } = useToast();
   const updateFeeStructure = useUpdateFeeStructure();
@@ -105,7 +113,7 @@ export function EditFeeStructureDialog({
         id: feeStructure.id,
         data: {
           name: data.name,
-          amount: parseFloat(data.amount),
+          amount: data.amount,
           category: data.category,
           billing_frequency: data.billing_frequency,
           is_mandatory: data.is_mandatory,
@@ -166,7 +174,8 @@ export function EditFeeStructureDialog({
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount</FormLabel>
+                  {/* INV-MONEY-001: editing a stored amount without its tenant unit invites cross-currency mistakes. */}
+                  <FormLabel>Amount ({feeCurrencyUnitLabel(feeCurrency)})</FormLabel>
                   <FormControl>
                     <Input
                       type="number"

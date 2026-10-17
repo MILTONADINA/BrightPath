@@ -5,6 +5,11 @@ import {
   ImportCourseUnitsDto,
 } from './dto/misc-misc.dto';
 import { sanitizeImportError } from '../common/errors/sanitize-import-error';
+import { APP_ROLES } from '../auth/app-roles';
+import {
+  assertTenantWideOrganizationScope,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
 
 export interface ImportError {
   row: number;
@@ -39,6 +44,21 @@ export class MiscCourseUnitsImportService {
     dto: ImportCourseUnitsDto,
   ): Promise<{ successful: number; failed: number; errors: ImportError[] }> {
     const tenantId = await this.resolveTenant(userId);
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      userId,
+      [
+        APP_ROLES.ADMIN,
+        APP_ROLES.PRINCIPAL,
+        APP_ROLES.REGISTRAR,
+        APP_ROLES.DIRECTOR_OF_STUDIES,
+      ],
+    );
+    assertTenantWideOrganizationScope(
+      scope,
+      'Tenant-wide academic authority is required to change the shared course catalogue',
+    );
     const errors: ImportError[] = [];
     let successful = 0;
 

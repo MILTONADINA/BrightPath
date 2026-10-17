@@ -3,6 +3,7 @@
 """Regression checks for security workflows repaired in audit round R93."""
 
 from pathlib import Path
+import json
 import os
 import shutil
 import subprocess
@@ -41,6 +42,21 @@ def main() -> int:
     license_workflow = (ROOT / ".github/workflows/security-scan.yml").read_text()
     nuclei_workflow = (ROOT / ".github/workflows/nuclei-scan.yml").read_text()
     semgrep_workflow = (ROOT / ".github/workflows/security.yml").read_text()
+    root_manifest = json.loads((ROOT / "package.json").read_text())
+    backend_vercel = json.loads((ROOT / "backend/vercel.json").read_text())
+
+    require(
+        "workspaces" not in root_manifest,
+        "pnpm-workspace.yaml must be the only workspace root; npm workspace discovery "
+        "breaks Vercel backend function packaging",
+        failures,
+    )
+    require(
+        backend_vercel.get("installCommand")
+        == "npm ci --workspaces=false --include-workspace-root=false",
+        "backend Vercel installs must remain isolated from the pnpm workspace",
+        failures,
+    )
 
     require(
         "check-production-licenses.mjs license-report.json" in license_workflow,
@@ -51,6 +67,27 @@ def main() -> int:
         "pnpm licenses list --prod --json --filter './**' > license-report.json"
         in license_workflow,
         "license workflow must report every pnpm workspace production dependency",
+        failures,
+    )
+    require(
+        "node scripts/check-react-router-rsc-exposure.mjs" in license_workflow,
+        "the scoped React Router advisory exception must retain its RSC exposure guard",
+        failures,
+    )
+    dependency_audit = run_block(license_workflow, "Check for known vulnerabilities")
+    require(
+        "pnpm audit --prod --audit-level=high --json" in dependency_audit,
+        "the production audit artifact must use the same high-severity scope as the gate",
+        failures,
+    )
+    require(
+        "|| true" not in dependency_audit,
+        "the production audit artifact step must capture and validate scanner status",
+        failures,
+    )
+    require(
+        '.advisories[] | select(.severity == "high")' in dependency_audit,
+        "ignored advisories must not be recounted from pnpm's raw metadata totals",
         failures,
     )
     require(
@@ -69,8 +106,27 @@ def main() -> int:
         failures,
     )
     require(
+        'root_floors = {"backend/src": 3000, "apps/portal/src": 2500}'
+        in semgrep_workflow
+        and 'report.get("paths", {}).get("scanned")' in semgrep_workflow,
+        "registry Semgrep must assert a numeric corpus floor for every scanned root",
+        failures,
+    )
+    require(
         "semgrep scan --timeout=30 --timeout-threshold=0" in semgrep_workflow,
         "registry Semgrep must complete slow rules instead of silently timing them out",
+        failures,
+    )
+    require(
+        "npm audit --workspaces=false --include-workspace-root=false --audit-level=moderate"
+        in semgrep_workflow,
+        "backend advisory audit must resolve the backend lockfile outside npm workspace mode",
+        failures,
+    )
+    require(
+        "npm audit --workspaces=false --include-workspace-root=false --omit=dev "
+        "--audit-level=critical" in semgrep_workflow,
+        "backend production audit must resolve the backend lockfile outside npm workspace mode",
         failures,
     )
 

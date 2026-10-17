@@ -15,11 +15,24 @@ import { GradeEntryForm } from "@/components/grades/GradeEntryForm";
 import { GradeTable } from "@/components/grades/GradeTable";
 import { GradeStats } from "@/components/grades/GradeStats";
 import { useGradeEntry } from "@/hooks/useGradeEntry";
+import { useQuery } from "@tanstack/react-query";
+import { fetchEffectiveGradeScale } from "@/lib/api/grades";
 import Box from "@mui/material/Box";
 
 const GradeEntry = () => {
   const { assessmentId } = useParams<{ assessmentId: string }>();
   const navigate = useNavigate();
+
+  // INV-CONTRACT-006: the sheet PERSISTS letter_grade, and the backend treats a
+  // caller-supplied letter as authoritative, so the letter beside each mark has
+  // to be the school's own band (GET /grading/scale/effective admits TEACHER).
+  // Undefined here — no scale, or a failed read — means no letter is sent and
+  // the server stamps one from the tenant's ranges.
+  const { data: gradeBands } = useQuery({
+    queryKey: ["effective-grade-scale"],
+    queryFn: fetchEffectiveGradeScale,
+    staleTime: 10 * 60 * 1000,
+  });
 
   const {
     assessment,
@@ -42,7 +55,8 @@ const GradeEntry = () => {
     handleSaveGrades,
     handleImportSuccess,
     handleExport,
-  } = useGradeEntry(assessmentId);
+    isExporting,
+  } = useGradeEntry(assessmentId, gradeBands);
 
   // Early return: missing assessment ID
   if (!assessmentId) {
@@ -148,10 +162,10 @@ const GradeEntry = () => {
             <Button
               variant="outline"
               onClick={handleExport}
-              disabled={!existingGrades || existingGrades.length === 0}
+              disabled={!existingGrades || existingGrades.length === 0 || isExporting}
             >
               <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Export
+              {isExporting ? "Exporting..." : "Export"}
             </Button>
             <Button
               variant="outline"

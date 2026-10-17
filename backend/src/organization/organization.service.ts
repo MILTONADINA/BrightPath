@@ -3,8 +3,8 @@ import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
 import { InitializeOrgDto } from './dto/initialize-org.dto';
 import {
   OrganizationMetricsService,
-  OrgMetrics,
-  TenantOnboarding,
+  type OrgMetrics,
+  type TenantOnboardingPage,
 } from './organization-metrics.service';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
 import { OrganizationOnboardingReadService } from './organization-onboarding-read.service';
@@ -13,11 +13,13 @@ import {
   OnboardingCaller,
   OnboardingEvent,
 } from '../analytics/onboarding-event-write.helper';
+import { TenantOnboardingQueryDto } from './dto/tenant-onboarding-query.dto';
 
 // Re-export interfaces for backwards compatibility
 export type {
   OrgMetrics,
   TenantOnboarding,
+  TenantOnboardingPage,
 } from './organization-metrics.service';
 export type { OrgSchool } from './organization-metrics.service';
 export type { SchoolBasic } from './organization-metrics.service';
@@ -36,8 +38,10 @@ export class OrganizationService {
     return this.metricsService.getOrgMetrics(tenantId);
   }
 
-  async getTenantOnboardingStatus(): Promise<TenantOnboarding[]> {
-    return this.metricsService.getTenantOnboardingStatus();
+  async getTenantOnboardingStatus(
+    query?: TenantOnboardingQueryDto,
+  ): Promise<TenantOnboardingPage> {
+    return this.metricsService.getTenantOnboardingStatus(query);
   }
 
   async getOrganizationById(tenantId: string) {
@@ -49,8 +53,16 @@ export class OrganizationService {
   }
 
   // ── Onboarding State ─────────────────────────────────────────────────
-  async getUserOnboardingState(userId: string, persona = 'school_admin') {
-    return this.onboardingReadService.getUserOnboardingState(userId, persona);
+  async getUserOnboardingState(
+    userId: string,
+    persona = 'school_admin',
+    tenantId?: string,
+  ) {
+    return this.onboardingReadService.getUserOnboardingState(
+      userId,
+      persona,
+      tenantId,
+    );
   }
 
   async getOrCreateOnboardingState(
@@ -73,8 +85,12 @@ export class OrganizationService {
     return this.onboardingService.updateOnboardingState(userId, data, tenantId);
   }
 
-  async completeOnboarding(userId: string, persona = 'school_admin') {
-    return this.onboardingService.completeOnboarding(userId, persona);
+  async completeOnboarding(
+    userId: string,
+    persona = 'school_admin',
+    tenantId?: string,
+  ) {
+    return this.onboardingService.completeOnboarding(userId, persona, tenantId);
   }
 
   async trackOnboardingEvent(caller: OnboardingCaller, event: OnboardingEvent) {

@@ -6,6 +6,11 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFuelLogDto } from './dto/transport-trips.dto';
 import { fuel_logs } from '@prisma/client';
+import {
+  TRANSPORT_OPERATION_ROLES,
+  authorizedTransportVehicleIds,
+} from './transport-read-organization-scope.helper';
+import { assertTransportTripOrganizations } from './transport-operation-scope.helper';
 
 export interface FuelLogView {
   id: string;
@@ -13,7 +18,7 @@ export interface FuelLogView {
   vehicle_id: string;
   date: Date;
   liters: number;
-  cost: number;
+  cost: string;
   odometer_reading: number | null;
   fuel_type: string | null;
   station: string | null;
@@ -26,8 +31,8 @@ export interface FuelLogView {
 /**
  * Fuel logs (portal FuelLog). Tenant is resolved from the caller's profile —
  * never trusted from the client — and every query is tenant-scoped. liters/cost
- * are Prisma Decimals and are coerced to plain numbers to match the portal
- * contract (FuelLog.liters / FuelLog.cost are `number`).
+ * are Prisma Decimals. Volume is dimensionless and may cross as a number;
+ * money remains a fixed-scale string on the wire.
  */
 @Injectable()
 export class TransportFuelService {
@@ -47,15 +52,21 @@ export class TransportFuelService {
     return {
       ...row,
       liters: Number(row.liters),
-      cost: Number(row.cost),
+      cost: row.cost.toFixed(2),
     };
   }
 
   async list(userId: string, limit = 15): Promise<FuelLogView[]> {
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    if (!tenantId) throw new NotFoundException('No tenant for user');
+    const vehicleIds = await authorizedTransportVehicleIds(
+      this.prisma,
+      tenantId,
+      userId,
+      TRANSPORT_OPERATION_ROLES,
+    );
     const rows = await this.prisma.fuel_logs.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
       orderBy: { date: 'desc' },
       take: Math.min(limit, TransportFuelService.MAX_TAKE),
     });
@@ -65,6 +76,12 @@ export class TransportFuelService {
   async create(userId: string, dto: CreateFuelLogDto): Promise<FuelLogView> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
+    await assertTransportTripOrganizations(
+      this.prisma,
+      tenantId,
+      userId,
+      dto.vehicle_id,
+    );
     const vehicle = await this.prisma.transport_vehicles.findFirst({
       where: { id: dto.vehicle_id, tenant_id: tenantId },
       select: { id: true },

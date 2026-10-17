@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Admin User' },
+    roles: [{ role: 'owner' }],
     isLoading: false,
   }),
 }));
@@ -30,6 +31,8 @@ vi.mock('@/lib/backend-api', () => ({
 
 vi.mock('@/lib/constants/roles', () => ({
   USER_ROLES: [
+    { value: 'platform_admin', label: 'Platform Administrator' },
+    { value: 'owner', label: 'School Owner' },
     { value: 'admin', label: 'Admin' },
     { value: 'teacher', label: 'Teacher' },
     { value: 'student', label: 'Student' },
@@ -60,11 +63,12 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/checkbox', () => ({
-  Checkbox: ({ id, checked, onCheckedChange }: any) => (
+  Checkbox: ({ id, checked, onCheckedChange, disabled }: any) => (
     <input
       type="checkbox"
       id={id}
       checked={checked}
+      disabled={disabled}
       onChange={() => onCheckedChange?.()}
       readOnly={!onCheckedChange}
       data-testid={`checkbox-${id}`}
@@ -78,6 +82,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { EditUserRoleDialog } from '@/components/admin/EditUserRoleDialog';
+import { backendApi } from '@/lib/backend-api';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -92,6 +97,8 @@ const sampleUser = {
 };
 
 describe('EditUserRoleDialog', () => {
+  beforeEach(() => vi.clearAllMocks());
+
   it('renders nothing when user is null', () => {
     const { container } = wrap(
       <EditUserRoleDialog open={true} onOpenChange={vi.fn()} user={null} />
@@ -148,6 +155,7 @@ describe('EditUserRoleDialog', () => {
     expect(screen.getByTestId('checkbox-role-admin')).toBeInTheDocument();
     expect(screen.getByTestId('checkbox-role-teacher')).toBeInTheDocument();
     expect(screen.getByTestId('checkbox-role-student')).toBeInTheDocument();
+    expect(screen.getByTestId('checkbox-role-owner')).toBeInTheDocument();
   });
 
   it('checks teacher role checkbox when user has teacher role', () => {
@@ -220,5 +228,50 @@ describe('EditUserRoleDialog', () => {
     );
     // Alert is only shown when there are validation errors; initially none
     expect(screen.queryByTestId('alert')).toBeNull();
+  });
+
+  it('canonicalizes owner and legacy school_admin identifiers in the controls', () => {
+    wrap(
+      <EditUserRoleDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        user={{ ...sampleUser, user_roles: [{ role: 'owner' }, { role: 'school_admin' }] }}
+      />
+    );
+
+    expect(screen.getByTestId('checkbox-role-owner')).toBeChecked();
+    expect(screen.getByTestId('checkbox-role-admin')).toBeChecked();
+    expect(screen.queryByTestId('checkbox-role-school_owner')).toBeNull();
+  });
+
+  it('preserves an existing higher role as checked but protected', () => {
+    wrap(
+      <EditUserRoleDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        user={{ ...sampleUser, user_roles: [{ role: 'platform_admin' }] }}
+      />
+    );
+
+    const checkbox = screen.getByTestId('checkbox-role-platform_admin');
+    expect(checkbox).toBeChecked();
+    expect(checkbox).toBeDisabled();
+    expect(screen.getByText('Platform Administrator (protected)')).toBeInTheDocument();
+  });
+
+  it('submits profile and roles through one atomic endpoint', async () => {
+    wrap(
+      <EditUserRoleDialog open={true} onOpenChange={vi.fn()} user={sampleUser} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(1));
+    expect(backendApi.put).toHaveBeenCalledWith('/user-roles/user1/account', {
+      full_name: 'Jane Teacher',
+      email: 'jane@school.com',
+      phone: '+254712345678',
+      roles: ['teacher'],
+    });
   });
 });

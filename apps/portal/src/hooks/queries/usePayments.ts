@@ -2,13 +2,19 @@
  * React Query Hooks for Payments - with authorization
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import * as financialApi from '@/lib/api/financial';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { trackEvent } from '@/lib/posthog';
+import {
+    classifyInfiniteFinanceFailure,
+    financeNextPageParam,
+    financeQueryAuthority,
+    useAuthoritativeFinanceContinuation,
+} from '@/hooks/finance-query-state';
 
 // Queries
 export function usePaymentPlans(studentId?: string) {
@@ -23,8 +29,13 @@ export function useOverduePayments() {
   return useQuery({ queryKey: ['overdue-payments'], queryFn: financialApi.fetchOverduePayments });
 }
 
-export function usePaymentStats(startDate?: Date, endDate?: Date) {
-  return useQuery({ queryKey: ['payment-stats', startDate, endDate], queryFn: () => financialApi.getPaymentStats(startDate?.toISOString(), endDate?.toISOString()) });
+export function usePaymentStats(startDate?: Date, endDate?: Date, timezone?: string) {
+  const hasWindow = Boolean(startDate || endDate);
+  return useQuery({
+    queryKey: ['payment-stats', startDate?.toISOString(), endDate?.toISOString(), timezone],
+    enabled: !hasWindow || Boolean(timezone),
+    queryFn: () => financialApi.getPaymentStats(startDate, endDate, timezone),
+  });
 }
 
 // Mutations
@@ -36,7 +47,7 @@ export function useRecordPayment() {
     mutationFn: async (payment: Parameters<typeof financialApi.recordPayment>[0]) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "payments");
-      const result = await financialApi.recordPayment(payment);
+      const result = await financialApi.recordPayment(payment, profile.id);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment.recorded", entityType: "payment", entityId: result?.id, details: { amount: payment.amount, studentId: payment.student_id } });
       return result;
     },
@@ -80,11 +91,51 @@ export function useRefundPayment() {
 export function useRefunds(
     params?: Parameters<typeof financialApi.fetchRefunds>[0],
 ) {
-    return useQuery({
-        queryKey: ['refunds', params],
-        queryFn: () => financialApi.fetchRefunds(params),
+    const { profile, roles, user } = useAuth();
+    const queryClient = useQueryClient();
+    const authority = financeQueryAuthority({ profile, roles, user });
+    const queryKey = ['refunds', params, authority] as const;
+    const query = useInfiniteQuery({
+        queryKey,
+        initialPageParam: undefined as string | undefined,
+        queryFn: ({ pageParam }) => financialApi.fetchRefunds({
+            limit: params?.limit ?? 25,
+            ...(params?.status ? { status: params.status } : {}),
+            ...(pageParam ? { after: pageParam } : {}),
+        }),
+        getNextPageParam: financeNextPageParam,
+        enabled: Boolean(profile?.id && profile.tenant_id),
         staleTime: 5 * 60 * 1000,
     });
+    const pages = query.data?.pages;
+    const continuation = useAuthoritativeFinanceContinuation(
+        query,
+        queryClient,
+        queryKey,
+        { generationBound: true },
+    );
+    const failure = classifyInfiniteFinanceFailure({
+        error: query.error,
+        generationBound: true,
+        hasPages: Boolean(pages),
+        isFetchNextPageError: query.isFetchNextPageError,
+    });
+    const snapshotConflict = failure.snapshotConflict || continuation.snapshotConflict;
+    return {
+        ...query,
+        fetchNextPage: continuation.fetchNextPage,
+        refetch: continuation.refetch,
+        data: snapshotConflict
+            ? undefined
+            : pages?.flatMap((page) => page.data),
+        loadMoreError: failure.continuationError ?? continuation.contractError,
+        restartFromFirstPage: continuation.restartFromFirstPage,
+        snapshotConflict,
+        // A failed continuation retains every successful page. Do not turn
+        // that recoverable page error into an initial-load failure.
+        isError: failure.suppressQueryError ? false : query.isError,
+        error: failure.suppressQueryError ? null : query.error,
+    };
 }
 
 export function useApproveRefund() {
@@ -148,6 +199,37 @@ export function useRejectRefund() {
         },
         onError: (error: Error) => {
             toast.error(error.message || 'Failed to reject refund');
+        },
+    });
+}
+
+export function useProcessRefund() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    return useMutation({
+        mutationFn: async (refundId: string) => {
+            if (!profile?.id || !profile.tenant_id) throw new Error("Not authenticated");
+            const result = await financialApi.processApprovedRefund(refundId);
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "refund.processed",
+                entityType: "refund",
+                entityId: refundId,
+                details: { processed: true },
+            });
+            return result;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['refunds'] });
+            queryClient.invalidateQueries({ queryKey: ['payments'] });
+            queryClient.invalidateQueries({ queryKey: ['invoices'] });
+            queryClient.invalidateQueries({ queryKey: ['credit-notes'] });
+            toast.success('Refund processed');
+        },
+        onError: (error: Error) => {
+            toast.error(error.message || 'Failed to process refund');
         },
     });
 }

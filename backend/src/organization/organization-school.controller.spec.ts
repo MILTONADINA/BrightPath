@@ -1,11 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { OrganizationSchoolController } from './organization-school.controller';
 import { OrganizationSchoolWriteService } from './organization-school-write.service';
 import { OrganizationMetricsService } from './organization-metrics.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('OrganizationSchool', () => {
   let controller: OrganizationSchoolController;
@@ -17,6 +22,10 @@ describe('OrganizationSchool', () => {
 
   const user = (tenant_id: string | undefined) =>
     ({ sub: 'user-1', tenant_id }) as any;
+  const request = (
+    organizationIds: string[] = ['school-1'],
+    tenantWide = false,
+  ) => ({ organizationScope: { tenantWide, organizationIds } }) as any;
 
   // The settings merge is now issued atomically in Postgres via
   // `prisma.$executeRaw(Prisma.sql`...`)`. The single arg is a `Prisma.Sql`
@@ -61,6 +70,17 @@ describe('OrganizationSchool', () => {
     expect(controller).toBeDefined();
   });
 
+  it.each(['updateSchool', 'suspendSchool'] as const)(
+    '%s preserves scoped ORG_ADMIN school-settings access',
+    (method) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        OrganizationSchoolController.prototype[method],
+      );
+      expect(roles).toContain(UserRole.ORG_ADMIN);
+    },
+  );
+
   it('updates columns and merges branding into settings, scoped to tenant', async () => {
     prisma.organizations.findFirst.mockResolvedValue({ id: 'school-1' });
     prisma.organizations.update.mockResolvedValue({});
@@ -73,6 +93,7 @@ describe('OrganizationSchool', () => {
         name: 'New',
         logo_url: 'https://x/y.png',
       } as any,
+      request(),
     );
 
     // Existence check is tenant-scoped and no longer selects `settings` (the
@@ -85,7 +106,10 @@ describe('OrganizationSchool', () => {
     // Scalar columns still go through prisma.organizations.update; `settings`
     // is NOT written there.
     const updateArg = prisma.organizations.update.mock.calls[0][0];
-    expect(updateArg.where).toEqual({ id: 'school-1' });
+    expect(updateArg.where).toEqual({
+      id: 'school-1',
+      tenant_id: 'tenant-1',
+    });
     expect(updateArg.data.name).toBe('New');
     expect(updateArg.data).not.toHaveProperty('settings');
 
@@ -107,15 +131,20 @@ describe('OrganizationSchool', () => {
     prisma.organizations.update.mockResolvedValue({});
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
 
-    await controller.updateSchool(user('tenant-1') as any, 'school-1', {
-      name: 'New',
-      preferences: {
-        academic_year: '2030/2031',
-        terms_per_year: 4,
-        allow_online_payments: false,
-        enable_whatsapp: true,
-      },
-    } as any);
+    await controller.updateSchool(
+      user('tenant-1') as any,
+      'school-1',
+      {
+        name: 'New',
+        preferences: {
+          academic_year: '2030/2031',
+          terms_per_year: 4,
+          allow_online_payments: false,
+          enable_whatsapp: true,
+        },
+      } as any,
+      request(),
+    );
 
     // `preferences` is a deep (nested) merge — untouched nested keys (e.g.
     // enable_sms) survive via jsonb_set inside Postgres, so the merged object is
@@ -138,10 +167,17 @@ describe('OrganizationSchool', () => {
   it('404s when the school belongs to another tenant', async () => {
     prisma.organizations.findFirst.mockResolvedValue(null);
     await expect(
-      controller.updateSchool(user('tenant-1') as any, 'school-x', {
-        name: 'X',
-      } as any),
+      controller.updateSchool(
+        user('tenant-1') as any,
+        'school-x',
+        { name: 'X' } as any,
+        request(),
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
+      where: { id: 'school-x', tenant_id: 'tenant-1' },
+      select: { id: true },
+    });
     // Neither the column write nor the settings merge fire on a tenant miss.
     expect(prisma.organizations.update).not.toHaveBeenCalled();
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
@@ -149,12 +185,43 @@ describe('OrganizationSchool', () => {
 
   it('rejects when tenant context is missing', async () => {
     await expect(
-      controller.updateSchool(user(undefined) as any, 'school-1', {
-        name: 'X',
-      } as any),
+      controller.updateSchool(
+        user(undefined) as any,
+        'school-1',
+        { name: 'X' } as any,
+        request(),
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.organizations.update).not.toHaveBeenCalled();
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('denies update of school B on a route-authorizing role from school A', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({ id: 'school-b' });
+
+    await expect(
+      controller.updateSchool(
+        user('tenant-1') as any,
+        'school-b',
+        { name: 'B' } as any,
+        request(['school-a']),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.organizations.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    expect(metrics.getSchoolBasic).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the RolesGuard scope is absent', async () => {
+    await expect(
+      controller.updateSchool(
+        user('tenant-1') as any,
+        'school-1',
+        { name: 'X' } as any,
+        {} as any,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
   });
 
   it('suspends a school: maps active->is_active, scoped to tenant', async () => {
@@ -169,11 +236,15 @@ describe('OrganizationSchool', () => {
         active: false,
         metadata: { suspension_reason: 'unpaid' },
       } as any,
+      request([], true),
     );
 
     // is_active scalar goes via update; `settings` is NOT written there.
     const updateArg = prisma.organizations.update.mock.calls[0][0];
-    expect(updateArg.where).toEqual({ id: 'school-1' });
+    expect(updateArg.where).toEqual({
+      id: 'school-1',
+      tenant_id: 'tenant-1',
+    });
     expect(updateArg.data.is_active).toBe(false);
     expect(updateArg.data).not.toHaveProperty('settings');
 
@@ -192,19 +263,44 @@ describe('OrganizationSchool', () => {
   it('suspend 404s when the school belongs to another tenant', async () => {
     prisma.organizations.findFirst.mockResolvedValue(null);
     await expect(
-      controller.suspendSchool(user('tenant-1') as any, 'school-x', {
-        active: true,
-      } as any),
+      controller.suspendSchool(
+        user('tenant-1') as any,
+        'school-x',
+        {
+          active: true,
+        } as any,
+        request(),
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.organizations.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('denies activation of school B on a route-authorizing role from school A', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({ id: 'school-b' });
+
+    await expect(
+      controller.suspendSchool(
+        user('tenant-1') as any,
+        'school-b',
+        { active: true } as any,
+        request(['school-a']),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.organizations.update).not.toHaveBeenCalled();
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
   it('suspend rejects when tenant context is missing', async () => {
     await expect(
-      controller.suspendSchool(user(undefined) as any, 'school-1', {
-        active: true,
-      } as any),
+      controller.suspendSchool(
+        user(undefined) as any,
+        'school-1',
+        {
+          active: true,
+        } as any,
+        request(),
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.organizations.update).not.toHaveBeenCalled();
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
@@ -218,9 +314,12 @@ describe('OrganizationSchool', () => {
     prisma.organizations.findFirst.mockResolvedValue({ id: 'school-1' });
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
 
-    await controller.updateSchool(user('tenant-1') as any, 'school-1', {
-      motto: 'Excellence',
-    } as any);
+    await controller.updateSchool(
+      user('tenant-1') as any,
+      'school-1',
+      { motto: 'Excellence' } as any,
+      request(),
+    );
 
     // No scalar column changed, so the columns UPDATE is skipped entirely.
     expect(prisma.organizations.update).not.toHaveBeenCalled();
@@ -244,6 +343,7 @@ describe('OrganizationSchool', () => {
       user('tenant-1') as any,
       'school-1',
       {} as any,
+      request(),
     );
 
     expect(prisma.organizations.update).not.toHaveBeenCalled();
@@ -260,6 +360,7 @@ describe('OrganizationSchool', () => {
       user('tenant-1') as any,
       'school-1',
       {} as any,
+      request(),
     );
 
     const updateArg = prisma.organizations.update.mock.calls[0][0];
@@ -275,9 +376,12 @@ describe('OrganizationSchool', () => {
     prisma.organizations.update.mockResolvedValue({});
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
 
-    await controller.suspendSchool(user('tenant-1') as any, 'school-1', {
-      metadata: { reason: 'unpaid' },
-    } as any);
+    await controller.suspendSchool(
+      user('tenant-1') as any,
+      'school-1',
+      { metadata: { reason: 'unpaid' } } as any,
+      request(),
+    );
 
     // `active` omitted -> update carries only the timestamp, never `settings`.
     const updateArg = prisma.organizations.update.mock.calls[0][0];

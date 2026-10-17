@@ -9,10 +9,16 @@ SCOPE: backend/src/**, apps/portal/src/**, apps/flutter/lib/**, supabase/functio
 READ FIRST: CLAUDE.md, RULES.md, docs/architecture/specs/SECURITY_SPEC.md,
 docs/STACK_GAPS.md, docs/audit/VERIFICATION.md.
 
-GROUND FACTS: Supabase JWTs (not BetterAuth); roles guard is fail-closed (no
-@Roles → 403; @SkipRoles = auth-only and MUST tenant-scope any non-self id —
+GROUND FACTS: Supabase is the identity provider (not BetterAuth), but credential
+intake is surface-specific. Flutter uses a short-lived Supabase Bearer token;
+the portal/PWA production target is ADR-005's same-origin BFF with an opaque
+HttpOnly cookie, no browser provider token, and mandatory CSRF controls. The
+current direct portal Auth/persisted session is a release blocker, not an
+accepted exception. Both credential forms must derive one live canonical
+principal and mixed cookie-plus-Bearer requests fail. Roles guard is fail-closed
+(no @Roles → 403; @SkipRoles = auth-only and MUST tenant-scope any non-self id —
 the established IDOR pattern, see grades-tenant-guard.ts and users-roles
-scoping). tenant_id comes from profiles via the caller's sub, NEVER the body.
+scoping). tenant_id comes from that server-validated principal, NEVER the body.
 Canonical security role string is 'security' (portal legacy: 'security_officer').
 
 CONSTRAINTS: Do NOT modify auth flow (backend/src/auth/**), payment webhooks

@@ -1,11 +1,16 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { setupService, InitializeTenantInput, InitializeGroupTenantInput } from "@/lib/api/setup";
+import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  setupService,
+  InitializeTenantInput,
+  InitializeGroupTenantInput,
+} from '@/lib/api/setup';
 
 export const useInitializeTenant = () => {
   return useMutation({
     mutationFn: async (params: InitializeTenantInput) => {
-       await setupService.initializeTenant(params);
-       await setupService.waitForTenantSetup(params.p_user_id);
+      const result = await setupService.initializeTenant(params);
+      await setupService.waitForTenantSetup(params.p_user_id);
+      return result;
     },
   });
 };
@@ -13,16 +18,16 @@ export const useInitializeTenant = () => {
 export const useInitializeGroupTenant = () => {
   return useMutation({
     mutationFn: async (params: InitializeGroupTenantInput) => {
-      await setupService.initializeGroupTenant(params);
+      const result = await setupService.initializeGroupTenant(params);
       await setupService.waitForTenantSetup(params.p_user_id);
+      return result;
     },
   });
 };
 
-
 export const useInvitation = (token: string | null) => {
   return useQuery({
-    queryKey: ["invitation", token],
+    queryKey: ['invitation', token],
     queryFn: () => setupService.getInvitationByToken(token!),
     enabled: !!token,
     retry: false, // Don't retry if token is invalid

@@ -70,29 +70,25 @@ export function validateGradeScore(value: unknown): number {
 }
 
 /**
- * Coerce a client-supplied fee amount and assert it is a finite number that is
- * strictly positive, within MONEY_MAX, and has at most 2 decimal places —
- * mirroring the online @Min(0.01)/@Max(10_000_000) money validation. Throws a
- * per-row Error on anything out of range, non-numeric, or with sub-cent
- * precision. Returns the validated number for insert.
+ * Validate a client-supplied fee amount as the same exact decimal STRING the
+ * canonical NestJS path accepts. Returning a fixed-scale string keeps the
+ * dormant import path safe to wire later without first passing money through
+ * IEEE-754.
  */
-export function validateFeeAmount(value: unknown): number {
-  // strictNumber for parity with the score path: `true`/`["500"]` coerce to a
-  // number in range and would otherwise import as a real fee.
-  const n = strictNumber(value);
-  if (
-    !Number.isFinite(n) ||
-    n < FEE_AMOUNT_MIN ||
-    n > FEE_AMOUNT_MAX
-  ) {
+export function validateFeeAmount(value: unknown): string {
+  if (typeof value !== "string") {
     throw new Error("amount out of range");
   }
-  // Reject sub-cent precision (e.g. 10.005): money is at most 2 decimals.
-  // Scale to minor units and require the result to be (within float epsilon)
-  // an integer — 10.00 -> 1000, 10.5 -> 1050 pass; 10.005 -> 1000.5 fails.
-  const minor = n * 100;
-  if (Math.abs(minor - Math.round(minor)) > 1e-6) {
+  const match = /^(0|[1-9]\d*)(?:\.(\d+))?$/.exec(value);
+  if (!match) throw new Error("amount out of range");
+  if ((match[2] ?? "").length > 2) {
     throw new Error("amount has too many decimal places");
   }
-  return n;
+  const whole = match[1];
+  const fraction = match[2] ?? "";
+  const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+  if (minor < 1n || minor > 1_000_000_000n) {
+    throw new Error("amount out of range");
+  }
+  return `${BigInt(whole)}.${fraction.padEnd(2, "0")}`;
 }

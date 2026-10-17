@@ -1,5 +1,10 @@
 # Sprint 2 Readiness Declaration
 
+> **HISTORICAL EVIDENCE (2026-03-30).** This is not current readiness or
+> deployment guidance. See
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md) and
+> [`VERIFICATION.md`](audit/VERIFICATION.md).
+
 Date: 2026-03-30
 Auditor: CTO (Milton)
 Status: APPROVED FOR SPRINT 2

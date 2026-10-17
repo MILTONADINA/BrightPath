@@ -6,36 +6,31 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../api/api_client.dart';
 import 'notification_router.dart';
+import 'push_background_handler.dart';
+import 'push_event_feed_wake.dart';
 
-/// Push notification service — FCM for remote, local for offline sync alerts
-/// Per NATIVE_APP_ARCHITECTURE.md Section 8
+/// FCM delivery, local notifications, and non-authoritative feed wake-ups.
 class PushNotificationService {
   static final _localNotifications = FlutterLocalNotificationsPlugin();
   static const _channelId = 'brightpath_default';
   static const _channelName = 'BrightPath Notifications';
 
-  /// F-022: navigation sink wired by the app at startup (GoRouter.go). Set by
-  /// [configureNavigation]; null until the router exists, in which case taps
-  /// are no-ops rather than crashes.
+  /// Navigation sink wired by the app at startup; null taps are harmless.
   static void Function(String route)? _navigate;
 
-  /// Wires the in-app navigator + an auth gate. [navigate] performs the actual
-  /// GoRouter navigation; [isAuthenticated] (when supplied) gates it so a tap
-  /// while signed out does not jump into an authed screen.
+  /// Wires the in-app navigator and its authentication gate.
   static void configureNavigation(
     void Function(String route) navigate, {
     bool Function()? isAuthenticated,
   }) {
     _navigate = navigate;
     _isAuthenticated = isAuthenticated;
-    // Cold start: if the app was launched by tapping a notification, route now.
     _dispatchInitialMessage();
   }
 
   static bool Function()? _isAuthenticated;
 
-  /// Resolves the current platform string for the device-token registration
-  /// payload. Native builds support Android and iOS only.
+  /// Native builds support Android and iOS only.
   static String get _platform {
     if (kIsWeb) return 'web';
     if (Platform.isAndroid) return 'android';
@@ -58,10 +53,8 @@ class PushNotificationService {
       return;
     }
 
-    // Request permission (iOS requires explicit ask)
     await FirebaseMessaging.instance.requestPermission();
 
-    // Configure local notifications
     await _localNotifications.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -74,7 +67,7 @@ class PushNotificationService {
     FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
 
     // Handle background messages
-    FirebaseMessaging.onBackgroundMessage(_handleBackgroundMessage);
+    FirebaseMessaging.onBackgroundMessage(handleBackgroundMessage);
 
     // Handle notification taps when app was terminated
     FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationOpen);
@@ -82,34 +75,44 @@ class PushNotificationService {
 
   /// Register device token with backend.
   ///
-  /// [api] must be the DI-provided [ApiClient] so that certificate pinning and
-  /// auth interceptors are in effect.
+  /// [api] must be the DI-provided [ApiClient] so the canonical platform-TLS
+  /// endpoint policy and auth interceptors are in effect.
   static Future<void> registerToken(ApiClient api) async {
     // Guard: Firebase may not have initialised (missing config files).
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) {
         // POST /notifications/device-token — body matches RegisterDeviceTokenDto.
-        await api.post<void>('/notifications/device-token', data: {
-          'token': token,
-          'platform': _platform,
-        },);
+        await api.post<void>(
+          '/notifications/device-token',
+          data: {
+            'token': token,
+            'platform': _platform,
+          },
+        );
       }
     } catch (e) {
       // Push is optional — the app works without it — but log so a
       // registration failure is observable rather than fully silent.
-      debugPrint('[PushNotificationService] device-token registration failed: $e');
+      debugPrint(
+        '[PushNotificationService] device-token registration failed: $e',
+      );
     }
 
     // Listen for token refresh
     FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
       try {
-        await api.post<void>('/notifications/device-token', data: {
-          'token': token,
-          'platform': _platform,
-        },);
+        await api.post<void>(
+          '/notifications/device-token',
+          data: {
+            'token': token,
+            'platform': _platform,
+          },
+        );
       } catch (e) {
-        debugPrint('[PushNotificationService] token-refresh register failed: $e');
+        debugPrint(
+          '[PushNotificationService] token-refresh register failed: $e',
+        );
       }
     });
   }
@@ -138,6 +141,7 @@ class PushNotificationService {
   }
 
   static void _handleForegroundMessage(RemoteMessage message) {
+    wakeEventFeedFromPush();
     // Show local notification when app is in foreground
     showLocalNotification(
       title: message.notification?.title ?? 'BrightPath',
@@ -177,6 +181,7 @@ class PushNotificationService {
 
   /// Resolves [data] to a validated route and navigates, gated on auth.
   static void _dispatch(Map<String, dynamic> data) {
+    wakeEventFeedFromPush();
     final route = routeFromData(data);
     if (route == null) return; // unknown/malformed → ignore (never blind-nav)
     if (_isAuthenticated != null && !_isAuthenticated!()) return;
@@ -187,11 +192,4 @@ class PushNotificationService {
   @visibleForTesting
   static String? routeFromData(Map<String, dynamic> data) =>
       NotificationRouter.resolve(data);
-}
-
-/// Background message handler — must be top-level function
-@pragma('vm:entry-point')
-Future<void> _handleBackgroundMessage(RemoteMessage message) async {
-  // Background messages are handled by the operating system notification UI.
-  // No additional processing is needed unless we want to trigger sync.
 }

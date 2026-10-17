@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User' }, roles: [{ role: 'parent' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User' }, roles: [{ role: 'parent' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -34,6 +34,12 @@ vi.mock('@/lib/api/student-portal', () => ({
 
 vi.mock('@/pages/parent/useReportCardGenerator', () => ({
   useReportCardGenerator: () => ({ generateReportCard: vi.fn() })
+}));
+
+// The page letters averages from the school's own bands; keep the read
+// deterministic (see parent-grade-letters.test.tsx for the behaviour itself).
+vi.mock('@/lib/api/grades', () => ({
+  fetchEffectiveGradeScale: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('@/components/ui/card', () => ({

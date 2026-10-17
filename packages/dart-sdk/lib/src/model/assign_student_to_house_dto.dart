@@ -15,7 +15,8 @@ part 'assign_student_to_house_dto.g.dart';
 /// * [houseId] - House ID
 /// * [academicYearId] - Academic year ID
 @BuiltValue()
-abstract class AssignStudentToHouseDto implements Built<AssignStudentToHouseDto, AssignStudentToHouseDtoBuilder> {
+abstract class AssignStudentToHouseDto
+    implements Built<AssignStudentToHouseDto, AssignStudentToHouseDtoBuilder> {
   /// Student ID
   @BuiltValueField(wireName: r'studentId')
   String get studentId;
@@ -30,18 +31,25 @@ abstract class AssignStudentToHouseDto implements Built<AssignStudentToHouseDto,
 
   AssignStudentToHouseDto._();
 
-  factory AssignStudentToHouseDto([void updates(AssignStudentToHouseDtoBuilder b)]) = _$AssignStudentToHouseDto;
+  factory AssignStudentToHouseDto([
+    void updates(AssignStudentToHouseDtoBuilder b),
+  ]) = _$AssignStudentToHouseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignStudentToHouseDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AssignStudentToHouseDto> get serializer => _$AssignStudentToHouseDtoSerializer();
+  static Serializer<AssignStudentToHouseDto> get serializer =>
+      _$AssignStudentToHouseDtoSerializer();
 }
 
-class _$AssignStudentToHouseDtoSerializer implements PrimitiveSerializer<AssignStudentToHouseDto> {
+class _$AssignStudentToHouseDtoSerializer
+    implements PrimitiveSerializer<AssignStudentToHouseDto> {
   @override
-  final Iterable<Type> types = const [AssignStudentToHouseDto, _$AssignStudentToHouseDto];
+  final Iterable<Type> types = const [
+    AssignStudentToHouseDto,
+    _$AssignStudentToHouseDto,
+  ];
 
   @override
   final String wireName = r'AssignStudentToHouseDto';
@@ -74,7 +82,11 @@ class _$AssignStudentToHouseDtoSerializer implements PrimitiveSerializer<AssignS
     AssignStudentToHouseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -138,4 +150,3 @@ class _$AssignStudentToHouseDtoSerializer implements PrimitiveSerializer<AssignS
     return result.build();
   }
 }
-

@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { buildExamSeatingPlan } from './exams-seating-plan.helper';
 import { learnerSessionRelationWhere } from './exams-learner-visibility.helper';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 // R79: a seating plan is generated for up to GenerateSeatingDto's
 // @ArrayMaxSize(2000) student_ids, but both read paths capped at 100 rows and
@@ -171,7 +172,10 @@ export class ExamsSeatingService {
       orderBy: { created_at: 'desc' },
       include: {
         exam_timetable_entries: {
-          include: { subjects: true, exam_sessions: true },
+          include: {
+            subjects: { select: SUBJECT_APPLIED_SELECT },
+            exam_sessions: true,
+          },
         },
       },
     });

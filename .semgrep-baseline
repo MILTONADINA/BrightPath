@@ -1,1 +1,7 @@
-35
+0
+# R120-16 DETECTOR-FIX PROVENANCE: 34 -> 85 is not a product regression.
+# The no-float-money regex learned the `amount!: number` / `amount?: number`
+# spellings and exposed 51 live fields the old detector never scanned.
+# Six reviewed non-Decimal/already-converted values are justified inline; the
+# remaining 45 newly visible float-money defects account for 34 -> 79.
+# This debt must now be driven DOWN; never re-baseline an upward jump again.

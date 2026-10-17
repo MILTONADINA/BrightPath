@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,20 +9,32 @@ const attendeesData = [
   { id: 'a2', event_id: 'e1', user_id: 'u2', name: 'Bob', email: 'bob@x.io', rsvp_status: 'declined', attended: false, created_at: 't2' },
 ];
 const statsData = { totalInvited: 2, attending: 1, declined: 1, checkedIn: 1 };
+const readState = vi.hoisted(() => ({
+  attendeesError: null as Error | null,
+  statsError: null as Error | null,
+  refetchAttendees: vi.fn(),
+  refetchStats: vi.fn(),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useEvents', () => ({
-  useEventAttendees: () => ({ data: attendeesData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useEventStatistics: () => ({ data: statsData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useEventAttendees: () => ({ data: attendeesData, isLoading: false, error: readState.attendeesError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: readState.refetchAttendees }),
+  useEventStatistics: () => ({ data: statsData, isLoading: false, error: readState.statsError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: readState.refetchStats }),
   useMarkEventAttendance: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div><span>{title}</span><button onClick={retry}>Retry</button></div>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -70,6 +82,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EventAttendeesPage', () => {
+  beforeEach(() => {
+    readState.attendeesError = null;
+    readState.statsError = null;
+    readState.refetchAttendees.mockReset();
+    readState.refetchStats.mockReset();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<EventAttendeesPage />);
     expect(container).toBeTruthy();
@@ -85,5 +104,17 @@ describe('EventAttendeesPage', () => {
     expect(queryByText('No attendees')).toBeNull();
     // The "X people" count reflects the loaded attendees.
     expect(getByText('2 people')).toBeTruthy();
+  });
+
+  it('renders a retryable error instead of zero attendance facts when either read fails', () => {
+    readState.statsError = new Error('statistics unavailable');
+    const { getByTestId } = wrap(<EventAttendeesPage />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'e1' } });
+
+    expect(screen.getByText('Failed to load event attendance')).toBeTruthy();
+    expect(screen.queryByText('Total Invited')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(readState.refetchAttendees).toHaveBeenCalledTimes(1);
+    expect(readState.refetchStats).toHaveBeenCalledTimes(1);
   });
 });

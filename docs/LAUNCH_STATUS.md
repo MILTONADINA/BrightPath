@@ -1,5 +1,12 @@
 # BrightPath — Launch Status
 
+> **HISTORICAL SNAPSHOT — not current launch authority.** This file preserves
+> the 2026-05-28 state and former Render blockers. Current backend hosting is
+> Vercel serverless under
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md); current code
+> health comes only from [`VERIFICATION.md`](audit/VERIFICATION.md) evidence
+> bound to the exact tree.
+
 > **Last revised: 2026-05-28** by Claude under `/goal` directive.
 > Companion docs: [`CTO_QUALITY_STATE.md`](CTO_QUALITY_STATE.md) (gates + Q-items),
 > [`Q10_INVENTORY.md`](Q10_INVENTORY.md) (god-files list),
@@ -202,9 +209,10 @@ See `docs/deployment/DOMAIN_SETUP.md`:
 
 - [ ] Purchase production domain
 - [ ] Configure DNS (3 CNAME records)
-- [ ] Update `FRONTEND_URL` on Render
+- [ ] Update `FRONTEND_URL` on the Vercel backend
 - [ ] Update `VITE_API_URL` on Vercel
-- [ ] Update Flutter cert pins + rebuild
+- [ ] Verify Flutter platform TLS on supported real devices, run gate `[58]`,
+      then rebuild; do not add pins without an accepted transport-trust ADR
 - [ ] Update M-Pesa callback URL
 
 ---

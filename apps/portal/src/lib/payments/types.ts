@@ -4,7 +4,7 @@
  */
 
 export interface PaymentInitiateRequest {
-  amount: number;
+  amount: string;
   currency: string;
   reference: string;
   description?: string;
@@ -24,7 +24,7 @@ export interface PaymentInitiateResponse {
 export interface PaymentStatusResponse {
   status: "pending" | "success" | "failed" | "cancelled";
   transactionId: string;
-  amount?: number;
+  amount?: string;
   paidAt?: string;
   error?: string;
 }
@@ -33,7 +33,7 @@ export interface WebhookPayload {
   provider: string;
   transactionId: string;
   status: string;
-  amount: number;
+  amount: string;
   currency: string;
   reference: string;
   timestamp: string;

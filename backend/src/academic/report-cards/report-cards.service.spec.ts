@@ -3,6 +3,7 @@ import { ReportCardsService } from './report-cards.service';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildCardData } from './report-cards.helpers';
+import { SUBJECT_APPLIED_SELECT } from '../../common/applied-schema-selects';
 
 describe('buildCardData weighted score rounding', () => {
   it('rounds an exact Decimal-string result half-up to two places', () => {
@@ -206,7 +207,11 @@ describe('ReportCardsService', () => {
             { assessments: { status: 'released' } },
           ],
         },
-        include: { subjects: true, assessments: true },
+        include: {
+          subjects: { select: SUBJECT_APPLIED_SELECT },
+          assessments: true,
+        },
+        orderBy: { id: 'asc' },
         take: 500,
       });
       expect(
@@ -357,7 +362,12 @@ describe('ReportCardsService', () => {
       };
 
       mockPrismaService.students.findFirst.mockResolvedValue(student);
-      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+      // A real term: this case is about the MISSING ENROLMENT, not the term.
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 'term-1',
+        name: 'Term 2',
+        academic_years: { name: '2026' },
+      });
       mockPrismaService.grades.findMany.mockResolvedValue([]);
       (mockPrismaService as any).attendance_entries = {
         findMany: jest.fn().mockResolvedValue([]),
@@ -372,7 +382,7 @@ describe('ReportCardsService', () => {
       expect(result).toBeInstanceOf(Buffer);
     });
 
-    it('should handle null term gracefully', async () => {
+    it('refuses to render a report card for a term that does not exist', async () => {
       const student = {
         id: 'student-1',
         first_name: 'Jane',
@@ -388,13 +398,12 @@ describe('ReportCardsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       };
 
-      const result = await service.generateReportCard(
-        'student-1',
-        'term-missing',
-        'tenant-1',
-      );
-
-      expect(result).toBeInstanceOf(Buffer);
+      // Previously this produced a PDF labelled "Term 1" with the current year,
+      // no grades, and attendance counted across ALL dates — an official-looking
+      // document for a period that does not exist.
+      await expect(
+        service.generateReportCard('student-1', 'term-missing', 'tenant-1'),
+      ).rejects.toThrow('Term not found');
     });
 
     it('should calculate letter grade when letter_grade is null', async () => {
@@ -627,6 +636,7 @@ describe('ReportCardsService', () => {
           },
           class_sections: { select: { name: true } },
         },
+        orderBy: { id: 'asc' },
         take: 500,
       });
 
@@ -820,6 +830,7 @@ describe('ReportCardsService', () => {
             },
           },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });
@@ -841,6 +852,7 @@ describe('ReportCardsService', () => {
       // fails on extra keys, so this asserts absence, not just presence).
       expect(attendanceFindMany()).toHaveBeenCalledWith({
         where: { student_id: { in: ['s1'] }, tenant_id: 't1' },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });
@@ -866,6 +878,7 @@ describe('ReportCardsService', () => {
             date: { lte: new Date('2024-12-31') },
           },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });
@@ -891,6 +904,7 @@ describe('ReportCardsService', () => {
             date: { gte: new Date('2024-01-01') },
           },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });

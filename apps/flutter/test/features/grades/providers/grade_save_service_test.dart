@@ -85,12 +85,14 @@ GradeSaveService _build({
   required _RecordingQueue queue,
   required bool isOnline,
   String? tenantId = 'tenant-1',
+  String? userId = 'teacher-a',
 }) {
   return GradeSaveService.withDeps(
     apiPost: api.call,
     isOnline: () => isOnline,
     enqueueSync: queue.enqueueBatch,
     tenantIdProvider: () => tenantId,
+    userIdProvider: () => userId,
   );
 }
 
@@ -327,7 +329,8 @@ void main() {
       expect(op.data.containsKey('tenant_id'), isFalse);
     });
 
-    test('uses empty string when tenant id is null', () async {
+    test('a missing tenant fails closed without an unowned queue row',
+        () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _build(
@@ -336,8 +339,10 @@ void main() {
         isOnline: false,
         tenantId: null,
       );
-      await service.save(buildSavePayload(tenantId: null));
-      expect(queue.calls.first.tenantId, '');
+      final result = await service.save(buildSavePayload(tenantId: null));
+      expect(result.success, isFalse);
+      expect(result.errorMessage, contains('account and school'));
+      expect(queue.calls, isEmpty);
     });
 
     test('queues a unique op UUID per operation', () async {
@@ -522,6 +527,38 @@ void main() {
   // save() — connectivity drop → offline fallback (ONLY a true network error)
   // ---------------------------------------------------------------------------
   group('GradeSaveService.save — connectivity drop → offline fallback', () {
+    test(
+        '[R102 scope regression] a tenant switch during the failed request '
+        'refuses the cross-school fallback', () async {
+      var activeTenant = 'tenant-a-before-await';
+      const author = 'user-u-stable';
+      final queued = <SyncOperation>[];
+      final service = GradeSaveService.withDeps(
+        apiPost: (_, __) async {
+          activeTenant = 'tenant-b-after-await';
+          throw _connectionError();
+        },
+        isOnline: () => true,
+        enqueueSync: (operations) async {
+          if (operations.any((op) => op.tenantId != activeTenant)) {
+            throw StateError('Offline save belongs to a different school.');
+          }
+          queued.addAll(operations);
+        },
+        tenantIdProvider: () => activeTenant,
+        userIdProvider: () => author,
+      );
+
+      final result = await service.save(
+        buildSavePayload(tenantId: 'tenant-a-before-await'),
+      );
+
+      expect(result.success, isFalse);
+      expect(result.savedOffline, isFalse);
+      expect(result.errorMessage, contains('different school'));
+      expect(queued, isEmpty);
+    });
+
     test('falls back to queue when the API call is a connectivity error',
         () async {
       final api = _ApiPostRecorder()..throwOnCall = _connectionError();
@@ -535,6 +572,8 @@ void main() {
       expect(api.calls, hasLength(1));
       // One op per grade (2 filled entries) on fallback.
       expect(queue.calls, hasLength(2));
+      expect(queue.calls.every((op) => op.tenantId == 'tenant-1'), isTrue);
+      expect(queue.calls.every((op) => op.userId == 'teacher-a'), isTrue);
     });
 
     test(
@@ -550,6 +589,7 @@ void main() {
         isOnline: () => true,
         enqueueSync: queue.enqueueBatch,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-a',
       );
       final grades = [
         for (var i = 0; i < 101; i++)

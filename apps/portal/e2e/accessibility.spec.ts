@@ -12,18 +12,19 @@ test.describe('Accessibility', () => {
   test('all form inputs have associated labels', async ({ page }) => {
     await page.goto('/auth');
     await page.waitForLoadState('networkidle');
-    const inputs = page.locator('input:not([type="hidden"]):not([type="submit"])');
-    const count = await inputs.count();
-    for (let i = 0; i < count; i++) {
-      const input = inputs.nth(i);
-      const id = await input.getAttribute('id');
-      const ariaLabel = await input.getAttribute('aria-label');
-      const ariaLabelledBy = await input.getAttribute('aria-labelledby');
-      const placeholder = await input.getAttribute('placeholder');
-      // Input should have either an id (with matching label), aria-label, aria-labelledby, or at minimum a placeholder
-      const hasAccessibleName = id || ariaLabel || ariaLabelledBy || placeholder;
-      expect(hasAccessibleName, `Input at index ${i} has no accessible name`).toBeTruthy();
-    }
+    const inputs = page.locator(
+      'input:not([type="hidden"]):not([type="submit"])',
+    );
+    expect(
+      await inputs.count(),
+      'The authentication form must render at least one user input',
+    ).toBeGreaterThan(0);
+    const unnamedInputs = page.locator(
+      'input:not([type="hidden"]):not([type="submit"]):not([id]):not([aria-label]):not([aria-labelledby]):not([placeholder])',
+    );
+    // Preserve the product contract from the former per-input loop while
+    // making the assertion unconditional when the page has no form controls.
+    await expect(unnamedInputs).toHaveCount(0);
   });
 
   test('page has lang attribute on html element', async ({ page }) => {
@@ -35,12 +36,10 @@ test.describe('Accessibility', () => {
   test('images have alt text', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    const images = page.locator('img');
-    const count = await images.count();
-    for (let i = 0; i < count; i++) {
-      const alt = await images.nth(i).getAttribute('alt');
-      expect(alt, `Image at index ${i} missing alt text`).not.toBeNull();
-    }
+    // Assert the violating set directly. This always executes even when the
+    // page intentionally renders no images, while still failing for every
+    // product image whose alt attribute is absent.
+    await expect(page.locator('img:not([alt])')).toHaveCount(0);
   });
 
   test('interactive elements are keyboard focusable', async ({ page }) => {

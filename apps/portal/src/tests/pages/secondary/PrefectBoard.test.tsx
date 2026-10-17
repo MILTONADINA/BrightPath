@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -31,13 +31,19 @@ vi.mock('@/lib/api/institution', () => ({
   fetchPrefectDutyRoster: vi.fn().mockResolvedValue([]),
   fetchActiveStudents: vi.fn().mockResolvedValue([]),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/components/secondary/PrefectDialog', () => ({
-  default: ({ open }: any) => <div data-testid="prefectdialog" data-open={open} />,
+  default: ({ open, formData }: any) => <div data-testid="prefectdialog" data-open={open} data-appointed={formData.appointed_date} />,
   HOUSES: ['East', 'West', 'North', 'South'],
   EMPTY_PREFECT_FORM: {
     student_id: '', position: '', category: 'school', house_name: '', responsibilities: '', appointed_date: '',
   },
+}));
+
+const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: tenant.timezone }, isLoading: false }),
 }));
 
 vi.mock('./PrefectStatsCards', () => ({
@@ -109,6 +115,15 @@ const wrap = (ui: React.ReactElement) => render(
 const IconStub = ({ ...props }: any) => <span data-testid="icon-stub" {...props} />;
 
 describe('PrefectBoard', () => {
+  it('INV-TRUTH-001: distinguishes a board outage from an empty prefect board', async () => {
+    const api = await import('@/lib/api/institution');
+    vi.mocked(api.fetchPrefectBoard).mockRejectedValueOnce(new Error('offline'));
+    const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findByTestId, queryByText } = render(<QueryClientProvider client={localQc}><MemoryRouter><PrefectBoard /></MemoryRouter></QueryClientProvider>);
+    expect(await findByTestId('read-error')).toBeTruthy();
+    expect(queryByText('No prefects appointed')).toBeNull();
+  });
+
   beforeEach(() => {
     vi.stubGlobal('Crown', IconStub);
     vi.stubGlobal('Shield', IconStub);
@@ -118,13 +133,27 @@ describe('PrefectBoard', () => {
     vi.stubGlobal('Monitor', IconStub);
     vi.stubGlobal('Smartphone', IconStub);
     vi.stubGlobal('Tablet', IconStub);
+    tenant.timezone = 'Africa/Nairobi';
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
   it('renders without crashing', () => {
     const { container } = wrap(<PrefectBoard />);
     expect(container).toBeTruthy();
+  });
+
+  it('initializes appointed_date from the tenant day when the dialog opens', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    tenant.timezone = 'Pacific/Kiritimati';
+
+    const { getByText, getByTestId } = wrap(<PrefectBoard />);
+    fireEvent.click(getByText('Appoint Prefect'));
+
+    // INV-TIME-001: UTC is Aug 21; prefect_board.appointed_date is Aug 22.
+    expect(getByTestId('prefectdialog')).toHaveAttribute('data-appointed', '2026-08-22');
   });
 });

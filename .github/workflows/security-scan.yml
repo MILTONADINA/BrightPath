@@ -87,21 +87,37 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Validate React Router RSC advisory applicability
+        run: node scripts/check-react-router-rsc-exposure.mjs
+
       - name: Run pnpm audit (production deps only)
         run: pnpm audit --prod --audit-level=high
 
       - name: Check for known vulnerabilities
         run: |
+          set -euo pipefail
           echo "Checking for known vulnerabilities in production dependencies..."
-          # Audit only production deps — dev transitive vulns (e.g. handlebars via ts-jest)
-          # are not exploitable in production and should not block deploys.
-          pnpm audit --prod --json > audit-report.json || true
+          # JSON mode reports ignored advisories in metadata and exits 1 even
+          # when the non-JSON gate above correctly reports them as ignored.
+          # Capture that documented status without hiding fatal scanner exits,
+          # then count only the actionable advisories that remain in the report.
+          set +e
+          pnpm audit --prod --audit-level=high --json > audit-report.json
+          AUDIT_STATUS=$?
+          set -e
 
-          HIGH_VULNS=$(jq '.metadata.vulnerabilities.high // 0' audit-report.json)
-          CRITICAL_VULNS=$(jq '.metadata.vulnerabilities.critical // 0' audit-report.json)
+          if [ "$AUDIT_STATUS" -gt 1 ]; then
+            echo "::error::pnpm audit failed to complete (exit $AUDIT_STATUS)"
+            exit "$AUDIT_STATUS"
+          fi
 
-          echo "High vulnerabilities (production): $HIGH_VULNS"
-          echo "Critical vulnerabilities (production): $CRITICAL_VULNS"
+          jq -e '.advisories | type == "object"' audit-report.json >/dev/null
+
+          HIGH_VULNS=$(jq '[.advisories[] | select(.severity == "high")] | length' audit-report.json)
+          CRITICAL_VULNS=$(jq '[.advisories[] | select(.severity == "critical")] | length' audit-report.json)
+
+          echo "Actionable high advisories (production): $HIGH_VULNS"
+          echo "Actionable critical advisories (production): $CRITICAL_VULNS"
 
           if [ "$HIGH_VULNS" -gt 0 ] || [ "$CRITICAL_VULNS" -gt 0 ]; then
             echo "::error::HIGH or CRITICAL production vulnerabilities found!"

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -7,13 +7,20 @@ export class NotificationPreferencesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getPreferences(userId: string, tenantId?: string) {
-    // user_id is UNIQUE, so upsert (keyed on user_id alone) avoids both the
-    // get-or-create race and the prior bug where filtering the find by tenant_id
-    // missed an existing row whose tenant_id was null/different → create →
-    // unique(user_id) violation (500).
-    return this.prisma.notification_preferences.upsert({
+    // user_id is UNIQUE, but it is not a tenant proof.  First resolve an
+    // existing row through the caller's tenant; otherwise a service_role read
+    // could return another tenant's channel policy.  The upsert remains the
+    // race-safe create path for the legacy/no-tenant call form.
+    if (tenantId) {
+      const scoped = await this.prisma.notification_preferences.findFirst({
+        where: { user_id: userId, tenant_id: tenantId },
+      });
+      if (scoped) return scoped;
+    }
+
+    const row = await this.prisma.notification_preferences.upsert({
       where: { user_id: userId },
-      update: {},
+      update: tenantId ? { tenant_id: tenantId } : {},
       create: {
         user_id: userId,
         tenant_id: tenantId ?? null,
@@ -27,6 +34,35 @@ export class NotificationPreferencesService {
         announcement_notifications: true,
       },
     });
+
+    if (tenantId && row.tenant_id && row.tenant_id !== tenantId) {
+      // Do not return or mutate a preference row owned by another tenant.  The
+      // row is keyed globally for legacy reasons, so this is an explicit
+      // ownership failure rather than a second create that would P2002.
+      throw new ForbiddenException('Notification preferences are out of scope');
+    }
+    if (tenantId && !row.tenant_id) {
+      // Claim only a legacy NULL-tenant row for the authenticated tenant.  The
+      // tenant_id IS NULL predicate makes this race-safe and prevents a stale
+      // row from being overwritten after a reassignment.
+      const claimed = await this.prisma.notification_preferences.updateMany({
+        where: { id: row.id, user_id: userId, tenant_id: null },
+        data: { tenant_id: tenantId },
+      });
+      if (claimed.count !== 1) {
+        const current = await this.prisma.notification_preferences.findFirst({
+          where: { user_id: userId, tenant_id: tenantId },
+        });
+        if (!current) {
+          throw new ForbiddenException(
+            'Notification preferences could not be tenant-bound',
+          );
+        }
+        return current;
+      }
+      return { ...row, tenant_id: tenantId };
+    }
+    return row;
   }
 
   async updatePreferences(
@@ -66,7 +102,11 @@ export class NotificationPreferencesService {
     if (data.announcement_notifications !== undefined)
       update.announcement_notifications = data.announcement_notifications;
     return this.prisma.notification_preferences.update({
-      where: { id: prefs.id },
+      where: {
+        id: prefs.id,
+        user_id: userId,
+        ...(tenantId ? { tenant_id: tenantId } : {}),
+      },
       data: update,
     });
   }

@@ -6,9 +6,8 @@ import {
   DedupStaffDto,
   DedupStudentDto,
 } from './dto/import-dedup.dto';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 const IMPORT_ROLES = [
@@ -29,24 +28,21 @@ export class ImportDedupController {
 
   @Post('dedup/staff')
   @ApiOperation({ summary: 'Detect a duplicate staff member by email' })
-  dedupStaff(@Body() dto: DedupStaffDto, @Req() req: AuthenticatedRequest) {
-    return this.service.dedupStaff(req.user.sub, dto);
+  dedupStaff(@Body() dto: DedupStaffDto, @Req() req: RoleScopedRequest) {
+    return this.service.dedupStaff(req.user.sub, dto, req.organizationScope);
   }
 
   @Post('dedup/student')
   @ApiOperation({
     summary: 'Detect a duplicate student by admission number / name+DOB',
   })
-  dedupStudent(@Body() dto: DedupStudentDto, @Req() req: AuthenticatedRequest) {
-    return this.service.dedupStudent(req.user.sub, dto);
+  dedupStudent(@Body() dto: DedupStudentDto, @Req() req: RoleScopedRequest) {
+    return this.service.dedupStudent(req.user.sub, dto, req.organizationScope);
   }
 
   @Post('dedup/guardian')
   @ApiOperation({ summary: 'Detect a duplicate guardian by email or phone' })
-  dedupGuardian(
-    @Body() dto: DedupGuardianDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.service.dedupGuardian(req.user.sub, dto);
+  dedupGuardian(@Body() dto: DedupGuardianDto, @Req() req: RoleScopedRequest) {
+    return this.service.dedupGuardian(req.user.sub, dto, req.organizationScope);
   }
 }

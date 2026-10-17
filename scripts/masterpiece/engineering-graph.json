@@ -1,0 +1,993 @@
+{
+  "schema_version": 1,
+  "execution": "REVIEWED_SCOPED_EXECUTION",
+  "local_checks": [
+    {
+      "id": "GRAPH-PROJECTION",
+      "check": "graph-projection-v1",
+      "requires": [],
+      "authority": "engineering",
+      "priority": 120
+    },
+    {
+      "id": "GRAPH-RUNTIME",
+      "check": "graph-runtime-v1",
+      "requires": [
+        "GRAPH-PROJECTION"
+      ],
+      "authority": "engineering",
+      "priority": 110
+    }
+  ],
+  "tasks": [
+    {
+      "id": "GRAPH-TASKS",
+      "title": "Source-bound task catalogue and concrete package completion map",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-RUNTIME"
+      ],
+      "authority": "engineering",
+      "priority": 150,
+      "write_paths": [
+        "scripts/masterpiece/graph_tasks.py",
+        "scripts/masterpiece/build_blueprint_task_catalog.py",
+        "scripts/masterpiece/graph_product_tasks.py",
+        "scripts/masterpiece/test_graph_product_tasks.py",
+        "scripts/masterpiece/graph_product_declarations.py",
+        "scripts/masterpiece/test_graph_product_declarations.py",
+        "scripts/masterpiece/graph_scope_policy.py",
+        "scripts/masterpiece/test_graph_scopes.py",
+        "scripts/masterpiece/test_graph_admission.py",
+        "docs/product/PRODUCT_DEVELOPMENT_TASKS.json",
+        "docs/product/PRODUCT_TASK_BOUNDARIES.json",
+        "scripts/masterpiece/graph_bootstrap.py",
+        "scripts/masterpiece/test_graph_bootstrap.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/graph_controller.py",
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/engineering-graph.json",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/product/BLUEPRINT_RECONCILIATION_TASKS.json",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/test_graph_controller.py",
+        "scripts/masterpiece/test_engineering_graph_runtime.py",
+        "docs/product/PRODUCT_DEVELOPMENT_PLAN.md",
+        "scripts/masterpiece/graph_repairs.py",
+        "scripts/masterpiece/graph_product_compact.py",
+        "scripts/masterpiece/test_graph_product_compact.py",
+        "docs/product/GENERATED_CONTRACT_PATHS.json",
+        "scripts/masterpiece/graph_product_generated.py",
+        "scripts/masterpiece/test_graph_product_generated.py",
+        "scripts/masterpiece/graph_execution.py",
+        "scripts/masterpiece/test_graph_execution.py",
+        "scripts/masterpiece/test_graph_integration.py"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The graph MUST drive every engineering workstream"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Complete, source-bound task declarations drive package dependencies and next selection without granting approval."
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Packages require every declared child."
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Hostile declaration tests and a real selected child"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "read-only graph errors identify malformed inputs"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "corrected without resetting evidence"
+        }
+      }
+    },
+    {
+      "id": "GRAPH-ADMISSION",
+      "title": "Reviewed implementation admission and exact write ownership",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-TASKS"
+      ],
+      "authority": "engineering",
+      "priority": 149,
+      "write_paths": [
+        "scripts/masterpiece/graph_admission.py",
+        "scripts/masterpiece/graph_bootstrap.py",
+        "scripts/masterpiece/graph_execution.py",
+        "scripts/masterpiece/test_graph_execution.py",
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/graph_product_tasks.py",
+        "scripts/masterpiece/test_graph_product_tasks.py",
+        "scripts/masterpiece/graph_workspace.py",
+        "scripts/masterpiece/graph_scopes.py",
+        "scripts/masterpiece/graph_scope_policy.py",
+        "scripts/masterpiece/test_graph_scopes.py",
+        "scripts/masterpiece/test_graph_workspace.py",
+        "scripts/masterpiece/test_graph_admission.py",
+        "scripts/masterpiece/graph_handoffs.py",
+        "scripts/masterpiece/graph_controller.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/graph_repairs.py",
+        "scripts/masterpiece/test_graph_controller.py",
+        "scripts/masterpiece/test_graph_handoffs.py",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/masterpiece/graph_product_execution.py",
+        "scripts/masterpiece/test_graph_product_execution.py",
+        "scripts/masterpiece/graph_blueprint_capture.py",
+        "scripts/masterpiece/test_graph_blueprint_capture.py",
+        "scripts/masterpiece/graph_product_declarations.py",
+        "scripts/masterpiece/test_graph_product_declarations.py",
+        "scripts/masterpiece/graph_generated.py",
+        "scripts/masterpiece/test_graph_generated.py",
+        "scripts/masterpiece/blueprint_initial_units.py",
+        "scripts/masterpiece/graph_blueprint_initial.py",
+        "scripts/masterpiece/test_graph_blueprint_initial.py"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The graph MUST drive every engineering workstream"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Reviewed authority and exact write ownership admit implementation"
+        },
+        "decision": {
+          "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+          "anchor": "An agent may make and transparently record a choice when it is low-risk"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Positive scoped admission plus stale/overlapping/unsafe/unapproved refusal tests"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "refusing owner/product-scope escalation"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "retain the rejected admission and checkpoint"
+        }
+      }
+    },
+    {
+      "id": "GRAPH-EXECUTION",
+      "title": "Durable scoped implementation execution and recovery",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-ADMISSION"
+      ],
+      "authority": "engineering",
+      "priority": 148,
+      "write_paths": [
+        "scripts/masterpiece/graph_execution.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/masterpiece/engineering_graph.py",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/test_graph_execution.py",
+        "scripts/masterpiece/test_engineering_graph_runtime.py",
+        "scripts/masterpiece/test_graph_controller.py",
+        "scripts/masterpiece/graph_controller.py",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/masterpiece/graph_product_execution.py",
+        "scripts/masterpiece/test_graph_product_execution.py",
+        "scripts/masterpiece/engineering-graph.json",
+        "scripts/masterpiece/graph_lifecycle.py",
+        "scripts/masterpiece/graph_owner_evidence.mjs",
+        "scripts/masterpiece/central_verification.py",
+        "scripts/masterpiece/audit_ledger_generations.py",
+        "scripts/masterpiece/control_plane.py",
+        "scripts/masterpiece/test_detector_contract.py",
+        "scripts/masterpiece/graph_authorities.py",
+        "scripts/masterpiece/graph_tasks.py",
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/graph_bootstrap.py",
+        "scripts/masterpiece/test_graph_authorities.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/README.md"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The graph MUST drive every engineering workstream"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Admitted implementation/check work survives interruption with durable identity and bounded execution."
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Executors and repair loops are\nsubordinates."
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A real joined attempt, crash/lost-ack/duplicate recovery tests and retained logs"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "An interrupted nonterminal attempt without a held lock is INDETERMINATE"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "observe/reconcile before retry, never blindly restart"
+        }
+      }
+    },
+    {
+      "id": "GRAPH-COMPLETION",
+      "title": "Exact-source independent completion evidence and invalidation",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-TASKS"
+      ],
+      "authority": "engineering",
+      "priority": 150,
+      "write_paths": [
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/graph_chapter_review.py",
+        "scripts/masterpiece/graph_product_tasks.py",
+        "scripts/masterpiece/test_graph_product_tasks.py",
+        "scripts/masterpiece/graph_authorities.py",
+        "scripts/masterpiece/graph_review_reference.py",
+        "scripts/masterpiece/graph_controller.py",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/test_graph_controller.py",
+        "scripts/masterpiece/test_graph_authorities.py",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/masterpiece/test_graph_product_execution.py",
+        "scripts/masterpiece/test_graph_blueprint_capture.py"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The graph MUST drive every engineering workstream"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Independently validated, exact-source evidence unlocks only its named task and criteria; changed inputs revoke it."
+        },
+        "decision": {
+          "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+          "anchor": "A broken link is an open requirement."
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Positive and mutated completion replay with downstream invalidation"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "changed inputs revoke it"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "preserve stale receipts and return to the earliest affected node"
+        }
+      }
+    },
+    {
+      "id": "GRAPH-INTEGRATION",
+      "title": "Real joined spec-to-change-to-independent-evidence graph path",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-EXECUTION",
+        "GRAPH-COMPLETION"
+      ],
+      "authority": "engineering",
+      "priority": 147,
+      "write_paths": [
+        "scripts/masterpiece/test_graph_integration.py",
+        "scripts/masterpiece/graph_controller.py",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/masterpiece/test_graph_product_execution.py",
+        "scripts/masterpiece/test_graph_blueprint_capture.py",
+        "scripts/masterpiece/test_graph_product_tasks.py",
+        "scripts/masterpiece/test_graph_authorities.py"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The graph MUST drive every engineering workstream"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "One real spec-to-task-to-change-to-independent-evidence path drives the next eligible task through the primary command."
+        },
+        "decision": {
+          "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+          "anchor": "A test is evidence only when it exercises the authoritative boundary"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Joined primary-command evidence plus missing/stale/failed evidence refusal"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "drives the next eligible task through the primary command"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "checkpoint and resume the last nonterminal node"
+        }
+      }
+    },
+    {
+      "id": "GRAPH-TOOL-PARITY",
+      "title": "Common graph authority across agent adapters and CI",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-INTEGRATION"
+      ],
+      "authority": "engineering",
+      "priority": 146,
+      "write_paths": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        ".cursor/rules/brightpath-masterpiece.mdc",
+        "scripts/ci-local-gates.sh",
+        ".github/workflows/code-quality-gates.yml",
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/test_graph_integration.py",
+        "scripts/masterpiece/graph_scope_policy.py",
+        "scripts/masterpiece/test_graph_scopes.py",
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/test_engineering_graph.py",
+        ".github/workflows/branch-protection-check.yml",
+        "scripts/test-verification-workflow-guards.py",
+        "docs/ops/BRANCHING_STRATEGY.md"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The graph MUST drive every engineering workstream"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Codex, Claude Code, Cursor and CI consume the same graph and cannot redefine scope, completion or sweep authority."
+        },
+        "decision": {
+          "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+          "anchor": "The workflow is tool-neutral. Repository adapters MUST remain thin"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Adapter/CI checks and graph-controlled handoff rehearsal"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "cannot redefine scope, completion or sweep authority"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "fix the divergent adapter, retain findings, then rerun the common contract"
+        }
+      }
+    },
+    {
+      "id": "GRAPH-DASHBOARD",
+      "title": "Read-only local live engineering graph dashboard",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-TASKS"
+      ],
+      "authority": "engineering",
+      "priority": 151,
+      "write_paths": [
+        "scripts/masterpiece/graph_dashboard.py",
+        "scripts/masterpiece/test_graph_dashboard.py",
+        "scripts/masterpiece/graph_repairs.py",
+        "scripts/masterpiece/test_graph_scopes.py",
+        "scripts/masterpiece/test_graph_handoffs.py",
+        "scripts/masterpiece/graph_execution.py",
+        "scripts/masterpiece/test_graph_execution.py",
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/test_graph_integration.py",
+        "scripts/masterpiece/graph_agent_topology.py",
+        "scripts/masterpiece/test_graph_agent_topology.py",
+        "scripts/masterpiece/dashboard/server.mjs",
+        "scripts/masterpiece/dashboard/server.test.mjs",
+        "scripts/masterpiece/dashboard/build.mjs",
+        "scripts/masterpiece/dashboard/browser.test.mjs",
+        "scripts/masterpiece/dashboard/index.html",
+        "scripts/masterpiece/dashboard/App.tsx",
+        "scripts/masterpiece/dashboard/GraphView.tsx",
+        "scripts/masterpiece/dashboard/model.ts",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/masterpiece/test_engineering_graph_runtime.py",
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/graph_product_execution.py",
+        "scripts/masterpiece/graph_generated.py",
+        "scripts/masterpiece/control_plane.py",
+        "scripts/masterpiece/graph_workspace.py",
+        "scripts/masterpiece/graph_blueprint_capture.py",
+        "scripts/masterpiece/test_graph_controller.py",
+        "scripts/masterpiece/test_graph_authorities.py",
+        "scripts/masterpiece/test_graph_generated.py",
+        "scripts/masterpiece/test_graph_product_execution.py"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The owner explicitly requested a read-only local browser dashboard"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Display dependencies, current task, running checks, results and elapsed time"
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The dashboard is an observer, never a second planner or approval authority."
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Exercise actual localhost HTTP and browser rendering"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Every independently refreshed view shows its observation time and freshness."
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Stopping or restarting the viewer must preserve all graph and evidence state."
+        }
+      }
+    },
+    {
+      "id": "GRAPH-AGENT-LAUNCH",
+      "title": "Selected Graph Engineering context and worker bridge with exact path bounds",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-TOOL-PARITY",
+        "GRAPH-DASHBOARD"
+      ],
+      "authority": "engineering",
+      "priority": 145,
+      "write_paths": [
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/graph_agent_topology.py",
+        "scripts/masterpiece/graph_agent_execution.py",
+        "scripts/masterpiece/graph_ge_bridge.py",
+        "scripts/masterpiece/test_graph_agent_topology.py",
+        "scripts/masterpiece/test_graph_agent_execution.py",
+        "scripts/masterpiece/test_graph_ge_bridge.py",
+        "scripts/masterpiece/graph_scope_policy.py",
+        "scripts/masterpiece/test_graph_scopes.py",
+        "scripts/masterpiece/graph_controller.py",
+        "scripts/masterpiece/test_graph_controller.py",
+        "scripts/masterpiece/graph_handoffs.py",
+        "scripts/masterpiece/test_graph_handoffs.py",
+        "scripts/masterpiece/graph_workspace.py",
+        "scripts/masterpiece/test_graph_workspace.py",
+        "scripts/masterpiece/graph_dashboard.py",
+        "scripts/masterpiece/test_graph_dashboard.py",
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/test_engineering_graph_runtime.py",
+        ".graph/project.json"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The graph selects and retains one engineering task before a coding-agent launch."
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The coding agent writes only in its isolated worktree."
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The launch grants no approval of candidate bytes, requirement,"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Hostile launch tests prove selected-task, source, scope, process,"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The dashboard reports only retained observed worker identity and"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A dead or\nuncertain worker remains nonterminal"
+        }
+      }
+    },
+    {
+      "id": "GRAPH-PR-PUBLICATION",
+      "title": "Owned short-lived Git branch, draft PR and hosted CI evidence",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-AGENT-LAUNCH"
+      ],
+      "authority": "engineering",
+      "priority": 144,
+      "write_paths": [
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/graph_git_publication.py",
+        "scripts/masterpiece/test_graph_git_publication.py",
+        "scripts/masterpiece/graph_controller.py",
+        "scripts/masterpiece/test_graph_controller.py",
+        "scripts/masterpiece/graph_handoffs.py",
+        "scripts/masterpiece/test_graph_handoffs.py",
+        "scripts/masterpiece/graph_workspace.py",
+        "scripts/masterpiece/test_graph_workspace.py",
+        "scripts/masterpiece/graph_scopes.py",
+        "scripts/masterpiece/test_graph_scopes.py",
+        "scripts/masterpiece/graph_scope_policy.py",
+        "scripts/masterpiece/graph_execution.py",
+        "scripts/masterpiece/test_graph_execution.py",
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/graph_product_execution.py",
+        "scripts/masterpiece/test_graph_product_execution.py",
+        "scripts/masterpiece/test_engineering_graph_runtime.py",
+        ".github/brightpath-pr-contract.json"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A separate selected engineering task owns Git and GitHub publication of a"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "the owned short-lived branch and creates or observes a draft PR targeting `dev`."
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "lineage may carry that effect over commit-only source identity changes; a new"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "publication tests prove protected-branch, stale-dev, dirty/out-of-scope,"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "The graph reports the exact draft PR URL, head SHA and hosted check identities"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "An ambiguous remote write is never\nrepeated until branch and PR state are re-read and reconciled."
+        }
+      }
+    },
+    {
+      "id": "GRAPH-DETECTOR-COMPAT",
+      "title": "Versioned canonical detector profile with exact protocol calibration",
+      "package": "GRAPH-SETUP",
+      "requires": [
+        "GRAPH-AGENT-LAUNCH"
+      ],
+      "authority": "engineering",
+      "priority": 143,
+      "write_paths": [
+        "scripts/masterpiece/engineering_graph.py",
+        "scripts/masterpiece/graph_check_worker.py",
+        "scripts/masterpiece/engineering_graph_runtime.py",
+        "scripts/masterpiece/test_engineering_graph.py",
+        "scripts/ci-local-gates.sh",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/control_plane.py",
+        "scripts/masterpiece/detector_profiles.py",
+        "scripts/masterpiece/detector-provider-profiles.json",
+        "scripts/masterpiece/test_detector_contract.py",
+        "scripts/masterpiece/test_control_plane.py",
+        "scripts/masterpiece/graph_completion.py",
+        "scripts/masterpiece/test_graph_completion.py",
+        "scripts/masterpiece/test_engineering_graph_runtime.py"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A separately selected GRAPH-DETECTOR-COMPAT task consumes the reviewed"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Each detector run binds\nthe exact installed CLI realpath"
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A newer\navailable version is a candidate"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Independent hostile tests cover changed fields, missing terminal events,"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "A changed or unmeasured\nprofile blocks the detector run"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Retain\nhistorical detector receipts under their original profile"
+        }
+      }
+    },
+    {
+      "id": "BP-REVIEW-CAPTURE",
+      "title": "Capture and import the independently reviewed complete Blueprint submission",
+      "package": "BLUEPRINT-RECONCILIATION",
+      "requires": [
+        "BP-RECON-001",
+        "BP-RECON-002",
+        "BP-RECON-003",
+        "BP-RECON-004",
+        "BP-RECON-005",
+        "BP-RECON-006",
+        "BP-RECON-007",
+        "BP-RECON-008",
+        "BP-RECON-009",
+        "BP-RECON-010",
+        "BP-RECON-011",
+        "BP-RECON-012",
+        "BP-RECON-013",
+        "BP-RECON-014",
+        "BP-RECON-015",
+        "BP-RECON-016",
+        "BP-RECON-017",
+        "BP-RECON-018",
+        "BP-RECON-019",
+        "BP-RECON-020",
+        "BP-RECON-021",
+        "BP-RECON-022",
+        "BP-RECON-023",
+        "BP-RECON-024",
+        "BP-RECON-025",
+        "BP-RECON-026",
+        "BP-RECON-027"
+      ],
+      "authority": "engineering",
+      "priority": 126,
+      "write_paths": [
+        "docs/architecture/BLUEPRINT_RECONCILIATION.json",
+        "docs/architecture/BLUEPRINT_RECONCILIATION.md",
+        "docs/product/BLUEPRINT_RECONCILIATION_TASKS.json",
+        "docs/architecture/evidence/BLUEPRINT_REVIEW.json",
+        "docs/architecture/evidence/BLUEPRINT_REVIEW.capture.json"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+          "anchor": "dedicated\nbounded fresh-process review matrix"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Initial Blueprint review capture and import"
+        },
+        "decision": {
+          "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+          "anchor": "Approval is necessary, but it is not evidence"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Initial Blueprint review capture and import"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Initial Blueprint review capture and import"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "Initial Blueprint review capture and import"
+        }
+      }
+    },
+    {
+      "id": "H1-HARNESS",
+      "title": "Canonical H1 harness evidence and recovery",
+      "package": "H1",
+      "requires": [
+        "GRAPH-SETUP"
+      ],
+      "authority": "engineering",
+      "priority": 80,
+      "write_paths": [
+        "scripts/masterpiece/control_plane.py",
+        "scripts/masterpiece/run-round.sh",
+        "scripts/masterpiece/graph_lifecycle.py",
+        "scripts/masterpiece/graph_authorities.py",
+        "scripts/masterpiece/test_graph_authorities.py",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/README.md",
+        "scripts/masterpiece/vitest-proof-reporter.mjs",
+        "scripts/masterpiece/vitest-proof-reporter.test.mjs",
+        "scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs",
+        "scripts/masterpiece/fixtures/vitest-proof/native.fixture.mjs",
+        "scripts/masterpiece/fixtures/vitest-proof/vitest.config.mjs"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        }
+      }
+    },
+    {
+      "id": "H2-LAUNCHER-RECOVERY",
+      "title": "Canonical H2 harness evidence and recovery",
+      "package": "H2",
+      "requires": [
+        "GRAPH-SETUP",
+        "H1",
+        "GIT-AUTHORITY"
+      ],
+      "authority": "engineering",
+      "priority": 70,
+      "write_paths": [
+        "scripts/masterpiece/control_plane.py",
+        "scripts/masterpiece/run-round.sh",
+        "scripts/masterpiece/graph_lifecycle.py",
+        "scripts/masterpiece/graph_authorities.py",
+        "scripts/masterpiece/test_graph_authorities.py",
+        "docs/architecture/ENGINEERING_GRAPH.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "scripts/masterpiece/README.md"
+      ],
+      "trace": {
+        "outcome": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "acceptance": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "decision": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "verification": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "signal": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        },
+        "recovery": {
+          "path": "docs/architecture/ENGINEERING_GRAPH.md",
+          "anchor": "G01 canonical lifecycle routing"
+        }
+      }
+    }
+  ],
+  "packages": [
+    {
+      "id": "GRAPH-SETUP",
+      "title": "Finish graph-primary specification, task, evidence and execution orchestration end to end",
+      "requires": [
+        "GRAPH-RUNTIME"
+      ],
+      "authority": "engineering",
+      "priority": 130
+    },
+    {
+      "id": "BLUEPRINT-RECONCILIATION",
+      "title": "Source-bound Blueprint reconciliation into requirements, acceptance criteria and reviewed task evidence",
+      "requires": [
+        "GRAPH-SETUP"
+      ],
+      "authority": "engineering",
+      "priority": 125
+    },
+    {
+      "id": "BLUEPRINT-SEMANTICS",
+      "title": "Canonical independent Blueprint review admission",
+      "requires": [
+        "BLUEPRINT-RECONCILIATION"
+      ],
+      "authority": "engineering",
+      "priority": 100
+    },
+    {
+      "id": "D1",
+      "title": "Reconcile the entire Blueprint and requirement register",
+      "requires": [
+        "BLUEPRINT-SEMANTICS"
+      ],
+      "authority": "engineering",
+      "priority": 100
+    },
+    {
+      "id": "D2",
+      "title": "Country, institution and provider policy packs",
+      "requires": [],
+      "authority": "engineering",
+      "priority": 90
+    },
+    {
+      "id": "D3",
+      "title": "Shared identity, scope, effects, offline, files and events",
+      "requires": [
+        "D1",
+        "D2"
+      ],
+      "authority": "engineering",
+      "priority": 80
+    },
+    {
+      "id": "D4",
+      "title": "All Blueprint product journeys",
+      "requires": [
+        "D1",
+        "D2",
+        "D3"
+      ],
+      "authority": "engineering",
+      "priority": 70
+    },
+    {
+      "id": "D5",
+      "title": "Locale, devices, recovery and operational acceptance",
+      "requires": [
+        "D4"
+      ],
+      "authority": "engineering",
+      "priority": 60
+    },
+    {
+      "id": "H1",
+      "title": "Finish recorded proof-harness defects",
+      "requires": [],
+      "authority": "engineering",
+      "priority": 80
+    },
+    {
+      "id": "H2",
+      "title": "Qualifying launcher authority and current-tree recovery",
+      "requires": [
+        "H1",
+        "GIT-AUTHORITY"
+      ],
+      "authority": "engineering",
+      "priority": 70
+    },
+    {
+      "id": "GIT-AUTHORITY",
+      "title": "Authorized protected-branch settlement and committed launcher",
+      "requires": [],
+      "authority": "owner",
+      "priority": 70
+    },
+    {
+      "id": "CENTRAL",
+      "title": "Current complete canonical verification battery",
+      "requires": [
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "H2"
+      ],
+      "authority": "engineering",
+      "priority": 50
+    },
+    {
+      "id": "ZERO",
+      "title": "Complete qualified zero anchor",
+      "requires": [
+        "CENTRAL"
+      ],
+      "authority": "engineering",
+      "priority": 40
+    },
+    {
+      "id": "REPEAT-1",
+      "title": "First full unchanged qualified repeat",
+      "requires": [
+        "ZERO"
+      ],
+      "authority": "engineering",
+      "priority": 30
+    },
+    {
+      "id": "REPEAT-2",
+      "title": "Second full unchanged qualified repeat",
+      "requires": [
+        "REPEAT-1"
+      ],
+      "authority": "engineering",
+      "priority": 20
+    },
+    {
+      "id": "R1",
+      "title": "Authorized production release and aftercare",
+      "requires": [
+        "D5",
+        "REPEAT-2"
+      ],
+      "authority": "owner",
+      "priority": 10
+    }
+  ]
+}

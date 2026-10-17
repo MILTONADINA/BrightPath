@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import { fetchFinancialChartData } from "@/lib/api/analytics";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { toFinancialChartPoints } from "./financial-chart-points";
 import {
   LineChart,
   Line,
@@ -13,13 +15,17 @@ import {
 } from "recharts";
 
 export default function FinancialChart() {
-  const { data: financialData } = useQuery({
+  const { data: financialData, error, refetch } = useQuery({
     queryKey: ["financial-chart"],
     queryFn: async () => {
       const data = await fetchFinancialChartData();
-      return data as Array<{ month: string; revenue: number }>;
+      return toFinancialChartPoints(data);
     },
   });
+
+  if (error) {
+    return <ErrorState error={error} title="Financial data unavailable" retry={() => void refetch()} />;
+  }
 
   if (!financialData || financialData.length === 0) {
     return (
@@ -39,10 +45,24 @@ export default function FinancialChart() {
         <Legend />
         <Line
           type="monotone"
-          dataKey="revenue"
+          dataKey="chartInvoiced"
           stroke="hsl(var(--primary))"
           strokeWidth={2}
-          name="Revenue ($)"
+          name="Invoiced"
+        />
+        <Line
+          type="monotone"
+          dataKey="chartCollected"
+          stroke="hsl(var(--success))"
+          strokeWidth={2}
+          name="Collected"
+        />
+        <Line
+          type="monotone"
+          dataKey="chartOutstanding"
+          stroke="hsl(var(--warning))"
+          strokeWidth={2}
+          name="Outstanding"
         />
       </LineChart>
     </ResponsiveContainer>

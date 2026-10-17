@@ -22,14 +22,13 @@ import Box from "@mui/material/Box";
 export default function PDFGenerator() {
   const [paymentId, setPaymentId] = useState("");
   const [invoiceId, setInvoiceId] = useState("");
-  const [email, setEmail] = useState("");
 
   const generateReceipt = useGenerateReceiptPDF();
   const generateInvoice = useGenerateInvoicePDF();
 
   const handleGenerateReceipt = () => {
     if (paymentId) {
-      generateReceipt.mutate({ paymentId, email: email || undefined });
+      generateReceipt.mutate({ paymentId });
     }
   };
 
@@ -74,15 +73,9 @@ export default function PDFGenerator() {
           <Card>
             <CardHeader><CardTitle>Generate Receipt</CardTitle><CardDescription>Generate a PDF receipt for a payment</CardDescription></CardHeader>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Payment ID</Label>
-                  <Input value={paymentId} onChange={(e) => setPaymentId(e.target.value)} placeholder="Enter payment ID..." />
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Email (Optional)</Label>
-                  <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Send copy to email..." />
-                </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label>Payment ID</Label>
+                <Input value={paymentId} onChange={(e) => setPaymentId(e.target.value)} placeholder="Enter payment ID..." />
               </Box>
               <Button onClick={handleGenerateReceipt} disabled={!paymentId || generateReceipt.isPending}>
                 {generateReceipt.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />}

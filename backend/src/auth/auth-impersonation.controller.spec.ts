@@ -10,7 +10,11 @@ describe('AuthImpersonationController', () => {
   let impersonation: { [k: string]: jest.Mock };
   let audit: { fetchLogs: jest.Mock; fetchStats: jest.Mock };
 
-  const req = { user: { sub: 'admin-1', tenant_id: 'tenant-1' } } as never;
+  const req = {
+    user: { sub: 'admin-1', tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+    authorizedRoles: ['admin'],
+  } as never;
 
   beforeEach(async () => {
     impersonation = {
@@ -44,7 +48,11 @@ describe('AuthImpersonationController', () => {
   describe('getImpersonationLogs', () => {
     it('passes tenant-from-JWT and the query filters', async () => {
       await controller.getImpersonationLogs(req, { limit: 20 });
-      expect(audit.fetchLogs).toHaveBeenCalledWith('tenant-1', { limit: 20 });
+      expect(audit.fetchLogs).toHaveBeenCalledWith(
+        'tenant-1',
+        { limit: 20 },
+        { tenantWide: true, organizationIds: [] },
+      );
     });
 
     it('defaults tenant to empty string when missing', async () => {
@@ -52,19 +60,25 @@ describe('AuthImpersonationController', () => {
         { user: { sub: 'admin-1' } } as never,
         {},
       );
-      expect(audit.fetchLogs).toHaveBeenCalledWith('', {});
+      expect(audit.fetchLogs).toHaveBeenCalledWith('', {}, undefined);
     });
   });
 
   describe('getImpersonationStats', () => {
     it('passes tenant-from-JWT and periodDays', async () => {
       await controller.getImpersonationStats(req, { periodDays: 7 });
-      expect(audit.fetchStats).toHaveBeenCalledWith('tenant-1', 7);
+      expect(audit.fetchStats).toHaveBeenCalledWith('tenant-1', 7, {
+        tenantWide: true,
+        organizationIds: [],
+      });
     });
 
     it('passes undefined periodDays through', async () => {
       await controller.getImpersonationStats(req, {});
-      expect(audit.fetchStats).toHaveBeenCalledWith('tenant-1', undefined);
+      expect(audit.fetchStats).toHaveBeenCalledWith('tenant-1', undefined, {
+        tenantWide: true,
+        organizationIds: [],
+      });
     });
   });
 
@@ -76,6 +90,42 @@ describe('AuthImpersonationController', () => {
         'admin-1',
         'tenant-1',
         dto,
+        false,
+      );
+    });
+
+    it('admits a global platform administrator and lets the service derive target tenant', async () => {
+      const dto = { targetUserId: 'target-1', reason: 'support' };
+      await controller.startImpersonation(
+        {
+          user: { sub: 'platform-1' },
+          authorizedRoles: ['platform_admin'],
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        } as never,
+        dto,
+      );
+      expect(impersonation.startImpersonation).toHaveBeenCalledWith(
+        'platform-1',
+        '',
+        dto,
+        true,
+      );
+    });
+
+    it('does not treat a tenant-scoped platform role as global authority', async () => {
+      await controller.startImpersonation(
+        {
+          user: { sub: 'platform-1', tenant_id: 'tenant-1' },
+          authorizedRoles: ['platform_admin'],
+        } as never,
+        { targetUserId: 'target-1', reason: 'support' },
+      );
+
+      expect(impersonation.startImpersonation).toHaveBeenCalledWith(
+        'platform-1',
+        'tenant-1',
+        expect.any(Object),
+        false,
       );
     });
 
@@ -85,6 +135,8 @@ describe('AuthImpersonationController', () => {
         'sess-1',
         'admin-1',
         'tenant-1',
+        { tenantWide: true, organizationIds: [] },
+        false,
       );
     });
 

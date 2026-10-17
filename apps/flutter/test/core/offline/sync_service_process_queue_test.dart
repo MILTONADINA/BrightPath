@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
 import 'package:brightpath/core/offline/sync_rate_limit_bucket.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
@@ -44,7 +45,7 @@ void main() {
       await service.processQueue();
 
       expect(api.calls.any((c) => c.startsWith('PATCH /sync/record/grades')),
-          isTrue);
+          isTrue,);
     });
 
     test('processes a delete operation and calls DELETE', () async {
@@ -57,7 +58,7 @@ void main() {
       await service.processQueue();
 
       expect(api.calls.any((c) => c.startsWith('DELETE /sync/record/grades')),
-          isTrue);
+          isTrue,);
     });
 
     test('marks failed when API throws and increments retries', () async {
@@ -82,6 +83,52 @@ void main() {
 
       expect(queue.conflictedCount, 1);
       expect(queue.pendingCount, 0);
+    });
+
+    test('persists an exact server tombstone capability with the conflict',
+        () async {
+      final token = List.filled(64, 'a').join();
+      final api = RecordingApiClient()
+        ..shouldThrow = true
+        ..conflictStatusCode = 409
+        ..conflictResponseData = {
+          'error': {
+            'code': 'SYNC.CONFLICT',
+            'details': {'tombstone_token': token},
+          },
+        };
+      final queue = await makeQueue([makeOp(id: 'grade-revival')]);
+      final service = SyncService(api: api, queue: queue);
+
+      await service.processQueue();
+
+      expect(queue.conflicted, hasLength(1));
+      expect(queue.conflicted.single.id, 'grade-revival');
+      expect(queue.conflicted.single.data['_tombstone_token'], token);
+      expect(queue.conflicted.single.data, hasLength(3));
+    });
+
+    test('does not persist a malformed tombstone capability', () async {
+      final api = RecordingApiClient()
+        ..shouldThrow = true
+        ..conflictStatusCode = 409
+        ..conflictResponseData = {
+          'error': {
+            'code': 'SYNC.CONFLICT',
+            'details': {'tombstone_token': 'attacker-controlled-short-token'},
+          },
+        };
+      final queue = await makeQueue([makeOp(id: 'grade-no-token')]);
+      final service = SyncService(api: api, queue: queue);
+
+      await service.processQueue();
+
+      expect(queue.conflicted, hasLength(1));
+      expect(
+        queue.conflicted.single.data.containsKey('_tombstone_token'),
+        isFalse,
+      );
+      expect(queue.conflicted.single.data, hasLength(2));
     });
 
     test('keeps an in-progress idempotency reservation retryable', () async {

@@ -30,7 +30,9 @@ describe('TvetUnitInstructorController', () => {
 
     const result = await controller.assign(dto as any, req);
 
-    expect(service.assign).toHaveBeenCalledWith(dto, 'u1');
+    expect(service.assign).toHaveBeenCalledWith(dto, 'u1', {
+      organizationScope: { tenantWide: false, organizationIds: [] },
+    });
     expect(result).toEqual({ id: 'a1' });
   });
 
@@ -43,6 +45,7 @@ describe('TvetUnitInstructorController', () => {
     expect(service.assign).toHaveBeenCalledWith(
       { unitId: 'unit1', instructorId: 'inst1' },
       '',
+      { organizationScope: { tenantWide: false, organizationIds: [] } },
     );
   });
 });

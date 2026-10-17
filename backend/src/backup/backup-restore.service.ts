@@ -1,4 +1,5 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BackupExportResult } from './backup.service';
 import { buildRestoreRow } from './backup-restore-allowlist';
@@ -8,6 +9,7 @@ import {
   CLEAR_DIRECTIVE_KEY,
   parseClearDirective,
 } from './backup-restore-guard.helper';
+import { lockRestoreParents } from './backup-restore-lock.helper';
 
 type RestoreRow = Record<string, unknown>;
 type RestoreModel = {
@@ -90,21 +92,6 @@ export class BackupRestoreService {
       };
     }
 
-    // Data-loss guard: deleting these parents cascades transitively (grades,
-    // timetables, class_subjects, LMS material, HOD/staff assignments,
-    // invoice items…). Abort before touching anything if any of it is live.
-    const { unchecked } = await assertNoCascadeWipe(
-      this.prisma,
-      tenantId,
-      targets,
-      new Set(targets),
-    );
-    if (unchecked.length > 0) {
-      this.logger.warn(
-        `Cascade guard could not check ${unchecked.length} table(s): ${unchecked.join(', ')}`,
-      );
-    }
-
     this.logger.warn(
       `Starting data restore for tenant ${tenantId} from backup dated ${backup.exportedAt}`,
     );
@@ -112,24 +99,40 @@ export class BackupRestoreService {
     const restoredTables: string[] = [];
     let totalRecords = 0;
 
-    await this.prisma.$transaction(async (tx) => {
-      for (const table of BackupRestoreService.RESTORE_ORDER) {
-        const isCleared = cleared.has(table);
-        const source = rows.get(table);
-        if (!source && !isCleared) continue;
-        const model = (tx as unknown as Record<string, RestoreModel>)[table];
-        const data = (source ?? []).map((r) =>
-          buildRestoreRow(table, r, tenantId),
-        );
-        await assertRestoreFksInTenant(tx as never, table, data, tenantId);
-        await model.deleteMany({ where: { tenant_id: tenantId } });
-        if (data.length > 0) {
-          await model.createMany({ data });
-          restoredTables.push(table);
-          totalRecords += data.length;
+    // The exposure counts and the destructive writes MUST share one
+    // transaction: counting outside it let a child committed in between be
+    // cascade-erased with both requests reporting success. Locking the target
+    // parents FOR UPDATE first serialises direct FK inserts behind the restore;
+    // SERIALIZABLE closes the transitive tail the row locks cannot reach.
+    await this.prisma.$transaction(
+      async (tx) => {
+        restoredTables.length = 0;
+        totalRecords = 0;
+        await lockRestoreParents(tx, tenantId, targets);
+        // Data-loss guard: deleting these parents cascades transitively
+        // (grades, timetables, class_subjects, LMS material + raw-SQL discussion
+        // forums, HOD/staff assignments, invoice items…). Abort before touching
+        // anything if any of it is live or cannot be verified.
+        await assertNoCascadeWipe(tx, tenantId, targets, new Set(targets));
+        for (const table of BackupRestoreService.RESTORE_ORDER) {
+          const isCleared = cleared.has(table);
+          const source = rows.get(table);
+          if (!source && !isCleared) continue;
+          const model = (tx as unknown as Record<string, RestoreModel>)[table];
+          const data = (source ?? []).map((r) =>
+            buildRestoreRow(table, r, tenantId),
+          );
+          await assertRestoreFksInTenant(tx as never, table, data, tenantId);
+          await model.deleteMany({ where: { tenant_id: tenantId } });
+          if (data.length > 0) {
+            await model.createMany({ data });
+            restoredTables.push(table);
+            totalRecords += data.length;
+          }
         }
-      }
-    });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
 
     this.logger.log(
       `Restore complete for tenant ${tenantId}: ${totalRecords} records across ${restoredTables.length} tables`,
@@ -151,6 +154,11 @@ export class BackupRestoreService {
     }
     if (!backup.metadata.version) {
       throw new BadRequestException('Invalid backup format: missing version');
+    }
+    if (backup.metadata.complete === false) {
+      throw new BadRequestException(
+        'Invalid backup format: export is incomplete and cannot be restored. Generate a complete backup and retry.',
+      );
     }
     if (backup.tenantId && backup.tenantId !== tenantId) {
       throw new BadRequestException(

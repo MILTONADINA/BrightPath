@@ -18,10 +18,12 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
+const COMMUNICATION_WINDOW = 50;
+
 interface Communication { id: string; type: string; subject?: string; body: string; status: string; created_at: string; sent_at?: string; _count?: { recipients: number; sent?: number; failed?: number }; }
 
 export default function CommunicationsHub() {
-  const { data: communications, isLoading, error, } = useCommunications(50);
+  const { data: communications, isLoading, error, } = useCommunications(COMMUNICATION_WINDOW);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -39,6 +41,8 @@ export default function CommunicationsHub() {
     );
   }
   const typedCommunications = (communications || []) as Communication[];
+  // INV-TRUTH-004 / INV-VERIFY-013: these values describe the capped newest-
+  // first page, not all tenant communications, so every label names the window.
   const sent = typedCommunications.filter(c => c.status === "sent");
   const draft = typedCommunications.filter(c => c.status === "draft");
   const totalRecipients = typedCommunications.reduce((s, c) => s + (c._count?.recipients || 0), 0);
@@ -53,28 +57,28 @@ export default function CommunicationsHub() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Messages</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Messages loaded ({COMMUNICATION_WINDOW} maximum)</CardTitle>
             <MessageIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedCommunications.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sent</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sent ({COMMUNICATION_WINDOW} most recent communications)</CardTitle>
             <SendIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{sent.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Drafts</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Drafts ({COMMUNICATION_WINDOW} most recent communications)</CardTitle>
             <DraftsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>{draft.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Recipients</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Recipients ({COMMUNICATION_WINDOW} most recent communications)</CardTitle>
             <PeopleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{totalRecipients}</Box></CardContent>
@@ -82,7 +86,7 @@ export default function CommunicationsHub() {
       </Box>
 
       <Card>
-        <CardHeader><CardTitle>Communications</CardTitle><CardDescription>{typedCommunications.length} messages</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Communications</CardTitle><CardDescription>Showing {Math.min(typedCommunications.length, 30)} rows from {typedCommunications.length} loaded communications ({COMMUNICATION_WINDOW} maximum)</CardDescription></CardHeader>
         <CardContent>
           {typedCommunications.length > 0 ? (
             <Table>

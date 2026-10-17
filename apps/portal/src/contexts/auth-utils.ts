@@ -1,4 +1,4 @@
-import { ROLE_HIERARCHY, PERMISSIONS } from "@/lib/rbac-constants";
+import { normalizeRole, PERMISSIONS } from "@/lib/rbac-constants";
 import type { UserRole } from "./auth-types";
 
 /**
@@ -37,14 +37,6 @@ export function checkHasPermission(roles: UserRole[], permission: string): boole
 }
 
 /**
- * Get the highest role hierarchy level for the user's roles.
- */
-export function getRoleHierarchyLevel(roles: UserRole[]): number {
-  const hierarchyLevels = ROLE_HIERARCHY;
-  return Math.max(...roles.map((r) => hierarchyLevels[r.role] || 0));
-}
-
-/**
  * Normalize raw role strings from the database into UserRole objects.
  * Handles aliasing (e.g. finance_officer -> finance, school_admin -> admin).
  */
@@ -52,16 +44,10 @@ export function normalizeRoles(rawRoles: { role?: string }[]): UserRole[] {
   const normalized: UserRole[] = [];
 
   rawRoles.forEach((r) => {
-    const raw = String(r.role || "");
+    const raw = String(r.role || "").toLowerCase().trim();
     if (raw) {
-      let role = raw;
-      if (role === 'finance_officer') role = 'finance';
-      if (role === 'head_of_department') role = 'hod';
-      if (role === 'school_admin') role = 'admin';
-      if (role === 'school_owner') role = 'owner';
-      if (role === 'super_admin') role = 'platform_admin';
-
-      normalized.push({ role: role as UserRole["role"] });
+      const role = normalizeRole(raw);
+      if (role) normalized.push({ role: role as UserRole["role"] });
     }
   });
 

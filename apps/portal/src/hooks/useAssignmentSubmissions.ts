@@ -12,13 +12,14 @@ import {
 } from "@/hooks/useAssignments";
 import type { SubmissionWithDetails } from "@/hooks/useAssignments";
 import type { SubmissionStatus } from "@/types/database";
+import { parseGradeScore } from "@/components/teacher/gradeScore";
 
 export function useAssignmentSubmissionsData(assignmentId: string) {
   const [statusFilter, setStatusFilter] = useState<SubmissionStatus | "all">("all");
   const [selectedSubmission, setSelectedSubmission] =
     useState<SubmissionWithDetails | null>(null);
   const [gradeDialogOpen, setGradeDialogOpen] = useState(false);
-  const [gradeScore, setGradeScore] = useState<number>(0);
+  const [gradeScore, setGradeScore] = useState<string>("0");
   const [gradeGrade, setGradeGrade] = useState<string>("");
   const [gradeFeedback, setGradeFeedback] = useState<string>("");
   const [returnDialogOpen, setReturnDialogOpen] = useState(false);
@@ -69,7 +70,7 @@ export function useAssignmentSubmissionsData(assignmentId: string) {
 
   const openGradeDialog = (submission: SubmissionWithDetails) => {
     setSelectedSubmission(submission);
-    setGradeScore(submission.score || 0);
+    setGradeScore(String(submission.score ?? 0));
     setGradeGrade(submission.grade || "");
     setGradeFeedback(submission.feedback || "");
     setGradeDialogOpen(true);
@@ -86,7 +87,7 @@ export function useAssignmentSubmissionsData(assignmentId: string) {
 
     await gradeSubmission.mutateAsync({
       submission_id: selectedSubmission.id,
-      score: gradeScore,
+      score: parseGradeScore(gradeScore, Number(assignment?.max_score ?? 0)),
       grade: gradeGrade || undefined,
       feedback: gradeFeedback || undefined,
       // R70: the Grade dialog FINALIZES a grade (status='graded'). Sending

@@ -17,7 +17,7 @@ vi.mock('react-router-dom', () => ({
 }));
 
 // Mock supabase
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn().mockResolvedValue({
@@ -99,7 +99,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '@/lib/api/backendApi';
 
 // Import after mocks
@@ -111,6 +111,10 @@ describe('OwnerOnboarding', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSearch = '';
+    vi.mocked(supabase.auth.getUser).mockResolvedValue({
+      data: { user: { id: 'user1', email: 'test@test.com', user_metadata: {} } },
+      error: null,
+    } as any);
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -213,13 +217,23 @@ describe('OwnerOnboarding', () => {
     });
   });
 
-  it('should handle getUser error gracefully', async () => {
+  it('fails closed to auth when getUser rejects', async () => {
     vi.mocked(supabase.auth.getUser).mockRejectedValueOnce(new Error('Auth error'));
 
     renderPage();
-    // Should still render (isChecking becomes false in catch block)
     await waitFor(() => {
-      expect(screen.getByTestId('onboarding-flow')).toBeInTheDocument();
+      expect(mockNavigate).toHaveBeenCalledWith('/auth');
     });
+    expect(screen.queryByTestId('onboarding-flow')).not.toBeInTheDocument();
+  });
+
+  it('fails closed to auth when getUser resolves an error', async () => {
+    vi.mocked(supabase.auth.getUser).mockResolvedValueOnce({
+      data: { user: null }, error: new Error('Auth unavailable'),
+    } as any);
+
+    renderPage();
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/auth'));
+    expect(screen.queryByTestId('onboarding-flow')).not.toBeInTheDocument();
   });
 });

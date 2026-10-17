@@ -6,7 +6,7 @@ const authMocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
 }));
 
-vi.mock("@/integrations/supabase/client", () => ({
+vi.mock("@/lib/auth/supabase-client", () => ({
   supabase: {
     auth: authMocks,
   },
@@ -161,8 +161,8 @@ describe("signInInvitedUser", () => {
     });
   });
 
-  it("throws a Supabase resolved error instead of reporting false success", async () => {
-    const authError = new Error("Invalid login credentials");
+  it("maps a resolved provider diagnostic to the stable credential failure", async () => {
+    const authError = new Error("User not found");
     authMocks.signInWithPassword.mockResolvedValue({
       data: { user: null },
       error: authError,
@@ -170,7 +170,17 @@ describe("signInInvitedUser", () => {
 
     await expect(
       signInInvitedUser("teacher@example.com", "StrongPassword123!"),
-    ).rejects.toBe(authError);
+    ).rejects.toThrow("Invalid email or password");
+  });
+
+  it("maps a thrown provider diagnostic to the stable credential failure", async () => {
+    authMocks.signInWithPassword.mockRejectedValue(
+      new Error("account disabled: internal diagnostic"),
+    );
+
+    await expect(
+      signInInvitedUser("teacher@example.com", "StrongPassword123!"),
+    ).rejects.toThrow("Invalid email or password");
   });
 
   it("resolves after a successful sign in", async () => {

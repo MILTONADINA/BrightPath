@@ -114,6 +114,32 @@ export const APP_ROLES = {
 export type AppRole = (typeof APP_ROLES)[keyof typeof APP_ROLES];
 
 /**
+ * Alternate stored spellings accepted by the backend role contract. Keep this
+ * byte-for-byte aligned with backend/src/auth/app-roles.ts; portal and Edge
+ * consumers must normalize through this bridge rather than carrying private
+ * alias tables.
+ */
+export const ROLE_ALIASES: Readonly<Record<string, AppRole>> = {
+  school_admin: APP_ROLES.ADMIN,
+  school_owner: APP_ROLES.OWNER,
+  university_bursar: APP_ROLES.BURSAR,
+  finance_officer: APP_ROLES.FINANCE,
+  accountant: APP_ROLES.FINANCE,
+  head_of_department: APP_ROLES.HOD,
+  super_admin: APP_ROLES.PLATFORM_ADMIN,
+  headmaster: APP_ROLES.PRINCIPAL,
+  headmistress: APP_ROLES.PRINCIPAL,
+  head_teacher: APP_ROLES.PRINCIPAL,
+};
+
+export function normalizeRole(role: string): AppRole | null {
+  const normalized = role.trim().toLowerCase();
+  if (!normalized) return null;
+  const canonical = ROLE_ALIASES[normalized] ?? normalized;
+  return isValidRole(canonical) ? canonical : null;
+}
+
+/**
  * Validate if a string is a valid app role
  */
 export function isValidRole(role: string): role is AppRole {
@@ -230,6 +256,24 @@ export const ROLE_HIERARCHY: Record<string, number> = {
 };
 
 /**
+ * Select a role for presentation (for example, the sidebar badge).
+ * This is ranking only: callers MUST NOT use the result as an authorization
+ * decision; capabilities and backend guards remain authoritative for access.
+ */
+export function selectHighestAuthorityRole(roles: readonly string[]): string {
+  let selectedRole = '';
+  let selectedLevel = Number.POSITIVE_INFINITY;
+  for (const role of roles) {
+    const level = ROLE_HIERARCHY[role];
+    if (typeof level === 'number' && level < selectedLevel) {
+      selectedRole = role;
+      selectedLevel = level;
+    }
+  }
+  return selectedRole;
+}
+
+/**
  * Permissions by role
  */
 export const PERMISSIONS: Record<string, string[]> = {
@@ -249,12 +293,46 @@ export const PERMISSIONS: Record<string, string[]> = {
     'manage_schools',
     'assign_principals',
     'manage_org_billing',
+    'manage_system_settings',
+  ],
+  admin: [
+    'request_principal_transfer',
+    'manage_schools',
+    'view_schools',
+    'manage_academic_years',
+    'manage_programs',
+    'manage_class_sections',
+    'manage_courses',
+    'manage_terms',
+    'view_academic_setup',
+    'manage_students',
+    'view_students',
+    'manage_staff',
+    'manage_departments',
+    'manage_teacher_assignments',
+    'view_staff',
+    'mark_attendance',
+    'view_attendance',
+    'manage_timetable',
+    'view_timetable',
+    'create_assessments',
+    'manage_assessments',
+    'enter_grades',
+    'view_grades',
+    'send_communications',
+    'manage_templates',
+    'view_communications',
+    'view_analytics',
+    'manage_system_settings',
+    'manage_notification_settings',
+    'view_settings',
   ],
   principal: [
     'view_schools',
     'manage_academic_years',
     'manage_programs',
     'view_students',
+    'manage_students',
     'release_grades',
     'view_analytics',
     'send_communications',

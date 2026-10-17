@@ -20,10 +20,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AFRICAN_CURRENCIES } from "@/lib/constants/countries";
-import type { FieldErrors } from "react-hook-form";
+import type { FieldErrors, UseFormRegisterReturn } from "react-hook-form";
 
 interface GroupCountStepProps {
-  numberOfSchoolsRegister: ReturnType<import("react-hook-form").UseFormRegister<{ numberOfSchools: number; currency: string; schools: unknown[] }>>;
+  numberOfSchoolsRegister: UseFormRegisterReturn<"numberOfSchools">;
   currency: string;
   defaultCurrency: string;
   errors: FieldErrors<{ numberOfSchools: number; currency: string }>;
@@ -88,7 +88,9 @@ export function GroupCountStep({
               </SelectContent>
             </Select>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-              Default: {defaultCurrency} (from your signup). You can change this if needed.
+              {defaultCurrency
+                ? `Default: ${defaultCurrency} (from your signup). You can change this if needed.`
+                : "Your saved currency could not be loaded. Select and confirm one to continue."}
             </Box>
             {errors.currency && (
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>

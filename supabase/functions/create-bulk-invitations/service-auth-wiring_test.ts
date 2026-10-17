@@ -1,32 +1,16 @@
-function assert(condition: unknown, message: string): asserts condition {
-  if (!condition) throw new Error(message);
-}
-
-function assertStringIncludes(
-  actual: string,
-  expected: string,
-  message: string,
-): void {
-  assert(actual.includes(expected), `${message}: missing ${expected}`);
-}
+import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
 
 const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
 
-Deno.test("bulk invitation email invocation supplies the service-role bearer", () => {
-  const invokeStart = source.indexOf(
-    'supabase.functions.invoke(\n              "send-invitation-email"',
-  );
-  assert(invokeStart >= 0, "send-invitation-email invocation must exist");
-
-  const invokeSource = source.slice(invokeStart, invokeStart + 1_500);
-  assertStringIncludes(
-    invokeSource,
-    "Authorization: `Bearer ${supabaseServiceKey}`",
-    "the nested email function must receive service authorization, not the initiating user's JWT",
+Deno.test("retired bulk producer cannot dispatch service-authorized invitation mail", () => {
+  assert(
+    !source.includes("functions.invoke") &&
+      !source.includes("SUPABASE_SERVICE_ROLE_KEY"),
+    "retirement must remove the privileged write-and-send path, not only hide its response",
   );
   assert(
-    invokeSource.indexOf("Authorization: `Bearer ${supabaseServiceKey}`") <
-      invokeSource.indexOf("body:"),
-    "the service bearer must be an invoke-level header alongside the request body",
+    source.includes("corsHeaders") &&
+      source.includes('req.method === "OPTIONS"'),
+    "retirement must preserve browser preflight behavior for an explicit 410 response",
   );
 });

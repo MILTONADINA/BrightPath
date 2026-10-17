@@ -61,6 +61,8 @@ class IncidentTile extends StatelessWidget {
       if (incident.incidentType.isNotEmpty) incident.incidentType,
       if (incident.location != null && incident.location!.isNotEmpty)
         incident.location!,
+      if (incident.localSyncStatus != null)
+        securityIncidentLocalSyncLabel(incident.localSyncStatus),
     ];
     return ListTile(
       leading: CircleAvatar(

@@ -3,7 +3,7 @@
  * RecordDonationDialog, CreateAlumniEventDialog
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,9 +30,11 @@ import {
 } from '@/hooks/queries/useDocumentsAlumni';
 import { toast } from 'sonner';
 import Box from "@mui/material/Box";
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { isExactMoney, isExactMoneyAtLeast } from '@/lib/exact-money';
 
 type DonationType = 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
-type EventType = 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
 
 // ISO-4217 codes (3 chars) — backend CreateContributionDto.currency is @MaxLength(3),
 // so a free-text field could overflow and 400 the whole donation POST. Constrain to valid codes.
@@ -44,18 +46,25 @@ interface AlumniOption {
   students?: { first_name?: string; last_name?: string } | null;
 }
 
+// INV-MONEY-002: `amount` is the TEXT the officer typed. CreateContributionDto
+// .amount is `@IsExactMoney` — it accepts only an exact decimal string and 400s
+// on a JSON number, and a float round-trip cannot represent every cent anyway.
+const emptyDonationForm = (donationDate = '') => ({
+  alumni_id: '', amount: '', currency: 'KES',
+  donation_type: 'monetary' as DonationType,
+  purpose: '', payment_method: '', payment_reference: '',
+  donation_date: donationDate, is_anonymous: false,
+});
+
 export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [formData, setFormData] = useState({
-    alumni_id: '',
-    amount: 0,
-    currency: 'KES',
-    donation_type: 'monetary' as DonationType,
-    purpose: '',
-    payment_method: '',
-    payment_reference: '',
-    donation_date: new Date().toISOString().split('T')[0],
-    is_anonymous: false,
-  });
+  const [formData, setFormData] = useState(() => emptyDonationForm());
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  useEffect(() => {
+    if (!open || configLoading) return;
+    // INV-TIME-001: alumni_contributions.contribution_date is DATE; refresh
+    // the form from the tenant calendar whenever this dialog is opened.
+    setFormData(emptyDonationForm(tenantToday(locale.timezone)));
+  }, [configLoading, locale.timezone, open]);
 
   const recordMutation = useRecordAlumniDonation();
   const { data: alumniData } = useAlumni({});
@@ -98,9 +107,16 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
               <Label>Amount *</Label>
               <Input
                 type="number"
+                min={0}
+                step="0.01"
                 value={formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) })}
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
               />
+              {formData.amount !== '' && !isExactMoney(formData.amount) && (
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main' }}>
+                  Enter an amount with at most 2 decimal places.
+                </Box>
+              )}
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Currency</Label>
@@ -137,7 +153,7 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
         </Box>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={!formData.alumni_id || !formData.amount}>Record Donation</Button>
+          <Button onClick={handleSubmit} disabled={!formData.alumni_id || !isExactMoneyAtLeast(formData.amount, '0.01') || configLoading}>Record Donation</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -150,7 +166,6 @@ export function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean;
     description: '',
     event_date: '',
     location: '',
-    event_type: 'reunion' as EventType,
   });
 
   const createMutation = useCreateAlumniEvent();
@@ -172,20 +187,6 @@ export function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean;
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Event Title *</Label>
             <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label>Event Type</Label>
-            <Select value={formData.event_type} onValueChange={(v) => setFormData({ ...formData, event_type: v as EventType })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="reunion">Reunion</SelectItem>
-                <SelectItem value="networking">Networking</SelectItem>
-                <SelectItem value="fundraising">Fundraising</SelectItem>
-                <SelectItem value="mentorship">Mentorship</SelectItem>
-                <SelectItem value="social">Social</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-              </SelectContent>
-            </Select>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Date *</Label>

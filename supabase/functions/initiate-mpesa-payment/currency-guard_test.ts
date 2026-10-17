@@ -20,6 +20,9 @@ import {
 Deno.test("KES invoices are chargeable via M-Pesa", () => {
   assert(isMpesaSupportedCurrency("KES"));
   assert(isMpesaSupportedCurrency("kes")); // case-insensitive
+  assert(isMpesaSupportedCurrency("Kes"));
+  assert(isMpesaSupportedCurrency(" KES ")); // padded storage still settles
+  assert(isMpesaSupportedCurrency("\tkes\n"));
   assertEquals(MPESA_SETTLEMENT_CURRENCY, "KES");
 });
 
@@ -32,14 +35,30 @@ Deno.test("non-KES invoices are rejected (the USD undercharge bug)", () => {
   assertFalse(isMpesaSupportedCurrency("NGN"));
 });
 
-Deno.test("null/undefined currency defaults to KES (legacy invoices predating the column)", () => {
-  assert(isMpesaSupportedCurrency(undefined));
-  assert(isMpesaSupportedCurrency(null));
+// REGRESSION (F1204): the guard used `(currency ?? MPESA_SETTLEMENT_CURRENCY)`,
+// so a NULL currency column became "KES" and authorized a live Daraja charge.
+// NULL is a legal stored state (`currency TEXT DEFAULT 'USD'`, nullable in the
+// baseline migration and in schema.prisma) and its canonical platform-billing
+// meaning is USD (backend/src/finance/currency-default.ts
+// PLATFORM_DEFAULT_CURRENCY, and COALESCE(currency,'USD') in the settlement
+// RPC). Charging it as KES undercollects a USD subscription debt ~130x and the
+// callback's paid-coverage guard then refuses to settle the payment it created.
+Deno.test("null/undefined currency FAILS CLOSED (never assumed to be KES)", () => {
+  assertFalse(isMpesaSupportedCurrency(null));
+  assertFalse(isMpesaSupportedCurrency(undefined));
+  assertFalse(isMpesaSupportedCurrency());
 });
 
-Deno.test("empty-string currency fails closed (not silently treated as KES)", () => {
+Deno.test("empty/blank currency fails closed (not silently treated as KES)", () => {
   // An explicit empty value is ambiguous, so it is rejected and routed to card.
   assertFalse(isMpesaSupportedCurrency(""));
+  assertFalse(isMpesaSupportedCurrency("   "));
+});
+
+Deno.test("non-string currency values fail closed", () => {
+  // A JSON column/RPC shape drift must not resolve to the settlement currency.
+  assertFalse(isMpesaSupportedCurrency(0 as unknown as string));
+  assertFalse(isMpesaSupportedCurrency({} as unknown as string));
 });
 
 // Lock in that the function actually WIRES the guard and returns the documented

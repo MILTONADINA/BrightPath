@@ -2,11 +2,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
   IsEmail,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
 } from 'class-validator';
+import { APP_ROLES, type AppRole, getStaffRoles } from '../../auth/app-roles';
 
 /** Query for the duplicate-email check. */
 export class StaffImportCheckEmailDto {
@@ -34,6 +36,11 @@ export class StaffImportCheckEmployeeNumberDto {
  * for backward compatibility with the existing portal payload (IDOR guard).
  */
 export class StaffImportProfileDto {
+  @ApiPropertyOptional({ enum: getStaffRoles(), default: APP_ROLES.TEACHER })
+  @IsOptional()
+  @IsIn(getStaffRoles())
+  role?: AppRole;
+
   @ApiPropertyOptional({
     format: 'uuid',
     description:
@@ -113,7 +120,9 @@ export class StaffImportStaffRecordDto {
   @ApiPropertyOptional({ description: 'Free-text department name' })
   @IsOptional()
   @IsString()
-  @MaxLength(255)
+  // INV-CONTRACT-007: both import branches write staff.department VARCHAR(50);
+  // rejecting at the DTO keeps an overlong CSV cell a field-level 400.
+  @MaxLength(50)
   department?: string;
 
   @ApiPropertyOptional({ description: 'Specialization / subject area' })
@@ -134,12 +143,11 @@ export class StaffImportStaffRecordDto {
   hireDate?: string;
 }
 
-/** Assign a staff member as class teacher of a named class section. */
+/** Assign a staff member as class teacher of an exact active class section. */
 export class StaffImportAssignClassTeacherDto {
-  @ApiProperty({ description: 'Class section name to resolve' })
-  @IsString()
-  @MaxLength(100)
-  className!: string;
+  @ApiProperty({ format: 'uuid', description: 'Exact class section id' })
+  @IsUUID()
+  classSectionId!: string;
 
   @ApiProperty({ format: 'uuid', description: 'Teacher (profile/user) id' })
   @IsUUID()

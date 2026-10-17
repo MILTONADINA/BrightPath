@@ -62,12 +62,12 @@ const APPROVER_KEYS = ['login', 'id', 'approval_reference'];
 const EVIDENCE_BINDING = 'manifest.source+proof+mutation+red+green';
 const GOVERNANCE_APPROVERS = new Map([['MILTONADINA', 106546372]]);
 const PROTECTED_GOVERNANCE_PATHS = new Set([
+  '.gitleaks.toml',
+  '.gitleaksignore',
   '.cursor/rules/brightpath-masterpiece.mdc',
   '.github/branch-governance-root.json',
   '.github/branch-governance-maintenance.json',
   '.github/pull_request_template.md',
-  '.gitleaks.toml',
-  '.gitleaksignore',
   '.github/workflows/branch-protection-check.yml',
   '.github/workflows/pr-spec-contract.yml',
   'scripts/test-verification-workflow-guards.py',
@@ -479,26 +479,6 @@ async function fetchBlobBytes(api, owner, repo, blobSha) {
   return bytes;
 }
 
-function graphNamespacePath(filePath) {
-  return canonicalRepositoryPath(filePath) && filePath.startsWith('scripts/masterpiece/') &&
-    filePath.length > 'scripts/masterpiece/'.length;
-}
-
-function graphProofPath(filePath) {
-  return /^scripts\/masterpiece\/test_[A-Za-z0-9_]+\.py$/.test(filePath);
-}
-
-function graphProofRequired(receipt) {
-  return graphNamespacePath(receipt.proof.test_path) ||
-    receipt.mutation.files.some((file) => graphNamespacePath(file.path));
-}
-
-function graphProofName(filePath, testName) {
-  if (!graphProofPath(filePath) || typeof testName !== 'string') return false;
-  const module = filePath.slice(0, -3).replaceAll('/', '.');
-  return new RegExp(`^${module.replaceAll('.', '\\.')}\\.[A-Za-z_][A-Za-z0-9_]*\\.test_[A-Za-z0-9_]+$`).test(testName);
-}
-
 function executionInputPath(filePath) {
   const name = filePath.split('/').at(-1) ?? '';
   const explicitGateInputs = new Set([
@@ -509,10 +489,7 @@ function executionInputPath(filePath) {
     'docs/architecture/MASTERPIECE_WORKFLOW.md',
     'docs/ops/BRANCHING_STRATEGY.md',
   ]);
-  // Graph implementation may be the authenticated mutation. Its tests remain
-  // fixed across RED and GREEN, including Python's test_ naming convention.
-  const graphImplementation = graphNamespacePath(filePath) && !/^(?:test|spec)[_-]/i.test(name);
-  return filePath === SOURCE.workflowPath || (filePath.startsWith('scripts/') && !graphImplementation) ||
+  return filePath === SOURCE.workflowPath || filePath.startsWith('scripts/') ||
     filePath.startsWith('.claude/semgrep/') || filePath.startsWith('.github/workflows/') ||
     explicitGateInputs.has(filePath) ||
     /(?:^|\/)(?:test|tests|__tests__|spec|specs|e2e)(?:\/|$)/i.test(filePath) ||
@@ -521,8 +498,8 @@ function executionInputPath(filePath) {
 }
 
 function governanceProtectedPath(filePath) {
-  return !canonicalRepositoryPath(filePath) || filePath.startsWith('.github/workflows/') ||
-    (filePath.startsWith('scripts/') && !graphNamespacePath(filePath)) ||
+  return filePath.startsWith('.github/workflows/') ||
+    filePath.startsWith('scripts/') ||
     filePath.startsWith('.claude/semgrep/') ||
     PROTECTED_GOVERNANCE_PATHS.has(filePath);
 }
@@ -707,19 +684,6 @@ function countExactLine(text, expected) {
   return text.split(/\r?\n/).filter((line) => line.replace(timestamp, '') === expected).length;
 }
 
-function graphProofExecutionLine(label, receipt) {
-  const run = receipt[label];
-  return [
-    'BRIGHTPATH-GRAPH-PROOF/v1',
-    `path=${receipt.proof.test_path}`,
-    `test=${receipt.proof.test_name}`,
-    `blob=${receipt.proof.test_blob_sha}`,
-    `base=${run.base_sha}`,
-    `head=${run.head_sha}`,
-    `result=${label === 'red' ? 'FAIL' : 'PASS'}`,
-  ].join(' ');
-}
-
 async function validateRun(api, owner, repo, pr, receipt, label, errors) {
   const claim = receipt[label];
   const conclusion = label === 'red' ? 'failure' : 'success';
@@ -752,13 +716,6 @@ async function validateRun(api, owner, repo, pr, receipt, label, errors) {
     const opposite = evidenceFingerprint(label === 'red' ? 'green' : 'red', receipt);
     if (countExactLine(logs, expected) !== 1 || logs.includes(opposite)) {
       errors.push(`${label.toUpperCase()} log lacks one exact clause/test fingerprint or contains a contradictory outcome.`);
-    }
-    if (graphProofRequired(receipt)) {
-      const marker = 'BRIGHTPATH-GRAPH-PROOF/v1';
-      const receiptLines = logs.split(/\r?\n/).filter((line) => line.includes(marker));
-      if (receiptLines.length !== 1 || countExactLine(logs, graphProofExecutionLine(label, receipt)) !== 1) {
-        errors.push(`${label.toUpperCase()} log lacks one exact gate-selected graph proof path/test/blob/base/head/result receipt.`);
-      }
     }
   } catch (error) { errors.push(`Could not authenticate ${label.toUpperCase()} workflow evidence (${error.message}).`); }
 }
@@ -849,14 +806,6 @@ async function validateHumanContract(api, owner, repo, pr, trustRootSha, files, 
       if (!proofText.includes(receipt.proof.test_name) || markerTokens.some((token) => !proofText.includes(token))) {
         errors.push('Immutable proof test blob must declare the named test and complete computed RED/GREEN fingerprint fields.');
       }
-      if (graphProofRequired(receipt)) {
-        const markers = proofText.split(/\r?\n/).filter((line) => line.startsWith('# BRIGHTPATH-GRAPH-PROOF-TEST: '));
-        if (!graphProofName(receipt.proof.test_path, receipt.proof.test_name) || markers.length !== 1 ||
-            markers[0] !== `# BRIGHTPATH-GRAPH-PROOF-TEST: ${receipt.proof.test_name}` ||
-            canonicalJson(baseTree.files.get(receipt.proof.test_path)) === canonicalJson(redTest)) {
-          errors.push('Graph proof must be one changed pre-RED scripts/masterpiece/test_*.py with its exact unittest ID marker.');
-        }
-      }
     }
     const attestationTree = await fetchTree(api, owner, repo, pr.head.sha);
     if (!sameStrings(treeDifference(greenTree, attestationTree), [CONTRACT_PATH])) errors.push('The post-GREEN attestation commit may change only the contract manifest.');
@@ -886,9 +835,8 @@ async function validateHumanContract(api, owner, repo, pr, trustRootSha, files, 
   await validateRun(api, owner, repo, pr, receipt, 'red', errors);
   await validateRun(api, owner, repo, pr, receipt, 'green', errors);
   const protectedChanges = (files ?? []).filter((file) =>
-    (typeof file?.filename === 'string' && governanceProtectedPath(file.filename)) ||
-    (typeof file?.previous_filename === 'string' &&
-      governanceProtectedPath(file.previous_filename)));
+    [file?.filename, file?.previous_filename].some((filePath) =>
+      typeof filePath === 'string' && governanceProtectedPath(filePath)));
   if (protectedChanges.length > 0 && receipt.maintenance === undefined) errors.push('Protected governance changes require a signed, content-addressed maintenance transaction.');
   if (receipt.maintenance !== undefined) errors.push('Governance maintenance manifests are accepted only by the offline CAS maintenance tool, never by a PR head.');
   return { contractBlobSha: contractFile.blobSha, receipt, nAApprovals };

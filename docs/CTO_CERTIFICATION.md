@@ -1,5 +1,12 @@
 # BrightPath Platform — CTO Certification
 
+> **HISTORICAL CERTIFICATION — not current production evidence or release
+> authority.** This document records the 2026-03-31 environment and its Render
+> references are superseded. Use
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md),
+> [`RELEASE_PROCESS.md`](ops/RELEASE_PROCESS.md), and
+> [`VERIFICATION.md`](audit/VERIFICATION.md) for current authority.
+
 **Certification Date:** 2026-03-31
 **Certified By:** Milton Adina, Founder & CTO
 **Platform Version:** v1.0.0

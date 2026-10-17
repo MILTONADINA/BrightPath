@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DownloadIcon from "@mui/icons-material/Download";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { usePayments } from "@/hooks/useFees";
+import { useGenerateReceiptPDF, usePayments, type Payment } from "@/hooks/useFees";
 import {
   Table,
   TableBody,
@@ -12,15 +12,16 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
 import { useIsMobile } from "@/hooks/useMobile";
 import { PaymentCard } from "./PaymentCard";
 import { PaymentDetailsDialog } from "./PaymentDetailsDialog";
-import { useGenerateReceiptPDF, type Payment } from "@/hooks/useFees";
 import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
 import { PAYMENT_METHODS } from "@/lib/constants/finance";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { PaymentContinuationControls } from "./PaymentContinuationControls";
 
 interface PaymentsTableProps {
   searchQuery: string;
@@ -33,7 +34,19 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
 
-  const { data: allPayments = [], isLoading } = usePayments();
+  const {
+    data: allPayments = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    loadMoreError,
+    restartFromFirstPage,
+    snapshotConflict,
+  } = usePayments();
 
   // Client-side filtering
   const payments = allPayments.filter((payment) => {
@@ -69,6 +82,13 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   if (isLoading) {
     return <Box sx={{ textAlign: 'center', py: 4 }}>Loading payments...</Box>;
   }
+  if (isError) {
+    return <ErrorState error={error} retry={() => { void refetch(); }} retryLabel="Retry payments" />;
+  }
+
+  const continuationControls = (
+    <PaymentContinuationControls fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} loadMoreError={loadMoreError} restartFromFirstPage={restartFromFirstPage} snapshotConflict={snapshotConflict} />
+  );
 
   // Mobile card view
   if (isMobile) {
@@ -78,7 +98,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
           {payments?.map((payment) => (
             <PaymentCard
               key={payment.id}
-              payment={{ ...payment, method: payment.payment_method || 'Unknown' }}
+              payment={{ ...payment, currency: payment.currency ?? undefined, method: payment.payment_method || 'Unknown' }}
               onView={(id) => {
                 const p = payments?.find((px) => px.id === id);
                 if (p) { setSelectedPayment(p); setIsViewDialogOpen(true); }
@@ -86,11 +106,12 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               onDownload={(id) => handleDownloadReceipt(id)}
             />
           ))}
-          {(!payments || payments.length === 0) && (
+          {!snapshotConflict && (!payments || payments.length === 0) && (
             <Box sx={{ textAlign: 'center', py: 6, border: 1, borderColor: 'divider', borderRadius: 2 }}>
               <Box component="p" sx={{ color: 'text.secondary' }}>No payments found</Box>
             </Box>
           )}
+          {continuationControls}
         </Box>
         <PaymentDetailsDialog
           payment={selectedPayment}
@@ -123,7 +144,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               {payments?.map((payment) => (
                 <TableRow key={payment.id}>
                   <TableCell>
-                    {payment.payment_date ? format(new Date(payment.payment_date), "PP") : "-"}
+                    {payment.payment_date ? formatDbDate(payment.payment_date, "PP") : "-"}
                   </TableCell>
                   <TableCell>
                     {payment.students?.first_name} {payment.students?.last_name}
@@ -132,7 +153,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                     {payment.invoices?.invoice_number}
                   </TableCell>
                   <TableCell sx={{ fontWeight: 600 }}>
-                    {formatCurrency(payment.amount, payment.currency ?? "KES")}
+                    {formatStoredFeeMoney(payment.amount, payment.currency)}
                   </TableCell>
                   <TableCell>{getMethodBadge(payment.payment_method || "")}</TableCell>
                   <TableCell sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
@@ -160,7 +181,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                   </TableCell>
                 </TableRow>
               ))}
-              {payments?.length === 0 && (
+              {!snapshotConflict && payments?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                     No payments found
@@ -171,6 +192,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
           </Table>
         </Box>
       </Box>
+      {continuationControls}
       <PaymentDetailsDialog
         payment={selectedPayment}
         open={isViewDialogOpen}

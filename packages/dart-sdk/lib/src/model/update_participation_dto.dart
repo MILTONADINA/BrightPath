@@ -14,7 +14,8 @@ part 'update_participation_dto.g.dart';
 /// * [role] - Updated role
 /// * [status] - Updated status
 @BuiltValue()
-abstract class UpdateParticipationDto implements Built<UpdateParticipationDto, UpdateParticipationDtoBuilder> {
+abstract class UpdateParticipationDto
+    implements Built<UpdateParticipationDto, UpdateParticipationDtoBuilder> {
   /// Updated role
   @BuiltValueField(wireName: r'role')
   String? get role;
@@ -25,18 +26,25 @@ abstract class UpdateParticipationDto implements Built<UpdateParticipationDto, U
 
   UpdateParticipationDto._();
 
-  factory UpdateParticipationDto([void updates(UpdateParticipationDtoBuilder b)]) = _$UpdateParticipationDto;
+  factory UpdateParticipationDto([
+    void updates(UpdateParticipationDtoBuilder b),
+  ]) = _$UpdateParticipationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateParticipationDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateParticipationDto> get serializer => _$UpdateParticipationDtoSerializer();
+  static Serializer<UpdateParticipationDto> get serializer =>
+      _$UpdateParticipationDtoSerializer();
 }
 
-class _$UpdateParticipationDtoSerializer implements PrimitiveSerializer<UpdateParticipationDto> {
+class _$UpdateParticipationDtoSerializer
+    implements PrimitiveSerializer<UpdateParticipationDto> {
   @override
-  final Iterable<Type> types = const [UpdateParticipationDto, _$UpdateParticipationDto];
+  final Iterable<Type> types = const [
+    UpdateParticipationDto,
+    _$UpdateParticipationDto,
+  ];
 
   @override
   final String wireName = r'UpdateParticipationDto';
@@ -68,7 +76,11 @@ class _$UpdateParticipationDtoSerializer implements PrimitiveSerializer<UpdatePa
     UpdateParticipationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -125,4 +137,3 @@ class _$UpdateParticipationDtoSerializer implements PrimitiveSerializer<UpdatePa
     return result.build();
   }
 }
-

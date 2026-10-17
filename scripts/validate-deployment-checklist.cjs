@@ -2,11 +2,12 @@
 /**
  * Deployment Checklist Validation Script
  *
- * Verifies hard production-readiness gates before any deploy to production.
- * Exits non-zero if any critical item fails. Run from the monorepo root.
+ * Verifies a bounded set of static deployment-configuration checks. It does
+ * not run the canonical build/test/security battery, inspect live provider
+ * settings, or authorize production deployment. Run from the monorepo root.
  *
  * Updated 2026-05-28: rewritten for the multi-surface architecture
- * (Vercel for portal + marketing, Render for backend, Supabase for db + auth +
+ * (Vercel for portal, marketing, and backend; Supabase for db + auth +
  * edge functions). The pre-monorepo nginx.conf and the lovable.dev preview
  * domains are no longer in play.
  *
@@ -56,19 +57,27 @@ const CRITICAL = [
   },
   {
     id: 'marketing-csp-prod',
-    description: 'Marketing CSP is configured (middleware nonce or static header)',
+    description: 'Marketing CSP is configured (proxy nonce or strict static header)',
     check() {
-      // Q-12: marketing CSP is now set per-request by the Next.js middleware
+      // Q-12: marketing CSP is set per request by the Next.js proxy
       // with a strict-dynamic nonce (preferred over a static vercel.json header).
-      const mw = read('apps/marketing/src/middleware.ts') || read('apps/marketing/middleware.ts');
-      if (mw && /Content-Security-Policy/i.test(mw) && /nonce-/.test(mw)) {
-        return { passed: true, message: 'Marketing CSP via middleware nonce (strict-dynamic)' };
+      const proxy = read('apps/marketing/src/proxy.ts') || read('apps/marketing/proxy.ts');
+      const policy = read('apps/marketing/src/lib/security.ts');
+      if (proxy && policy &&
+          /createContentSecurityPolicyNonce/.test(proxy) &&
+          /requestHeaders\.set\(['"]x-nonce['"]/.test(proxy) &&
+          /request:\s*\{\s*headers:\s*requestHeaders\s*\}/s.test(proxy) &&
+          /Content-Security-Policy/i.test(proxy) &&
+          /'nonce-\$\{nonce\}'/.test(policy) &&
+          /'strict-dynamic'/.test(policy) &&
+          !/script-src[^\n;]*'unsafe-inline'/.test(policy)) {
+        return { passed: true, message: 'Marketing CSP uses a per-request nonce and strict-dynamic' };
       }
       const content = read('apps/marketing/vercel.json');
       if (content && /Content-Security-Policy/i.test(content)) {
         return { passed: true, message: 'Marketing CSP via static vercel.json header' };
       }
-      return { passed: false, message: 'No CSP found in apps/marketing/src/middleware.ts (nonce) or vercel.json' };
+      return { passed: false, message: 'No fail-closed nonce CSP found in apps/marketing/src/proxy.ts or vercel.json' };
     },
   },
   {
@@ -173,12 +182,24 @@ const CRITICAL = [
     check() {
       const wf = read('.github/workflows/code-quality-gates.yml');
       if (!wf) return { passed: false, message: '.github/workflows/code-quality-gates.yml missing' };
-      // Workflow uses Unicode ≤ in step names; match on the trailing "N lines" instead.
-      if (!/Backend services.{1,5}200 lines/i.test(wf)) return { passed: false, message: 'Backend services 200-line step not found in workflow' };
-      if (!/Backend controllers.{1,5}150 lines/i.test(wf)) return { passed: false, message: 'Backend controllers 150-line step not found in workflow' };
-      if (!/Portal files.{1,5}300 lines/i.test(wf)) return { passed: false, message: 'Portal 300-line step not found in workflow' };
-      if (!/Flutter lib.{1,5}200 lines/i.test(wf)) return { passed: false, message: 'Flutter 200-line step not found in workflow' };
-      return { passed: true, message: 'God-files gate wired (200/150/300/200)' };
+      const detector = read('scripts/code-quality-subgates.py');
+      if (!detector) return { passed: false, message: 'scripts/code-quality-subgates.py missing' };
+      if (!/test_code_quality_subgates\.py/.test(wf) ||
+          !/code-quality-subgates\.py god-files/.test(wf)) {
+        return { passed: false, message: 'God-file mutation proof or enforcement command is absent from workflow' };
+      }
+      for (const contract of [
+        ['backend services', 200],
+        ['backend controllers', 150],
+        ['portal source', 300],
+        ['Flutter source', 200],
+      ]) {
+        const [label, limit] = contract;
+        if (!detector.includes(`FileClass("${label}"`) || !detector.includes(`, ${limit})`)) {
+          return { passed: false, message: `${label} ${limit}-line detector contract is absent` };
+        }
+      }
+      return { passed: true, message: 'God-file mutation proof and centralized 200/150/300/200 enforcement are wired' };
     },
   },
   {
@@ -208,16 +229,23 @@ const OPTIONAL = [
     id: 'observability-doc',
     description: 'Observability/monitoring documentation',
     check() {
-      const candidates = ['docs/MONITORING_OBSERVABILITY_SETUP.md', 'docs/runbooks/observability.md'];
+      const candidates = ['docs/deployment/MONITORING.md', 'docs/runbooks/observability.md'];
       const found = candidates.filter(exists);
       return { passed: found.length > 0, message: found.length > 0 ? `${found[0]} present` : 'No observability doc found' };
     },
   },
   {
-    id: 'launch-runbook',
-    description: 'Launch runbook present',
+    id: 'release-runbook',
+    description: 'Current release and deployment runbooks are present',
     check() {
-      return { passed: exists('docs/LAUNCH_RUNBOOK.md'), message: exists('docs/LAUNCH_RUNBOOK.md') ? 'LAUNCH_RUNBOOK.md present' : 'docs/LAUNCH_RUNBOOK.md missing' };
+      const files = ['docs/ops/RELEASE_PROCESS.md', 'docs/deployment/DEPLOYMENT_GUIDE.md'];
+      const missing = files.filter((file) => !exists(file));
+      return {
+        passed: missing.length === 0,
+        message: missing.length === 0
+          ? 'Current release and deployment runbooks are present'
+          : `Missing current runbook(s): ${missing.join(', ')}`,
+      };
     },
   },
 ];
@@ -245,7 +273,8 @@ function run() {
     console.log('\n🚫 Deployment blocked. Resolve the above before deploying to production.\n');
     process.exit(1);
   } else {
-    console.log('\n✅ All critical checks passed. Safe to proceed with deployment.\n');
+    console.log('\n✅ Static deployment-configuration subset passed.');
+    console.log('🚧 Deployment is not authorized by this script; continue through the canonical release gates, approvals, and exact-artifact verification.\n');
   }
 }
 

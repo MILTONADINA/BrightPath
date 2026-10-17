@@ -90,8 +90,4 @@ export async function fetchBatchOperations(type?: BatchOperation['type'], status
   const { data } = await backendApi.get<BatchOperation[]>('/enrollments/batch-operations', { params: { type, status } }); return data;
 }
 
-export async function createBatchOperation(type: BatchOperation['type'], records: Array<Record<string, unknown>>): Promise<BatchOperation> {
-  const { data } = await backendApi.post<BatchOperation>('/enrollments/batch-operations', { type, records }); return data;
-}
-
 export async function cancelBatchOperation(operationId: string): Promise<void> { await backendApi.post(`/enrollments/batch-operations/${operationId}/cancel`); }

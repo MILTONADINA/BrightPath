@@ -9,6 +9,17 @@ import { format } from "date-fns";
 import { downloadText } from "@/lib/utils/download";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import type { StoreItem, StoreTransaction } from "@/lib/api/stores";
+import {
+  multiplyExactMoneyByDecimal,
+  normalizeExactMoney,
+  sumExactMoney,
+} from '@/lib/exact-money';
+import { normalizeCurrencyCode } from '@/lib/fee-currency';
+import {
+  compareStoreQuantities,
+  isExactStoreQuantity,
+  suggestedStoreReorderQuantity,
+} from '@/lib/store-quantity';
 
 function escapeCell(value: unknown): string {
   const safe = neutralizeSpreadsheetValue(value ?? "");
@@ -27,25 +38,46 @@ function stamp(): string {
 }
 
 /** Stock Valuation: per-item quantity x unit cost, with a grand total. */
-export function exportStockValuationReport(inventory: StoreItem[]): void {
+export function exportStockValuationReport(
+  inventory: StoreItem[],
+  currencyValue: unknown,
+): void {
+  const currency = normalizeCurrencyCode(currencyValue);
+  if (!currency || currency === 'XXX') {
+    throw new Error('Inventory valuation currency is unavailable');
+  }
+  const itemTotals: string[] = [];
   const rows = inventory.map((i) => {
-    const unitCost = i.unit_cost ?? 0;
+    const unitCost = normalizeExactMoney(i.unit_cost);
+    const itemTotal =
+      unitCost === null || !isExactStoreQuantity(i.current_quantity)
+        ? null
+        : multiplyExactMoneyByDecimal(unitCost, i.current_quantity);
+    if (unitCost === null || itemTotal === null) {
+      throw new Error(`Inventory item ${i.id} has an invalid valuation`);
+    }
+    itemTotals.push(itemTotal);
     return [
       i.name,
       i.sku ?? "",
       i.category ?? "",
       i.current_quantity,
       unitCost,
-      Number((i.current_quantity * unitCost).toFixed(2)),
+      currency,
+      itemTotal,
     ];
   });
-  const total = inventory.reduce(
-    (sum, i) => sum + i.current_quantity * (i.unit_cost ?? 0),
-    0
-  );
-  rows.push(["TOTAL", "", "", "", "", Number(total.toFixed(2))]);
+  rows.push([
+    "TOTAL",
+    "",
+    "",
+    "",
+    "",
+    currency,
+    sumExactMoney(itemTotals, 'inventory valuation'),
+  ]);
   const csv = toCsv(
-    ["Item", "SKU", "Category", "Quantity", "Unit Cost", "Total Value"],
+    ["Item", "SKU", "Category", "Quantity", "Unit Cost", "Currency", "Total Value"],
     rows
   );
   downloadText(csv, `stock-valuation_${stamp()}.csv`, "text/csv");
@@ -70,21 +102,29 @@ export function exportMovementReport(transactions: StoreTransaction[]): void {
 
 /** Reorder Report: items at or below their minimum stock level. */
 export function exportReorderReport(inventory: StoreItem[]): void {
-  const rows = inventory
-    .filter((i) => i.current_quantity <= (i.min_stock_level ?? 10))
-    .map((i) => {
-      const min = i.min_stock_level ?? 10;
-      const max = i.max_stock_level ?? min;
-      return [
-        i.name,
-        i.sku ?? "",
-        i.category ?? "",
-        i.current_quantity,
-        min,
-        Math.max(max - i.current_quantity, min - i.current_quantity, 0),
-        i.location ?? "",
-      ];
-    });
+  const rows: Array<Array<unknown>> = [];
+  for (const i of inventory) {
+    const min = i.min_stock_level ?? '10.00';
+    const max = i.max_stock_level ?? min;
+    const comparison = compareStoreQuantities(i.current_quantity, min);
+    if (comparison === null) {
+      throw new Error(`Inventory item ${i.id} has an invalid quantity`);
+    }
+    if (comparison > 0) continue;
+    const suggested = suggestedStoreReorderQuantity(i.current_quantity, min, max);
+    if (suggested === null) {
+      throw new Error(`Inventory item ${i.id} has an invalid reorder quantity`);
+    }
+    rows.push([
+      i.name,
+      i.sku ?? "",
+      i.category ?? "",
+      i.current_quantity,
+      min,
+      suggested,
+      i.location ?? "",
+    ]);
+  }
   const csv = toCsv(
     [
       "Item",

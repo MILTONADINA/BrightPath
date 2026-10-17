@@ -56,13 +56,10 @@ export default function CourseMaterials() {
       metadata: {
         title: formData.title,
         description: formData.description || null,
-        category: formData.category,
+        category: formData.category === "other" ? "other" : "document",
         course_id: formData.course_id,
         class_id: formData.class_id,
-        term_id: formData.term_id,
         is_published: formData.is_published,
-        published_at: formData.is_published ? new Date().toISOString() : null,
-        uploaded_by: null,
       },
     });
     setIsUploadDialogOpen(false);

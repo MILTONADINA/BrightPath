@@ -10,6 +10,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
+import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -20,7 +21,7 @@ export class PlatformInsightsController {
 
   @Get('dashboard/metrics')
   @ApiOperation({ summary: 'Get platform dashboard metrics' })
-  @ApiResponse({ status: 200, description: 'Platform dashboard metric totals' })
+  @PlatformDocs.ApiPlatformDashboardMetricsResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getDashboardMetrics() {
     return this.insights.getDashboardMetrics();
@@ -60,7 +61,7 @@ export class PlatformInsightsController {
 
   @Get('revenue/mrr')
   @ApiOperation({ summary: 'Get platform monthly recurring revenue' })
-  @ApiResponse({ status: 200, description: 'MRR, growth and projected ARR' })
+  @PlatformDocs.ApiPlatformMrrResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getMrr() {
     return this.insights.getMrr();

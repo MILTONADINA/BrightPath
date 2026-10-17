@@ -20,7 +20,11 @@ import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import {
+  DISCIPLINE_MANAGE_ROLES,
+  DISCIPLINE_READ_ROLES,
+} from './disciplinary-access';
 import {
   CreateActionDto,
   UpdateActionDto,
@@ -38,7 +42,7 @@ export class DisciplinaryActionsController {
   constructor(private readonly disciplinaryService: DisciplinaryService) {}
 
   @Post('actions')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'Create a discipline action' })
   @ApiResponse({ status: 201, description: 'Action created' })
   createAction(@Body() data: CreateActionDto, @Req() req: Request) {
@@ -53,7 +57,7 @@ export class DisciplinaryActionsController {
   }
 
   @Patch('actions/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Update a discipline action' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Action updated' })
@@ -67,7 +71,7 @@ export class DisciplinaryActionsController {
   }
 
   @Post('actions/:id/complete')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'Mark a discipline action as complete' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Action completed' })

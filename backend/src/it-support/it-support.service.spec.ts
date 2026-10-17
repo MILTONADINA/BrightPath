@@ -9,6 +9,7 @@ jest.mock('../common/tenant-timezone.util', () => {
 });
 
 const mockResolveTz = resolveTenantTimezone as jest.Mock;
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] } as const;
 
 describe('ItSupportService', () => {
   let service: ItSupportService;
@@ -24,6 +25,10 @@ describe('ItSupportService', () => {
     },
     profiles: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
+    },
+    user_roles: {
+      findMany: jest.fn(),
     },
     // getStats now aggregates ticket buckets DB-side via $queryRaw.
     $queryRaw: jest.fn(),
@@ -43,6 +48,8 @@ describe('ItSupportService', () => {
     mockPrismaService.$queryRaw.mockResolvedValue([
       { open: 0n, resolved_today: 0n, critical: 0n },
     ]);
+    mockPrismaService.profiles.findFirst.mockResolvedValue(null);
+    mockPrismaService.user_roles.findMany.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -55,7 +62,7 @@ describe('ItSupportService', () => {
 
   describe('getStats', () => {
     it('should return IT support stats for a tenant', async () => {
-      const result = await service.getStats('tenant-1');
+      const result = await service.getStats('tenant-1', TENANT_WIDE);
 
       expect(result).toEqual({
         openTickets: 0,
@@ -71,7 +78,7 @@ describe('ItSupportService', () => {
       ]);
       mockPrismaService.tenant_settings.count.mockResolvedValue(5);
 
-      const result = await service.getStats('tenant-1');
+      const result = await service.getStats('tenant-1', TENANT_WIDE);
 
       expect(result.openTickets).toBe(7);
       expect(result.resolvedToday).toBe(3);
@@ -83,7 +90,7 @@ describe('ItSupportService', () => {
       mockPrismaService.$queryRaw.mockResolvedValue([]);
       mockPrismaService.tenant_settings.count.mockResolvedValue(0);
 
-      const result = await service.getStats('tenant-1');
+      const result = await service.getStats('tenant-1', TENANT_WIDE);
 
       expect(result).toEqual({
         openTickets: 0,
@@ -103,7 +110,7 @@ describe('ItSupportService', () => {
       ]);
       mockPrismaService.tenant_settings.count.mockResolvedValue(0);
 
-      const result = await service.getStats('tenant-1');
+      const result = await service.getStats('tenant-1', TENANT_WIDE);
 
       // No unordered/capped page underpins the stats.
       expect(mockPrismaService.tenant_settings.findMany).not.toHaveBeenCalled();
@@ -118,7 +125,9 @@ describe('ItSupportService', () => {
       };
       const text = sql.strings.join(' ');
       expect(text).toContain('COUNT(*) FILTER');
-      expect(text).toContain("setting_category LIKE 'it_ticket_%'");
+      expect(text).toContain(
+        "LEFT(setting_category, LENGTH('it_ticket_')) = 'it_ticket_'",
+      );
       expect(text).not.toMatch(/LIMIT/i);
       expect(sql.values).toContain('tenant-1');
     });
@@ -135,7 +144,7 @@ describe('ItSupportService', () => {
       ]);
       mockPrismaService.tenant_settings.count.mockResolvedValue(0);
 
-      const result = await service.getStats('tenant-1');
+      const result = await service.getStats('tenant-1', TENANT_WIDE);
 
       expect(result.resolvedToday).toBe(1);
       expect(mockResolveTz).toHaveBeenCalledWith(mockPrismaService, 'tenant-1');
@@ -174,11 +183,11 @@ describe('ItSupportService', () => {
         },
       ]);
 
-      const result = await service.findTickets('tenant-1', 50);
+      const result = await service.findTickets('tenant-1', 'user-1', 50);
 
-      expect(result).toHaveLength(1);
-      expect(result[0].title).toBe('Printer broken');
-      expect(result[0].priority).toBe('high');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].title).toBe('Printer broken');
+      expect(result.data[0].priority).toBe('high');
     });
 
     it('should handle empty ticket data gracefully', async () => {
@@ -192,30 +201,30 @@ describe('ItSupportService', () => {
         },
       ]);
 
-      const result = await service.findTickets('tenant-1', 10);
+      const result = await service.findTickets('tenant-1', 'user-1', 10);
 
-      expect(result[0].title).toBe('');
-      expect(result[0].status).toBe('open');
+      expect(result.data[0].title).toBe('');
+      expect(result.data[0].status).toBe('open');
     });
 
     // R9-18: an oversized caller limit must be clamped to 100.
     it('should clamp an oversized limit down to 100', async () => {
       mockPrismaService.tenant_settings.findMany.mockResolvedValue([]);
 
-      await service.findTickets('tenant-1', 99999999);
+      await service.findTickets('tenant-1', 'user-1', 99999999);
 
       expect(mockPrismaService.tenant_settings.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 100 }),
+        expect.objectContaining({ take: 101 }),
       );
     });
 
-    it('should fall back to the default for a non-positive limit', async () => {
+    it('should clamp a non-positive limit to one row plus lookahead', async () => {
       mockPrismaService.tenant_settings.findMany.mockResolvedValue([]);
 
-      await service.findTickets('tenant-1', 0);
+      await service.findTickets('tenant-1', 'user-1', 0);
 
       expect(mockPrismaService.tenant_settings.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 30 }),
+        expect.objectContaining({ take: 2 }),
       );
     });
   });
@@ -265,75 +274,87 @@ describe('ItSupportService', () => {
 
   describe('updateTicketStatus', () => {
     it('should update ticket status', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        id: 'ts-1',
-        settings: { title: 'Test', status: 'open' },
-      });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({
-        id: 'ts-1',
-      });
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          id: 'ts-1',
+          settings: { title: 'Test', status: 'in_progress' },
+        },
+      ]);
 
       const result = await service.updateTicketStatus(
         'ts-1',
         'in_progress',
         'tenant-1',
+        TENANT_WIDE,
       );
 
       expect(result.status).toBe('in_progress');
     });
 
     it('should set resolved_at when status is resolved', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        id: 'ts-1',
-        settings: { title: 'Test', status: 'open' },
-      });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({
-        id: 'ts-1',
-      });
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          id: 'ts-1',
+          settings: {
+            title: 'Test',
+            status: 'resolved',
+            resolved_at: '2026-08-25T00:00:00.000Z',
+          },
+        },
+      ]);
 
       const result = await service.updateTicketStatus(
         'ts-1',
         'resolved',
         'tenant-1',
+        TENANT_WIDE,
       );
 
       expect(result.resolved_at).toBeDefined();
     });
 
     it('should throw NotFoundException when ticket not found', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(
-        service.updateTicketStatus('bad-id', 'resolved', 'tenant-1'),
+        service.updateTicketStatus(
+          'bad-id',
+          'resolved',
+          'tenant-1',
+          TENANT_WIDE,
+        ),
       ).rejects.toThrow('Ticket not found');
     });
 
-    // update-invariant: tenant_settings is a shared KV store. The status lookup
-    // MUST be scoped to it_ticket_ rows so a PATCH cannot clobber a
-    // dunning/ai_settings/consent/device row in the same tenant by its UUID.
-    it('scopes the lookup to it_ticket_ rows (cannot clobber other categories)', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        id: 'ts-1',
-        settings: { title: 'Test', status: 'open' },
-      });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({
-        id: 'ts-1',
-      });
+    it('atomically scopes the write to the exact ticket category', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { id: 'ts-1', settings: { status: 'in_progress' } },
+      ]);
 
-      await service.updateTicketStatus('ts-1', 'in_progress', 'tenant-1');
+      await service.updateTicketStatus(
+        'ts-1',
+        'in_progress',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
-      expect(mockPrismaService.tenant_settings.findFirst).toHaveBeenCalledWith({
-        where: {
-          id: 'ts-1',
-          tenant_id: 'tenant-1',
-          setting_category: { startsWith: 'it_ticket_' },
-        },
-      });
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      expect(sql.strings.join(' ')).toContain(
+        "LEFT(setting_category, LENGTH('it_ticket_')) = 'it_ticket_'",
+      );
+      expect(sql.values).toEqual(expect.arrayContaining(['ts-1', 'tenant-1']));
+      expect(
+        mockPrismaService.tenant_settings.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException when tenantId is empty', async () => {
       await expect(
-        service.updateTicketStatus('ts-1', 'resolved', ''),
+        service.updateTicketStatus('ts-1', 'resolved', '', TENANT_WIDE),
       ).rejects.toThrow('Tenant context required');
     });
   });
@@ -354,7 +375,7 @@ describe('ItSupportService', () => {
         },
       ]);
 
-      const result = await service.findDevices('tenant-1');
+      const result = await service.findDevices('tenant-1', TENANT_WIDE);
 
       expect(result).toHaveLength(1);
       expect(result[0].name).toBe('Laptop');
@@ -364,7 +385,7 @@ describe('ItSupportService', () => {
     it('should return empty array when no devices', async () => {
       mockPrismaService.tenant_settings.findMany.mockResolvedValue([]);
 
-      const result = await service.findDevices('tenant-1');
+      const result = await service.findDevices('tenant-1', TENANT_WIDE);
 
       expect(result).toEqual([]);
     });
@@ -400,7 +421,7 @@ describe('ItSupportService', () => {
         },
       ]);
       try {
-        const result = await service.getStats('tn1');
+        const result = await service.getStats('tn1', TENANT_WIDE);
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -414,7 +435,7 @@ describe('ItSupportService', () => {
         },
       ]);
       try {
-        const result = await service.findDevices('tn1');
+        const result = await service.findDevices('tn1', TENANT_WIDE);
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -446,7 +467,7 @@ describe('ItSupportService', () => {
           ]),
       };
       try {
-        await service.getStats('t1');
+        await service.getStats('t1', TENANT_WIDE);
       } catch (_) {}
     });
     it('getMaintenanceRecords with null created_at (L123)', async () => {
@@ -478,7 +499,7 @@ describe('ItSupportService', () => {
       };
 
       try {
-        const result = await service.getStats('tn1');
+        const result = await service.getStats('tn1', TENANT_WIDE);
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -513,7 +534,7 @@ describe('ItSupportService', () => {
         ]),
         count: jest.fn().mockResolvedValue(5),
       };
-      const result = await service.getStats('t1');
+      const result = await service.getStats('t1', TENANT_WIDE);
       expect(result.resolvedToday).toBe(0);
     });
   });
@@ -529,8 +550,9 @@ describe('ItSupportService', () => {
             setting_category: 'it_ticket_1',
           },
         ]),
+        count: jest.fn().mockResolvedValue(1),
       };
-      const result = await service.findTickets('t1', 10);
+      const result = await service.findTickets('t1', 'user-1', 10);
       expect(result).toBeDefined();
     });
   });

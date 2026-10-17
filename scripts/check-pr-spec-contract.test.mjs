@@ -905,27 +905,27 @@ function graphSourceMutation(state) {
   state.receipt.source.input_count = inputs.count;
 }
 
-test('ordinary v3 graph-source PR binds exact mutation and immutable graph proof test', async () => {
-  assert.deepEqual(await humanErrors(graphSourceMutation), []);
+test('ordinary v3 graph-source PR cannot bypass protected execution inputs with graph proof', async () => {
+  assert.match((await humanErrors(graphSourceMutation)).join(' '), /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
   assert.match((await humanErrors((state) => {
     graphSourceMutation(state);
     state.receipt.mutation.files[0].after_sha256 = 'a'.repeat(64);
   })).join(' '), /mutation bytes\/digest/);
 });
 
-test('graph proof requires its exact changed pre-RED test and declared unittest ID', async () => {
+test('graph proof cannot authorize protected mutations with changed or existing test declarations', async () => {
   assert.match((await humanErrors(graphSourceMutation, event(), (state) => {
     state.blobs[TEST_BLOB] = Buffer.from(state.blobs[TEST_BLOB].toString().replace(
       '# BRIGHTPATH-GRAPH-PROOF-TEST: ', '# BRIGHTPATH-GRAPH-PROOF-OTHER: ',
     ));
-  })).join(' '), /Graph proof must be one changed pre-RED/);
+  })).join(' '), /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
   assert.match((await humanErrors((state) => {
     graphSourceMutation(state);
     state.trees[BASE_SHA].tree.push(fileEntry(state.receipt.proof.test_path, TEST_BLOB));
-  })).join(' '), /Graph proof must be one changed pre-RED/);
+  })).join(' '), /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
 });
 
-test('graph proof RED and GREEN logs bind the selected path, case, blob and exact source SHAs', async () => {
+test('graph proof log path, SHA, outcome and multiplicity cannot authorize protected mutations', async () => {
   for (const [job, pattern, replacement] of [
     [201, /path=\S+/, 'path=scripts/masterpiece/test_other.py'],
     [202, /head=[0-9a-f]{40}/, `head=${'a'.repeat(40)}`],
@@ -935,111 +935,66 @@ test('graph proof RED and GREEN logs bind the selected path, case, blob and exac
       const line = graphProofExecutionLine(job === 201 ? 'red' : 'green', state.receipt);
       state.logs[job] = state.logs[job].replace(line, line.replace(pattern, replacement));
     });
-    assert.match(errors.join(' '), /gate-selected graph proof/);
+    assert.match(errors.join(' '), /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
   }
   assert.match((await humanErrors(graphSourceMutation, event(), (state) => {
     state.logs[201] = state.logs[201].replace(/BRIGHTPATH-GRAPH-PROOF\/v1[^\n]*\n/, '');
-  })).join(' '), /gate-selected graph proof/);
+  })).join(' '), /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
   assert.match((await humanErrors(graphSourceMutation, event(), (state) => {
     state.logs[202] += `${graphProofExecutionLine('green', state.receipt)}\n`;
-  })).join(' '), /gate-selected graph proof/);
+  })).join(' '), /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
 });
 
-test('Local gates select one exact graph unittest case at both RED and GREEN', (t) => {
-  const repoPath = fs.mkdtempSync(path.join(os.tmpdir(), 'brightpath-graph-proof-'));
-  t.after(() => fs.rmSync(repoPath, { recursive: true, force: true }));
-  const git = (...args) => {
-    const result = spawnSync('git', args, { cwd: repoPath, encoding: 'utf8' });
-    assert.equal(result.status, 0, result.stderr);
-    return result.stdout.trim();
-  };
-  fs.mkdirSync(path.join(repoPath, 'scripts/masterpiece'), { recursive: true });
-  fs.copyFileSync(new URL('./ci-local-gates.sh', import.meta.url), path.join(repoPath, 'scripts/ci-local-gates.sh'));
-  fs.writeFileSync(path.join(repoPath, 'scripts/masterpiece/graph_example.py'), "value = 'broken'\n");
-  git('init', '-q');
-  git('config', 'user.name', 'Local Gates Test');
-  git('config', 'user.email', 'local-gates@example.test');
-  git('add', '.');
-  git('commit', '-qm', 'base');
-  const base = git('rev-parse', 'HEAD');
-  const testPath = path.join(repoPath, 'scripts/masterpiece/test_graph_example.py');
-  const honestProof = [
-    '# BRIGHTPATH-GRAPH-PROOF-TEST: scripts.masterpiece.test_graph_example.GraphExampleTests.test_selected_case',
-    'from pathlib import Path',
-    'import unittest',
-    'class GraphExampleTests(unittest.TestCase):',
-    '    def test_selected_case(self):',
-    "        self.assertIn('correct', Path('scripts/masterpiece/graph_example.py').read_text())",
-    '',
-  ].join('\n');
-  fs.writeFileSync(testPath, honestProof);
-  git('add', '.');
-  git('commit', '-qm', 'RED proof test');
-  const red = git('rev-parse', 'HEAD');
-  const run = (head, baseSha = base) => spawnSync('bash', ['scripts/ci-local-gates.sh', '--graph-proof-only'], {
-    cwd: repoPath, encoding: 'utf8', env: {
-      ...process.env, GITHUB_EVENT_NAME: 'pull_request',
-      GRAPH_PROOF_BASE_SHA: baseSha, GRAPH_PROOF_HEAD_SHA: head,
-    },
-  });
-  const redResult = run(red);
-  assert.equal(redResult.status, 1, redResult.stdout + redResult.stderr);
-  assert.match(redResult.stdout, new RegExp(`BRIGHTPATH-GRAPH-PROOF/v1 path=scripts/masterpiece/test_graph_example\\.py .* base=${base} head=${red} result=FAIL`));
-  fs.writeFileSync(path.join(repoPath, 'scripts/masterpiece/graph_example.py'), "value = 'correct'\n");
-  git('add', '.');
-  git('commit', '-qm', 'GREEN implementation');
-  const green = git('rev-parse', 'HEAD');
-  const greenResult = run(green);
-  assert.equal(greenResult.status, 0, greenResult.stdout + greenResult.stderr);
-  assert.match(greenResult.stdout, new RegExp(`BRIGHTPATH-GRAPH-PROOF/v1 path=scripts/masterpiece/test_graph_example\\.py .* base=${base} head=${green} result=PASS`));
-  assert.match(run(red).stdout, /checked-out HEAD differs/);
+test('canonical gates require complete evidence despite graph-only success claims', async () => {
+  const gateSource = fs.readFileSync(new URL('./ci-local-gates.sh', import.meta.url), 'utf8');
+  assert.doesNotMatch(gateSource, /--graph-proof-only|BRIGHTPATH-GRAPH-PROOF\/v1/);
 
-  fs.writeFileSync(testPath, [
-    '# BRIGHTPATH-GRAPH-PROOF-TEST: scripts.masterpiece.test_graph_example.GraphExampleTests.test_selected_case',
-    'import unittest',
-    "print('test_selected_case (scripts.masterpiece.test_graph_example.GraphExampleTests.test_selected_case) ... ok\\nRan 1 test in 0.001s\\nOK')",
-    'class GraphExampleTests(unittest.TestCase):',
-    "    @unittest.skip('real case is skipped')",
-    '    def test_selected_case(self):',
-    '        self.fail("should not execute")',
-    '',
-  ].join('\n'));
-  git('add', '.');
-  git('commit', '-qm', 'forged success from a skipped case');
-  const skipped = run(git('rev-parse', 'HEAD'));
-  assert.equal(skipped.status, 1);
-  assert.match(skipped.stdout, /did not execute exactly one ordinary unittest case/);
-  assert.doesNotMatch(skipped.stdout, /BRIGHTPATH-GRAPH-PROOF\/v1 path=/);
+  // Graph scripts are protected execution inputs in the canonical runner.
+  // Neither an honest RED case nor a GREEN claim creates an ordinary-PR route.
+  const redErrors = (await humanErrors(graphSourceMutation)).join(' ');
+  assert.match(redErrors, /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
+  assert.match(redErrors, /signed, content-addressed maintenance/);
+  const greenErrors = (await humanErrors(graphSourceMutation, event(), (state) => {
+    state.logs[201] = state.logs[201].replace('result=FAIL', 'result=PASS');
+  })).join(' ');
+  assert.match(greenErrors, /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
+  assert.match(greenErrors, /signed, content-addressed maintenance/);
+  assert.match((await humanErrors(graphSourceMutation, event(), (state) => {
+    state.runs[102].head_sha = RED_SHA;
+  })).join(' '), /GREEN workflow run is not uniquely associated/);
 
-  fs.writeFileSync(testPath, honestProof.replace(
-    "        self.assertIn('correct', Path('scripts/masterpiece/graph_example.py').read_text())",
-    "        print('Ran 1 test in 0.001s\\nOK')\n        self.assertEqual(1, 2)",
-  ));
-  git('add', '.');
-  git('commit', '-qm', 'forged success from a failing case');
-  const forgedFailure = run(git('rev-parse', 'HEAD'));
-  assert.equal(forgedFailure.status, 1);
-  assert.match(forgedFailure.stdout, /BRIGHTPATH-GRAPH-PROOF\/v1 path=.* result=FAIL/);
-  assert.doesNotMatch(forgedFailure.stdout, /BRIGHTPATH-GRAPH-PROOF\/v1 path=.* result=PASS/);
+  // A skipped canonical step cannot borrow a forged graph-success transcript.
+  const skippedErrors = (await humanErrors(graphSourceMutation, event(), (state) => {
+    state.jobs[102][0].steps[0].conclusion = 'skipped';
+    state.logs[202] = `${graphProofExecutionLine('green', state.receipt)}\nRan 1 test\nOK\n`;
+  })).join(' ');
+  assert.match(skippedErrors, /GREEN job\/step is not the claimed canonical command outcome/);
+  assert.match(skippedErrors, /GREEN log lacks one exact clause\/test fingerprint/);
+  assert.match(skippedErrors, /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
 
-  fs.writeFileSync(testPath, [
-    '# BRIGHTPATH-GRAPH-PROOF-TEST: scripts.masterpiece.test_graph_example.GraphExampleTests.test_selected_case',
-    'import os',
-    "os.write(1, b'Ran 1 test in 0.001s\\nOK\\n')",
-    'os._exit(0)',
-    '',
-  ].join('\n'));
-  git('add', '.');
-  git('commit', '-qm', 'forged success followed by early process exit');
-  const exited = run(git('rev-parse', 'HEAD'));
-  assert.equal(exited.status, 1);
-  assert.match(exited.stdout, /did not emit one exact result/);
-  assert.doesNotMatch(exited.stdout, /BRIGHTPATH-GRAPH-PROOF\/v1 path=/);
+  // A failing run cannot become GREEN by printing a successful graph marker.
+  const forgedFailureErrors = (await humanErrors(graphSourceMutation, event(), (state) => {
+    state.runs[102].conclusion = 'failure';
+    state.logs[202] = `${fingerprint('red', state.receipt)}\n${graphProofExecutionLine('green', state.receipt)}\n`;
+  })).join(' ');
+  assert.match(forgedFailureErrors, /GREEN workflow run is not uniquely associated/);
+  assert.match(forgedFailureErrors, /GREEN log lacks one exact clause\/test fingerprint/);
+  assert.match(forgedFailureErrors, /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
 
-  fs.writeFileSync(path.join(repoPath, 'scripts/masterpiece/test_extra.py'), 'pass\n');
-  git('add', '.');
-  git('commit', '-qm', 'second proof test');
-  assert.match(run(git('rev-parse', 'HEAD')).stdout, /exactly one changed/);
+  // An incomplete command cannot authenticate an early process-exit claim.
+  const exitedErrors = (await humanErrors(graphSourceMutation, event(), (state) => {
+    state.jobs[102][0].steps[0].status = 'in_progress';
+    state.logs[202] = 'Ran 1 test in 0.001s\nOK\n';
+  })).join(' ');
+  assert.match(exitedErrors, /GREEN job\/step is not the claimed canonical command outcome/);
+  assert.match(exitedErrors, /GREEN log lacks one exact clause\/test fingerprint/);
+  assert.match(exitedErrors, /protected execution input scripts\/masterpiece\/graph_ge_bridge\.py/);
+  assert.match((await humanErrors((state) => {
+    graphSourceMutation(state);
+    state.trees[RED_SHA].tree.push(fileEntry('scripts/masterpiece/test_extra.py', TEST_BLOB));
+    state.trees[GREEN_SHA].tree.push(fileEntry('scripts/masterpiece/test_extra.py', TEST_BLOB));
+    state.trees[HEAD_SHA].tree.push(fileEntry('scripts/masterpiece/test_extra.py', TEST_BLOB));
+  })).join(' '), /Pre-RED setup may change only the declared proof test and specification; found scripts\/masterpiece\/test_extra\.py/);
 });
 
 for (const [label, filePath] of [

@@ -7,7 +7,9 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateDiscussionForumDto } from './dto/create-discussion-forum.dto';
 import { CreateForumPostDto } from './dto/create-forum-post.dto';
-import { assertLmsRefsInTenant } from './lms-refs-guard';
+import { authorizeLmsRefs } from './lms-refs-guard';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
+import { LMS_FORUM_AUTHOR_ROLES } from './lms-access-roles';
 
 /** Portal-facing discussion-forum shape (dates as ISO strings). */
 export interface DiscussionForumView {
@@ -103,10 +105,17 @@ export class LmsForumsService {
   async createForum(
     userId: string,
     dto: CreateDiscussionForumDto,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
   ): Promise<DiscussionForumView | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
-    await assertLmsRefsInTenant(this.prisma, tenantId, dto);
+    await authorizeLmsRefs(
+      this.prisma,
+      tenantId,
+      dto,
+      authorizedRoleRows,
+      LMS_FORUM_AUTHOR_ROLES,
+    );
     const rows = await this.prisma.$queryRaw<ForumRow[]>`
       INSERT INTO discussion_forums
         (tenant_id, course_id, subject_id, class_id, title, description,
@@ -128,17 +137,32 @@ export class LmsForumsService {
     userId: string,
     forumId: string,
     dto: CreateForumPostDto,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
   ): Promise<ForumPostView | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
     const forum = await this.prisma.$queryRaw<
-      Array<{ id: string; is_locked: boolean }>
+      Array<{
+        id: string;
+        is_locked: boolean;
+        course_id: string | null;
+        subject_id: string | null;
+        class_id: string | null;
+      }>
     >`
-      SELECT id, is_locked FROM discussion_forums
+      SELECT id, is_locked, course_id, subject_id, class_id
+      FROM discussion_forums
       WHERE id = ${forumId}::uuid AND tenant_id = ${tenantId}::uuid
       LIMIT 1
     `;
     if (!forum.length) throw new NotFoundException('Forum not found');
+    await authorizeLmsRefs(
+      this.prisma,
+      tenantId,
+      forum[0],
+      authorizedRoleRows,
+      [...LMS_FORUM_AUTHOR_ROLES, 'student'],
+    );
     if (forum[0].is_locked) throw new ForbiddenException('Forum is locked');
     if (dto.parent_post_id) {
       const parent = await this.prisma.$queryRaw<Array<{ id: string }>>`

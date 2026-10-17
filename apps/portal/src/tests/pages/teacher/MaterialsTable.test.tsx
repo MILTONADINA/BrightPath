@@ -34,16 +34,24 @@ vi.mock('date-fns', () => ({
 }));
 
 import { MaterialsTable } from '@/pages/teacher/MaterialsTable';
+import type { CourseMaterialWithDetails } from '@/lib/api/lms';
 
-const makeMaterial = (overrides = {}) => ({
+const makeMaterial = (
+  overrides: Partial<CourseMaterialWithDetails> = {},
+): CourseMaterialWithDetails => ({
   id: 'm1',
+  tenant_id: 'tenant-1',
+  organization_id: 'organization-1',
   title: 'Chapter Notes',
   description: 'First chapter',
-  category: 'notes',
+  category: 'document',
+  material_type: 'document',
   file_url: 'https://example.com/file.pdf',
   file_size_bytes: 102400,
   visibility: 'public',
+  uploaded_by: 'teacher-1',
   created_at: '2025-01-01T00:00:00Z',
+  updated_at: '2025-01-01T00:00:00Z',
   ...overrides,
 });
 

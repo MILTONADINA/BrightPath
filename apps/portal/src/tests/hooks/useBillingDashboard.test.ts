@@ -1,12 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as financialApi from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
-  fetchAllSubscriptionInvoices: vi.fn().mockResolvedValue([]),
-  fetchSubscriptionPayments: vi.fn().mockResolvedValue([]),
+  fetchSubscriptionBillingSummary: vi.fn(),
   fetchRecentSubscriptionInvoices: vi.fn().mockResolvedValue([]),
   fetchUpcomingDueInvoices: vi.fn().mockResolvedValue([]),
 }));
@@ -15,173 +14,76 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
-    roles: [{ role: 'admin' }],
-    hasRole: () => true,
   }),
-}));
-
-vi.mock('@/lib/authorization/checkPermissions', () => ({
-  requirePermission: vi.fn().mockResolvedValue(true),
-}));
-
-vi.mock('@/lib/audit/auditLogger', () => ({
-  logAuditEvent: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
 import { useBillingDashboard } from '@/hooks/useBillingDashboard';
 
+const summary = {
+  totalInvoices: 750,
+  paidInvoices: 500,
+  pendingInvoices: 200,
+  overdueInvoices: 50,
+  amountsByCurrency: [
+    {
+      currency: 'KES',
+      totalRevenue: '9007199.91',
+      thisMonthRevenue: '100.10',
+      pendingAmount: '25.05',
+    },
+  ],
+};
+
 const wrapper = ({ children }: { children: React.ReactNode }) => {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return React.createElement(QueryClientProvider, { client: qc }, children);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return React.createElement(QueryClientProvider, { client }, children);
 };
 
 describe('useBillingDashboard', () => {
-  it('returns stats, recentActivity, upcomingDue, isLoading, and error', () => {
-    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
-    expect(result.current).toBeDefined();
-    expect(result.current).toHaveProperty('stats');
-    expect(result.current).toHaveProperty('recentActivity');
-    expect(result.current).toHaveProperty('upcomingDue');
-    expect(result.current).toHaveProperty('isLoading');
-    expect(result.current).toHaveProperty('error');
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(financialApi.fetchSubscriptionBillingSummary).mockResolvedValue(summary);
+    vi.mocked(financialApi.fetchRecentSubscriptionInvoices).mockResolvedValue([]);
+    vi.mocked(financialApi.fetchUpcomingDueInvoices).mockResolvedValue([]);
   });
 
-  it('surfaces a query error so the page ErrorState branch is reachable', async () => {
-    vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockRejectedValueOnce(
-      new Error('boom')
+  it('uses the authoritative database aggregate, including totals above old list caps', async () => {
+    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+
+    await waitFor(() => expect(result.current.stats).toEqual(summary));
+    expect(financialApi.fetchSubscriptionBillingSummary).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toBeNull();
+  });
+
+  it('surfaces a summary outage instead of certifying partial browser totals', async () => {
+    vi.mocked(financialApi.fetchSubscriptionBillingSummary).mockRejectedValueOnce(
+      new Error('aggregate unavailable'),
     );
     const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+
     await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
-    expect((result.current.error as Error).message).toBe('boom');
+    expect((result.current.error as Error).message).toBe('aggregate unavailable');
+    expect(result.current.stats).toBeUndefined();
   });
 
-  it('calls the invoice endpoints with the row count / day window only', async () => {
-    // Regression: the hook passed (tenant_id, profile_id, 10) / (tenant_id,
-    // profile_id, 7, 5). The helpers take only (limit) / (days), so the tenant
-    // UUID was sent as ?limit and ?days and the backend parseInt'd it — "Last 10
-    // invoices" showed an arbitrary number of rows and "Due in next 7 days"
-    // queried an arbitrary window.
-    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+  it('passes only each advertised limit/window to the tenant-scoped list reads', async () => {
+    renderHook(() => useBillingDashboard(), { wrapper });
+
     await waitFor(() =>
-      expect(financialApi.fetchRecentSubscriptionInvoices).toHaveBeenCalled()
+      expect(financialApi.fetchRecentSubscriptionInvoices).toHaveBeenCalledWith(10),
     );
-    await waitFor(() =>
-      expect(financialApi.fetchUpcomingDueInvoices).toHaveBeenCalled()
-    );
-    expect(financialApi.fetchRecentSubscriptionInvoices).toHaveBeenCalledWith(10);
     expect(financialApi.fetchUpcomingDueInvoices).toHaveBeenCalledWith(7);
-    expect(financialApi.fetchAllSubscriptionInvoices).toHaveBeenCalledWith();
-    expect(result.current).toBeDefined();
   });
 
-  it('isLoading is boolean', () => {
+  it('combines recent/upcoming failures into its retryable error state', async () => {
+    vi.mocked(financialApi.fetchRecentSubscriptionInvoices).mockRejectedValueOnce(
+      new Error('recent unavailable'),
+    );
     const { result } = renderHook(() => useBillingDashboard(), { wrapper });
-    expect(typeof result.current.isLoading).toBe('boolean');
-  });
 
-  it('recentActivity is undefined or array initially', () => {
-    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
-    const { recentActivity } = result.current;
-    expect(recentActivity === undefined || Array.isArray(recentActivity)).toBe(true);
-  });
-
-  it('upcomingDue is undefined or array initially', () => {
-    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
-    const { upcomingDue } = result.current;
-    expect(upcomingDue === undefined || Array.isArray(upcomingDue)).toBe(true);
-  });
-
-  it('reports net collected revenue and reopened receivable after a partial refund', async () => {
-    const now = new Date().toISOString();
-    vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockResolvedValueOnce([
-      {
-        id: 'invoice-1',
-        tenant_id: 't1',
-        amount: 500,
-        currency: 'USD',
-        status: 'partial',
-        due_date: now,
-      },
-    ] as any);
-    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
-      {
-        id: 'payment-1',
-        invoice_id: 'invoice-1',
-        tenant_id: 't1',
-        amount: 400,
-        method: 'stripe',
-        status: 'completed',
-        created_at: now,
-      },
-    ]);
-
-    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
-    await waitFor(() => expect(result.current.stats).toBeDefined());
-
-    expect(result.current.stats?.amountsByCurrency).toEqual([{
-      currency: 'USD',
-      totalRevenue: 400,
-      thisMonthRevenue: 400,
-      pendingAmount: 100,
-    }]);
-    expect(financialApi.fetchSubscriptionPayments).toHaveBeenCalledWith();
-  });
-
-  it('keeps subscription totals separated by invoice currency', async () => {
-    const now = new Date().toISOString();
-    vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockResolvedValueOnce([
-      {
-        id: 'usd-invoice',
-        tenant_id: 't1',
-        amount: 500,
-        currency: 'USD',
-        status: 'partial',
-        due_date: now,
-      },
-      {
-        id: 'kes-invoice',
-        tenant_id: 't1',
-        amount: 1000,
-        currency: 'KES',
-        status: 'pending',
-        due_date: now,
-      },
-    ] as any);
-    vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
-      {
-        id: 'usd-payment',
-        invoice_id: 'usd-invoice',
-        tenant_id: 't1',
-        amount: 400,
-        method: 'stripe',
-        status: 'completed',
-        created_at: now,
-      },
-    ]);
-
-    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
-    await waitFor(() => expect(result.current.stats).toBeDefined());
-
-    expect(result.current.stats?.amountsByCurrency).toEqual([
-      {
-        currency: 'KES',
-        totalRevenue: 0,
-        thisMonthRevenue: 0,
-        pendingAmount: 1000,
-      },
-      {
-        currency: 'USD',
-        totalRevenue: 400,
-        thisMonthRevenue: 400,
-        pendingAmount: 100,
-      },
-    ]);
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
+    expect((result.current.error as Error).message).toBe('recent unavailable');
   });
 });

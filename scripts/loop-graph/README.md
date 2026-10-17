@@ -54,7 +54,7 @@ For every selected scope, the graph creates:
 
 ```text
 detect:<scope> -> verify:<scope> -> fix:<scope>
-all fix:*      -> gate:{backend,local,deno,flutter}
+all fix:*      -> gate:{backend,portal,local,deno,flutter}
 all gate:*     -> report
 ```
 
@@ -229,7 +229,7 @@ report depends on a final receipt re-check after all parallel gates:
 ```bash
 node scripts/canonical-backend-verification.mjs run
 bash scripts/ci-local-gates.sh
-deno test --no-lock --no-check --allow-all supabase/functions/
+bash scripts/test-edge-functions.sh supabase/functions/
 cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test
 ```
 

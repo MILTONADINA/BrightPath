@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
@@ -19,8 +19,9 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 import { ProductionValidator, validator, type ValidationResult } from '@/lib/productionValidation';
+import { checkAuthenticationSetup } from '@/lib/productionValidation/backend-checks';
 import { backendApi } from '@/lib/api/backendApi';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 const mockBackendApi = vi.mocked(backendApi);
 const mockSupabase = vi.mocked(supabase);
@@ -45,6 +46,18 @@ describe('ProductionValidator', () => {
     it('creates a ProductionValidator instance', () => {
       expect(validator).toBeInstanceOf(ProductionValidator);
     });
+  });
+
+  it('reports a resolved Supabase Auth error as an authentication failure', async () => {
+    mockSupabase.auth.getSession.mockResolvedValueOnce({
+      data: { session: null }, error: new Error('auth unavailable'),
+    } as never);
+
+    await expect(checkAuthenticationSetup()).resolves.toEqual(expect.objectContaining({
+      category: 'Authentication',
+      status: 'fail',
+      details: 'auth unavailable',
+    }));
   });
 
   describe('runAllChecks', () => {

@@ -1,0 +1,341 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import { assertCanMutateAssessment } from './assessment-ownership';
+import { assertHodOwnsSubject } from '../grades/hod-department-guard';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+
+export interface AssessmentReadCaller {
+  userId: string;
+  roles?: string[];
+}
+
+export interface AssessmentReadFilters {
+  classId?: string;
+  termId?: string;
+  subjectId?: string;
+  status?: string;
+  type?: string;
+  limit?: number;
+  after?: string;
+}
+
+const TENANT_WIDE_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'deputy_principal',
+  'owner',
+  'org_admin',
+  'platform_admin',
+  'exam_officer',
+  'deputy_academics',
+];
+const TEACHING_ROLES = ['teacher', 'class_teacher'];
+const HOD_ROLES = ['hod', 'hod_tvet'];
+
+function hasAny(roles: string[] | undefined, allowed: string[]): boolean {
+  return (roles ?? []).some((role) => allowed.includes(role));
+}
+
+function boundedLimit(limit = 100): number {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    throw new BadRequestException('limit must be an integer from 1 to 100');
+  }
+  return limit;
+}
+
+/**
+ * Assessments inherit their school from the parent `classes` row. Keep the
+ * role that authorizes this read paired with that row's organization; an
+ * unrelated role in another school must not widen the result.
+ */
+export async function assessmentOrganizationScopeWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  caller?: AssessmentReadCaller,
+  capabilityRoles: readonly string[] = caller?.roles ?? [],
+): Promise<Prisma.assessmentsWhereInput> {
+  if (!caller) return {};
+  if (!caller.userId) throw new ForbiddenException('Missing caller identity');
+  if (!caller.roles?.length) return {};
+  const scope = await resolveActorCapabilityOrganizationScope(
+    prisma,
+    tenantId,
+    caller.userId,
+    capabilityRoles,
+  );
+  if (scope.tenantWide) return {};
+  return {
+    AND: [
+      {
+        classes: {
+          is: { organization_id: { in: scope.organizationIds } },
+        },
+      },
+    ],
+  };
+}
+
+async function readScope(
+  prisma: PrismaService,
+  tenantId: string,
+  caller: AssessmentReadCaller,
+): Promise<Prisma.assessmentsWhereInput> {
+  if (!caller.userId) throw new ForbiddenException('Missing caller identity');
+  const allowed: Prisma.assessmentsWhereInput[] = [];
+  if (hasAny(caller.roles, TENANT_WIDE_ROLES)) {
+    const privilegedWhere = await assessmentOrganizationScopeWhere(
+      prisma,
+      tenantId,
+      caller,
+      TENANT_WIDE_ROLES,
+    );
+    if (Object.keys(privilegedWhere).length === 0) {
+      return { tenant_id: tenantId };
+    }
+    allowed.push(privilegedWhere);
+  }
+
+  if (hasAny(caller.roles, TEACHING_ROLES)) {
+    const teachingWhere = await assessmentOrganizationScopeWhere(
+      prisma,
+      tenantId,
+      caller,
+      TEACHING_ROLES,
+    );
+    const assignments = await prisma.class_subjects.findMany({
+      // prisma-scan-allow-unbounded: authorization must consider every active
+      // teaching assignment; truncation would incorrectly hide later classes.
+      where: { tenant_id: tenantId, teacher_id: caller.userId },
+      select: {
+        subject_id: true,
+        class_sections: { select: { class_id: true } },
+      },
+    });
+    for (const assignment of assignments) {
+      allowed.push({
+        ...teachingWhere,
+        class_section_id: assignment.class_sections.class_id,
+        subject_id: assignment.subject_id,
+      });
+    }
+  }
+
+  if (hasAny(caller.roles, HOD_ROLES)) {
+    const hodWhere = await assessmentOrganizationScopeWhere(
+      prisma,
+      tenantId,
+      caller,
+      HOD_ROLES,
+    );
+    const subjects = await prisma.assessments.findMany({
+      // prisma-scan-allow-unbounded: distinct subject inventory used only to
+      // build the HOD authorization predicate, never returned as list data.
+      where: { tenant_id: tenantId, ...hodWhere },
+      distinct: ['subject_id'],
+      select: { subject_id: true },
+    });
+    for (const { subject_id: subjectId } of subjects) {
+      try {
+        await assertHodOwnsSubject(prisma, {
+          userId: caller.userId,
+          tenantId,
+          subjectId,
+          roles: (caller.roles ?? []).filter((role) =>
+            HOD_ROLES.includes(role),
+          ),
+        });
+        allowed.push({ ...hodWhere, subject_id: subjectId });
+      } catch (error) {
+        if (!(error instanceof ForbiddenException)) throw error;
+      }
+    }
+  }
+
+  return {
+    tenant_id: tenantId,
+    OR: allowed.length ? allowed : [{ id: { in: [] } }],
+  };
+}
+
+/** Complete write-equivalent assessment scope for list/picker consumers. */
+export function assessmentReadScopeWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  caller: AssessmentReadCaller,
+): Promise<Prisma.assessmentsWhereInput> {
+  return readScope(prisma, tenantId, caller);
+}
+
+export async function assertAssessmentReadable(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  caller: AssessmentReadCaller,
+) {
+  if (!caller.userId) throw new ForbiddenException('Missing caller identity');
+  const organizationWhere = await assessmentOrganizationScopeWhere(
+    prisma,
+    tenantId,
+    caller,
+  );
+  const assessment = await prisma.assessments.findFirst({
+    where: { id, tenant_id: tenantId, ...organizationWhere },
+    select: { id: true, class_section_id: true, subject_id: true },
+  });
+  if (!assessment) {
+    throw new NotFoundException(`Assessment with ID ${id} not found`);
+  }
+  await assertCanMutateAssessment(
+    prisma,
+    assessment,
+    tenantId,
+    caller.userId,
+    caller.roles,
+  );
+  return assessment;
+}
+
+export async function findReadableAssessments(
+  prisma: PrismaService,
+  tenantId: string,
+  filters: AssessmentReadFilters,
+  caller: AssessmentReadCaller,
+) {
+  const limit = boundedLimit(filters.limit);
+  const where = await readScope(prisma, tenantId, caller);
+  if (filters.classId) where.class_section_id = filters.classId;
+  if (filters.termId) where.term_id = filters.termId;
+  if (filters.subjectId) where.subject_id = filters.subjectId;
+  if (filters.status) where.status = filters.status;
+  if (filters.type) where.type = filters.type;
+  const cursor = decodeCreatedAtCursor(filters.after);
+  const [total, rows] = await Promise.all([
+    prisma.assessments.count({ where }),
+    prisma.assessments.findMany({
+      where,
+      include: {
+        classes: { select: { id: true, name: true } },
+        courses: {
+          select: { id: true, course_name: true, course_code: true },
+        },
+        subjects: { select: { id: true, name: true, code: true } },
+        terms: { select: { name: true, is_current: true } },
+        _count: { select: { grades: { where: { deleted_at: null } } } },
+      },
+      orderBy: [{ due_date: 'desc' }, { id: 'desc' }],
+      ...createdAtCursorArgs(cursor),
+      take: limit + 1,
+    }),
+  ]);
+  return { success: true, ...toCursorPage(rows, limit, total) };
+}
+
+export async function findReadableGrades(
+  prisma: PrismaService,
+  assessmentId: string,
+  tenantId: string,
+  caller?: AssessmentReadCaller,
+  limitValue = 100,
+  after?: string,
+) {
+  if (!caller) {
+    return prisma.grades.findMany({
+      where: {
+        deleted_at: null,
+        assessment_id: assessmentId,
+        tenant_id: tenantId,
+      },
+      include: {
+        students: {
+          select: { admission_number: true, first_name: true, last_name: true },
+        },
+      },
+      orderBy: { created_at: 'asc' },
+      take: 100,
+    });
+  }
+  const limit = boundedLimit(limitValue);
+  await assertAssessmentReadable(prisma, assessmentId, tenantId, caller);
+  const where: Prisma.gradesWhereInput = {
+    deleted_at: null,
+    assessment_id: assessmentId,
+    tenant_id: tenantId,
+  };
+  const cursor = decodeCreatedAtCursor(after);
+  const [total, rows] = await Promise.all([
+    prisma.grades.count({ where }),
+    prisma.grades.findMany({
+      where,
+      include: {
+        students: {
+          select: { admission_number: true, first_name: true, last_name: true },
+        },
+      },
+      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+      ...createdAtCursorArgs(cursor),
+      take: limit + 1,
+    }),
+  ]);
+  return { success: true, ...toCursorPage(rows, limit, total) };
+}
+
+export async function getReadableStatistics(
+  prisma: PrismaService,
+  assessmentId: string,
+  tenantId: string,
+  caller?: AssessmentReadCaller,
+) {
+  if (caller) {
+    await assertAssessmentReadable(prisma, assessmentId, tenantId, caller);
+  }
+  const [agg] = await prisma.$queryRaw<
+    {
+      count: bigint;
+      average: number | null;
+      highest: number | null;
+      lowest: number | null;
+      passed: bigint;
+    }[]
+  >(Prisma.sql`
+    SELECT COUNT(*)::bigint AS count,
+           AVG(marks_obtained) AS average,
+           MAX(marks_obtained) AS highest,
+           MIN(marks_obtained) AS lowest,
+           COUNT(*) FILTER (WHERE max_marks > 0 AND marks_obtained >= 0.5 * max_marks)::bigint AS passed
+    FROM grades
+    WHERE deleted_at IS NULL
+      AND assessment_id = ${assessmentId}::uuid
+      AND tenant_id = ${tenantId}::uuid
+  `);
+  const count = Number(agg?.count ?? 0);
+  if (count === 0) {
+    return {
+      count: 0,
+      average: 0,
+      failRate: 0,
+      passRate: 0,
+      highest: 0,
+      lowest: 0,
+    };
+  }
+  const passRate = (Number(agg?.passed ?? 0) / count) * 100;
+  return {
+    count,
+    average: Math.round(Number(agg?.average ?? 0) * 100) / 100,
+    passRate: Math.round(passRate),
+    failRate: 100 - Math.round(passRate),
+    highest: Number(agg?.highest ?? 0),
+    lowest: Number(agg?.lowest ?? 0),
+  };
+}

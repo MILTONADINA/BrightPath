@@ -7,18 +7,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { ScheduleEntryDialog, DAYS_OF_WEEK, type ScheduleFormData } from "./ScheduleEntryDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import {
   fetchActiveTimetableInfo,
-  fetchScheduleClasses,
-  fetchScheduleSubjects,
-  fetchScheduleTeachers,
   fetchScheduleCreatorEntries,
   createScheduleEntry,
   type ScheduleCreatorEntry,
 } from "@/lib/api/scheduling";
+import {
+  fetchTimetableOptionClasses,
+  fetchTimetableOptionSubjects,
+  fetchTimetableOptionTeachers,
+} from "@/lib/api/scheduling/schedule-options";
 
 // start_time/end_time are @db.Time values Prisma serializes as full ISO
 // datetimes (e.g. "1970-01-01T08:00:00.000Z"); extract the wall-clock HH:mm
@@ -46,27 +49,31 @@ const ScheduleCreator = () => {
     room: "",
   });
 
-  const { data: activeTimetable } = useQuery({
+  const activeTimetableQuery = useQuery({
     queryKey: ["active-timetable"],
     queryFn: () => fetchActiveTimetableInfo(),
   });
+  const activeTimetable = activeTimetableQuery.data;
 
-  const { data: classes } = useQuery({
+  const classesQuery = useQuery({
     queryKey: ["classes"],
-    queryFn: () => fetchScheduleClasses(),
+    queryFn: () => fetchTimetableOptionClasses(),
+    enabled: Boolean(activeTimetable?.id),
   });
 
-  const { data: subjects } = useQuery({
+  const subjectsQuery = useQuery({
     queryKey: ["subjects"],
-    queryFn: () => fetchScheduleSubjects(),
+    queryFn: () => fetchTimetableOptionSubjects(),
+    enabled: Boolean(activeTimetable?.id),
   });
 
-  const { data: teachers } = useQuery({
+  const teachersQuery = useQuery({
     queryKey: ["staff-teachers"],
-    queryFn: () => fetchScheduleTeachers(),
+    queryFn: () => fetchTimetableOptionTeachers(),
+    enabled: Boolean(activeTimetable?.id),
   });
 
-  const { data: entries, isLoading } = useQuery({
+  const entriesQuery = useQuery({
     queryKey: ["timetable-entries", activeTimetable?.id],
     queryFn: () => fetchScheduleCreatorEntries(activeTimetable!.id),
     enabled: !!activeTimetable?.id,
@@ -119,15 +126,25 @@ const ScheduleCreator = () => {
     createMutation.mutate(formData);
   };
 
+  const header = (
+    <Box>
+      <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Schedule Creator</Box>
+      <Box component="p" sx={{ color: 'text.secondary' }}>Create and manage class schedule entries</Box>
+    </Box>
+  );
+
+  if (activeTimetableQuery.isLoading) {
+    return <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>{header}<Skeleton sx={{ height: 128, width: '100%' }} /></Box>;
+  }
+
+  if (activeTimetableQuery.isError) {
+    return <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>{header}<ErrorState error={activeTimetableQuery.error} title="Unable to load the active timetable" retry={() => void activeTimetableQuery.refetch()} /></Box>;
+  }
+
   if (!activeTimetable) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <Box>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Schedule Creator</Box>
-          <Box component="p" sx={{ color: 'text.secondary' }}>
-            Create and manage class schedule entries
-          </Box>
-        </Box>
+        {header}
         <Alert>
           <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
@@ -137,6 +154,35 @@ const ScheduleCreator = () => {
       </Box>
     );
   }
+
+  const dependencies = [
+    { query: classesQuery, label: 'class options' },
+    { query: subjectsQuery, label: 'subject options' },
+    { query: teachersQuery, label: 'teacher options' },
+    { query: entriesQuery, label: 'schedule entries' },
+  ];
+  if (dependencies.some(({ query }) => query.isLoading)) {
+    return <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>{header}<Skeleton sx={{ height: 128, width: '100%' }} /></Box>;
+  }
+  const failedDependency = dependencies.find(({ query }) => query.isError);
+  if (failedDependency) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {header}
+        <ErrorState
+          error={failedDependency.query.error}
+          title="Unable to load scheduling data"
+          message={`Could not load ${failedDependency.label}.`}
+          retry={() => void failedDependency.query.refetch()}
+        />
+      </Box>
+    );
+  }
+
+  const classes = classesQuery.data ?? [];
+  const subjects = subjectsQuery.data ?? [];
+  const teachers = teachersQuery.data ?? [];
+  const entries = entriesQuery.data ?? [];
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -178,11 +224,7 @@ const ScheduleCreator = () => {
       </Card>
 
       {/* Entries List by Day */}
-      {isLoading ? (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Skeleton sx={{ height: 128, width: '100%' }} />
-        </Box>
-      ) : !entries || entries.length === 0 ? (
+      {entries.length === 0 ? (
         <Alert>
           <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>

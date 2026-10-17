@@ -6,6 +6,11 @@ import {
 } from './mfa-session-proof.helper';
 
 describe('MFA session proof', () => {
+  const factor = {
+    factorId: 'factor-proof-tag',
+    factorVersion: 4,
+    verifiedAt: new Date('2026-08-01T00:00:00.000Z'),
+  };
   const prisma = {
     user_sessions: {
       findFirst: jest.fn(),
@@ -19,12 +24,17 @@ describe('MFA session proof', () => {
   it('creates a tracked row when a direct client had no session row', async () => {
     (prisma.user_sessions.findFirst as jest.Mock).mockResolvedValue(null);
 
-    await recordMfaSessionProof(prisma, 'user-1', {
-      sub: 'user-1',
-      tenant_id: 'tenant-1',
-      sessionId: 'session-1',
-      exp: 1_900_000_000,
-    });
+    await recordMfaSessionProof(
+      prisma,
+      'user-1',
+      {
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+        sessionId: 'session-1',
+        exp: 1_900_000_000,
+      },
+      factor,
+    );
 
     expect(prisma.user_sessions.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -35,6 +45,8 @@ describe('MFA session proof', () => {
         is_active: true,
         device_info: expect.objectContaining({
           mfa_verified_at: expect.any(String),
+          mfa_factor_id: 'factor-proof-tag',
+          mfa_factor_version: 4,
         }),
       }),
     });
@@ -46,11 +58,16 @@ describe('MFA session proof', () => {
       device_info: { platform: 'android' },
     });
 
-    await recordMfaSessionProof(prisma, 'user-1', {
-      sub: 'user-1',
-      tenant_id: 'tenant-1',
-      sessionId: 'session-1',
-    });
+    await recordMfaSessionProof(
+      prisma,
+      'user-1',
+      {
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+        sessionId: 'session-1',
+      },
+      factor,
+    );
 
     expect(prisma.user_sessions.update).toHaveBeenCalledWith({
       where: { id: 'row-1' },
@@ -58,6 +75,8 @@ describe('MFA session proof', () => {
         device_info: {
           platform: 'android',
           mfa_verified_at: expect.any(String),
+          mfa_factor_id: 'factor-proof-tag',
+          mfa_factor_version: 4,
         },
       }),
     });
@@ -79,11 +98,16 @@ describe('MFA session proof', () => {
     );
 
     await expect(
-      recordMfaSessionProof(prisma, 'user-1', {
-        sub: 'user-1',
-        tenant_id: 'tenant-1',
-        sessionId: 'session-1',
-      }),
+      recordMfaSessionProof(
+        prisma,
+        'user-1',
+        {
+          sub: 'user-1',
+          tenant_id: 'tenant-1',
+          sessionId: 'session-1',
+        },
+        factor,
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.user_sessions.update).not.toHaveBeenCalled();
     expect(prisma.user_sessions.create).not.toHaveBeenCalled();
@@ -91,22 +115,31 @@ describe('MFA session proof', () => {
 
   it('rejects a proof without an exact self session identity', async () => {
     await expect(
-      recordMfaSessionProof(prisma, 'user-1', {
-        sub: 'other-user',
-        sessionId: 'session-1',
-      }),
+      recordMfaSessionProof(
+        prisma,
+        'user-1',
+        { sub: 'other-user', sessionId: 'session-1' },
+        factor,
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
-      recordMfaSessionProof(prisma, 'user-1', { sub: 'user-1' }),
+      recordMfaSessionProof(prisma, 'user-1', { sub: 'user-1' }, factor),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.user_sessions.create).not.toHaveBeenCalled();
   });
 
   it('accepts only a valid timestamp marker', () => {
     expect(
-      mfaSessionProofAt({ mfa_verified_at: '2026-07-31T10:00:00.000Z' }),
+      mfaSessionProofAt({
+        mfa_verified_at: '2026-07-31T10:00:00.000Z',
+        mfa_factor_id: 'factor-proof-tag',
+        mfa_factor_version: 4,
+      }),
     ).toEqual(new Date('2026-07-31T10:00:00.000Z'));
     expect(mfaSessionProofAt({ mfa_verified_at: 'not-a-date' })).toBeNull();
+    expect(
+      mfaSessionProofAt({ mfa_verified_at: '2026-07-31T10:00:00.000Z' }),
+    ).toBeNull();
     expect(mfaSessionProofAt(null)).toBeNull();
   });
 });

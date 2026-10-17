@@ -26,6 +26,10 @@ vi.mock('@/lib/api/students', () => ({
   deleteStudent: vi.fn(),
 }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled, type, ...props }: any) => (
     <button onClick={onClick} disabled={disabled} type={type} {...props}>{children}</button>
@@ -36,7 +40,9 @@ vi.mock('@/components/ui/form', () => ({
   Form: ({ children }: any) => <div>{children}</div>,
   FormControl: ({ children }: any) => <div>{children}</div>,
   FormDescription: ({ children }: any) => <p>{children}</p>,
-  FormField: ({ render }: any) => render({ field: { value: '', onChange: vi.fn(), name: '', ref: vi.fn(), onBlur: vi.fn() } }),
+  FormField: ({ render, name, control }: any) => render({ field: {
+    value: control?._formValues?.[name] ?? '', onChange: vi.fn(), name, ref: vi.fn(), onBlur: vi.fn(),
+  } }),
   FormItem: ({ children }: any) => <div>{children}</div>,
   FormLabel: ({ children }: any) => <label>{children}</label>,
   FormMessage: () => null,
@@ -77,7 +83,15 @@ const defaultProps = {
 
 describe('StudentForm', () => {
   beforeEach(() => vi.clearAllMocks());
-  afterEach(cleanup);
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  it('defaults enrollment @db.Date from the tenant calendar day', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T10:30:00.000Z'));
+    const { container } = wrap(<StudentForm {...defaultProps} />);
+    const dates = container.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    expect(dates[1]?.value).toBe('2026-08-22');
+  });
 
   it('renders Personal Information section', () => {
     wrap(<StudentForm {...defaultProps} />);

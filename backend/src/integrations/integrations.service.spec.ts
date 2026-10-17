@@ -6,6 +6,7 @@ import { IntegrationsMessagingTestService } from './integrations-messaging-test.
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
+import { EncryptionService } from '../common/encryption.service';
 import { promises as dns } from 'node:dns';
 import * as nodemailer from 'nodemailer';
 
@@ -21,6 +22,7 @@ const createTransportMock = nodemailer.createTransport as unknown as jest.Mock;
 
 describe('IntegrationsService', () => {
   let service: IntegrationsService;
+  let canonicalGatewayRow: Record<string, unknown> | null;
 
   const mockPrismaService = {
     integrations: {
@@ -48,8 +50,31 @@ describe('IntegrationsService', () => {
     post: jest.fn(),
     axiosRef: { get: jest.fn(), post: jest.fn() },
   };
+  const mockEncryption = {
+    encrypt: jest.fn((plain: string) =>
+      Buffer.from(plain, 'utf8').toString('base64'),
+    ),
+    decrypt: jest.fn((cipher: string) =>
+      Buffer.from(cipher, 'base64').toString('utf8'),
+    ),
+  };
 
   beforeEach(async () => {
+    canonicalGatewayRow = null;
+    (mockPrismaService as any).payment_gateway_settings = {
+      findFirst: jest.fn().mockImplementation(() => canonicalGatewayRow),
+      create: jest.fn().mockImplementation(({ data }: any) => {
+        canonicalGatewayRow = { id: 'gateway-tag', ...data };
+        return canonicalGatewayRow;
+      }),
+      update: jest.fn().mockImplementation(({ data }: any) => {
+        canonicalGatewayRow = { ...canonicalGatewayRow, ...data };
+        return canonicalGatewayRow;
+      }),
+    };
+    (mockPrismaService as any).mpesa_settings = {
+      findFirst: jest.fn().mockResolvedValue(null),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         IntegrationsService,
@@ -58,6 +83,7 @@ describe('IntegrationsService', () => {
         IntegrationsMessagingTestService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: ConfigService, useValue: mockConfigService },
+        { provide: EncryptionService, useValue: mockEncryption },
         { provide: HttpService, useValue: mockHttpService },
       ],
     }).compile();
@@ -73,88 +99,18 @@ describe('IntegrationsService', () => {
     expect(service).toBeDefined();
   });
 
-  // ===========================================================================
-  // CONSTRUCTOR — ENCRYPTION_KEY validation
-  // ===========================================================================
-
   describe('constructor', () => {
-    it('should throw InternalServerErrorException when ENCRYPTION_KEY is missing', async () => {
-      await expect(
-        Test.createTestingModule({
-          providers: [
-            IntegrationsService,
-            IntegrationsCredentialsService,
-            IntegrationsTestService,
-            IntegrationsMessagingTestService,
-            { provide: PrismaService, useValue: mockPrismaService },
-            {
-              provide: ConfigService,
-              useValue: { get: jest.fn(() => undefined) },
-            },
-            { provide: HttpService, useValue: mockHttpService },
-          ],
-        }).compile(),
-      ).rejects.toThrow('ENCRYPTION_KEY environment variable is required');
-    });
-
-    it('should hash key to 32 bytes when key length != 32', async () => {
-      const module = await Test.createTestingModule({
-        providers: [
-          IntegrationsService,
-          IntegrationsCredentialsService,
-          IntegrationsTestService,
-          IntegrationsMessagingTestService,
-          { provide: PrismaService, useValue: mockPrismaService },
-          {
-            provide: ConfigService,
-            useValue: {
-              get: jest.fn((key: string) => {
-                if (key === 'ENCRYPTION_KEY') return 'short-key';
-                return null;
-              }),
-            },
-          },
-          { provide: HttpService, useValue: mockHttpService },
-        ],
-      }).compile();
-
-      const svc = module.get<IntegrationsService>(IntegrationsService);
-      expect(svc).toBeDefined();
-    });
-
-    it('always derives a 32-byte PBKDF2 key (never the env value verbatim)', async () => {
-      // Hardened: the key is now PBKDF2-derived to a 32-byte Buffer regardless
-      // of the env-var length — using the raw env value as the AES key (the old
-      // length===32 verbatim branch) was the weakness this fix removed.
-      const exact32 = 'abcdefghijklmnopqrstuvwxyz012345';
-      expect(exact32).toHaveLength(32);
-
-      const module = await Test.createTestingModule({
-        providers: [
-          IntegrationsService,
-          IntegrationsCredentialsService,
-          IntegrationsTestService,
-          IntegrationsMessagingTestService,
-          { provide: PrismaService, useValue: mockPrismaService },
-          {
-            provide: ConfigService,
-            useValue: {
-              get: jest.fn((key: string) =>
-                key === 'ENCRYPTION_KEY' ? exact32 : null,
-              ),
-            },
-          },
-          { provide: HttpService, useValue: mockHttpService },
-        ],
-      }).compile();
-
-      const credSvc = module.get<IntegrationsCredentialsService>(
-        IntegrationsCredentialsService,
+    it('delegates encryption to the canonical EncryptionService', async () => {
+      (mockPrismaService as any).integration_settings = {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'canonical-delegate-tag' }),
+      };
+      await service.saveCredentials('t1', 'sms', 'provider-tag', {
+        apiKey: 'key-tag',
+      });
+      expect(mockEncryption.encrypt).toHaveBeenCalledWith(
+        JSON.stringify({ apiKey: 'key-tag' }),
       );
-      expect(Buffer.isBuffer(credSvc.encryptionKey)).toBe(true);
-      expect(credSvc.encryptionKey).toHaveLength(32);
-      // Never the raw env value (which would be the weak verbatim key).
-      expect(credSvc.encryptionKey.toString('utf8')).not.toBe(exact32);
     });
   });
 
@@ -163,39 +119,127 @@ describe('IntegrationsService', () => {
   // ===========================================================================
 
   describe('saveCredentials', () => {
-    it('should encrypt and upsert credentials', async () => {
+    it('encrypts and creates when the tenant has no row for that type', async () => {
       (mockPrismaService as any).integration_settings = {
-        upsert: jest.fn().mockResolvedValue({ id: 'is-1' }),
-        findUnique: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'is-1' }),
+        update: jest.fn(),
       };
 
-      const result = await service.saveCredentials('t1', 'mpesa', 'safaricom', {
-        consumerKey: 'ck-123',
-        consumerSecret: 'cs-456',
+      const result = await service.saveCredentials('t1', 'sms', 'safaricom', {
+        apiKey: 'key-123',
       });
 
       expect(result).toEqual({ id: 'is-1' });
+      // Looked up by the NATURAL KEY (tenant_id, integration_type) — provider is
+      // an attribute. See 20260817025000_w008_single_integration_setting.sql.
+      // Provider-first, then a deterministic fallback on (tenant, type):
+      // the LIVE unique index is still 3 columns while schema.prisma declares
+      // 2, so both lookups are load-bearing until W008 is applied.
       expect(
-        (mockPrismaService as any).integration_settings.upsert,
-      ).toHaveBeenCalledWith({
+        (mockPrismaService as any).integration_settings.findFirst,
+      ).toHaveBeenNthCalledWith(1, {
         where: {
-          tenant_id_integration_type_provider: {
-            tenant_id: 't1',
-            integration_type: 'mpesa',
-            provider: 'safaricom',
-          },
-        },
-        update: expect.objectContaining({
-          config_encrypted: expect.any(String),
-          is_active: true,
-        }),
-        create: expect.objectContaining({
           tenant_id: 't1',
-          integration_type: 'mpesa',
+          integration_type: 'sms',
+          provider: 'safaricom',
+        },
+        select: { id: true },
+      });
+      expect(
+        (mockPrismaService as any).integration_settings.findFirst,
+      ).toHaveBeenNthCalledWith(2, {
+        where: { tenant_id: 't1', integration_type: 'sms' },
+        orderBy: [
+          { updated_at: 'desc' },
+          { created_at: 'desc' },
+          { id: 'desc' },
+        ],
+        select: { id: true },
+      });
+      expect(
+        (mockPrismaService as any).integration_settings.create,
+      ).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 't1',
+          integration_type: 'sms',
           provider: 'safaricom',
           config_encrypted: expect.any(String),
           is_active: true,
         }),
+      });
+    });
+
+    it('REGRESSION: a legacy second row for the same type is resolved by PROVIDER, not arbitrarily', async () => {
+      // The LIVE unique index is still (tenant, integration_type, provider), so
+      // a tenant can legitimately hold TWO sms rows. Keying the lookup on
+      // (tenant, type) alone picked one arbitrarily (findFirst, no orderBy) and
+      // re-stamping its provider could collide with the sibling row and raise
+      // P2002. Provider-first resolves the right row and writes nothing new.
+      const rows: Record<string, { id: string }> = {
+        safaricom: { id: 'sms-safaricom' },
+        africastalking: { id: 'sms-africastalking' },
+      };
+      (mockPrismaService as any).integration_settings = {
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }: any) =>
+            where?.provider !== undefined
+              ? (rows[where.provider] ?? null)
+              : rows.safaricom,
+          ),
+        create: jest.fn(),
+        update: jest.fn().mockResolvedValue({ id: 'sms-africastalking' }),
+      };
+
+      await service.saveCredentials('t1', 'sms', 'africastalking', {
+        apiKey: 'k',
+      });
+
+      expect(
+        (mockPrismaService as any).integration_settings.update,
+      ).toHaveBeenCalledWith({
+        where: { id: 'sms-africastalking' },
+        data: expect.objectContaining({ provider: 'africastalking' }),
+      });
+      expect(
+        (mockPrismaService as any).integration_settings.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('REGRESSION: switching provider UPDATES the existing row, never adds a second', async () => {
+      // The old key was (tenant_id, integration_type, provider), so moving a
+      // tenant from safaricom to africastalking inserted a second SMS row and
+      // getCredentials then returned whichever one it happened to find.
+      (mockPrismaService as any).integration_settings = {
+        // Honours the WHERE deliberately. A mock that returns the row whatever
+        // it is asked cannot detect the regression this test is named after:
+        // re-adding `provider` to the key would still "find" the row here and
+        // the test would pass while production created a duplicate. This stands
+        // in for a database that holds one SMS row whose provider is safaricom.
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }: any) =>
+            where?.provider !== undefined && where.provider !== 'safaricom'
+              ? null
+              : { id: 'existing-sms-row' },
+          ),
+        create: jest.fn(),
+        update: jest.fn().mockResolvedValue({ id: 'existing-sms-row' }),
+      };
+
+      await service.saveCredentials('t1', 'sms', 'africastalking', {
+        apiKey: 'key-123',
+      });
+
+      expect(
+        (mockPrismaService as any).integration_settings.create,
+      ).not.toHaveBeenCalled();
+      expect(
+        (mockPrismaService as any).integration_settings.update,
+      ).toHaveBeenCalledWith({
+        where: { id: 'existing-sms-row' },
+        data: expect.objectContaining({ provider: 'africastalking' }),
       });
     });
   });
@@ -205,11 +249,11 @@ describe('IntegrationsService', () => {
       // First save to get a valid encrypted value
       let savedEncrypted: string = '';
       (mockPrismaService as any).integration_settings = {
-        upsert: jest.fn().mockImplementation((args: any) => {
-          savedEncrypted = args.create.config_encrypted;
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockImplementation((args: any) => {
+          savedEncrypted = args.data.config_encrypted;
           return { id: 'is-1' };
         }),
-        findUnique: jest.fn(),
       };
 
       await service.saveCredentials('t1', 'sms', 'at', { apiKey: 'key-123' });
@@ -217,7 +261,7 @@ describe('IntegrationsService', () => {
       // Now mock findUnique to return the encrypted value
       (
         mockPrismaService as any
-      ).integration_settings.findUnique.mockResolvedValue({
+      ).integration_settings.findFirst.mockResolvedValue({
         config_encrypted: savedEncrypted,
       });
 
@@ -228,7 +272,7 @@ describe('IntegrationsService', () => {
 
     it('should return null when no settings found', async () => {
       (mockPrismaService as any).integration_settings = {
-        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
       };
 
       const result = await service.getCredentials('t1', 'sms', 'at');
@@ -238,7 +282,7 @@ describe('IntegrationsService', () => {
 
     it('should return null when config_encrypted is null', async () => {
       (mockPrismaService as any).integration_settings = {
-        findUnique: jest.fn().mockResolvedValue({ config_encrypted: null }),
+        findFirst: jest.fn().mockResolvedValue({ config_encrypted: null }),
       };
 
       const result = await service.getCredentials('t1', 'sms', 'at');
@@ -248,7 +292,7 @@ describe('IntegrationsService', () => {
 
     it('should return null when decryption fails', async () => {
       (mockPrismaService as any).integration_settings = {
-        findUnique: jest
+        findFirst: jest
           .fn()
           .mockResolvedValue({ config_encrypted: 'invalid:data' }),
       };
@@ -262,7 +306,7 @@ describe('IntegrationsService', () => {
       // Leading colon → split(':')[0] === '' → ivHex falsy → BadRequestException
       // bubbles up and is swallowed by getCredentials's catch, returning null.
       (mockPrismaService as any).integration_settings = {
-        findUnique: jest
+        findFirst: jest
           .fn()
           .mockResolvedValue({ config_encrypted: ':deadbeef' }),
       };
@@ -279,7 +323,7 @@ describe('IntegrationsService', () => {
   describe('testConnection', () => {
     beforeEach(() => {
       (mockPrismaService as any).integration_settings = {
-        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
       };
     });
 
@@ -355,7 +399,7 @@ describe('IntegrationsService', () => {
         );
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Invalid credentials');
+        expect(result.error).toBe('Connection test failed');
       });
 
       it('should use production URL when isSandbox is falsy', async () => {
@@ -418,7 +462,7 @@ describe('IntegrationsService', () => {
         });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Invalid API key');
+        expect(result.error).toBe('Connection test failed');
       });
     });
 
@@ -494,7 +538,9 @@ describe('IntegrationsService', () => {
         );
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Timeout');
+        expect(result.error).toBe(
+          'Connection failed: unable to reach SMS provider',
+        );
       });
 
       it('should skip test for unknown SMS provider', async () => {
@@ -614,7 +660,9 @@ describe('IntegrationsService', () => {
         });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Forbidden');
+        expect(result.error).toBe(
+          'Connection failed: unable to reach WhatsApp provider',
+        );
       });
     });
 
@@ -626,7 +674,7 @@ describe('IntegrationsService', () => {
           savedEncrypted = args.create.config_encrypted;
           return { id: 'is-1' };
         }),
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
       };
 
       await service.saveCredentials('t1', 'mpesa', 'safaricom', {
@@ -637,7 +685,7 @@ describe('IntegrationsService', () => {
 
       (
         mockPrismaService as any
-      ).integration_settings.findUnique.mockResolvedValue({
+      ).integration_settings.findFirst.mockResolvedValue({
         config_encrypted: savedEncrypted,
       });
 
@@ -799,7 +847,7 @@ describe('IntegrationsService', () => {
         secret_key: 'sk_test_x',
       });
       expect(result.success).toBe(false);
-      expect(result.error).toContain('plain network failure');
+      expect(result.error).toBe('Connection test failed');
     });
 
     it('falls back to "Unknown error" when error has neither response nor message', async () => {
@@ -812,7 +860,7 @@ describe('IntegrationsService', () => {
         secret_key: 'sk_test_x',
       });
       expect(result.success).toBe(false);
-      expect(result.error).toContain('Unknown error');
+      expect(result.error).toBe('Connection test failed');
     });
 
     it('returns generic failure when response is empty (line 78 fallthrough)', async () => {

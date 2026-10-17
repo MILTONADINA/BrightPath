@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
   NotFoundException,
   ParseUUIDPipe,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,14 +18,16 @@ import {
 } from '@nestjs/swagger';
 import { CalendarService, CalendarEvent } from './calendar.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CalendarEventsQueryDto,
   UpcomingEventsQueryDto,
 } from './dto/calendar.dto';
+import { resolveCalendarEventWindow } from './calendar-event-window.helper';
+import { CALENDAR_EVENT_READ_ROLES } from './calendar-event-policy.roles';
 
 @ApiTags('Calendar')
 @ApiBearerAuth('supabase-jwt')
@@ -50,17 +53,7 @@ export class CalendarEventsReadController {
   // ============ EVENTS ============
 
   @Get('events')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.FINANCE,
-    UserRole.EXAM_OFFICER,
-    UserRole.OWNER,
-  )
+  @Roles(...CALENDAR_EVENT_READ_ROLES)
   @ApiOperation({
     summary: 'List calendar events with optional date range and type filter',
   })
@@ -71,18 +64,15 @@ export class CalendarEventsReadController {
   ) {
     const tenantId = await this.getTenantId(user.sub);
 
-    const start = query.startDate ? new Date(query.startDate) : new Date();
-    const end = query.endDate ? new Date(query.endDate) : new Date();
-
-    if (!query.startDate && !query.endDate) {
-      start.setDate(1);
-      // Set the day to 1 BEFORE bumping the month, else setMonth on the 29th–31st
-      // overflows into the month after next (Jan 31 -> "Feb 31" -> Mar 3) and the
-      // range spans two months. From the 1st, +1 month then day 0 = month's end.
-      end.setDate(1);
-      end.setMonth(end.getMonth() + 1);
-      end.setDate(0);
-    }
+    // R120-26 / INV-TIME-001: the window used to be built by mutating the
+    // SERVER instant (`new Date(); start.setDate(1)`), which kept today's
+    // time-of-day and so excluded every @db.Date event dated the 1st of the
+    // month. The helper derives tenant-local calendar-day bounds instead.
+    const { start, end } = await resolveCalendarEventWindow(
+      this.prisma,
+      tenantId,
+      query,
+    );
 
     return this.calendarService.getEvents(tenantId, start, end, {
       type: query.type as CalendarEvent['type'],
@@ -91,17 +81,7 @@ export class CalendarEventsReadController {
   }
 
   @Get('events/upcoming')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.FINANCE,
-    UserRole.EXAM_OFFICER,
-    UserRole.OWNER,
-  )
+  @Roles(...CALENDAR_EVENT_READ_ROLES)
   @ApiOperation({ summary: 'Get upcoming events' })
   @ApiResponse({ status: 200, description: 'List of upcoming events' })
   async getUpcomingEvents(
@@ -117,27 +97,21 @@ export class CalendarEventsReadController {
   }
 
   @Get('events/:id')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.FINANCE,
-    UserRole.EXAM_OFFICER,
-    UserRole.OWNER,
-  )
+  @Roles(...CALENDAR_EVENT_READ_ROLES)
   @ApiOperation({ summary: 'Get a single calendar event by id' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'The event' })
   @ApiResponse({ status: 404, description: 'Event not found' })
   async getEventById(
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const tenantId = await this.getTenantId(user.sub);
-    const event = await this.calendarService.getEventById(id, tenantId);
+    const tenantId = await this.getTenantId(req.user.sub);
+    const event = await this.calendarService.getEventById(
+      id,
+      tenantId,
+      req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+    );
     if (!event) {
       throw new NotFoundException('Event not found');
     }

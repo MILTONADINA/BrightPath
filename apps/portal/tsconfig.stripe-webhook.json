@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "rootDir": "../..",
+    "types": ["vitest"]
+  },
+  "files": [
+    "src/tests/webhooks/stripe-webhook.test.ts",
+    "../../supabase/functions/stripe-webhook/tenant-signing-secret.ts",
+    "../../supabase/functions/stripe-webhook/subscription-refund-coverage.ts",
+    "../../supabase/functions/_shared/stripe-amount.ts",
+    "../../supabase/functions/_shared/exact-money.ts"
+  ]
+}

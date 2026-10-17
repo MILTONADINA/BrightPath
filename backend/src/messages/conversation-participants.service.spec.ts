@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConversationParticipantsService } from './conversation-participants.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MessagesConversationsService } from './messages-conversations.service';
+import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 describe('ConversationParticipantsService', () => {
   let service: ConversationParticipantsService;
@@ -16,6 +17,7 @@ describe('ConversationParticipantsService', () => {
     $transaction: jest.Mock;
   };
   let conversations: { verifyParticipant: jest.Mock };
+  let sendPolicy: { assertCanStartConversation: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -39,12 +41,16 @@ describe('ConversationParticipantsService', () => {
     conversations = {
       verifyParticipant: jest.fn().mockResolvedValue(undefined),
     };
+    sendPolicy = {
+      assertCanStartConversation: jest.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ConversationParticipantsService,
         { provide: PrismaService, useValue: prisma },
         { provide: MessagesConversationsService, useValue: conversations },
+        { provide: ConversationSendPolicyService, useValue: sendPolicy },
       ],
     }).compile();
     service = module.get(ConversationParticipantsService);
@@ -72,6 +78,11 @@ describe('ConversationParticipantsService', () => {
       select: { id: true },
       take: 2,
     });
+    expect(sendPolicy.assertCanStartConversation).toHaveBeenCalledWith(
+      ['u-2', 'u-3'],
+      'u-1',
+      't-1',
+    );
     const data =
       prisma.conversation_participants.createMany.mock.calls[0][0].data;
     expect(data.map((d: { user_id: string }) => d.user_id)).toEqual([
@@ -161,7 +172,21 @@ describe('ConversationParticipantsService', () => {
       't-1',
     );
     expect(prisma.conversation_participants.createMany).not.toHaveBeenCalled();
+    expect(sendPolicy.assertCanStartConversation).not.toHaveBeenCalled();
     expect(res).toEqual({ success: true, added: 0 });
+  });
+
+  it('rejects a relationship-unauthorized participant before membership writes', async () => {
+    sendPolicy.assertCanStartConversation.mockRejectedValueOnce(
+      new Error('recipient relationship denied'),
+    );
+
+    await expect(
+      service.addParticipants('c-1', ['u-2'], 'u-1', 't-1'),
+    ).rejects.toThrow('recipient relationship denied');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.conversation_participants.updateMany).not.toHaveBeenCalled();
+    expect(prisma.conversation_participants.createMany).not.toHaveBeenCalled();
   });
 
   it('soft-removes a participant (sets left_at), tenant-scoped', async () => {

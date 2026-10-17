@@ -156,4 +156,23 @@ class TimetableDao extends DatabaseAccessor<AppDatabase>
           });
         }
       });
+
+  /// Replaces one user/role feed without deleting sibling feeds that happen
+  /// to share the same tenant cache.
+  Future<void> replaceForFeedScope(
+    String tenantId,
+    String feedScope,
+    List<CachedTimetableSlotsCompanion> records,
+  ) =>
+      transaction(() async {
+        await (delete(cachedTimetableSlots)
+              ..where((t) =>
+                  t.tenantId.equals(tenantId) & t.id.like('$feedScope::%'),))
+            .go();
+        if (records.isNotEmpty) {
+          await batch((b) {
+            b.insertAllOnConflictUpdate(cachedTimetableSlots, records);
+          });
+        }
+      });
 }

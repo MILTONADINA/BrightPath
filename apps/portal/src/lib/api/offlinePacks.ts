@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchDepartments } from './staff/departments';
 
 // ============================================================================
 // TYPES
@@ -84,24 +85,13 @@ export async function fetchCoursesForPacks(): Promise<CourseOption[]> {
  * already expose `{ id, name }`.
  */
 export async function fetchDepartmentsForPacks(): Promise<DepartmentOption[]> {
-  const { data } = await backendApi.get<DepartmentOption[]>('/departments');
-  return data ?? [];
+  return (await fetchDepartments()).map(({ id, name }) => ({ id, name }));
 }
 
 /**
  * Create offline pack.
  */
 export async function createOfflinePack(data: PackFormData): Promise<void> {
-  await backendApi.post('/lms/offline/packs', {
-    name: data.name,
-    description: data.description,
-    course_id: data.courseId || null,
-    department_id: data.departmentId || null,
-    manifest: {
-      version: '1.0',
-      files: [],
-      created_at: new Date().toISOString(),
-    },
-    size_bytes: 0,
-  });
+  void data;
+  throw new Error('Offline pack content packaging is not available');
 }

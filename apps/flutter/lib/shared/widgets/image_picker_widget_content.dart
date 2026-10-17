@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'image_picker_widget_content_parts.dart';
+import 'image_picker_widget_queued_box.dart';
 import 'image_picker_widget_state.dart';
 
 /// Builds the content inside [ImagePickerWidget] based on the current
@@ -33,6 +34,8 @@ class ImagePickerContent extends StatelessWidget {
     if (state.isDone && pickedFile != null) {
       return DoneStack(theme: theme, file: pickedFile!, size: size);
     }
+
+    if (state.isQueued) return QueuedBox(theme: theme);
 
     if (state.isError) {
       return ErrorBox(theme: theme);

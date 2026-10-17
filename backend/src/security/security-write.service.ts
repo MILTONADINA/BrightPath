@@ -6,15 +6,22 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  assertUserInTenant,
   tenantForTargetUser as tenantForTarget,
   tenantOf,
 } from './security-user-tenant.helper';
+import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import {
+  SensitiveActionInput,
+  writeSensitiveActionAudit,
+} from './security-sensitive-action-audit.helper';
+import { resolveSecurityAuditEvent } from './security-audit-resolution.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertGatePassInScope } from './security-gate-pass-scope.helper';
 
 /**
  * SecurityWriteService — mutation side of the portal's security console:
  * gate-pass processing, tenant settings update, session lifecycle writes,
- * login-attempt logging, audit-event resolution and the re-auth sensitive
+ * login-attempt clearing, audit-event resolution and the re-auth sensitive
  * action log. tenant_id is ALWAYS resolved from the authenticated caller's
  * profile, never from the request body/params.
  */
@@ -28,14 +35,11 @@ export class SecurityWriteService {
     passId: string,
     status: 'approved' | 'rejected',
     securityNotes?: string,
+    scope?: ActorOrganizationScope,
   ) {
     const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const pass = await this.prisma.gate_passes.findFirst({
-      where: { id: passId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!pass) throw new NotFoundException('Gate pass not found');
+    await assertGatePassInScope(this.prisma, tenantId, passId, scope);
     // TOCTOU: atomic compare-and-set on status='pending' — a concurrent
     // approve/reject makes count===0 -> 409 (no double-decision overwrite).
     const claimed = await this.prisma.gate_passes.updateMany({
@@ -72,8 +76,18 @@ export class SecurityWriteService {
   }
 
   /** Terminate a specific set of a user's sessions (tenant-scoped). */
-  async deleteSessions(callerId: string, userId: string, sessionIds: string[]) {
-    const tenantId = await tenantForTarget(this.prisma, callerId, userId);
+  async deleteSessions(
+    callerId: string,
+    userId: string,
+    sessionIds: string[],
+    scope?: ActorOrganizationScope,
+  ) {
+    const tenantId = await tenantForTarget(
+      this.prisma,
+      callerId,
+      userId,
+      scope,
+    );
     return this.prisma.user_sessions.updateMany({
       where: {
         user_id: userId,
@@ -86,12 +100,18 @@ export class SecurityWriteService {
   }
 
   /** Terminate ALL of a user's sessions (sign-out-all / revoke-all). */
-  async signOutAll(callerId: string, userId: string) {
-    const tenantId = await tenantForTarget(this.prisma, callerId, userId);
-    return this.prisma.user_sessions.updateMany({
-      where: { user_id: userId, tenant_id: tenantId, is_active: true },
-      data: { is_active: false, ended_at: new Date() },
-    });
+  async signOutAll(
+    callerId: string,
+    userId: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    const tenantId = await tenantForTarget(
+      this.prisma,
+      callerId,
+      userId,
+      scope,
+    );
+    return revokeAllUserSessions(this.prisma, userId, { tenantId });
   }
 
   /** Bump last_active_at on a session the caller owns. */
@@ -108,41 +128,18 @@ export class SecurityWriteService {
     });
   }
 
-  /** Record a login attempt under the caller's tenant. */
-  async logLoginAttempt(
-    callerId: string,
-    input: {
-      email: string;
-      success: boolean;
-      user_id?: string;
-      ip_address?: string;
-      user_agent?: string;
-      failure_reason?: string;
-    },
-  ) {
-    const tenantId = await tenantOf(this.prisma, callerId);
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    if (input.user_id) {
-      // Otherwise tenant A can forge failures for tenant B's UUID and the
-      // user_id-only lockout counter will lock tenant B's victim.
-      await assertUserInTenant(this.prisma, tenantId, input.user_id);
-    }
-    return this.prisma.login_attempts.create({
-      data: {
-        email: input.email,
-        success: input.success,
-        ip_address: input.ip_address ?? null,
-        user_agent: input.user_agent ?? null,
-        failure_reason: input.failure_reason ?? null,
-        tenant_id: tenantId,
-        ...(input.user_id ? { users: { connect: { id: input.user_id } } } : {}),
-      },
-    });
-  }
-
   /** Clear login attempts for a user the caller administers. */
-  async clearLoginAttempts(callerId: string, userId: string) {
-    const tenantId = await tenantForTarget(this.prisma, callerId, userId);
+  async clearLoginAttempts(
+    callerId: string,
+    userId: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    const tenantId = await tenantForTarget(
+      this.prisma,
+      callerId,
+      userId,
+      scope,
+    );
     return this.prisma.login_attempts.deleteMany({
       where: { user_id: userId, tenant_id: tenantId },
     });
@@ -152,44 +149,21 @@ export class SecurityWriteService {
   async resolveAuditEvent(callerId: string, eventId: string) {
     const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const event = await this.prisma.security_audit_events.findFirst({
-      where: { id: eventId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!event) throw new NotFoundException('Audit event not found');
-    return this.prisma.security_audit_events.update({
-      where: { id: eventId },
-      data: { resolved: true, resolved_at: new Date(), resolved_by: callerId },
-    });
+    return resolveSecurityAuditEvent(this.prisma, tenantId, callerId, eventId);
   }
 
   /** Persist a sensitive-action audit entry into security_audit_events. */
   async logSensitiveAction(
     callerId: string,
-    input: {
-      action_type: 'view' | 'modify';
-      entity_type: string;
-      entity_id?: string | null;
-      reauth_method?: string;
-      reauth_completed?: boolean;
-    },
+    sessionId: string | null | undefined,
+    input: SensitiveActionInput,
   ) {
     const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    return this.prisma.security_audit_events.create({
-      data: {
-        tenant_id: tenantId,
-        user_id: callerId,
-        event_type: `sensitive_action_${input.action_type}`,
-        severity: 'low',
-        description: `Sensitive ${input.action_type} on ${input.entity_type}`,
-        metadata: {
-          entity_type: input.entity_type,
-          entity_id: input.entity_id ?? null,
-          reauth_method: input.reauth_method ?? null,
-          reauth_completed: input.reauth_completed ?? false,
-        },
-      },
-    });
+    return writeSensitiveActionAudit(
+      this.prisma,
+      { tenantId, userId: callerId, sessionId },
+      input,
+    );
   }
 }

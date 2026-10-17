@@ -16,8 +16,8 @@ export const eventKeys = {
   list: (params: EventListParams) => [...eventKeys.lists(), params] as const,
   details: () => [...eventKeys.all, 'detail'] as const,
   detail: (id: string) => [...eventKeys.details(), id] as const,
-  upcoming: (orgId?: string, limit?: number) => [...eventKeys.all, 'upcoming', orgId, limit] as const,
-  byMonth: (year: number, month: number, orgId?: string) => [...eventKeys.all, 'month', year, month, orgId] as const,
+  upcoming: (limit?: number) => [...eventKeys.all, 'upcoming', limit] as const,
+  byMonth: (year: number, month: number) => [...eventKeys.all, 'month', year, month] as const,
   attendees: (eventId: string) => [...eventKeys.all, 'attendees', eventId] as const,
   stats: (eventId: string) => [...eventKeys.all, 'stats', eventId] as const,
 };
@@ -25,8 +25,8 @@ export const eventKeys = {
 // Queries
 export function useEvents(params: EventListParams = {}) { return useQuery({ queryKey: eventKeys.list(params), queryFn: () => fetchEvents(params) }); }
 export function useEvent(id: string | undefined, enabled = true) { return useQuery({ queryKey: eventKeys.detail(id!), queryFn: () => fetchEventById(id!), enabled: !!id && enabled }); }
-export function useUpcomingEvents(organizationId?: string, limit = 10) { return useQuery({ queryKey: eventKeys.upcoming(organizationId, limit), queryFn: () => fetchUpcomingEvents(organizationId, limit) }); }
-export function useEventsByMonth(year: number, month: number, organizationId?: string) { return useQuery({ queryKey: eventKeys.byMonth(year, month, organizationId), queryFn: () => fetchEventsByMonth(year, month, organizationId) }); }
+export function useUpcomingEvents(limit = 10) { return useQuery({ queryKey: eventKeys.upcoming(limit), queryFn: () => fetchUpcomingEvents(limit) }); }
+export function useEventsByMonth(year: number, month: number) { return useQuery({ queryKey: eventKeys.byMonth(year, month), queryFn: () => fetchEventsByMonth(year, month) }); }
 export function useEventAttendees(eventId: string) { return useQuery({ queryKey: eventKeys.attendees(eventId), queryFn: () => fetchEventAttendees(eventId), enabled: !!eventId }); }
 export function useEventStatistics(eventId: string) { return useQuery({ queryKey: eventKeys.stats(eventId), queryFn: () => getEventStatistics(eventId), enabled: !!eventId }); }
 

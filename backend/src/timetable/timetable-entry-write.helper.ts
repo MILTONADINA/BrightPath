@@ -10,10 +10,12 @@ import { coerceSlotTimes } from './timetable-time-coerce';
 import { assertNoConflictsForUpdate } from './timetable-update-conflict-guard';
 import { lockTimetableEntryWriteScopes } from './timetable-entry-write-lock.helper';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 const ENTRY_INCLUDE = {
   class_sections: true,
-  subjects: true,
+  subjects: { select: SUBJECT_APPLIED_SELECT },
   staff: { select: STAFF_IDENTITY_SELECT },
 } satisfies Prisma.timetable_entriesInclude;
 
@@ -26,12 +28,18 @@ export async function createTimetableEntryInTransaction(
   tx: Prisma.TransactionClient,
   data: Prisma.timetable_entriesUncheckedCreateInput,
   tenantId: string,
+  organizationScope?: ActorOrganizationScope,
 ) {
   assertValidSlot(data);
   // R9-01: validate every client FK belongs to the caller's tenant before the
   // create — otherwise the include join below leaks the foreign tenant's
   // subject/section names and teacher PII.
-  await assertTimetableEntryFksInTenant(tx, tenantId, [data]);
+  await assertTimetableEntryFksInTenant(
+    tx,
+    tenantId,
+    [data],
+    organizationScope,
+  );
   await lockTimetableEntryWriteScopes(tx, tenantId, [data.timetable_id]);
   // R63: reject a teacher/class/room double-booking (the DB @@unique only
   // covers one section's exact period, not a resource across two sections).
@@ -52,6 +60,7 @@ export async function updateTimetableEntryInTransaction(
   id: string,
   tenantId: string,
   data: Prisma.timetable_entriesUncheckedUpdateInput,
+  organizationScope?: ActorOrganizationScope,
 ) {
   // Read only enough to identify the stable parent lock. This is NOT the
   // authoritative merge snapshot: concurrent PATCHes may change another field
@@ -94,9 +103,12 @@ export async function updateTimetableEntryInTransaction(
     const value = data[field];
     if (typeof value === 'string') presentFks[field] = value;
   }
-  if (Object.keys(presentFks).length > 0) {
-    await assertTimetableEntryFksInTenant(tx, tenantId, [presentFks]);
-  }
+  await assertTimetableEntryFksInTenant(
+    tx,
+    tenantId,
+    [{ ...existing, ...presentFks }],
+    organizationScope,
+  );
 
   // The merged-row candidate query excludes this entry, but still has to run
   // after the parent lock or concurrent PATCH/create requests can both pass it.
@@ -117,13 +129,19 @@ export async function bulkCreateTimetableEntriesInTransaction(
   tx: Prisma.TransactionClient,
   entries: Prisma.timetable_entriesUncheckedCreateInput[],
   tenantId: string,
+  organizationScope?: ActorOrganizationScope,
 ) {
   // The DTO checks HH:MM format and period>=1, not start<end. One impossible
   // slot rejects the whole batch before any database write.
   entries.forEach((entry) => assertValidSlot(entry));
   // R9-01: one foreign FK rejects the WHOLE batch so no cross-tenant include
   // can later expose the foreign row's names or teacher PII.
-  await assertTimetableEntryFksInTenant(tx, tenantId, entries);
+  await assertTimetableEntryFksInTenant(
+    tx,
+    tenantId,
+    entries,
+    organizationScope,
+  );
   await lockTimetableEntryWriteScopes(
     tx,
     tenantId,

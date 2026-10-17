@@ -26,6 +26,8 @@ import {
 
 import Box from "@mui/material/Box";
 import { ContractEditDialog } from "./ContractEditDialog";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatCurrency } from "@/lib/utils";
 
 interface Contract {
   id: string;
@@ -36,6 +38,7 @@ interface Contract {
   start_date: string;
   end_date: string;
   value: number;
+  currency?: string;
   payment_terms: string;
   sla_level: "basic" | "premium" | "enterprise";
   status: "active" | "expiring" | "expired" | "pending";
@@ -79,6 +82,7 @@ export default function LicenseContractManagement() {
       start_date: format(new Date(), "yyyy-MM-dd"),
       end_date: format(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
       value: 0,
+      currency: "",
       payment_terms: "Monthly",
       sla_level: "basic",
       status: "active",
@@ -104,6 +108,20 @@ export default function LicenseContractManagement() {
     return days > 0 && days <= 30;
   }).length || 0;
   const totalValue = contracts?.reduce((sum, c) => sum + c.value, 0) || 0;
+  const currencies = new Set(
+    contracts.map((contract) => contract.currency?.trim().toUpperCase()).filter(Boolean),
+  );
+  const aggregateCurrency =
+    contracts.length > 0 && currencies.size === 1 &&
+    contracts.every((contract) => Boolean(contract.currency?.trim()))
+      ? [...currencies][0]
+      : null;
+  const displayValue = (value: number, currency?: string) => {
+    const normalized = currency?.trim().toUpperCase();
+    return normalized && /^[A-Z]{3}$/.test(normalized)
+      ? formatCurrency(value, normalized)
+      : "Currency unavailable";
+  };
 
   if (isLoading) {
     return (
@@ -130,7 +148,7 @@ export default function LicenseContractManagement() {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Contracts & Licenses</Box>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Contracts &amp; Licenses</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
               Track enterprise contracts and renewals
             </Box>
@@ -175,7 +193,10 @@ export default function LicenseContractManagement() {
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Value</CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {(totalValue / 1000000).toFixed(1)}M</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+                {aggregateCurrency ? displayValue(totalValue, aggregateCurrency) :
+                  contracts.length > 0 ? "Multiple or unknown currencies" : "—"}
+              </Box>
             </CardContent>
           </Card>
         </Box>
@@ -215,10 +236,10 @@ export default function LicenseContractManagement() {
                       <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>{contract.type}</Badge>
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.875rem' }}>
-                      <div>{format(new Date(contract.start_date), "MMM d, yyyy")}</div>
-                      <Box sx={{ color: 'text.secondary' }}>to {format(new Date(contract.end_date), "MMM d, yyyy")}</Box>
+                      <div>{formatDbDate(contract.start_date, "MMM d, yyyy")}</div>
+                      <Box sx={{ color: 'text.secondary' }}>to {formatDbDate(contract.end_date, "MMM d, yyyy")}</Box>
                     </TableCell>
-                    <TableCell>KES {contract.value.toLocaleString()}</TableCell>
+                    <TableCell>{displayValue(contract.value, contract.currency)}</TableCell>
                     <TableCell>
                       <Badge variant="secondary" sx={{ textTransform: 'capitalize' }}>{contract.sla_level}</Badge>
                     </TableCell>

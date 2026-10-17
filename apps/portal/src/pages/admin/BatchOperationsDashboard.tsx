@@ -24,19 +24,20 @@ interface BatchOperation { id: string; operation_type: string; entity_type: stri
 
 export default function BatchOperationsDashboard() {
 
-  const { operations, isLoading, cancelBatchOperation, error } = useBatchOperations();
+  const { operations, isLoading, cancelBatchOperation, error, refetch } = useBatchOperations();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-  // Error state
+  // INV-TRUTH-001: a rejected batch read remains distinct from and retryable before zero KPIs.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void refetch(); }}
       />
     );
   }

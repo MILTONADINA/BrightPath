@@ -8,10 +8,10 @@ export function useStudentReport(studentId: string | undefined, termId?: string)
   return useQuery({
     queryKey: ["student-report", studentId, termId],
     queryFn: async () => {
-      if (!studentId) return null;
+      if (!studentId || !termId) return null;
       const data = await reportsApi.generateStudentReport(studentId, termId);
       return data?.report || null;
     },
-    enabled: !!studentId,
+    enabled: !!studentId && !!termId,
   });
 }

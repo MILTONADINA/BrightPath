@@ -1,14 +1,7 @@
 // test/core/offline/sync_queue_conflict_resolution_test.dart
 //
-// R4-24 regression: conflicted sync ops must NOT accumulate forever against the
-// 500-op cap with no clear path. Two guarantees:
-//   1. The capacity guard now treats conflicted ops as terminal/evictable, so
-//      dead conflicts can never starve the cap and block NEW offline writes.
-//   2. An explicit UI-reachable resolution path exists (conflicted / discard /
-//      requeue) so the user is never stuck with un-purgeable dead slots.
-//
-// Before the fix: a queue full of conflicted ops made enqueue() throw
-// StateError and there was no non-debug way to clear them.
+// Conflicted sync ops remain durable until the user explicitly discards or
+// requeues them. Capacity pressure must never make that choice on their behalf.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
@@ -38,29 +31,27 @@ void main() {
     }
   }
 
-  group('R4-24 — conflicted ops are evictable (no cap starvation)', () {
-    test('a full queue of conflicted ops admits a NEW pending write', () async {
-      // Before R4-24 this threw StateError and blocked the new write.
+  group('conflict retention at capacity', () {
+    test('a full queue preserves every conflict until explicit resolution',
+        () async {
       await fillConflicted(SyncQueueManager.maxQueueSize);
       expect(manager.conflictedCount, SyncQueueManager.maxQueueSize);
 
-      await manager.enqueue(
-        makeOp(
-          id: 'fresh-pending',
-          entityId: 'fresh',
-          status: SyncStatus.pending,
-          timestamp: 999999,
+      expect(
+        () => manager.enqueue(
+          makeOp(
+            id: 'fresh-pending',
+            entityId: 'fresh',
+            status: SyncStatus.pending,
+            timestamp: 999999,
+          ),
         ),
+        throwsA(isA<StateError>()),
       );
 
-      expect(manager.pendingCount, 1);
-      expect(manager.pending.single.id, 'fresh-pending');
-      // The OLDEST conflicted op was evicted to make room.
-      expect(
-        manager.conflictedCount,
-        SyncQueueManager.maxQueueSize - 1,
-      );
-      expect(manager.all.any((o) => o.id == 'c-0'), isFalse);
+      expect(manager.pendingCount, 0);
+      expect(manager.conflictedCount, SyncQueueManager.maxQueueSize);
+      expect(manager.all.any((o) => o.id == 'c-0'), isTrue);
     });
   });
 
@@ -125,9 +116,8 @@ void main() {
     // backend (assertNoConflict) re-compares it against the still-newer server
     // `updated_at` and returns ANOTHER 409 — an infinite conflict loop where
     // the user's edit is never persisted. The fix strips the optimistic-
-    // concurrency sentinels so the replay is an unconditional client-wins write
-    // (assertNoConflict short-circuits when no base is supplied) while keeping
-    // every user field.
+    // concurrency sentinels and adds positive overwrite intent so the replay is
+    // an explicit client-wins write while keeping every user field.
     test(
         'a kept-mine requeue drops _base_updated_at/_version so a replay would '
         'NOT re-conflict, but keeps the user field values', () async {
@@ -140,6 +130,7 @@ void main() {
             'id': 'student-7',
             'mark': 91, // the teacher's offline edit — MUST be kept
             'notes': 'resit',
+            '_tombstone_token': List.filled(64, 'b').join(),
             '_base_updated_at': '2026-06-12T08:00:00.000Z', // stale base
             '_version': 3,
           },
@@ -150,10 +141,12 @@ void main() {
       await manager.requeueConflicted();
 
       final op = manager.pending.single;
-      // Base version sentinels are gone -> backend assertNoConflict returns
-      // early (client write wins) -> the replay SYNCS instead of re-conflicting.
+      // Base sentinels are gone and positive intent selects the backend's
+      // overwrite branch, so the replay syncs instead of re-conflicting.
       expect(op.data.containsKey('_base_updated_at'), isFalse);
       expect(op.data.containsKey('_version'), isFalse);
+      expect(op.data['_client_intent'], 'overwrite');
+      expect(op.data['_tombstone_token'], List.filled(64, 'b').join());
       // The user's field values are preserved verbatim (last-write-wins).
       expect(op.data['id'], 'student-7');
       expect(op.data['mark'], 91);
@@ -186,6 +179,10 @@ void main() {
       expect(original.containsKey('_base_updated_at'), isTrue);
       expect(
         manager.pending.single.data.containsKey('_base_updated_at'),
+        isFalse,
+      );
+      expect(
+        manager.pending.single.data.containsKey('_client_intent'),
         isFalse,
       );
     });
@@ -226,7 +223,7 @@ void main() {
 
       expect(manager.pending.single.id, 'selected');
       expect(
-          manager.pending.single.data.containsKey('_base_updated_at'), false);
+          manager.pending.single.data.containsKey('_base_updated_at'), false,);
       expect(manager.pending.single.data.containsKey('_version'), false);
       expect(manager.conflicted.single.id, 'sibling');
     });

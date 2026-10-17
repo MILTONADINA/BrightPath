@@ -22,7 +22,8 @@ part 'update_course_dto.g.dart';
 /// * [isActive] - Whether the course is active
 /// * [programId] - Program ID to link course to
 @BuiltValue()
-abstract class UpdateCourseDto implements Built<UpdateCourseDto, UpdateCourseDtoBuilder> {
+abstract class UpdateCourseDto
+    implements Built<UpdateCourseDto, UpdateCourseDtoBuilder> {
   /// Course code
   @BuiltValueField(wireName: r'course_code')
   String? get courseCode;
@@ -65,16 +66,19 @@ abstract class UpdateCourseDto implements Built<UpdateCourseDto, UpdateCourseDto
 
   UpdateCourseDto._();
 
-  factory UpdateCourseDto([void updates(UpdateCourseDtoBuilder b)]) = _$UpdateCourseDto;
+  factory UpdateCourseDto([void updates(UpdateCourseDtoBuilder b)]) =
+      _$UpdateCourseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateCourseDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateCourseDto> get serializer => _$UpdateCourseDtoSerializer();
+  static Serializer<UpdateCourseDto> get serializer =>
+      _$UpdateCourseDtoSerializer();
 }
 
-class _$UpdateCourseDtoSerializer implements PrimitiveSerializer<UpdateCourseDto> {
+class _$UpdateCourseDtoSerializer
+    implements PrimitiveSerializer<UpdateCourseDto> {
   @override
   final Iterable<Type> types = const [UpdateCourseDto, _$UpdateCourseDto];
 
@@ -164,7 +168,11 @@ class _$UpdateCourseDtoSerializer implements PrimitiveSerializer<UpdateCourseDto
     UpdateCourseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -277,4 +285,3 @@ class _$UpdateCourseDtoSerializer implements PrimitiveSerializer<UpdateCourseDto
     return result.build();
   }
 }
-

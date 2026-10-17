@@ -1,0 +1,48 @@
+---
+description: BrightPath canonical spec-driven production workflow
+alwaysApply: true
+---
+
+# BrightPath agent adapter
+
+Read and obey `AGENTS.md`. For every substantial change, use
+`docs/architecture/MASTERPIECE_WORKFLOW.md` as the canonical operational
+workflow and `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` as the
+normative clause source.
+
+Use `docs/architecture/ENGINEERING_GRAPH.md` for graph-driven work selection,
+impact invalidation and bounded execution. Local repair loops operate inside
+selected nodes. Run `scripts/masterpiece/engineering_graph.py next` with the
+retained `--evidence-dir` on resume and at coherent work boundaries. The graph
+drives all workflows; helper tools are subordinate executors. Missing semantic
+approval and trace links stay open. Local checks cannot approve product or sweeps.
+Across Codex, Claude Code and Cursor handoffs, reuse the same absolute,
+symlink-resolved private evidence directory described by the run/resume
+procedure in `docs/architecture/ENGINEERING_GRAPH.md`. Recover its checkpoint
+with the primary `handoff-status` command in a fresh process; a new directory
+cannot resume the retained handoff.
+
+Ask before each meaningful action:
+
+> What objective evidence shows that the proposed specification is the correct,
+> current, complete-enough expression of the approved user and operational
+> outcome—and what evidence would prove that specification wrong?
+
+> What objective evidence proves this change satisfies the approved
+> specification in the real target environment—and how will we detect,
+> contain, and reverse it if it is wrong?
+
+Preserve the full traceability chain from approved outcome and supporting
+evidence through a reviewed falsifiable requirement to recovery. Do not claim
+completion from generated code, self-attestation, an approval label without
+semantic review, an unexecuted command, or an unbound prior run. Material
+product, architecture, data, security, privacy, compliance, cost,
+compatibility, destructive, production, or irreversible decisions require the
+responsible engineer.
+
+The self-improving cycle is `DETECT → CLASSIFY → SPECIFY → FIX →
+VERIFY → RECORD`. Learning may change the contract only before a zero anchor;
+any later change invalidates the anchor. Code convergence requires a complete
+fresh zero anchor and two fresh-process exact-repeat zeros on the unchanged,
+content-addressed contract. Use Git branches and commits for recovery; editor
+checkpoints are not version control.

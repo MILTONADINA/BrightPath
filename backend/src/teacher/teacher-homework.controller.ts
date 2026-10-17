@@ -17,7 +17,7 @@ import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CreateHomeworkDto } from './dto/create-homework.dto';
 
 /**
@@ -42,7 +42,7 @@ export class TeacherHomeworkController {
     description: 'List of assignments created by the teacher',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getTeacherAssignments(@Request() req: AuthenticatedRequest) {
+  async getTeacherAssignments(@Request() req: RoleScopedRequest) {
     const tenantId = req.tenantId ?? '';
     return this.teacherService.getTeacherAssignments(req.user.sub, tenantId);
   }
@@ -56,7 +56,7 @@ export class TeacherHomeworkController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getRecentAssignments(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('limit') limit?: number,
   ) {
     const tenantId = req.tenantId ?? '';
@@ -76,7 +76,7 @@ export class TeacherHomeworkController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getRecentSubmissions(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('limit') limit?: number,
   ) {
     const tenantId = req.tenantId ?? '';
@@ -93,7 +93,7 @@ export class TeacherHomeworkController {
   @ApiResponse({ status: 200, description: 'List of homework items' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getHomework(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('classId') classId?: string,
   ) {
     const tenantId = req.tenantId ?? '';
@@ -107,7 +107,7 @@ export class TeacherHomeworkController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async createHomework(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() dto: CreateHomeworkDto,
   ) {
     const tenantId = req.tenantId ?? '';
@@ -115,6 +115,7 @@ export class TeacherHomeworkController {
       ...dto,
       created_by: req.user.sub,
       tenant_id: tenantId,
+      roles: req.authorizedRoles ?? [],
     });
   }
 }

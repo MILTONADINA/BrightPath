@@ -11,8 +11,9 @@ import { AuditService } from '../audit/audit.service';
 import { logGradePublish } from './grade-audit.helper';
 import { scopeGradesToCaller } from './grades-tenant-guard';
 import { applyGradingSystems } from './grades-grading-systems.helper';
-import { calculateWeightedAverage } from './grades-average.helper';
-import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { assertAssessmentPublishBatch } from './grades-assessment-publish-authz.helper';
+import type { GradeReadCaller } from './grades-read-authorization.helper';
+import { calculateStudentGradeAverage } from './grades-student-average.helper';
 
 @Injectable()
 export class GradesGradingService {
@@ -28,9 +29,10 @@ export class GradesGradingService {
     const tenantId = await scopeGradesToCaller(this.prisma, grades, userId);
     const assessmentIds = [...new Set(grades.map((g) => g.assessment_id))];
     const assessments = await this.prisma.assessments.findMany({
+      // prisma-scan-allow-unbounded — INV-TRUTH-004: bounded by request ids;
+      // production callers are capped at 100 rows by BulkGradesArrayPipe.
       where: { id: { in: assessmentIds }, tenant_id: tenantId },
       select: { id: true, max_marks: true },
-      take: 500,
     });
     const maxMap = new Map(assessments.map((a) => [a.id, a.max_marks]));
     for (const grade of grades) {
@@ -102,48 +104,16 @@ export class GradesGradingService {
     termId: string,
     tenantId: string,
     learnerOnly = false,
+    caller?: GradeReadCaller,
   ) {
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        student_id: studentId,
-        subject_id: subjectId,
-        term_id: termId,
-        tenant_id: tenantId,
-        ...learnerGradeVisibilityWhere(learnerOnly),
-      },
-      take: 100,
+    return calculateStudentGradeAverage(this.prisma, this.gradesCrud, {
+      studentId,
+      subjectId,
+      termId,
+      tenantId,
+      learnerOnly,
+      caller,
     });
-    if (grades.length === 0)
-      return { average: 0, totalWeight: 0, letterGrade: 'N/A' };
-    // Load each assessment's configured weight so the average reflects exam vs
-    // quiz weighting instead of treating every grade equally.
-    const assessmentIds = [
-      ...new Set(
-        grades
-          .map((g) => g.assessment_id)
-          .filter((x): x is string => x != null),
-      ),
-    ];
-    const assessments = assessmentIds.length
-      ? ((await this.prisma.assessments.findMany({
-          where: { id: { in: assessmentIds }, tenant_id: tenantId },
-          select: { id: true, weight: true },
-          take: 500,
-        })) ?? [])
-      : [];
-    const weightMap = new Map(assessments.map((a) => [a.id, a.weight ?? 1]));
-    const result = calculateWeightedAverage(grades, weightMap);
-    const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
-    const letterGrade = this.gradesCrud.calculateLetterGrade(
-      result.exactAverage,
-      gradeRanges,
-    );
-    return {
-      average: result.average,
-      totalWeight: result.totalWeight,
-      letterGrade,
-    };
   }
 
   /** Publish (verify) every grade belonging to the given assessments. */
@@ -151,14 +121,20 @@ export class GradesGradingService {
     assessmentIds: string[],
     tenantId: string,
     userId: string,
+    roles?: string[],
   ) {
     const now = new Date();
-    // Bulk verify/lock must leave an audit trail (mirrors publishBulk).
-    logGradePublish(this.audit, tenantId, userId, assessmentIds);
     return this.prisma.$transaction(async (tx) => {
+      const authorizedIds = await assertAssessmentPublishBatch(tx, this.audit, {
+        assessmentIds,
+        tenantId,
+        userId,
+        roles,
+      });
+      logGradePublish(this.audit, tenantId, userId, authorizedIds);
       const graded = await tx.grades.updateMany({
         where: {
-          assessment_id: { in: assessmentIds },
+          assessment_id: { in: authorizedIds },
           tenant_id: tenantId,
           deleted_at: null,
           verified_at: null, // R65 CAS: don't re-stamp already-verified grades (keep original verifier)
@@ -166,7 +142,7 @@ export class GradesGradingService {
         data: { verified_by: userId, verified_at: now, updated_at: now },
       });
       await tx.assessments.updateMany({
-        where: { id: { in: assessmentIds }, tenant_id: tenantId },
+        where: { id: { in: authorizedIds }, tenant_id: tenantId },
         data: {
           is_published: true,
           status: 'released',

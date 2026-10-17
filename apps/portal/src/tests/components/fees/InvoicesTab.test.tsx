@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -15,11 +15,21 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const invoicesState: { data: unknown; isLoading: boolean } = { data: null, isLoading: true };
+const invoicesState = {
+  data: null as unknown,
+  error: null as unknown,
+  fetchNextPage: vi.fn(),
+  hasNextPage: false,
+  isError: false,
+  isFetchingNextPage: false,
+  isLoading: true,
+  loadMoreError: null as unknown,
+  refetch: vi.fn(),
+};
 const mockDeleteInvoice = vi.fn();
 
 vi.mock('@/hooks/useFees', () => ({
-  useInvoices: () => ({ data: invoicesState.data, isLoading: invoicesState.isLoading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useInvoices: () => ({ ...invoicesState, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   useDeleteInvoice: () => ({ data: null, isLoading: true, error: null, mutate: mockDeleteInvoice, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -79,6 +89,11 @@ const wrap = (ui: React.ReactElement) => render(
 describe('InvoicesTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    invoicesState.error = null;
+    invoicesState.hasNextPage = false;
+    invoicesState.isError = false;
+    invoicesState.isFetchingNextPage = false;
+    invoicesState.loadMoreError = null;
   });
 
   it('renders InvoicesTab without crashing', () => {
@@ -96,6 +111,7 @@ describe('InvoicesTab', () => {
         invoice_number: 'INV-001',
         total_amount: 50000,
         paid_amount: 40000,
+        currency: 'NGN',
         status: 'partial',
         due_date: '2026-01-01',
         students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'A1' },
@@ -109,9 +125,10 @@ describe('InvoicesTab', () => {
 
     expect(manualPaymentProps.last).toBeTruthy();
     // The 10,000 remainder prevents an already-paid 40,000 from being charged again.
-    expect(manualPaymentProps.last.outstandingAmount).toBe(10000);
+    expect(manualPaymentProps.last.outstandingAmount).toBe('10000.00');
     expect(manualPaymentProps.last.invoiceId).toBe('inv-1');
     expect(manualPaymentProps.last.studentId).toBe('s1');
+    expect(manualPaymentProps.last.currency).toBe('NGN');
   });
 
   it('shows an error toast when cancelling an invoice fails', () => {
@@ -122,6 +139,7 @@ describe('InvoicesTab', () => {
         invoice_number: 'INV-001',
         total_amount: 50000,
         paid_amount: 0,
+        currency: 'NGN',
         status: 'pending',
         due_date: '2026-01-01',
         students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'A1' },
@@ -139,5 +157,45 @@ describe('InvoicesTab', () => {
     expect(toast.error).toHaveBeenCalledWith(
       'Failed to cancel invoice: Network unavailable',
     );
+  });
+
+  it('renders invoice amounts in the invoice row currency', () => {
+    invoicesState.isLoading = false;
+    invoicesState.data = [{
+      id: 'inv-ng', invoice_number: 'INV-NG', total_amount: 50000, paid_amount: 20000,
+      currency: 'NGN', status: 'partial', due_date: '2026-01-01',
+      students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace' }, terms: { name: 'Term 1' },
+    }];
+    const { getByText, queryByText } = wrap(<InvoicesTab />);
+    expect(getByText('₦ 50,000')).toBeInTheDocument();
+    expect(getByText('₦ 20,000')).toBeInTheDocument();
+    expect(getByText('₦ 30,000')).toBeInTheDocument();
+    expect(queryByText(/KES 50,000/)).toBeNull();
+  });
+
+  it('follows invoice continuation from the mounted fees tab', () => {
+    invoicesState.data = [];
+    invoicesState.isLoading = false;
+    invoicesState.hasNextPage = true;
+    const { getByRole } = wrap(<InvoicesTab />);
+
+    fireEvent.click(getByRole('button', { name: 'Load older invoices' }));
+    expect(invoicesState.fetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps loaded invoice rows visible while retrying a continuation failure', () => {
+    invoicesState.data = [{
+      id: 'inv-retained', invoice_number: 'INV-RETAINED', total_amount: '100.00', paid_amount: '0.00',
+      currency: 'KES', status: 'pending', due_date: '2026-01-01', students: null, terms: null,
+    }];
+    invoicesState.isLoading = false;
+    invoicesState.hasNextPage = true;
+    invoicesState.loadMoreError = new Error('continuation unavailable');
+    const { getByRole, getByText } = wrap(<InvoicesTab />);
+
+    expect(getByText('INV-RETAINED')).toBeTruthy();
+    expect(getByRole('alert')).toHaveTextContent('invoices already loaded are still available');
+    fireEvent.click(getByRole('button', { name: 'Retry loading older invoices' }));
+    expect(invoicesState.fetchNextPage).toHaveBeenCalledTimes(1);
   });
 });

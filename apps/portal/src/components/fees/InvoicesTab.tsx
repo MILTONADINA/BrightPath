@@ -28,21 +28,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useInvoices, useDeleteInvoice } from "@/hooks/useFees";
-import { format } from "date-fns";
 import { CreateInvoiceDialog } from "./InvoiceDialog";
 import { useNavigate } from "react-router-dom";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { prodConsole } from "@/lib/production-logger";
 import { toast } from "sonner";
-
-// Keep this boundary aligned with the row mapper so a renamed money field
-// cannot silently make settled invoices look wholly unpaid again.
+import { deriveStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from '@/lib/exact-money';
+import { InvoiceContinuationControls } from '@/components/finance/InvoiceContinuationControls';
 interface InvoiceWithDetails {
   id: string;
   invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
+  total_amount: string;
+  paid_amount: string;
   status: string;
   due_date: string;
   currency?: string | null;
@@ -64,8 +64,7 @@ export function InvoicesTab() {
   const [manualPaymentInvoice, setManualPaymentInvoice] = useState<InvoiceWithDetails | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
-  // Fix: pass filters as object
-  const { data: invoices, isLoading, isError, error } = useInvoices({
+  const { data: invoices, error, fetchNextPage, hasNextPage, isError, isFetchingNextPage, isLoading, loadMoreError, restartFromFirstPage, snapshotConflict } = useInvoices({
     status: statusFilter === "all" ? undefined : statusFilter
   });
   
@@ -114,18 +113,20 @@ export function InvoicesTab() {
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: { xs: 2, sm: 1 } }}>
             <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Invoices</CardTitle>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', sm: 'auto' } }}>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger sx={{ width: { sm: '150px' }, height: { sm: 40 } }}>
-                  <SelectValue placeholder="All Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="paid">Paid</SelectItem>
-                  <SelectItem value="overdue">Overdue</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
+              <Box sx={{ width: { xs: '100%', sm: 150 } }}>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="paid">Paid</SelectItem>
+                    <SelectItem value="overdue">Overdue</SelectItem>
+                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Box>
               <Button
                 variant="outline"
                 onClick={() => setExportDialogOpen(true)}
@@ -181,7 +182,7 @@ export function InvoicesTab() {
               </TableHeader>
               <TableBody>
                 {typedInvoices.map((invoice) => {
-                  const balance = invoice.total_amount - invoice.paid_amount;
+                  const balance = deriveStoredFeeBalance(invoice.total_amount, invoice.paid_amount);
                   const studentName = invoice.students 
                     ? `${invoice.students.first_name} ${invoice.students.last_name}`.trim() 
                     : "Unknown Student";
@@ -191,7 +192,7 @@ export function InvoicesTab() {
                       <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
                       <TableCell>
                         <Button
-                          variant="text"
+                          variant="ghost"
                           onClick={() => navigate(`/students/${invoice.students?.id}/details`)}
                           sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                         >
@@ -199,17 +200,15 @@ export function InvoicesTab() {
                         </Button>
                       </TableCell>
                       <TableCell>{invoice.terms?.name || "-"}</TableCell>
-                      {/* The mapper coerces both Decimal strings before render;
-                          otherwise settled rows show "Paid KES 0" and the full
-                          face value as their balance. */}
-                      <TableCell>KES {Number(invoice.total_amount).toLocaleString()}</TableCell>
+                      {/* INV-MONEY-001: render every mapped Decimal in its invoice row's stored unit. */}
+                      <TableCell>{formatStoredFeeMoney(invoice.total_amount, invoice.currency)}</TableCell>
                       <TableCell sx={{ color: 'success.main' }}>
-                        KES {invoice.paid_amount.toLocaleString()}
+                        {formatStoredFeeMoney(invoice.paid_amount, invoice.currency)}
                       </TableCell>
                       <TableCell
-                        sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
+                        sx={{ color: compareExactMoney(balance, '0.00') === 1 ? 'error.main' : 'success.main', fontWeight: compareExactMoney(balance, '0.00') === 1 ? 500 : undefined }}
                       >
-                        KES {balance.toLocaleString()}
+                        {formatStoredFeeMoney(balance, invoice.currency)}
                       </TableCell>
                       <TableCell>
                         <Badge variant={getStatusColor(invoice.status)}>
@@ -218,12 +217,12 @@ export function InvoicesTab() {
                       </TableCell>
                       <TableCell>
                         {invoice.due_date
-                          ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                          ? formatDbDate(invoice.due_date, "MMM d, yyyy")
                           : "N/A"}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
-                          {balance > 0 && (
+                          {compareExactMoney(balance, '0.00') === 1 && (
                             <Button
                               variant="outline"
                               size="icon"
@@ -260,6 +259,7 @@ export function InvoicesTab() {
               </TableBody>
             </Table>
           )}
+          <InvoiceContinuationControls fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} loadMoreError={loadMoreError} restartFromFirstPage={restartFromFirstPage} snapshotConflict={snapshotConflict} />
         </CardContent>
       </Card>
 
@@ -280,8 +280,8 @@ export function InvoicesTab() {
           invoiceId={manualPaymentInvoice.id}
           invoiceNumber={manualPaymentInvoice.invoice_number}
           studentId={manualPaymentInvoice.students?.id}
-          currency={manualPaymentInvoice.currency || 'KES'}
-          outstandingAmount={manualPaymentInvoice.total_amount - manualPaymentInvoice.paid_amount}
+          currency={manualPaymentInvoice.currency}
+          outstandingAmount={deriveStoredFeeBalance(manualPaymentInvoice.total_amount, manualPaymentInvoice.paid_amount) ?? '0.00'}
         />
       )}
 

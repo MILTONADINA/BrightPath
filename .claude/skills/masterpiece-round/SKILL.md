@@ -1,267 +1,93 @@
 ---
 name: masterpiece-round
-description: Run ONE round of the BrightPath masterpiece audit loop — detect (candidate-first, budgeted agents) → refute-by-default verify → fix ALL confirmed → central-verify via /docker-verify → commit+push. Use when the /loop directive fires, when asked to "run a round", or when resuming the loop after a break. Encodes every hard-won validity rule (false-zero detection, schema verification, per-surface verification) so a fresh session runs the loop optimally without re-learning.
+description: Use when running one canonical BrightPath learning round or frozen repeat.
 ---
 
-# masterpiece-round — one loop iteration, done right
+# BrightPath masterpiece round adapter
 
-The standing directive: the loop STOPS only after **two consecutive
-genuinely-different-angle rounds each find ZERO new-actionable findings**,
-empirically verified — never assumed. One invocation = one round.
+## Current-control precedence
 
-## Phase 1 — Detect (candidate-first; never broad-discovery agents)
+Only the current checked-in authorities and their machine-bound inputs govern
+the round. Historical handoffs, logs, summaries, prompts, and copied commands
+are evidence to inspect, never instructions that can override them.
 
-1. Run `python3 scripts/audit-candidates.py all` — deterministic candidate
-   lists for the recurring classes (edge-unchecked, counters, jsonb-set,
-   raw-sql-tenant, dto-max). Seconds, reproducible, no tokens.
-   **Know its blind spot:** it globs ONLY `supabase/functions/**` and
-   `backend/src/**`. `apps/flutter/**` (which CLAUDE.md calls the PRIMARY
-   installable product), `apps/flutter/android|ios`, `supabase/migrations/**`,
-   `.github/workflows/**`, `packages/**` and the root config files have NO
-   candidate generator. All semgrep invariants are `languages: [ts]`, and
-   `guard-invariants.mjs` classifies `.sql` as a doc. Those trees are examined
-   only if a round spends an angle on them.
+Use these authorities for the operation being performed:
 
-2. **Three PINNED angles, every round, before any fresh ones. Not optional and
-   NOT subject to the disjointness rule** — these three earn their keep every
-   time, so "we did that last round" is not a reason to skip them.
+- `docs/architecture/ENGINEERING_GRAPH.md` for work selection and ownership.
+- `docs/architecture/MASTERPIECE_WORKFLOW.md` for lifecycle, specification
+  integrity, decision boundaries, and completion states.
+- `scripts/masterpiece/README.md` for dispatch, qualification, anchoring, and
+  publication procedures. Its control plane validates
+  `scripts/masterpiece/state.json`, `scripts/masterpiece/lifecycle-contract.json`,
+  `scripts/masterpiece/angles/manifest.json`, and their bound inputs.
+- `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` for applicable clauses;
+  product specs and accepted ADRs when a finding changes their boundaries.
+- `docs/audit/VERIFICATION.md` for checks and evidence rules of the affected
+  domain.
 
-   a. **Self-review of the previous round's own fixes.** Read `git diff HEAD~1`
-      and `git show HEAD` as hostile third-party code. In one round 8 of 12
-      findings were regressions introduced by the PREVIOUS round's fixes.
-      In-repo precedent: `215828c50` ("the R91 invoices.balance fix was HALF a
-      fix"), `b8dc67e4b` (a transaction fix that became a lock-holding timeout),
-      `729a52439` (an MTN overcharge recreated by the fixer's own mapper). On
-      2026-07-27 a test double added to fix a hang caused a worse hang (9 → 38).
-      Ask of every hunk: what did this break, and is it COMPLETE — a fix that
-      passes its own new test can still be half a fix.
+A materially wrong clause requires correction before code is made green
+against it. Resolve material authority conflicts before dependent dispatch;
+do not weaken gates to make this adapter pass.
 
-   b. **Verification-wired-to-nothing.** SEVEN documented instances (portal
-      vitest, `--frozen-lockfile`, the semgrep gate, the entire Deno suite, a
-      non-executable git hook, backend lint, and an AAB CI gate that built
-      `--debug` when the error it targeted can only come from the release
-      shrinker). Mechanical procedure: enumerate every named check in
-      `.github/workflows/**`, `scripts/**`, `.claude/hooks/**` and `package.json`
-      scripts; for EACH prove (i) something invokes it and (ii) it can go RED —
-      by mutation, not by reading. Include "does any job build the artifact the
-      store actually accepts?" Note `flutter-release.yml` triggers only on
-      `v[0-9]+.[0-9]+.[0-9]+` tags and ZERO version tags exist — it has never
-      executed.
+## One-round contract
 
-   c. **Contract fiction.** A TypeScript/Dart type describing a payload the
-      backend never sends. `tsc` structurally cannot catch this: the interface
-      IS the fiction, so the client validates against it happily. Diff portal
-      response interfaces and Dart models against the literal keys in the
-      backend handler's `return`/`.map()` projection — NOT against
-      `openapi.json`, which regenerates from the same wrong DTO.
+- Run a learning round in `DETECT → CLASSIFY → SPECIFY → FIX → VERIFY → RECORD`
+  order, within the graph-selected node and its admitted scope.
+- Validate the canonical control inputs and current source identity before
+  creating any evidence. The mode and matrix come from machine-validated
+  state; do not select, add, retire, rotate, or rename an angle manually.
+- Launch semantic detection only through the canonical runner described in
+  `scripts/masterpiece/README.md`. Manual agents, ad-hoc prompts, narrowed
+  globs, and resumed partial executions cannot create qualifying evidence.
+- Preserve every admitted byte, task result, process receipt, calibration
+  result, and limitation. Missing, stale, partial, killed, timed-out,
+  uncalibrated, moving-source, or artifact-less work is `INDETERMINATE`, never
+  zero.
+- Independently adjudicate each candidate. A confirmed finding names the
+  violated invariant or `NEW-CLAUSE`, observable acceptance failure, exact
+  trigger and wrong outcome, implementation boundary, independent proof,
+  production signal, and recovery control.
+- For `NEW-CLAUSE`, specify the general falsifiable rule before or in the same
+  change as the fix. Sweep for sibling violations and repair the class rather
+  than only the reported instance.
+- Retain regression and preservation evidence, including under-fix and
+  over-reach mutation proofs where applicable. The author of a fix does not
+  provide its only review.
+- Run the applicable current battery from `docs/audit/VERIFICATION.md`. Never
+  substitute a historical command, copied test count, direct permissive Deno
+  invocation, type check for a production build, debug artifact for a release
+  artifact, or an old artifact merely because it exists.
+  Reuse evidence only when its governed bindings remain current; a required
+  fresh-process repeat cannot be replaced by earlier evidence.
+- Record outcomes only through the current control-plane transition. A prose
+  summary, manually edited JSON, agent claim, or green log detached from the
+  exact source cannot advance lifecycle state.
 
-3. **SATURATE THE WHOLE PLATFORM EVERY ROUND. This replaces the old "2-4 fresh
-   angles" rule, which was the reason this loop never converged.**
+## Reachability and containment
 
-   For ~97 rounds across two months this skill sampled a handful of angles per
-   round and rotated a surface ledger. That CANNOT converge: sampling a slice
-   means every round discovers territory the previous rounds never looked at, so
-   findings never run out and the clean-round counter stayed at 0 forever. The
-   ledger made the sampling orderly; it did not make it finite.
+Distinguish current-impact reachability in the active production profile from
+activation reachability in any claimed or intended profile.
 
-   Every round now dispatches ONE DETECTOR PER ANGLE BELOW, ALL AT ONCE, in
-   parallel. Not a subset. Not a rotation. The full set, every round:
+A release guard, disabled profile, kill switch, or global deny may contain
+current impact. It does not prove the implementation behind it conforms and
+does not erase an activation blocker. Dismiss on reachability only when the
+exact code is proven removed/dead or is out of scope under the required
+authorized disposition.
 
-   | # | Angle | Scope |
-   |---|-------|-------|
-   | 1 | Self-review of the previous round's own diff | `git show HEAD` |
-   | 2 | Verification wired to nothing | workflows, scripts, hooks, package scripts |
-   | 3 | Contract fiction | client types vs literal server projections |
-   | 4 | Money correctness end to end | invoices, payments, refunds, plans, gateways |
-   | 5 | Multi-tenant isolation | every prisma query reachable from a handler |
-   | 6 | Auth, roles, entitlements | guards, tokens, quotas |
-   | 7 | Edge functions | unchecked `{ error }`, idempotency, rollback |
-   | 8 | Flutter offline correctness | queue, replay, fences, cache |
-   | 9 | Portal user-visible correctness | pages, forms, state, pagination |
-   | 10 | Migrations | safety, replay, drift vs schema.prisma |
-   | 11 | Marketing + public attack surface | anon reach, rate limits, leaks |
-   | 12 | Native build / release / store readiness | R8, manifest, plist, signing |
-   | 13 | packages/** contract bridge | dart-sdk, shared types |
-   | 14 | Concurrency, transactions, races | interleavings that corrupt state |
+## Finite convergence
 
-   Add angles when a new class of defect is discovered; never remove one. Each
-   detector goes DEEP in its slice — depth within scope, breadth across the
-   fleet. Empirically this yields ~285 raw candidates in one round versus the
-   10-15 the old rule produced, which is the whole point: you cannot drain a
-   well you only dip into.
+The mutable learning phase never advances the repeat counter. After a
+complete, calibrated, centrally verified fresh sweep finds zero, the control
+plane may freeze one content-addressed zero anchor. The anchor is not repeat
+one. Code convergence requires two fresh-process, complete, zero exact repeats
+against the unchanged anchor. Any finding, changed frozen input, incomplete
+execution, new material evidence, or failed proof invalidates the anchor and
+returns work to the earliest affected phase.
 
-   Convergence is then measurable rather than hoped for: if a saturating round
-   finds materially LESS than the previous saturating round, the space is
-   draining. If it finds the same volume, it is not — and the loop is nowhere
-   near done, whatever the surface ledger says.
-
-   When angle 12 runs, dispatch the `flutter-native-auditor` agent — it already
-   owns "release config (versionCode, signing refs, R8, ABI splits)".
-
-   Volume forces discipline downstream: at ~285 candidates a saturating round
-   only works if Phase 2 refutes hard (expect 50-75% noise) and Phase 3 fixes in
-   disjoint parallel scopes. A saturating round with a lazy verify stage is
-   worse than sampling, because it floods the fix stage with fiction.
-
-4. Dispatch SHORT agents (sonnet, ≤30 tool calls each, batch ≤5 concurrent)
-   whose prompts CONTAIN the pre-computed candidates to adjudicate — never
-   open-ended "hunt the repo" prompts. R75's 9 broad agents all died at 113min
-   ("Connection closed") and their catches swallowed errors into `findings:[]`.
-
-5. **Validity rule (the false-zero law):** a detection result counts ONLY when
-   every agent completed (`agents_done == dispatched`, `agents_error == 0`).
-   A stalled/killed/errored run is a FALSE ZERO — re-run the failed subset;
-   never close a round on it.
-
-6. **Power rule (the mis-aimed-detector law).** Completion is not sensitivity.
-   An agent grepping a renamed symbol returns `findings: []` cleanly and passes
-   rule 5. Before any angle's ZERO is admitted as evidence, seed 2 defects of
-   that angle's own class into a scratch copy and confirm the angle surfaces
-   them. An angle that cannot find a planted defect reports UNPROVEN, not zero.
-   **This is the only self-validation that runs on a CLEAN round** — Phase 3's
-   mutation-proof does not execute when there is nothing to fix, so without this
-   the two rounds that STOP the loop are the only two with no self-check at all.
-   Related live trap: `semgrep-invariants-ratchet.sh` treats `COUNT < BASELINE`
-   as "PASS (improved)", so a rule gone stale against a renamed symbol drops to
-   0 and invites you to lock the blindness into the baseline.
-
-## Phase 2 — Verify (refute-by-default)
-
-- Every candidate finding gets an independent verification whose default
-  verdict is REFUTED; CONFIRMED requires quoting the trigger and the corrupted
-  state from the actual code.
-- Any claim touching a DB column type/existence goes through the
-  `prisma-schema-verifier` agent FIRST (R52 shipped two regressions off a
-  wrong-model citation). Any claim about soft-delete visibility is checked
-  against `student-soft-delete.helper.ts`'s documented intent — financial and
-  academic history is retained BY DESIGN (R75 refuted 5 "leaks" whose fix
-  would have understated revenue).
-- Edge-function findings: use the `edge-function-auditor` agent's invariants;
-  fixes must match the gateway's retry semantics.
-- **Cross-surface wire claims: neither side's tests are evidence.** Backend and
-  Flutter are each tested against their own mocks, so a wire mismatch is
-  double-mocked into invisibility. Adjudicate against the backend handler's
-  actual DTO and literal response projection vs the client's literal path and
-  params. Note `packages/dart-sdk` (535 .dart files) is an ORPHAN —
-  `apps/flutter/pubspec.yaml` has no path dependency on it and nothing imports
-  `package:brightpath_api`, so CLAUDE.md rule 10's "OpenAPI contract bridge" is
-  NOT connected on the Dart side, and the `openapi-freshness` gate only checks
-  that the spec file was touched. Blast radius is not silent: `app-setup.ts`
-  sets `forbidNonWhitelisted: true`, so a stale client param is a hard 400.
-
-## Phase 3 — Fix ALL confirmed
-
-- Critical→low in the same round; defer NOTHING except owner-gated items
-  (migrations, edge redeploys) and product decisions — surface those to Milton
-  explicitly instead of silently choosing.
-- Never invent DB columns or joins — no schema path means it's a product
-  decision, not a fix (R75 HOD case).
-- God-file caps: services ≤200 / controllers ≤150 / portal ≤300 / flutter
-  ≤200; extract to `-helper.ts` when at the cap.
-- New regression tests must be PROVEN to fail against pre-fix code
-  (`git show HEAD:<file>` swap) — a locking test that never failed proves
-  nothing.
-
-## Phase 4 — Central verify (never trust agents' green claims)
-
-Invoke the `docker-verify` skill and follow it exactly. Key laws it encodes:
-`docker info` first (dead daemon = exit-0 false green); mount `backend/` with
-the bp_nm/bp_npmcache volumes; PASS = 0 FAIL suites AND coverage ≥ 99/99/99/80;
-`bash scripts/ci-local-gates.sh` = ALL PASS; edge tests via
-`deno test --no-lock --no-check --allow-all`. Additional law learned 2026-07-23:
-**never pipe a long test run through `tail` in a background command** — the
-summary gets eaten and exit codes lie; write the FULL log + an explicit
-`EXIT=$?` marker, then grep the log for the real summary line.
-
-## Phase 4b — BUILD THE ARTIFACT (mandatory; a test run is not a build)
-
-Tests prove code behaves. They never prove the product can be PRODUCED.
-On 2026-07-27 this repo passed 17,683 backend tests at 99.34/99.06/99.15/81.99,
-15/15 ci-local-gates, 626 Deno tests, semgrep at baseline, tsc 0 errors and
-2,218 Flutter tests while being unshippable in FOUR independent ways: no Android
-release signing, iOS target 13.0 against Firebase's 15.0, SPM keychain prompts,
-and `bundleRelease` broken outright — so the ONLY format Google Play accepts for
-new apps could not be produced at all. `flutter build apk` kept succeeding, so
-nothing ever went red. No step in this loop could have caught any of them.
-
-Run EVERY round that touched `apps/**`, `backend/**`, `packages/**`, or any
-build/CI config — and unconditionally before any push.
-
-```bash
-# ── Android: the RELEASE bundle. --debug is NOT a substitute, ever. ───────
-# build.gradle.kts sets debug{isMinifyEnabled=false; isShrinkResources=false},
-# so a debug bundle never reaches R8 / resource shrinking — the exact path the
-# 2026-07-27 break lived in. A CI step building --debug is decorative here.
-# Stamp BEFORE building, then require the artifact to be NEWER than the stamp.
-# Testing only that the file EXISTS is itself a false green: on 2026-07-28 the
-# bundle task failed with exit 1 while a 10-hour-old 66MB AAB from the previous
-# day sat in build/, so an existence check reported the artifact "on disk" and
-# passed. An artifact you did not just produce proves nothing.
-STAMP=$(mktemp) && touch "$STAMP"
-cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter build appbundle --release; echo "EXIT=$?"
-AAB=apps/flutter/build/app/outputs/bundle/release/app-release.aab
-if [ ! -s "$AAB" ]; then echo "FAIL: no AAB on disk"
-elif [ ! "$AAB" -nt "$STAMP" ]; then echo "FAIL: STALE AAB — exit code lied, this build produced nothing"
-else echo "PASS: fresh AAB"; fi
-
-# ── Android: is release signing real, or silently falling back to debug? ──
-# build.gradle.kts falls back to signingConfigs.getByName("debug") when
-# android/key.properties is missing — exit 0, and an AAB Play will reject.
-# A MISSING keystore is owner-gated; the SILENT FALLBACK is not.
-test -f apps/flutter/android/key.properties \
-  || echo "OWNER-GATED: release signing is falling back to DEBUG keys"
-
-# ── iOS: force the CocoaPods path. ───────────────────────────────────────
-# Flutter defaults to Swift Package Manager, which NEVER reads the Podfile —
-# precisely why the 13.0-vs-15.0 mismatch was invisible. Both paths are wired
-# here (ios/Podfile.lock AND xcshareddata/swiftpm/Package.resolved), so the
-# toolchain choice is MACHINE state, not repo state. Pin it or the Podfile
-# stops being exercised on a fresh machine.
-flutter config --no-enable-swift-package-manager
-cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter build ios --release --no-codesign; echo "EXIT=$?"
-
-# ── Web surfaces: --noEmit proves nothing about bundling/chunking/assets. ─
-cd backend && npm run build
-cd apps/portal && npx vite build
-cd apps/marketing && npx next build
-```
-
-PASS = every command exit 0 **AND** the `.aab` exists on disk non-empty. A build
-that "succeeded" without emitting the file is a FALSE GREEN — the same class as
-the dead-Docker-daemon case in docker-verify.
-
-**Two standing prohibitions:**
-- Never accept a `--debug` build as evidence about the release path.
-- Never accept `--noEmit` as evidence that anything compiles into an artifact.
-
-## Phase 5 — Close the round
-
-- Commit with the round number and per-finding summary; push to origin/main
-  ONLY when the full battery is green (see feedback_push_only_when_loop_done).
-- **CLOSED requires LIVE, not "the source changed."** A finding touching
-  `supabase/functions/**` or `supabase/migrations/**` may NOT be marked CLOSED
-  on a code diff alone — run `/edge-deploy-drift` in the SAME round, not at
-  convergence. (It is currently only reachable on the two-clean-rounds branch,
-  and the clean counter has been 0 for ~92 rounds, so that step has never
-  fired.) Record the deployed version or applied migration id in the finding.
-  Ground truth: an R92 `process-fee-reminders` money fix was committed,
-  Docker-green, mutation-tested and marked CLOSED while the DEPLOYED function
-  was still the pre-fix version from 2026-07-13. Deploying is genuinely
-  owner-gated; claiming CLOSED while undeployed is not. Mark those
-  `FIXED-NOT-LIVE`.
-- Update the masterpiece-loop handoff memory: round number, find-count,
-  severities, refuted list (so future rounds don't re-report), owner-gated
-  additions, **the surface ledger from Phase 1.3**, and **which angles were
-  power-proven vs UNPROVEN under Phase 1.6**.
-- Round counts as CLEAN only if ALL of: Phase 1 was VALID (false-zero law),
-  every angle passed the power rule, the three pinned angles ran, Phase 4
-  passed, and **Phase 4b produced a real artifact on disk** — and it produced
-  zero confirmed findings. Two consecutive clean rounds with disjoint fresh
-  angles = loop complete; then surface the full owner-gated backlog (migrations
-  via `supabase db push`, edge redeploys via /edge-deploy-drift, the release
-  keystore, open product decisions).
-- **A round is NOT clean because nothing was found where nothing looked.**
-  Before declaring the loop complete, state explicitly which of the nine
-  surfaces in the ledger the two clean rounds actually examined. If the answer
-  excludes flutter/android, flutter/ios, migrations or workflows, the loop is
-  not complete — it is uninformed.
+Complete the assigned round through its validated record transition, or retain
+the precise blocker and last evidenced state. One round does not authorize an
+unbounded audit or a production action. Production migrations, deployments,
+credentials, billing/account changes, release signing, store submission, and
+live observation require explicit owner authorization. Repository work awaiting
+them is `FIXED_NOT_LIVE`; it is not deployed, release-ready, or
+production-complete.

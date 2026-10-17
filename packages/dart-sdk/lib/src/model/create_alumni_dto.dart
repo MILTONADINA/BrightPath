@@ -17,7 +17,8 @@ part 'create_alumni_dto.g.dart';
 /// * [currentPhone] - Current phone number
 /// * [isContactable] - Whether alumnus is contactable
 @BuiltValue()
-abstract class CreateAlumniDto implements Built<CreateAlumniDto, CreateAlumniDtoBuilder> {
+abstract class CreateAlumniDto
+    implements Built<CreateAlumniDto, CreateAlumniDtoBuilder> {
   /// Student ID to associate
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -40,16 +41,19 @@ abstract class CreateAlumniDto implements Built<CreateAlumniDto, CreateAlumniDto
 
   CreateAlumniDto._();
 
-  factory CreateAlumniDto([void updates(CreateAlumniDtoBuilder b)]) = _$CreateAlumniDto;
+  factory CreateAlumniDto([void updates(CreateAlumniDtoBuilder b)]) =
+      _$CreateAlumniDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAlumniDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateAlumniDto> get serializer => _$CreateAlumniDtoSerializer();
+  static Serializer<CreateAlumniDto> get serializer =>
+      _$CreateAlumniDtoSerializer();
 }
 
-class _$CreateAlumniDtoSerializer implements PrimitiveSerializer<CreateAlumniDto> {
+class _$CreateAlumniDtoSerializer
+    implements PrimitiveSerializer<CreateAlumniDto> {
   @override
   final Iterable<Type> types = const [CreateAlumniDto, _$CreateAlumniDto];
 
@@ -100,7 +104,11 @@ class _$CreateAlumniDtoSerializer implements PrimitiveSerializer<CreateAlumniDto
     CreateAlumniDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -178,4 +186,3 @@ class _$CreateAlumniDtoSerializer implements PrimitiveSerializer<CreateAlumniDto
     return result.build();
   }
 }
-

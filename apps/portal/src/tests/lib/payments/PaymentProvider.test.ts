@@ -26,7 +26,7 @@ vi.mock("@/lib/api/backendApi", () => ({
 }));
 
 // Mock supabase (no longer used by PaymentProvider, but still imported transitively)
-vi.mock("@/integrations/supabase/client", () => ({
+vi.mock("@/lib/auth/supabase-client", () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
@@ -66,7 +66,7 @@ describe("Payment Providers", () => {
       });
 
       const result = await provider.initiate({
-        amount: 1000,
+        amount: '1000.00',
         currency: "KES",
         phoneNumber: "254712345678",
         reference: "INV-001",
@@ -97,7 +97,7 @@ describe("Payment Providers", () => {
       });
 
       const result = await provider.initiate({
-        amount: 1000,
+        amount: '1000.00',
         currency: "KES",
         phoneNumber: "invalid",
         reference: "INV-001",
@@ -111,7 +111,7 @@ describe("Payment Providers", () => {
       mockGet.mockResolvedValue({
         data: {
           status: "completed",
-          amount: 1000,
+          amount: '1000.00',
           paid_at: "2023-01-01T00:00:00Z",
         },
         status: 200,
@@ -120,7 +120,7 @@ describe("Payment Providers", () => {
       const result = await provider.getStatus("test-transaction-id");
 
       expect(result.status).toBe("success");
-      expect(result.amount).toBe(1000);
+      expect(result.amount).toBe('1000.00');
     });
   });
 
@@ -141,7 +141,7 @@ describe("Payment Providers", () => {
       });
 
       const result = await provider.initiate({
-        amount: 10000,
+        amount: '10000.00',
         currency: "UGX",
         phoneNumber: "256712345678",
         reference: "INV-002",
@@ -154,7 +154,7 @@ describe("Payment Providers", () => {
 
     it("should require phone number", async () => {
       const result = await provider.initiate({
-        amount: 10000,
+        amount: '10000.00',
         currency: "UGX",
         reference: "INV-002",
       });
@@ -166,7 +166,7 @@ describe("Payment Providers", () => {
     it("should return false for unsupported currency in MTN MoMo", async () => {
       const paymentDetails = {
         invoiceId: "inv_123",
-        amount: 1000,
+        amount: '1000.00',
         currency: "USD", // Unsupported
         description: "Test payment",
         customer: {
@@ -191,7 +191,7 @@ describe("Payment Providers", () => {
       // backend route, so this returns a structured failure instead of firing a
       // doomed 404.
       const result = await provider.initiate({
-        amount: 5000,
+        amount: '5000.00',
         currency: "USD",
         email: "test@example.com",
         reference: "INV-003",
@@ -223,7 +223,7 @@ describe("Payment Providers", () => {
 
       expect(result).not.toBeNull();
       expect(result?.status).toBe("success");
-      expect(result?.amount).toBe(5000); // Stripe uses cents
+      expect(result?.amount).toBe('5000.00'); // provider minor units become an exact major-unit string
     });
   });
 
@@ -241,7 +241,7 @@ describe("Payment Providers", () => {
       });
 
       const result = await provider.initiate({
-        amount: 100000,
+        amount: '100000.00',
         currency: "USD",
         reference: "INV-004",
         description: "Bank transfer payment",
@@ -271,7 +271,7 @@ describe("Payment Providers", () => {
       });
 
       const result = await manager.initiate("mpesa", {
-        amount: 1000,
+        amount: '1000.00',
         currency: "KES",
         phoneNumber: "254712345678",
         reference: "INV-001",
@@ -284,7 +284,7 @@ describe("Payment Providers", () => {
       const manager = new PaymentManager();
 
       const result = await manager.initiate("unknown", {
-        amount: 1000,
+        amount: '1000.00',
         currency: "USD",
         reference: "INV-001",
       });

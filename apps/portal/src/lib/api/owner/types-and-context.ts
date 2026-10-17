@@ -79,7 +79,9 @@ export interface OrganizationSchool {
 
 export interface SchoolWithPrincipal {
   id: string;
+  organization_id: string;
   name: string;
+  is_active: boolean | null;
   principal_id: string | null;
   principal_name: string | null;
   principal_email: string | null;
@@ -110,6 +112,9 @@ export interface SchoolFormData {
   phone: string;
   email: string;
   school_type: string;
+  level?: string;
+  city?: string;
+  country?: string;
 }
 
 // ============================================================================
@@ -130,8 +135,14 @@ export interface NetworkSubscription {
 export interface NetworkMetrics {
   attendance_rate: number;
   collection_rate: number;
-  total_revenue: number;
-  total_invoiced: number;
+  total_revenue: string;
+  total_invoiced: string;
+  /**
+   * The denomination the two totals are in. The aggregate is narrowed to one
+   * currency server-side; without this the console printed the sum under a
+   * literal "$".
+   */
+  currency?: string | null;
 }
 
 /** Dashboard-specific metrics (recent enrollments + per-school collection rates) */
@@ -148,15 +159,21 @@ export interface DashboardMetrics {
 // TYPES - ANALYTICS
 // ============================================================================
 
+// `null` on a metric below means NOT MEASURED — the analytics endpoint returned
+// a placeholder rather than a figure computed from this tenant's data. It must
+// render as "Not measured", never as 0 / 0% / 0.00 (INV-TRUTH-002). See
+// analytics-measured-metrics.ts for which endpoint fabricates which field.
 export interface SchoolComparisonData {
   school_id: string;
   school_name: string;
   student_count: number;
   staff_count: number;
-  total_revenue: number;
-  collection_rate: number;
-  attendance_rate: number;
-  avg_gpa: number;
+  total_revenue: string | null;
+  /** Denomination of total_revenue; null when the server did not state one. */
+  currency?: string | null;
+  collection_rate: number | null;
+  attendance_rate: number | null;
+  avg_gpa: number | null;
   active_plan: string | null;
 }
 
@@ -164,12 +181,14 @@ export interface AggregatedReportData {
   total_schools: number;
   total_students: number;
   total_staff: number;
-  total_revenue: number;
+  total_revenue: string;
   avg_collection_rate: number;
-  avg_attendance_rate: number;
-  avg_gpa: number;
+  /** Denomination of total_revenue/revenue_trend; null when unstated. */
+  currency?: string | null;
+  avg_attendance_rate: number | null;
+  avg_gpa: number | null;
   enrollment_trend: Array<{ month: string; count: number }>;
-  revenue_trend: Array<{ month: string; amount: number }>;
+  revenue_trend: Array<{ month: string; amount: string }>;
 }
 
 export interface SharedResourceData {
@@ -188,17 +207,21 @@ export interface NetworkDashboardStats {
   total_schools: number;
   total_students: number;
   total_staff: number;
-  total_revenue: number;
+  total_revenue: string;
+  /** The unit `total_revenue` is in, as narrowed and stated by the server. */
+  currency?: string | null;
   collection_rate: number;
   attendance_rate: number;
-  active_subscriptions: number;
+  // null = NOT MEASURED: no endpoint on this composed path reports these, and
+  // a stand-in constant must not pose as one (INV-TRUTH-002).
+  active_subscriptions: number | null;
   schools_by_status: {
     active: number;
     suspended: number;
     pending: number;
-  };
-  recent_enrollments: number;
-  monthly_revenue_trend: Array<{ month: string; amount: number }>;
+  } | null;
+  recent_enrollments: number | null;
+  monthly_revenue_trend: Array<{ month: string; amount: string }> | null;
 }
 
 // ============================================================================
@@ -207,9 +230,17 @@ export interface NetworkDashboardStats {
 
 export interface AvailablePrincipal {
   id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
+  full_name: string | null;
+  email: string | null;
+}
+
+export interface PrincipalInvitationResult {
+  success: boolean;
+  schoolId: string;
+  principalId: string;
+  staffId: string;
+  invitationStatus: 'completed' | 'pending_reconciliation';
+  reconciliationId?: string;
 }
 
 // ============================================================================

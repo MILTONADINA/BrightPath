@@ -38,14 +38,15 @@ describe('PlatformAdminController', () => {
   describe('support tickets', () => {
     it('getSupportTickets passes status filter', async () => {
       platform.getSupportTickets.mockResolvedValue([{ id: 't1' }]);
-      const result = await controller.getSupportTickets('open');
-      expect(platform.getSupportTickets).toHaveBeenCalledWith('open');
+      const query = { status: 'open' } as any;
+      const result = await controller.getSupportTickets(query);
+      expect(platform.getSupportTickets).toHaveBeenCalledWith(query);
       expect(result).toEqual([{ id: 't1' }]);
     });
 
     it('getSupportTickets allows undefined status', async () => {
-      await controller.getSupportTickets(undefined);
-      expect(platform.getSupportTickets).toHaveBeenCalledWith(undefined);
+      await controller.getSupportTickets({});
+      expect(platform.getSupportTickets).toHaveBeenCalledWith({});
     });
 
     it('updateSupportTicket forwards id and body', () => {
@@ -77,14 +78,23 @@ describe('PlatformAdminController', () => {
       expect(platform.getAuditLogs).toHaveBeenCalledWith(100);
     });
 
-    it('getSecurityAuditLogs forwards limit', async () => {
-      await controller.getSecurityAuditLogs(25);
-      expect(platform.getSecurityAuditLogs).toHaveBeenCalledWith(25);
+    it('getSecurityAuditLogs forwards cursor and limit', async () => {
+      await controller.getSecurityAuditLogs({
+        after: 'audit-cursor',
+        limit: 25,
+      });
+      expect(platform.getSecurityAuditLogs).toHaveBeenCalledWith(
+        25,
+        'audit-cursor',
+      );
     });
 
-    it('getSecurityAuditLogs uses default limit 100 when not provided', async () => {
-      await controller.getSecurityAuditLogs();
-      expect(platform.getSecurityAuditLogs).toHaveBeenCalledWith(100);
+    it('getSecurityAuditLogs uses pagination defaults when not provided', async () => {
+      await controller.getSecurityAuditLogs({});
+      expect(platform.getSecurityAuditLogs).toHaveBeenCalledWith(
+        100,
+        undefined,
+      );
     });
   });
 
@@ -108,9 +118,18 @@ describe('PlatformAdminController', () => {
 
   describe('transfer requests', () => {
     it('getTransferRequests delegates', async () => {
-      platform.getTransferRequests.mockResolvedValue([{ id: 'tr1' }]);
-      const result = await controller.getTransferRequests();
-      expect(result).toEqual([{ id: 'tr1' }]);
+      platform.getTransferRequests.mockResolvedValue({ data: [{ id: 'tr1' }] });
+      const result = await controller.getTransferRequests({
+        limit: 40,
+        after: 'cursor-tag',
+        status: 'pending',
+      } as any);
+      expect(result).toEqual({ data: [{ id: 'tr1' }] });
+      expect(platform.getTransferRequests).toHaveBeenCalledWith({
+        limit: 40,
+        after: 'cursor-tag',
+        status: 'pending',
+      });
     });
 
     it('reviewTransferRequest passes reviewerId from request', async () => {

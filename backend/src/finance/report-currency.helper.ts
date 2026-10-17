@@ -1,4 +1,5 @@
 import { DEFAULT_CURRENCY } from './currency-default';
+import { Prisma } from '@prisma/client';
 
 /**
  * Folds the by-term invoice groupBy into display totals AND the ledger currency.
@@ -16,13 +17,9 @@ import { DEFAULT_CURRENCY } from './currency-default';
  * predate the default), so it folds into DEFAULT_CURRENCY rather than forming
  * its own group.
  *
- * justified: the `number` totals below are NOT a new float-money representation
- * — they are this endpoint's existing response contract, moved verbatim out of
- * invoices-analytics.service.ts (which was at its 200-line cap) so the currency
- * could be derived in the same pass. Prisma returns `_sum` as Decimal; the
- * Number() conversion and round2 at the call site are unchanged from the code
- * this replaces. Money is still Decimal in the database and in every write
- * path; this is a read-only display projection at the API boundary.
+ * Money remains Decimal during the fold and crosses the API boundary only as
+ * fixed-decimal strings. The currency is derived in the same pass so no caller
+ * can pair an exact scalar with the wrong unit.
  */
 export interface LedgerGroup {
   status: string | null;
@@ -32,13 +29,14 @@ export interface LedgerGroup {
 }
 
 export interface LedgerFold {
-  totalExpected: number;
-  totalCollected: number;
+  totalExpected: string | null;
+  totalCollected: string | null;
+  totalOutstanding: string | null;
   paidCount: number;
   pendingCount: number;
   overdueCount: number;
   /** The ledger currency these totals are denominated in. */
-  currency: string;
+  currency: string | null;
   /**
    * True when the term's invoices span MORE than one currency. The totals are a
    * plain sum, so mixing currencies makes them meaningless (KES 1000 + USD 10
@@ -54,7 +52,14 @@ export interface LedgerFold {
    * never sent this field at all, so both the card and the Excel export
    * rendered the literal text "undefined%".
    */
-  collectionRate: string;
+  collectionRate: string | null;
+  currencyTotals: Array<{
+    currency: string;
+    totalExpected: string;
+    totalCollected: string;
+    totalOutstanding: string;
+    collectionRate: string;
+  }>;
 }
 
 /** One invoice row as the by-term report presents it. */
@@ -63,6 +68,7 @@ export interface ReportInvoiceRow {
   invoice_number: string | null;
   total_amount: unknown;
   amount_paid: unknown;
+  currency?: string | null;
   status: string | null;
   due_date: Date;
   students: {
@@ -86,8 +92,13 @@ export function toReportRow(inv: ReportInvoiceRow) {
   return {
     id: inv.id,
     invoice_number: inv.invoice_number,
-    total_amount: Number(inv.total_amount ?? 0),
-    amount_paid: Number(inv.amount_paid ?? 0),
+    total_amount: new Prisma.Decimal(
+      (inv.total_amount ?? 0) as Prisma.Decimal.Value,
+    ).toFixed(2),
+    amount_paid: new Prisma.Decimal(
+      (inv.amount_paid ?? 0) as Prisma.Decimal.Value,
+    ).toFixed(2),
+    currency: inv.currency ?? DEFAULT_CURRENCY,
     status: inv.status,
     due_date: inv.due_date.toISOString().slice(0, 10),
     student_name: inv.students
@@ -97,41 +108,67 @@ export function toReportRow(inv: ReportInvoiceRow) {
   };
 }
 
-export function foldLedgerGroups(groups: LedgerGroup[]): LedgerFold {
-  const seen = new Set<string>();
-  let totalExpected = 0;
-  let totalCollected = 0;
+export function foldLedgerGroups(
+  groups: LedgerGroup[],
+  emptyCurrency = DEFAULT_CURRENCY,
+): LedgerFold {
+  const totals = new Map<
+    string,
+    { expected: Prisma.Decimal; collected: Prisma.Decimal }
+  >();
   let paidCount = 0;
   let pendingCount = 0;
   let overdueCount = 0;
 
   for (const g of groups) {
-    totalExpected += Number(g._sum.total_amount ?? 0);
-    totalCollected += Number(g._sum.amount_paid ?? 0);
+    const currency = g.currency || DEFAULT_CURRENCY;
+    const current = totals.get(currency) ?? {
+      expected: new Prisma.Decimal(0),
+      collected: new Prisma.Decimal(0),
+    };
+    current.expected = current.expected.plus(
+      new Prisma.Decimal((g._sum.total_amount ?? 0) as Prisma.Decimal.Value),
+    );
+    current.collected = current.collected.plus(
+      new Prisma.Decimal((g._sum.amount_paid ?? 0) as Prisma.Decimal.Value),
+    );
+    if (g._count._all > 0) totals.set(currency, current);
     if (g.status === 'paid') paidCount += g._count._all;
     else if (g.status === 'overdue') overdueCount += g._count._all;
     else pendingCount += g._count._all;
     // Only count a currency that actually carries rows — a groupBy bucket with
     // _count 0 cannot occur, but a defensive skip keeps an empty term from
     // reporting a currency it has no invoices in.
-    if (g._count._all > 0) seen.add(g.currency || DEFAULT_CURRENCY);
   }
 
+  const currencyTotals = [...totals.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([currency, value]) => ({
+      currency,
+      totalExpected: value.expected.toFixed(2),
+      totalCollected: value.collected.toFixed(2),
+      totalOutstanding: value.expected.minus(value.collected).toFixed(2),
+      collectionRate: value.expected.greaterThan(0)
+        ? value.collected.dividedBy(value.expected).times(100).toFixed(1)
+        : '0.0',
+    }));
+  const single = currencyTotals.length === 1 ? currencyTotals[0] : null;
+  const isEmpty = currencyTotals.length === 0;
+
   return {
-    totalExpected,
-    totalCollected,
+    totalExpected: isEmpty ? '0.00' : (single?.totalExpected ?? null),
+    totalCollected: isEmpty ? '0.00' : (single?.totalCollected ?? null),
+    totalOutstanding: isEmpty ? '0.00' : (single?.totalOutstanding ?? null),
     paidCount,
     pendingCount,
     overdueCount,
     // An empty term has no invoices and therefore no currency of its own; the
     // school default is the honest answer, not "unknown".
-    currency: seen.size === 0 ? DEFAULT_CURRENCY : [...seen].sort()[0],
-    mixedCurrency: seen.size > 1,
+    currency: isEmpty ? emptyCurrency : (single?.currency ?? null),
+    mixedCurrency: currencyTotals.length > 1,
     // Guard the zero denominator explicitly: a term with nothing billed has
     // collected 0 of 0, which is "0.0%" collected, not NaN%.
-    collectionRate:
-      totalExpected > 0
-        ? ((totalCollected / totalExpected) * 100).toFixed(1)
-        : '0.0',
+    collectionRate: isEmpty ? '0.0' : (single?.collectionRate ?? null),
+    currencyTotals,
   };
 }

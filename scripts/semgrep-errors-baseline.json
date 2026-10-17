@@ -1,31 +1,6 @@
 {
   "algorithm": "sha256-v3:type-path-rule-message-sorted-all-spans-with-context",
-  "entries": [
-    {
-      "col": 12,
-      "count": 1,
-      "fingerprint": "85a358da70b0417c8ef950fbcb6a860f951dbe646b296529ad4c0b5641a3bc51",
-      "line": 17254,
-      "message_sha256": "257bb943f76c7cca399eba268435b6190f13dac236a9ddcc28c9676b3d6584e4",
-      "path": "apps/portal/src/integrations/supabase/types.ts",
-      "rule_id": "<no-rule-id>",
-      "span_count": 1821,
-      "spans_sha256": "166c6d510d1bd2047c99e01940c32d3616e30e2b8a5f15b11a318596258d65ff",
-      "type": "PartialParsing"
-    },
-    {
-      "col": 12,
-      "count": 1,
-      "fingerprint": "bbdd5bf0618b7780c37b560384d0234669747540da97e9483b79e4483fd695b2",
-      "line": 17234,
-      "message_sha256": "55b4be46fce2f31c2e18565e379105384d0f95546416138703930ab94b16adec",
-      "path": "apps/portal/src/types/database.types.ts",
-      "rule_id": "<no-rule-id>",
-      "span_count": 1823,
-      "spans_sha256": "814c144364899804aded068a4a011adae35b8d061d58295da7a42eec7e912b33",
-      "type": "PartialParsing"
-    }
-  ],
-  "total": 2,
+  "entries": [],
+  "total": 0,
   "version": 2
 }

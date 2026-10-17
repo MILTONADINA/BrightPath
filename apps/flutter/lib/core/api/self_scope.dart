@@ -43,32 +43,16 @@ Future<String?> resolveOwnStudentId(ApiClient api, String profileId) async {
 }
 
 /// Resolve the signed-in student's active `class_section_id` from their
-/// profile. Prefers an active/enrolled enrollment; falls back to the first row.
+/// profile. Historical enrollments are never current timetable scope.
 Future<String?> resolveOwnClassSectionId(
   ApiClient api,
   String profileId,
 ) async {
-  final Response<dynamic> res = await api
-      .get<dynamic>('/students/by-profile/$profileId/with-enrollments');
-  final student = unwrapObject(res.data);
-  final enrollments = student?['student_enrollments'];
-  if (enrollments is! List || enrollments.isEmpty) return null;
-
-  Map<String, dynamic>? chosen;
-  for (final e in enrollments) {
-    if (e is Map) {
-      final status = (e['status'] as String?)?.toLowerCase();
-      if (status == 'active' || status == 'enrolled') {
-        chosen = e.cast<String, dynamic>();
-        break;
-      }
-    }
-  }
-  chosen ??= enrollments.first is Map
-      ? (enrollments.first as Map).cast<String, dynamic>()
-      : null;
-
-  final csid = chosen?['class_section_id'];
+  final studentId = await resolveOwnStudentId(api, profileId);
+  if (studentId == null) return null;
+  final Response<dynamic> res =
+      await api.get<dynamic>('/students/$studentId/class-section');
+  final csid = unwrapObject(res.data)?['class_section_id'];
   return csid is String ? csid : null;
 }
 
@@ -79,5 +63,12 @@ Future<List<String>> resolveLinkedStudentIds(
 ) async {
   final Response<dynamic> res =
       await api.get<dynamic>('/parents/$parentId/linked-students');
-  return unwrapList(res.data).map((e) => e['id']).whereType<String>().toList();
+  final rows = unwrapList(res.data);
+  // The backend caps this unpaged family relation at 100. A cap-sized response
+  // is not proof that these are every linked child; treating it as complete
+  // drops grades for the hidden tail (INV-TRUTH-004).
+  if (rows.length >= 100) {
+    throw StateError('Linked-student response is incomplete');
+  }
+  return rows.map((e) => e['id']).whereType<String>().toList();
 }

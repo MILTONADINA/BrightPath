@@ -23,7 +23,7 @@ interface Template { id: string; template_name: string; template_type?: string; 
 interface Approval { id: string; message_id?: string; reviewer_role?: string; status?: string; created_at: string }
 
 export default function CommunicationTemplatesManager() {
-  const { templates, pendingApprovals, isLoading, error } = useCommunicationTemplates();
+  const { templates, pendingApprovals, isLoading, error, refetch } = useCommunicationTemplates();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -37,6 +37,7 @@ export default function CommunicationTemplatesManager() {
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void refetch(); }}
       />
     );
   }

@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   UseGuards,
@@ -25,6 +26,7 @@ import {
   SendTestNotificationDto,
 } from './dto/notification-templates.dto';
 import { CreateNotificationDto } from './dto/notifications.dto';
+import { NotificationTestEntitlementGuard } from './notification-test-entitlement.guard';
 
 const SENDER_ROLES = [
   UserRole.ADMIN,
@@ -86,7 +88,16 @@ export class NotificationTemplatesController {
     return this.templates.upsertTemplate(user.sub, dto);
   }
 
+  @Get('templates')
+  @Roles(...SENDER_ROLES)
+  @ApiOperation({ summary: 'List the caller tenant notification templates' })
+  @ApiResponse({ status: 200, description: 'Tenant templates returned' })
+  listTemplates(@CurrentUser() user: AuthenticatedUser) {
+    return this.templates.listTemplates(user.sub);
+  }
+
   @Post('test')
+  @UseGuards(NotificationTestEntitlementGuard)
   @SkipRoles() // Any authenticated user can send themselves a test notification
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Send a test notification to the current user' })

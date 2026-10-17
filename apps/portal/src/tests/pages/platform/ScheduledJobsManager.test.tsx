@@ -9,18 +9,22 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 const saveMutate = vi.fn();
+const stored = vi.hoisted(() => ({
+  value: [
+    { id: 'j1', name: 'Daily Backup', description: 'd', cron: '0 2 * * *', is_enabled: true, category: 'sync', last_status: 'success' },
+  ] as unknown,
+}));
+
 vi.mock('@/hooks/usePlatformSettings', () => ({
   usePlatformSettingsValue: () => ({
-    data: [
-      { id: 'j1', name: 'Daily Backup', description: 'd', cron: '0 2 * * *', is_enabled: true, category: 'sync', last_status: 'success' },
-    ],
+    data: stored.value,
     isLoading: false,
     refetch: vi.fn(),
     error: null,
@@ -85,5 +89,21 @@ describe('ScheduledJobsManager', () => {
     expect(getByText('Total Jobs')).toBeTruthy();
     expect(getByText('Enabled')).toBeTruthy();
     expect(queryByText('Running')).toBeNull();
+  });
+
+  // With nothing stored the Enabled and Failing tiles read 6 and 1 off a
+  // hard-coded DEFAULT_JOBS array, while Total Jobs beside them read 0 and the
+  // table was empty — a red "Failing 1" derived from no tenant's data.
+  it('REGRESSION: all three tiles read zero when no jobs are stored', () => {
+    stored.value = null;
+    const { getByText, container } = wrap(<ScheduledJobsManager />);
+    expect(getByText('Total Jobs')).toBeTruthy();
+    // No fabricated job names may appear anywhere.
+    const text = container.textContent || '';
+    expect(text).not.toContain('Daily Backup');
+    expect(text).not.toContain('Failing 1');
+    stored.value = [
+      { id: 'j1', name: 'Daily Backup', description: 'd', cron: '0 2 * * *', is_enabled: true, category: 'sync', last_status: 'success' },
+    ];
   });
 });

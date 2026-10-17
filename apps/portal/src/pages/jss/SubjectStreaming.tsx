@@ -17,13 +17,14 @@ import { Link } from 'react-router-dom';
 import { useSubjectPathways } from "@/hooks/jss/useSubjectPathways";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 const SubjectStreaming: React.FC = () => {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
 
   // Real tenant-configured pathways from the backend.
-  const { data: pathways, isLoading } = useSubjectPathways(tenantId);
+  const { data: pathways, isLoading, error, refetch } = useSubjectPathways(tenantId);
   const configuredCount = pathways?.length ?? 0;
 
   // Static CBC curriculum reference (NOT per-tenant data) — used for the
@@ -66,6 +67,9 @@ const SubjectStreaming: React.FC = () => {
       careers: ['Technician', 'Farmer', 'Chef', 'Mechanic', 'Electrician']
     }
   ];
+
+  // INV-TRUTH-001: a failed pathways read is unavailable, not zero configured pathways.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -223,7 +227,9 @@ const SubjectStreaming: React.FC = () => {
                     )}
                   </div>
                   <Box sx={{ textAlign: 'right' }}>
-                    <Badge variant={pathway.is_active ? 'default' : 'outline'}>{pathway.code}</Badge>
+                    <Badge variant={pathway.is_active ? 'default' : 'outline'}>
+                      {pathway.is_active ? 'Active' : 'Inactive'}
+                    </Badge>
                   </Box>
                 </Box>
               ))}

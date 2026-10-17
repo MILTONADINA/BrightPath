@@ -5,6 +5,7 @@ import {
   CreateCommunicationTemplateDto,
   SetupDefaultTemplatesDto,
 } from './dto/comm-templates.dto';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 
 /**
  * Seeds default communication templates during onboarding. Idempotent: a
@@ -18,36 +19,45 @@ export class CommunicationTemplatesService {
   async setupDefaults(
     tenantId: string,
     userId: string,
+    organizationId: string | null,
     dto: SetupDefaultTemplatesDto,
   ) {
-    const existing = await this.prisma.communication_templates.findMany({
-      where: { tenant_id: tenantId },
-      select: { template_name: true },
-      take: 500,
-    });
-    const taken = new Set(existing.map((t) => t.template_name));
-
-    const toCreate = dto.templates.filter((t) => !taken.has(t.name));
-    for (const t of toCreate) {
-      const data: Prisma.communication_templatesUncheckedCreateInput = {
-        tenant_id: tenantId,
-        template_name: t.name,
-        template_type: t.category,
-        subject_template: t.subject ?? null,
-        body_template: t.body,
-        variables: t.variables,
-        default_channels: t.channel,
-        requires_approval: false,
-        is_active: t.is_active ?? true,
-        created_by: userId || null,
-      };
-      await this.prisma.communication_templates.create({ data });
+    let created = 0;
+    for (const template of dto.templates) {
+      const didCreate = await withNaturalKeyLock(
+        this.prisma,
+        'communication-template',
+        [tenantId, organizationId ?? 'tenant-wide', template.name],
+        async (tx) => {
+          const existing = await tx.communication_templates.findFirst({
+            where: {
+              tenant_id: tenantId,
+              organization_id: organizationId,
+              template_name: template.name,
+            },
+            select: { id: true },
+          });
+          if (existing) return false;
+          const data: Prisma.communication_templatesUncheckedCreateInput = {
+            tenant_id: tenantId,
+            organization_id: organizationId,
+            template_name: template.name,
+            template_type: template.category,
+            subject_template: template.subject ?? null,
+            body_template: template.body,
+            variables: template.variables,
+            default_channels: template.channel,
+            requires_approval: false,
+            is_active: template.is_active ?? true,
+            created_by: userId || null,
+          };
+          await tx.communication_templates.create({ data });
+          return true;
+        },
+      );
+      if (didCreate) created += 1;
     }
-
-    return {
-      created: toCreate.length,
-      skipped: dto.templates.length - toCreate.length,
-    };
+    return { created, skipped: dto.templates.length - created };
   }
 
   /**
@@ -58,28 +68,42 @@ export class CommunicationTemplatesService {
   async create(
     tenantId: string,
     userId: string,
+    organizationId: string | null,
     dto: CreateCommunicationTemplateDto,
   ) {
-    const clash = await this.prisma.communication_templates.findFirst({
-      where: { tenant_id: tenantId, template_name: dto.template_name },
-      select: { id: true },
-    });
-    if (clash) {
-      throw new ConflictException('A template with this name already exists');
-    }
-
-    const data: Prisma.communication_templatesUncheckedCreateInput = {
-      tenant_id: tenantId,
-      template_name: dto.template_name,
-      template_type: dto.template_type,
-      subject_template: dto.subject_template ?? null,
-      body_template: dto.body_template,
-      variables: dto.variables ?? [],
-      default_channels: dto.default_channels,
-      requires_approval: dto.requires_approval ?? false,
-      is_active: dto.is_active ?? true,
-      created_by: userId || null,
-    };
-    return this.prisma.communication_templates.create({ data });
+    return withNaturalKeyLock(
+      this.prisma,
+      'communication-template',
+      [tenantId, organizationId ?? 'tenant-wide', dto.template_name],
+      async (tx) => {
+        const clash = await tx.communication_templates.findFirst({
+          where: {
+            tenant_id: tenantId,
+            organization_id: organizationId,
+            template_name: dto.template_name,
+          },
+          select: { id: true },
+        });
+        if (clash) {
+          throw new ConflictException(
+            'A template with this name already exists',
+          );
+        }
+        const data: Prisma.communication_templatesUncheckedCreateInput = {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          template_name: dto.template_name,
+          template_type: dto.template_type,
+          subject_template: dto.subject_template ?? null,
+          body_template: dto.body_template,
+          variables: dto.variables ?? [],
+          default_channels: dto.default_channels,
+          requires_approval: dto.requires_approval ?? false,
+          is_active: dto.is_active ?? true,
+          created_by: userId || null,
+        };
+        return tx.communication_templates.create({ data });
+      },
+    );
   }
 }

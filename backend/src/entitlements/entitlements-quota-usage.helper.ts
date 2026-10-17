@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
 
 export async function incrementEntitlementUsage(
   prisma: PrismaService,
@@ -8,15 +9,9 @@ export async function incrementEntitlementUsage(
   counterKey: string,
   incrementBy: number,
 ): Promise<void> {
-  const now = new Date();
-  const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const periodEnd = new Date(
-    now.getFullYear(),
-    now.getMonth() + 1,
-    0,
-    23,
-    59,
-    59,
+  const { periodStart, periodEnd } = await tenantLocalMonthInstantBounds(
+    prisma,
+    tenantId,
   );
 
   // R69-01: atomic upsert instead of a read-then-add-then-write. The previous
@@ -38,8 +33,6 @@ export async function incrementEntitlementUsage(
   // here vs operation counts in billing-rate-limit), so keeping BOTH columns in
   // lock-step is safe (no double counting) and makes every reader agree without
   // a migration or a reader change.
-  // Usage metering is best-effort: a counter write must never 500 the user's
-  // actual operation (mirrors billing-rate-limit's swallow). Log + swallow.
   try {
     await prisma.$executeRaw`
       INSERT INTO usage_counters (tenant_id, counter_key, count_value, current_value, period_start, period_end)
@@ -53,5 +46,6 @@ export async function incrementEntitlementUsage(
       `incrementUsage failed for ${counterKey}`,
       (error as Error)?.message || error,
     );
+    throw error;
   }
 }

@@ -71,7 +71,7 @@ void main() {
       final processed = await service.processQueue();
 
       expect(processed, 1);
-      expect(api.calls, contains('POST /sync/record/clinic_visits'));
+      expect(api.calls, contains('POST /clinic-visits'));
       expect(queue.pendingCount, 0);
     });
 

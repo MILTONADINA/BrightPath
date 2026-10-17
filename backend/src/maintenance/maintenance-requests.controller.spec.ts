@@ -4,6 +4,8 @@ import { MaintenanceRequestsService } from './maintenance-requests.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { getStaffRoles } from '../auth/app-roles';
 
 describe('MaintenanceRequestsController', () => {
   let controller: MaintenanceRequestsController;
@@ -41,15 +43,15 @@ describe('MaintenanceRequestsController', () => {
     expect(svc.stats).toHaveBeenCalledWith('a');
   });
 
-  it('list → service.list(sub, limit) with default 30', () => {
+  it('list → service.list(sub, pagination query)', () => {
     svc.list.mockReturnValue('l');
     expect(controller.list(req('a'), {})).toBe('l');
-    expect(svc.list).toHaveBeenCalledWith('a', 30);
+    expect(svc.list).toHaveBeenCalledWith('a', {});
   });
 
   it('list → passes an explicit limit', () => {
     controller.list(req('a'), { limit: 5 });
-    expect(svc.list).toHaveBeenCalledWith('a', 5);
+    expect(svc.list).toHaveBeenCalledWith('a', { limit: 5 });
   });
 
   it('findOne → service.findOne(sub, id)', () => {
@@ -62,6 +64,22 @@ describe('MaintenanceRequestsController', () => {
     const dto = { title: 't', category: 'c', priority: 'normal' as const };
     controller.create(req('a'), dto);
     expect(svc.create).toHaveBeenCalledWith('a', dto);
+  });
+
+  it('authorizes CLEANER only for the report-issue create endpoint', () => {
+    expect(getStaffRoles()).toContain(UserRole.CLEANER);
+    const createRoles = Reflect.getMetadata(
+      ROLES_KEY,
+      MaintenanceRequestsController.prototype.create,
+    ) as string[];
+    expect(createRoles).toContain(UserRole.CLEANER);
+    for (const method of ['stats', 'list', 'findOne', 'update'] as const) {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        MaintenanceRequestsController.prototype[method],
+      ) as string[];
+      expect(roles).not.toContain(UserRole.CLEANER);
+    }
   });
 
   it('update → service.update(sub, id, dto)', () => {

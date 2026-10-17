@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
 /** Coerce a Prisma Date | string field to a millisecond timestamp (NaN if unparseable). */
 function toMs(value: Date | string): number {
@@ -29,9 +30,11 @@ export function assertMessBillBounds(data: {
   billing_period_start?: Date | string;
   billing_period_end?: Date | string;
 }): void {
-  const total = Number(data.total_amount);
-  const paid = Number(data.amount_paid ?? 0);
-  if (Number.isFinite(total) && Number.isFinite(paid) && paid > total)
+  const total = new Prisma.Decimal(data.total_amount as Prisma.Decimal.Value);
+  const paid = new Prisma.Decimal(
+    (data.amount_paid ?? 0) as Prisma.Decimal.Value,
+  );
+  if (paid.gt(total))
     throw new BadRequestException('amount_paid cannot exceed total_amount');
 
   if (data.billing_period_start != null && data.billing_period_end != null) {

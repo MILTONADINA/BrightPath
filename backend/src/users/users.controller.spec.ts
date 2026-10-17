@@ -32,7 +32,6 @@ describe('UsersController', () => {
 
   const mockUsersRolesService = {
     getUserRoles: jest.fn(),
-    getMaxRoleLevel: jest.fn(),
   };
 
   const mockLocaleService = {
@@ -114,6 +113,10 @@ describe('UsersController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('does not publish a general-purpose maximum-role score endpoint', () => {
+    expect(controller).not.toHaveProperty('getMaxRoleLevel');
   });
 
   // The self-scoped me/* endpoints must skip the role gate (resolve the caller
@@ -242,13 +245,13 @@ describe('UsersController', () => {
 
     it('should validate password and terminate other sessions', async () => {
       const mockSecurity = (controller as any).securityService;
-      const result = await controller.markPasswordChanged(mockUser, {
-        newPassword: 'StrongP@ss1!',
-        currentSessionId: 'sess-1',
-      });
+      const result = await controller.markPasswordChanged(
+        { ...mockUser, sessionId: 'current-jwt-session' },
+        { newPassword: 'StrongP@ss1!' },
+      );
       expect(
-        mockSecurity.executeTerminateAllOtherSessions,
-      ).toHaveBeenCalledWith('user-1', 'sess-1');
+        mockSecurity.executeTerminateAllOtherSessionsByToken,
+      ).toHaveBeenCalledWith('user-1', 'current-jwt-session');
       expect(mockUsersService.updateForcedPassword).toHaveBeenCalledWith(
         'user-1',
         'StrongP@ss1!',
@@ -259,7 +262,7 @@ describe('UsersController', () => {
       expect(
         mockUsersService.updateForcedPassword.mock.invocationCallOrder[0],
       ).toBeLessThan(
-        mockSecurity.executeTerminateAllOtherSessions.mock
+        mockSecurity.executeTerminateAllOtherSessionsByToken.mock
           .invocationCallOrder[0],
       );
       expect(result).toEqual({ success: true });
@@ -316,20 +319,20 @@ describe('UsersController', () => {
       expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
     });
 
-    it('uses the ID-keyed filter when the client supplies a row id', async () => {
+    it('cannot preserve a caller-selected same-user session row', async () => {
       const mockSecurity = (controller as any).securityService;
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: 'jwt-sess-9' },
         {
           newPassword: 'StrongP@ss1!',
           currentSessionId: 'row-uuid-1',
-        },
+        } as any,
       );
       expect(
-        mockSecurity.executeTerminateAllOtherSessions,
-      ).toHaveBeenCalledWith('user-1', 'row-uuid-1');
-      expect(
         mockSecurity.executeTerminateAllOtherSessionsByToken,
+      ).toHaveBeenCalledWith('user-1', 'jwt-sess-9');
+      expect(
+        mockSecurity.executeTerminateAllOtherSessions,
       ).not.toHaveBeenCalled();
     });
 
@@ -346,9 +349,13 @@ describe('UsersController', () => {
   describe('getProfilesWithRoles', () => {
     it('should call usersService.getProfilesWithRoles with tenant_id', async () => {
       mockUsersService.getProfilesWithRoles = jest.fn().mockResolvedValue([]);
-      const result = await controller.getProfilesWithRoles(mockUser);
+      const scope = { tenantWide: false, organizationIds: ['school-a'] };
+      const result = await controller.getProfilesWithRoles(mockUser, {
+        organizationScope: scope,
+      } as never);
       expect(mockUsersService.getProfilesWithRoles).toHaveBeenCalledWith(
         'tenant-1',
+        scope,
       );
       expect(result).toEqual([]);
     });
@@ -374,22 +381,6 @@ describe('UsersController', () => {
         'tenant-1',
       );
       expect(result).toEqual(roles);
-    });
-  });
-
-  describe('getMaxRoleLevel', () => {
-    it('delegates the self path id + caller tenant to the self-only service', async () => {
-      mockUsersRolesService.getMaxRoleLevel.mockResolvedValue({ maxLevel: 95 });
-      const result = await controller.getMaxRoleLevel('user-1', {
-        sub: 'user-1',
-        tenant_id: 'tenant-1',
-      } as any);
-      expect(mockUsersRolesService.getMaxRoleLevel).toHaveBeenCalledWith(
-        'user-1',
-        'user-1',
-        'tenant-1',
-      );
-      expect(result).toEqual({ maxLevel: 95 });
     });
   });
 
@@ -444,7 +435,10 @@ describe('UsersController', () => {
     it('should call usersService.findAll with tenant_id', () => {
       mockUsersService.findAll.mockResolvedValue([]);
       controller.findAll(mockUser);
-      expect(mockUsersService.findAll).toHaveBeenCalledWith('tenant-1');
+      expect(mockUsersService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
   });
 
@@ -455,6 +449,19 @@ describe('UsersController', () => {
       expect(mockUsersService.findOne).toHaveBeenCalledWith(
         'tenant-1',
         'user-2',
+        undefined,
+      );
+    });
+
+    it('threads the route-authorizing organization scope to the target read', () => {
+      const scope = { tenantWide: false, organizationIds: ['school-a'] };
+      controller.findOne(mockUser, 'user-2', {
+        organizationScope: scope,
+      } as any);
+      expect(mockUsersService.findOne).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-2',
+        scope,
       );
     });
   });
@@ -503,6 +510,7 @@ describe('UsersController', () => {
         'tenant-1',
         'user-2',
         expect.any(Object),
+        undefined,
       );
     });
   });
@@ -515,6 +523,7 @@ describe('UsersController', () => {
         'tenant-1',
         'user-2',
         'user-1',
+        undefined,
       );
     });
   });

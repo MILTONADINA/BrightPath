@@ -62,11 +62,9 @@ export function useReauth(options: UseReauthOptions) {
 
         // Log successful reauth
         await logSensitiveAction(
-          user.id,
           options.actionType || 'view',
           options.entityType,
-          options.entityId || null,
-          true
+          options.entityId || null
         );
       }
 

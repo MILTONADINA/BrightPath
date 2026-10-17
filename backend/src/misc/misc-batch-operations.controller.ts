@@ -1,5 +1,4 @@
 import {
-  Body,
   Controller,
   Get,
   HttpCode,
@@ -21,10 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { MiscBatchOperationsService } from './misc-batch-operations.service';
-import {
-  BatchOperationsQueryDto,
-  CreateBatchOperationDto,
-} from './dto/misc-enrollment.dto';
+import { BatchOperationsQueryDto } from './dto/misc-enrollment.dto';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -41,16 +37,6 @@ export class MiscBatchOperationsController {
     @CurrentUser() user: { sub: string },
   ) {
     return this.service.list(user.sub, query);
-  }
-
-  @Post()
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
-  @ApiOperation({ summary: 'Create a bulk-enrollment batch operation' })
-  create(
-    @Body() dto: CreateBatchOperationDto,
-    @CurrentUser() user: { sub: string },
-  ) {
-    return this.service.create(user.sub, dto);
   }
 
   @Post(':operationId/cancel')

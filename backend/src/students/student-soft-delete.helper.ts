@@ -1,6 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ENROLLED_STATUSES } from './enrollment-status';
+import { releaseStudentMemberships } from './student-membership-release.helper';
 
 /**
  * Soft-delete a student AND cascade to every "active membership" that would
@@ -10,8 +11,11 @@ import { ENROLLED_STATUSES } from './enrollment-status';
  * stays visible, remains markable present, keeps inflating headcounts, and —
  * for boarding — keeps occupying a bed that can never be reallocated. Cascades:
  *  - student_enrollments      → soft-delete (deleted_at)
- *  - bed_allocations          → vacate (no deleted_at column: status/deallocation)
- *  - transport_assignments    → deactivate (no deleted_at column: is_active/end)
+ *  - every other active membership → releaseStudentMemberships (bed, transport,
+ *    clubs, boarding house). That list is SHARED with transitionStudentStatus:
+ *    the two paths each kept their own copy and drifted, which is how the
+ *    boarding-house allocation and the club roster ended up released by
+ *    neither.
  * Tenant-scoped.
  */
 export async function softDeleteStudentCascade(
@@ -40,19 +44,11 @@ export async function softDeleteStudentCascade(
       },
       data: { deleted_at: now, updated_at: now },
     });
-    // R67: release the student's active boarding bed. bed_allocations has no
-    // deleted_at and onDelete:Cascade never fires on a soft-delete, so an
-    // occupied bed would stay occupied forever — blocking reallocation
-    // (allocateBed's capacity count) and inflating boarding occupancy stats.
-    await tx.bed_allocations.updateMany({
-      where: { student_id: id, tenant_id: tenantId, status: 'occupied' },
-      data: { status: 'vacated', deallocation_date: localDay, updated_at: now },
-    });
-    // R67: deactivate the student's transport assignments so route rosters and
-    // passenger counts stop resurfacing the withdrawn student (no deleted_at).
-    await tx.transport_assignments.updateMany({
-      where: { student_id: id, tenant_id: tenantId, is_active: true },
-      data: { is_active: false, end_date: localDay, updated_at: now },
+    await releaseStudentMemberships(tx, {
+      studentId: id,
+      tenantId,
+      day: localDay,
+      now,
     });
     return student;
   });

@@ -12,6 +12,7 @@ import { RateLimitService } from '../cache/rate-limit.service';
 import { ConfigService } from '@nestjs/config';
 
 describe('OnboardingService', () => {
+  const otpActor = { userId: 'user-1', email: 'user@school.edu' };
   let service: OnboardingService;
 
   const mockPrismaService = {
@@ -88,6 +89,10 @@ describe('OnboardingService', () => {
     }).compile();
 
     service = module.get<OnboardingService>(OnboardingService);
+    mockPrismaService.user_roles.findMany.mockReset();
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'owner', organization_id: null },
+    ]);
     mockPrismaService.profiles.findFirst.mockResolvedValue({
       organization_id: 'org-1',
       school_id: null,
@@ -144,12 +149,14 @@ describe('OnboardingService', () => {
             email: 'teacher@school.edu',
             role: 'org_admin',
             tenant_id: 'tenant-1',
-            school_id: 'org-1',
             organization_id: 'org-1',
             status: 'pending',
           }),
         }),
       );
+      expect(
+        mockPrismaService.user_invitations_v2.create.mock.calls[0][0].data,
+      ).not.toHaveProperty('school_id');
       expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
         where: { id: 'admin-1', tenant_id: 'tenant-1' },
         select: { organization_id: true, school_id: true },
@@ -182,11 +189,13 @@ describe('OnboardingService', () => {
       expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            school_id: 'legacy-org',
             organization_id: 'legacy-org',
           }),
         }),
       );
+      expect(
+        mockPrismaService.user_invitations_v2.create.mock.calls[0][0].data,
+      ).not.toHaveProperty('school_id');
     });
 
     it('fails closed when an organization-bound inviter has no organization assignment', async () => {
@@ -359,7 +368,7 @@ describe('OnboardingService', () => {
       mockPrismaService.verification_codes.create.mockResolvedValue(mockCode);
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
-      const result = await service.sendOtp('user@school.edu');
+      const result = await service.sendOtp('user@school.edu', otpActor);
 
       expect(result.success).toBe(true);
       expect(result.verificationId).toBe('code-1');
@@ -371,7 +380,7 @@ describe('OnboardingService', () => {
         new Error('DB error'),
       );
 
-      const result = await service.sendOtp('user@school.edu');
+      const result = await service.sendOtp('user@school.edu', otpActor);
 
       expect(result.success).toBe(false);
       expect(result.error).toBe('Failed to send OTP');
@@ -381,7 +390,7 @@ describe('OnboardingService', () => {
   describe('verifyOtp', () => {
     it('should return success when code matches and is not expired', async () => {
       const futureDate = new Date(Date.now() + 10 * 60 * 1000);
-      mockPrismaService.verification_codes.findUnique.mockResolvedValue({
+      mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
         code: '123456',
@@ -397,18 +406,20 @@ describe('OnboardingService', () => {
         'code-1',
         '123456',
         'user@school.edu',
+        otpActor,
       );
 
       expect(result.success).toBe(true);
     });
 
     it('should return failure when verification ID does not exist', async () => {
-      mockPrismaService.verification_codes.findUnique.mockResolvedValue(null);
+      mockPrismaService.verification_codes.findFirst.mockResolvedValue(null);
 
       const result = await service.verifyOtp(
         'invalid-id',
         '123456',
         'user@school.edu',
+        otpActor,
       );
 
       expect(result.success).toBe(false);
@@ -417,7 +428,7 @@ describe('OnboardingService', () => {
 
     it('should return failure when code is expired', async () => {
       const pastDate = new Date(Date.now() - 60 * 1000);
-      mockPrismaService.verification_codes.findUnique.mockResolvedValue({
+      mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
         code: '123456',
@@ -429,6 +440,7 @@ describe('OnboardingService', () => {
         'code-1',
         '123456',
         'user@school.edu',
+        otpActor,
       );
 
       expect(result.success).toBe(false);
@@ -437,7 +449,7 @@ describe('OnboardingService', () => {
 
     it('should return failure when code does not match', async () => {
       const futureDate = new Date(Date.now() + 10 * 60 * 1000);
-      mockPrismaService.verification_codes.findUnique.mockResolvedValue({
+      mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
         code: '123456',
@@ -449,6 +461,7 @@ describe('OnboardingService', () => {
         'code-1',
         '999999',
         'user@school.edu',
+        otpActor,
       );
 
       expect(result.success).toBe(false);
@@ -456,7 +469,7 @@ describe('OnboardingService', () => {
     });
 
     it('should return success immediately for already-verified codes', async () => {
-      mockPrismaService.verification_codes.findUnique.mockResolvedValue({
+      mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
         code: '123456',
@@ -468,6 +481,7 @@ describe('OnboardingService', () => {
         'code-1',
         '123456',
         'user@school.edu',
+        otpActor,
       );
 
       expect(result.success).toBe(true);
@@ -590,7 +604,7 @@ describe('OnboardingService', () => {
         id: 'code-2',
       });
 
-      const result = await service.sendOtp('+254700000000');
+      const result = await service.sendOtp('+254700000000', otpActor);
 
       expect(result).toEqual({
         success: false,
@@ -709,11 +723,13 @@ describe('OnboardingService', () => {
       expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            school_id: null,
             organization_id: null,
           }),
         }),
       );
+      expect(
+        mockPrismaService.user_invitations_v2.create.mock.calls[0][0].data,
+      ).not.toHaveProperty('school_id');
     });
 
     it('allows an OWNER inviter minting an org_admin (governance) invitation', async () => {

@@ -55,14 +55,16 @@ export class AssetsStoresController {
   @ApiOperation({ summary: 'List store items' })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'page', required: false })
   listItems(
     @Request() req: { user: { sub: string } },
     @Query('search') search?: string,
     // Validate as an int so a non-numeric ?limit 400s instead of forwarding
     // NaN into the raw-SQL LIMIT clause.
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('page', new ParseIntPipe({ optional: true })) page?: number,
   ) {
-    return this.service.listItems(req.user.sub, search, limit);
+    return this.service.listItems(req.user.sub, search, limit, page);
   }
 
   @Get('stores/items/:id')

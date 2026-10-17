@@ -18,3 +18,53 @@ export function uniqueByOrganization<
     return true;
   });
 }
+
+interface OwnerDashboardSchool {
+  id: string;
+  name: string;
+  organization_id: string | null;
+}
+
+interface OwnerInvoiceSum {
+  organization_id: string | null;
+  _sum: {
+    total_amount: Prisma.Decimal | number | bigint | string | null;
+    amount_paid: Prisma.Decimal | number | bigint | string | null;
+  };
+}
+
+/** Map exact organization-wide invoice sums to one honest rate per org. */
+export function ownerCollectionRates(
+  schools: OwnerDashboardSchool[],
+  invoiceSums: OwnerInvoiceSum[],
+) {
+  const invoicesByOrg = new Map<
+    string,
+    { totalInvoiced: Prisma.Decimal; totalPaid: Prisma.Decimal }
+  >();
+  for (const row of invoiceSums) {
+    const orgId = row.organization_id ?? '';
+    invoicesByOrg.set(orgId, {
+      totalInvoiced: analyticsMoneyDecimal(row._sum.total_amount),
+      totalPaid: analyticsMoneyDecimal(row._sum.amount_paid),
+    });
+  }
+
+  // Invoice collection rates are organization-wide as well.
+  return uniqueByOrganization(schools).map((school) => {
+    const orgData = invoicesByOrg.get(school.organization_id ?? '') ?? {
+      totalInvoiced: new Prisma.Decimal(0),
+      totalPaid: new Prisma.Decimal(0),
+    };
+    return {
+      schoolId: school.id,
+      schoolName: school.name,
+      rate: exactCollectionRate(orgData.totalPaid, orgData.totalInvoiced),
+    };
+  });
+}
+import { Prisma } from '@prisma/client';
+import {
+  analyticsMoneyDecimal,
+  exactCollectionRate,
+} from '../analytics/analytics-finance-scope.helper';

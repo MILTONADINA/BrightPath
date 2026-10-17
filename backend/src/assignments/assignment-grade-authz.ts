@@ -1,6 +1,11 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { assertHodOwnsSubject } from '../grades/hod-department-guard';
+import {
+  ASSIGNMENT_STAFF_CAPABILITY_ROLES,
+  resolveAssignmentEffectiveRoles,
+} from './assignment-organization-scope.helper';
 
 /**
  * Shared object-level authorization for grading an assignment submission.
@@ -23,8 +28,6 @@ export const PRIVILEGED_GRADER_ROLES = [
   'owner',
   'org_admin',
   'platform_admin',
-  'hod',
-  'hod_tvet',
   'exam_officer',
 ];
 
@@ -56,13 +59,32 @@ export async function assertCanGradeAssignment(
   },
 ): Promise<void> {
   const { tenantId, assignment, userId, roles } = params;
-  if (!userId || isPrivilegedGrader(roles)) {
+  if (!userId) {
+    throw new ForbiddenException('Missing caller identity');
+  }
+  const effectiveRoles = await resolveAssignmentEffectiveRoles(
+    prisma,
+    tenantId,
+    assignment.class_id,
+    userId,
+    roles ?? [],
+    ASSIGNMENT_STAFF_CAPABILITY_ROLES,
+  );
+  if (isPrivilegedGrader(effectiveRoles)) {
     return;
   }
 
-  const ownsAssignment = assignment.created_by === userId;
+  const isTeacher =
+    effectiveRoles.includes('teacher') ||
+    effectiveRoles.includes('class_teacher');
+  const ownsAssignment = isTeacher && assignment.created_by === userId;
   let teaches = false;
-  if (!ownsAssignment && assignment.class_id && assignment.subject_id) {
+  if (
+    isTeacher &&
+    !ownsAssignment &&
+    assignment.class_id &&
+    assignment.subject_id
+  ) {
     // lms_assignments.class_id -> classes.id (the parent class), while
     // class_subjects binds a TEACHER to a (class_section, subject). Resolve the
     // teaching assignment via any section of this class + the subject.
@@ -78,11 +100,23 @@ export async function assertCanGradeAssignment(
     teaches = !!assigned;
   }
 
-  if (!ownsAssignment && !teaches) {
-    throw new ForbiddenException(
-      'You can only grade submissions for assignments you own or teach',
-    );
+  // A caller who is also a legitimate teacher keeps that relationship path;
+  // the HOD title must not make a valid own/teach grant stricter. Otherwise an
+  // HOD is bound to their canonical subject→department headship.
+  if (ownsAssignment || teaches) return;
+  if (effectiveRoles.includes('hod') || effectiveRoles.includes('hod_tvet')) {
+    await assertHodOwnsSubject(prisma, {
+      tenantId,
+      userId,
+      subjectId: assignment.subject_id,
+      roles: effectiveRoles,
+    });
+    return;
   }
+
+  throw new ForbiddenException(
+    'You can only grade submissions for assignments you own, teach, or head',
+  );
 }
 
 /**

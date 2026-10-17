@@ -22,17 +22,17 @@ import {
 } from "@/components/ui/table";
 import {
   useOnboardingFunnelData,
-  useActiveUserMetrics,
   useEngagementMetrics,
 } from "@/hooks/useOnboardingAnalytics";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
 
 export default function OnboardingAnalytics() {
 
-  const { data: funnelData, isLoading: funnelLoading } = useOnboardingFunnelData();
-  const { dau, wau, mau } = useActiveUserMetrics();
-  const { data: engagementData, isLoading: engagementLoading } = useEngagementMetrics(30);
+  const { data: funnelData, isLoading: funnelLoading, error: funnelError, refetch: refetchFunnel } = useOnboardingFunnelData();
+  const { data: engagementData, isLoading: engagementLoading, error: engagementError, refetch: refetchEngagement } = useEngagementMetrics(30);
+  const trackedEvents = (engagementData?.logins ?? 0) + (engagementData?.assignmentSubmissions ?? 0);
 
   if (funnelLoading || engagementLoading) {
     return (
@@ -40,6 +40,12 @@ export default function OnboardingAnalytics() {
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
+  }
+
+  const readError = funnelError || engagementError;
+  if (readError) {
+    // INV-TRUTH-001: failed aggregates must not populate the stat cards with 0.
+    return <ErrorState error={readError} title="Failed to load onboarding analytics" retry={() => { void refetchFunnel(); void refetchEngagement(); }} />;
   }
 
   return (
@@ -92,40 +98,40 @@ export default function OnboardingAnalytics() {
 
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Users</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Tracked Events</CardTitle>
             <GroupsIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{mau.toLocaleString()}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Monthly active users</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{trackedEvents.toLocaleString()}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{engagementData?.period ?? 'Unavailable'} window</Box>
           </CardContent>
         </Card>
       </Box>
 
-      {/* DAU/WAU/MAU Cards */}
+      {/* Engagement summary — the backend reports event counts, not active users. */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>DAU (Daily Active)</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Login Events</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{dau.toLocaleString()}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{(engagementData?.logins ?? 0).toLocaleString()}</Box>
           </CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>WAU (Weekly Active)</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Assignment Submissions</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{wau.toLocaleString()}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{(engagementData?.assignmentSubmissions ?? 0).toLocaleString()}</Box>
           </CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>MAU (Monthly Active)</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reporting Window</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{mau.toLocaleString()}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{engagementData?.period ?? 'Unavailable'}</Box>
           </CardContent>
         </Card>
       </Box>
@@ -185,37 +191,6 @@ export default function OnboardingAnalytics() {
         </CardContent>
       </Card>
 
-      {/* Engagement Trend */}
-      {engagementData && engagementData.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Engagement</CardTitle>
-            <CardDescription>Last 10 days of user activity</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Active Users</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Engaged Users</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Events</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {engagementData.slice(-10).map((day) => (
-                  <TableRow key={day.date}>
-                    <TableCell>{day.date}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{day.active_users}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{day.engaged_users}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{day.total_events}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
     </Box>
   );
 }

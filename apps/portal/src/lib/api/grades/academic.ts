@@ -72,9 +72,9 @@ export interface GPARecord {
   academic_standing?: string;
 }
 
-export async function fetchStudentGPARecords(userId: string): Promise<GPARecord[]> {
+export async function fetchStudentGPARecords(): Promise<GPARecord[]> {
   try {
-    const { data } = await backendApi.get<GPARecord[]>(`/grades/students/${userId}/gpa`);
+    const { data } = await backendApi.get<GPARecord[]>('/grades/me/gpa');
     return data;
   } catch (error) {
     return fallbackOn404(error, [] as GPARecord[]);

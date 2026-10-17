@@ -103,7 +103,7 @@ npx supabase db reset
 
 ```bash
 # Run typecheck for details
-npm run typecheck
+bash scripts/portal-typecheck-ratchet.sh
 
 # Common fix: regenerate types
 npm run db:generate-types

@@ -12,7 +12,7 @@ export interface PlanCatalog {
   id: string;
   name: string;
   display_name: string;
-  monthly_price_cents: number;
+  monthly_price_cents: number; // justified: integer minor-unit entitlement metadata, converted exactly before major-unit display.
   features: Record<string, unknown>;
   is_active: boolean;
   created_at: string;
@@ -69,12 +69,10 @@ export async function getTenantSubscription(tenantId: string): Promise<TenantSub
   // The backend uses the JWT tenant_id, so we don't need to pass tenantId in the URL
   // But we still accept it for API compatibility. The backend resolves tenant from JWT.
   void tenantId;
-  try {
-    const { data } = await backendApi.get<TenantSubscription>('/entitlements/subscription');
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<TenantSubscription | null>(
+    '/entitlements/subscription',
+  );
+  return data;
 }
 
 /**

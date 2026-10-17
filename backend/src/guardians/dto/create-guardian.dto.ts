@@ -40,14 +40,6 @@ export class CreateGuardianDto {
   tenant_id?: string;
 
   @ApiPropertyOptional({
-    description: 'Linked user UUID',
-    example: 'c3d4e5f6-a7b8-9012-cdef-123456789012',
-  })
-  @IsUUID()
-  @IsOptional()
-  user_id?: string;
-
-  @ApiPropertyOptional({
     description: 'Guardian title',
     enum: GuardianTitle,
     example: GuardianTitle.Mr,

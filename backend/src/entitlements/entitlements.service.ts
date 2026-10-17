@@ -10,6 +10,7 @@ export interface QuotaStatus {
   available?: number;
   percentUsed?: number;
   reason?: string;
+  period_end?: string;
 }
 
 export interface Entitlement {
@@ -53,6 +54,13 @@ export class EntitlementsService {
   }
   incrementUsage(tenantId: string, counterKey: string, incrementBy?: number) {
     return this.quota.incrementUsage(tenantId, counterKey, incrementBy);
+  }
+  incrementUsageRequired(
+    tenantId: string,
+    counterKey: string,
+    incrementBy?: number,
+  ) {
+    return this.quota.incrementUsageRequired(tenantId, counterKey, incrementBy);
   }
   getCurrentUsage(tenantId: string, counterKey: string) {
     return this.quota.getCurrentUsage(tenantId, counterKey);

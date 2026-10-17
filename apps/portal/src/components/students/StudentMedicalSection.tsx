@@ -12,12 +12,13 @@ import {
 } from "@/components/ui/select";
 import { BLOOD_GROUPS, GENOTYPES } from "@/lib/validations/student";
 import { BLOOD_GROUP_OPTIONS, GENOTYPE_OPTIONS } from "@/lib/constants/people";
+import type { StudentFormData } from "@/lib/validations/student";
 
 interface StudentMedicalSectionProps {
   values: Record<string, unknown>;
-  handleChange: (field: string, value: unknown) => void;
-  hasError: (field: string) => boolean;
-  getFieldError: (field: string) => string | undefined;
+  handleChange: (field: keyof StudentFormData, value: StudentFormData[keyof StudentFormData]) => void;
+  hasError: (field: keyof StudentFormData) => boolean;
+  getFieldError: (field: keyof StudentFormData) => string | undefined;
 }
 
 export function StudentMedicalSection({ values, handleChange, hasError, getFieldError }: StudentMedicalSectionProps) {

@@ -105,14 +105,16 @@ class _GradeRow extends StatelessWidget {
           Expanded(
             child: Text(grade.subject, style: theme.textTheme.bodyMedium),
           ),
-          Text(
-            letter,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: letter.startsWith('A') ? Colors.green : Colors.blue,
+          if (letter != null) ...[
+            Text(
+              letter,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: letter.startsWith('A') ? Colors.green : Colors.blue,
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
+            const SizedBox(width: 8),
+          ],
           Text(
             '${grade.percentage}%',
             style: theme.textTheme.bodySmall

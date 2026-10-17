@@ -30,7 +30,7 @@ import {
   useCreateCompetencyAssessment,
 } from "@/hooks/useTvet";
 import type { CompetencyAssessment } from "@/hooks/useTvet/types";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import { CompetencyAssessmentDialog } from "./CompetencyAssessmentDialog";
 
 import Box from "@mui/material/Box";
@@ -228,7 +228,7 @@ export default function CompetencyAssessments() {
                     </TableCell>
                     <TableCell>
                       {assessment.assessment_date
-                        ? format(new Date(assessment.assessment_date), "MMM d, yyyy")
+                        ? formatDbDate(assessment.assessment_date, "MMM d, yyyy")
                         : "N/A"}
                     </TableCell>
                   </TableRow>

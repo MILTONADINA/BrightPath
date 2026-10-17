@@ -6,11 +6,13 @@ import {
   IsEnum,
   MaxLength,
 } from 'class-validator';
+import { IsReasonableDate } from './is-reasonable-date.validator';
 
 export class UpdateAttendanceRecordDto {
   @ApiPropertyOptional({ description: 'Updated date', example: '2026-03-20' })
   @IsOptional()
   @IsDateString()
+  @IsReasonableDate()
   date?: string;
 
   @ApiPropertyOptional({

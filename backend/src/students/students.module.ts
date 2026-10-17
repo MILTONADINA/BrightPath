@@ -19,9 +19,14 @@ import { StudentsEnrollOpsService } from './students-enroll-ops.service';
 import { StudentsPagesController } from './students-pages.controller';
 import { StudentsPagesService } from './students-pages.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { StudentsProvisionedAccountService } from './students-provisioned-account.service';
+import { StudentsProvisionedAccountController } from './students-provisioned-account.controller';
+import { StudentsImportRowService } from './students-import-row.service';
+import { StudentsImportRowController } from './students-import-row.controller';
 
 @Module({
-  imports: [GuardiansModule],
+  imports: [GuardiansModule, EntitlementsModule],
   providers: [
     StudentsService,
     StudentsCreateWithProfileService,
@@ -33,9 +38,17 @@ import { MedicalRecordsEncryptionService } from '../medical-records/medical-reco
     StudentsEnrollOpsService,
     StudentsPagesService,
     ChildConsentPolicyService,
+    StudentsProvisionedAccountService,
+    StudentsImportRowService,
     MedicalRecordsEncryptionService,
   ],
   controllers: [
+    // Register this literal GET before StudentsController's catch-all
+    // @Get(':id'), or Express captures "child-consent-policy" as an id and the
+    // UUID pipe returns 400 before the policy handler can run.
+    ChildConsentPolicyController,
+    StudentsProvisionedAccountController,
+    StudentsImportRowController,
     StudentsCreateWithProfileController,
     StudentsController,
     StudentsProfileController,
@@ -43,8 +56,7 @@ import { MedicalRecordsEncryptionService } from '../medical-records/medical-reco
     StudentsTranscriptController,
     StudentsEnrollOpsController,
     StudentsPagesController,
-    ChildConsentPolicyController,
   ],
-  exports: [StudentsService],
+  exports: [StudentsService, StudentsImportRowService],
 })
 export class StudentsModule {}

@@ -168,7 +168,9 @@ export async function sendMessage(
   // clientMessageId (RealTimeMessagesController) and rejected the composer payload
   // -> 400 on every send. Repoint to POST /communication/messages
   // (CommCreateMessageDto: { recipient_id, subject, body }). The
-  // composer drives a `recipients[]` shape, so send one message per recipient.
+  // The backend persists the message and its full recipient set in one database
+  // transaction. One request prevents a later-recipient failure from leaving a
+  // partial send that the composer can only retry as a duplicate.
   const recipientIds =
     (input.recipients?.length || input.recipient_ids?.length)
       ? (input.recipients ?? input.recipient_ids ?? [])
@@ -179,16 +181,12 @@ export async function sendMessage(
     throw new Error('No recipient specified');
   }
   const body = input.body ?? input.content ?? '';
-  let last: MessageWriteResult | undefined;
-  for (const recipientId of recipientIds) {
-    const { data } = await backendApi.post<MessageWriteResult>('/communication/messages', {
-      recipient_id: recipientId,
-      subject: input.subject,
-      body,
-    });
-    last = data;
-  }
-  return last as MessageWriteResult;
+  const { data } = await backendApi.post<MessageWriteResult>('/communication/messages', {
+    recipients: [...new Set(recipientIds)],
+    subject: input.subject,
+    body,
+  });
+  return data;
 }
 
 export async function markAsRead(id: string): Promise<void> {

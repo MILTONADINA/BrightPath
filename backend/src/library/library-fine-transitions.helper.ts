@@ -1,6 +1,11 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  libraryBorrowingOrganizationWhere,
+  libraryFineOrganizationWhere,
+} from './library-organization-scope.helper';
 
 /**
  * Pay a pending fine and synchronize the linked borrowing in one transaction.
@@ -14,12 +19,17 @@ export async function markLibraryFinePaid(
   prisma: PrismaService,
   fineId: string,
   tenantId: string,
+  scope: ActorOrganizationScope,
 ) {
   // paid_date is @db.Date, so persist the tenant-local calendar day.
   const paidDate = new Date(await resolveTenantLocalDate(prisma, tenantId));
   return prisma.$transaction(async (tx) => {
     const fine = await tx.library_fines.findFirst({
-      where: { id: fineId, tenant_id: tenantId },
+      where: {
+        id: fineId,
+        tenant_id: tenantId,
+        ...libraryFineOrganizationWhere(scope),
+      },
       select: { id: true, borrowing_id: true },
     });
     if (!fine) throw new NotFoundException('Fine not found');
@@ -32,13 +42,22 @@ export async function markLibraryFinePaid(
     // paid_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
     const now = new Date();
     const { count } = await tx.library_fines.updateMany({
-      where: { id: fineId, tenant_id: tenantId, status: 'pending' },
+      where: {
+        id: fineId,
+        tenant_id: tenantId,
+        status: 'pending',
+        ...libraryFineOrganizationWhere(scope),
+      },
       data: { status: 'paid', paid_date: paidDate, updated_at: now },
     });
     if (count === 0) throw new BadRequestException('Fine is not pending');
 
     const borrowing = await tx.library_borrowings.updateMany({
-      where: { id: fine.borrowing_id, tenant_id: tenantId },
+      where: {
+        id: fine.borrowing_id,
+        tenant_id: tenantId,
+        ...libraryBorrowingOrganizationWhere(scope),
+      },
       data: { fine_paid: true, updated_at: now },
     });
     if (borrowing.count === 0) {
@@ -46,7 +65,11 @@ export async function markLibraryFinePaid(
     }
 
     return tx.library_fines.findFirst({
-      where: { id: fineId, tenant_id: tenantId },
+      where: {
+        id: fineId,
+        tenant_id: tenantId,
+        ...libraryFineOrganizationWhere(scope),
+      },
     });
   });
 }
@@ -62,15 +85,25 @@ export async function markLibraryFineWaived(
   tenantId: string,
   reason: string,
   waivedBy: string,
+  scope: ActorOrganizationScope,
 ) {
   const fine = await prisma.library_fines.findFirst({
-    where: { id: fineId, tenant_id: tenantId },
+    where: {
+      id: fineId,
+      tenant_id: tenantId,
+      ...libraryFineOrganizationWhere(scope),
+    },
     select: { id: true },
   });
   if (!fine) throw new NotFoundException('Fine not found');
 
   const { count } = await prisma.library_fines.updateMany({
-    where: { id: fineId, tenant_id: tenantId, status: 'pending' },
+    where: {
+      id: fineId,
+      tenant_id: tenantId,
+      status: 'pending',
+      ...libraryFineOrganizationWhere(scope),
+    },
     data: {
       status: 'waived',
       waived_by: waivedBy,
@@ -80,6 +113,10 @@ export async function markLibraryFineWaived(
   });
   if (count === 0) throw new BadRequestException('Fine is not pending');
   return prisma.library_fines.findFirst({
-    where: { id: fineId, tenant_id: tenantId },
+    where: {
+      id: fineId,
+      tenant_id: tenantId,
+      ...libraryFineOrganizationWhere(scope),
+    },
   });
 }

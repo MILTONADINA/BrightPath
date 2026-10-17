@@ -116,23 +116,50 @@ export interface PopoverContentProps extends Omit<BoxProps, "ref"> {
   children: React.ReactNode;
   className?: string;
   align?: "start" | "center" | "end";
+  side?: "top" | "right" | "bottom" | "left";
   sideOffset?: number;
 }
 
 export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
-  ({ children, className, align: _align, sideOffset: _sideOffset, sx, ...props }, ref) => {
+  ({ children, className, align = "start", side = "bottom", sideOffset = 0, sx, ...props }, ref) => {
     const { anchorEl, open, onClose } = React.useContext(PopoverContext);
+    const horizontal: "left" | "center" | "right" =
+      align === "center" ? "center" : align === "end" ? "right" : "left";
+    const anchorOrigin = side === "top"
+      ? { vertical: "top" as const, horizontal }
+      : side === "left"
+      ? { vertical: "center" as const, horizontal: "left" as const }
+      : side === "right"
+      ? { vertical: "center" as const, horizontal: "right" as const }
+      : { vertical: "bottom" as const, horizontal };
+    const transformOrigin = side === "top"
+      ? { vertical: "bottom" as const, horizontal }
+      : side === "left"
+      ? { vertical: "center" as const, horizontal: "right" as const }
+      : side === "right"
+      ? { vertical: "center" as const, horizontal: "left" as const }
+      : { vertical: "top" as const, horizontal };
 
     return (
       <MuiPopover
         open={open && !!anchorEl}
         anchorEl={anchorEl}
         onClose={onClose}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-        transformOrigin={{ vertical: "top", horizontal: "left" }}
+        anchorOrigin={anchorOrigin}
+        transformOrigin={transformOrigin}
         className={className}
       >
-        <Box ref={ref} p={2} sx={sx} {...props}>
+        <Box
+          ref={ref}
+          p={2}
+          sx={[
+            side === "top" ? { mb: `${sideOffset}px` } :
+            side === "left" ? { mr: `${sideOffset}px` } :
+            side === "right" ? { ml: `${sideOffset}px` } : { mt: `${sideOffset}px` },
+            ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+          ]}
+          {...props}
+        >
           {children}
         </Box>
       </MuiPopover>

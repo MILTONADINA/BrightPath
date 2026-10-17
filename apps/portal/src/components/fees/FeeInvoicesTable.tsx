@@ -15,12 +15,16 @@ import {
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
+import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from "@/lib/exact-money";
 
 interface Invoice {
   id: string;
   invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
+  total_amount: string;
+  paid_amount: string;
+  currency?: string | null;
   status: string;
   due_date: string;
   created_at: string;
@@ -29,7 +33,8 @@ interface Invoice {
 
 interface Payment {
   id: string;
-  amount: number;
+  amount: string;
+  currency?: string | null;
   // Backend (prisma `payments`) returns snake_case payment_method/payment_date.
   // `method`/`paid_at` are kept as optional legacy aliases so the caller's
   // inline cast (StudentFeeSearch) stays structurally compatible.
@@ -83,8 +88,10 @@ export function FeeInvoicesTable({ invoices }: FeeInvoicesTableProps) {
             </TableHeader>
             <TableBody>
               {invoices.map((invoice) => {
-                const balance =
-                  Number(invoice.total_amount) - Number(invoice.paid_amount || 0);
+                const hasBalance = compareExactMoney(
+                  invoice.total_amount,
+                  invoice.paid_amount || "0.00",
+                ) === 1;
                 return (
                   <TableRow
                     key={invoice.id}
@@ -95,16 +102,15 @@ export function FeeInvoicesTable({ invoices }: FeeInvoicesTableProps) {
                       {invoice.invoice_number}
                     </TableCell>
                     <TableCell>{invoice.terms?.name || "N/A"}</TableCell>
-                    <TableCell>
-                      KES {Number(invoice.total_amount).toLocaleString()}
-                    </TableCell>
+                    {/* INV-MONEY-001: invoice and payment rows each carry their own stored unit. */}
+                    <TableCell>{formatStoredFeeMoney(invoice.total_amount, invoice.currency)}</TableCell>
                     <TableCell sx={{ color: 'success.main' }}>
-                      KES {Number(invoice.paid_amount || 0).toLocaleString()}
+                      {formatStoredFeeMoney(invoice.paid_amount || 0, invoice.currency)}
                     </TableCell>
                     <TableCell
-                      sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
+                      sx={{ color: hasBalance ? 'error.main' : 'success.main', fontWeight: hasBalance ? 500 : undefined }}
                     >
-                      KES {balance.toLocaleString()}
+                      {formatStoredFeeBalance(invoice.total_amount, invoice.paid_amount || 0, invoice.currency)}
                     </TableCell>
                     <TableCell>
                       <Badge variant={getStatusColor(invoice.status)}>
@@ -113,7 +119,7 @@ export function FeeInvoicesTable({ invoices }: FeeInvoicesTableProps) {
                     </TableCell>
                     <TableCell>
                       {invoice.due_date
-                        ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                        ? formatDbDate(invoice.due_date, "MMM d, yyyy")
                         : "N/A"}
                     </TableCell>
                   </TableRow>
@@ -157,7 +163,7 @@ export function FeeRecentPaymentsTable({ payments }: FeeRecentPaymentsTableProps
                   {payment.payment_reference}
                 </TableCell>
                 <TableCell sx={{ color: 'success.main', fontWeight: 500 }}>
-                  KES {Number(payment.amount).toLocaleString()}
+                  {formatStoredFeeMoney(payment.amount, payment.currency)}
                 </TableCell>
                 <TableCell sx={{ textTransform: 'capitalize' }}>{payment.payment_method ?? payment.method}</TableCell>
                 <TableCell>
@@ -166,8 +172,10 @@ export function FeeRecentPaymentsTable({ payments }: FeeRecentPaymentsTableProps
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {(payment.payment_date ?? payment.paid_at)
-                    ? format(new Date((payment.payment_date ?? payment.paid_at)!), "MMM d, yyyy")
+                  {payment.payment_date
+                    ? formatDbDate(payment.payment_date, "MMM d, yyyy")
+                    : payment.paid_at
+                      ? format(new Date(payment.paid_at), "MMM d, yyyy")
                     : format(new Date(payment.created_at), "MMM d, yyyy")}
                 </TableCell>
               </TableRow>

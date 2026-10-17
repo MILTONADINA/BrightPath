@@ -3,7 +3,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { useNavigate } from "react-router-dom";
 import { EmailVerificationStep } from "@/components/auth/EmailVerificationStep";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { useToast } from "@/hooks/useToast";
 import {
     Card,
@@ -55,7 +55,7 @@ export default function NewSignupFlow() {
         } catch (error) {
             if (error instanceof z.ZodError) {
                 const fieldErrors: Record<string, string> = {};
-                error.errors.forEach((err) => {
+                error.issues.forEach((err) => {
                     if (err.path[0]) {
                         fieldErrors[err.path[0] as string] = err.message;
                     }

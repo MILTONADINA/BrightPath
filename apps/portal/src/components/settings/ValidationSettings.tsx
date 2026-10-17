@@ -1,21 +1,23 @@
-import { useState, useEffect } from "react";
-import CircularProgress from "@mui/material/CircularProgress";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Button } from "@/components/ui/button";
-import { useValidationRules, useUpdateValidationRules } from "@/hooks/useValidation";
-import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
-import { Box } from "@mui/material";
+import { useState, useEffect } from 'react';
+import CircularProgress from '@mui/material/CircularProgress';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { Button } from '@/components/ui/button';
+import { useValidationRules, useUpdateValidationRules } from '@/hooks/useValidation';
+import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
+import { Box } from '@mui/material';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 export function ValidationSettings() {
-  const { data: rules, isLoading } = useValidationRules();
+  const { data: rules, isLoading, error, refetch } = useValidationRules();
   const updateRules = useUpdateValidationRules();
   const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState(rules || {});
+  const rulesLoaded = rules !== undefined;
 
   // useValidationRules() returns undefined on first render (async query), and a
   // useState initializer only runs once — without this sync formData stays at
@@ -27,13 +29,18 @@ export function ValidationSettings() {
   }, [rules]);
 
   const handleSave = async () => {
+    if (!rulesLoaded) {
+      toast.error('Validation rules must load successfully before they can be saved');
+      return;
+    }
     setIsSaving(true);
     try {
-      await updateRules(formData);
-      await queryClient.invalidateQueries({ queryKey: ["validation-rules"] });
-      toast.success("Validation settings updated successfully");
+      await updateRules({ ...rules, ...formData });
+      await queryClient.invalidateQueries({ queryKey: ['validation-rules'] });
+      toast.success('Validation settings updated successfully');
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to update validation settings";
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to update validation settings';
       toast.error(errorMessage);
     } finally {
       setIsSaving(false);
@@ -48,12 +55,26 @@ export function ValidationSettings() {
     );
   }
 
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Validation rules unavailable"
+        retry={() => {
+          void refetch();
+        }}
+      />
+    );
+  }
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
           <CardTitle>Password Requirements</CardTitle>
-          <CardDescription>Customize password validation rules for your organization</CardDescription>
+          <CardDescription>
+            Customize password validation rules for your organization
+          </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -84,7 +105,7 @@ export function ValidationSettings() {
               onCheckedChange={(checked) =>
                 setFormData({
                   ...formData,
-                  password_rules: { 
+                  password_rules: {
                     min_length: formData.password_rules?.min_length || 8,
                     require_uppercase: checked,
                     require_number: formData.password_rules?.require_number ?? true,
@@ -102,7 +123,7 @@ export function ValidationSettings() {
               onCheckedChange={(checked) =>
                 setFormData({
                   ...formData,
-                  password_rules: { 
+                  password_rules: {
                     min_length: formData.password_rules?.min_length || 8,
                     require_uppercase: formData.password_rules?.require_uppercase ?? true,
                     require_number: checked,
@@ -120,7 +141,7 @@ export function ValidationSettings() {
               onCheckedChange={(checked) =>
                 setFormData({
                   ...formData,
-                  password_rules: { 
+                  password_rules: {
                     min_length: formData.password_rules?.min_length || 8,
                     require_uppercase: formData.password_rules?.require_uppercase ?? true,
                     require_number: formData.password_rules?.require_number ?? true,
@@ -230,13 +251,13 @@ export function ValidationSettings() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Allowed Domains (comma-separated)</Label>
               <Input
-                value={formData.email_domain_validation?.domains?.join(", ") || ""}
+                value={formData.email_domain_validation?.domains?.join(', ') || ''}
                 onChange={(e) =>
                   setFormData({
                     ...formData,
                     email_domain_validation: {
                       enabled: formData.email_domain_validation?.enabled ?? false,
-                      domains: e.target.value.split(",").map((d) => d.trim()),
+                      domains: e.target.value.split(',').map((d) => d.trim()),
                       label: formData.email_domain_validation?.label || 'Email Domain',
                     },
                   })
@@ -248,14 +269,14 @@ export function ValidationSettings() {
         </CardContent>
       </Card>
 
-      <Button onClick={handleSave} disabled={isSaving}>
+      <Button onClick={handleSave} disabled={isSaving || !rulesLoaded}>
         {isSaving ? (
           <>
             <CircularProgress size={16} sx={{ mr: 1 }} />
             Saving...
           </>
         ) : (
-          "Save Settings"
+          'Save Settings'
         )}
       </Button>
     </Box>

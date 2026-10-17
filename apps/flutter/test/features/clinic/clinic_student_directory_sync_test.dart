@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/api/snapshot_materialization_limit.dart';
 import 'package:brightpath/features/clinic/data/student_directory_sync.dart';
 import 'package:brightpath/features/clinic/data/student_lookup_service.dart';
 import 'package:brightpath/features/clinic/data/student_option.dart';
@@ -16,6 +17,25 @@ const _pageOneId = 'aaaaaaaa-1111-4111-8111-111111111111';
 const _pageTwoId = 'bbbbbbbb-2222-4222-8222-222222222222';
 const _withdrawnId = 'cccccccc-3333-4333-8333-333333333333';
 const _otherTenantId = 'dddddddd-4444-4444-8444-444444444444';
+const _snapshotA =
+    'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const _snapshotB =
+    'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+
+Map<String, dynamic> _meta({
+  required int total,
+  required int page,
+  required int limit,
+  required bool hasMore,
+  String snapshotVersion = _snapshotA,
+}) =>
+    {
+      'total': total,
+      'page': page,
+      'limit': limit,
+      'hasMore': hasMore,
+      'snapshotVersion': snapshotVersion,
+    };
 
 Map<String, dynamic> _row(
   String id,
@@ -90,15 +110,15 @@ void main() {
       final sync = StudentDirectorySyncService.withDeps(
         pageApi: (page, limit) async {
           requestedPages.add(page);
-          expect(limit, 100);
+          expect(limit, 1);
           return switch (page) {
             1 => {
                 'data': [_row(_pageOneId, 'Amina', 'Kamau', 'ADM-1')],
-                'meta': {'hasMore': true},
+                'meta': _meta(total: 2, page: 1, limit: 1, hasMore: true),
               },
             2 => {
                 'data': [_row(_pageTwoId, 'Zuri', 'Otieno', 'ADM-101')],
-                'meta': {'hasMore': false},
+                'meta': _meta(total: 2, page: 2, limit: 1, hasMore: false),
               },
             _ => throw StateError('unexpected page $page'),
           };
@@ -110,6 +130,8 @@ void main() {
           tenantId,
           students.map((student) => _cached(tenantId, student)).toList(),
         ),
+        maxRows: 2,
+        pageSize: 1,
       );
 
       await sync.prime();
@@ -134,4 +156,83 @@ void main() {
       }
     },
   );
+
+  test('over-limit directory fails without replacing the prior cache',
+      () async {
+    var replaced = false;
+    final sync = StudentDirectorySyncService.withDeps(
+      pageApi: (page, limit) async => {
+        'data': [
+          _row(_pageOneId, 'Amina', 'Kamau', 'ADM-1'),
+          _row(_pageTwoId, 'Zuri', 'Otieno', 'ADM-2'),
+          _row(_otherTenantId, 'Kofi', 'Mensah', 'ADM-3'),
+        ],
+        'meta': _meta(total: 3, page: 1, limit: 100, hasMore: false),
+      },
+      isOnline: () => true,
+      tenantId: () => _tenantA,
+      replaceCache: (_, __) async => replaced = true,
+      maxRows: 2,
+    );
+
+    await expectLater(
+      sync.prime(),
+      throwsA(
+        isA<SnapshotMaterializationLimitExceeded>()
+            .having((error) => error.maxRows, 'maxRows', 2)
+            .having((error) => error.attemptedRows, 'attemptedRows', 3),
+      ),
+    );
+    expect(replaced, isFalse);
+  });
+
+  test('a changed page generation restarts before replacing the directory',
+      () async {
+    final requestedPages = <int>[];
+    List<StudentOption>? replacement;
+    var call = 0;
+    final sync = StudentDirectorySyncService.withDeps(
+      pageApi: (page, limit) async {
+        requestedPages.add(page);
+        call++;
+        return switch (call) {
+          1 => {
+              'data': [_row(_pageOneId, 'Stale', 'Page', 'OLD-1')],
+              'meta': _meta(total: 2, page: 1, limit: 1, hasMore: true),
+            },
+          2 => {
+              'data': const <Map<String, dynamic>>[],
+              'meta': _meta(
+                total: 1,
+                page: 2,
+                limit: 1,
+                hasMore: false,
+                snapshotVersion: _snapshotB,
+              ),
+            },
+          3 => {
+              'data': [_row(_pageTwoId, 'Fresh', 'Snapshot', 'NEW-1')],
+              'meta': _meta(
+                total: 1,
+                page: 1,
+                limit: 1,
+                hasMore: false,
+                snapshotVersion: _snapshotB,
+              ),
+            },
+          _ => throw StateError('unexpected request $call'),
+        };
+      },
+      isOnline: () => true,
+      tenantId: () => _tenantA,
+      replaceCache: (_, students) async => replacement = students,
+      pageSize: 1,
+    );
+
+    await sync.prime();
+
+    expect(requestedPages, [1, 2, 1]);
+    expect(replacement?.length, 1);
+    expect(replacement!.map((student) => student.id), [_pageTwoId]);
+  });
 }

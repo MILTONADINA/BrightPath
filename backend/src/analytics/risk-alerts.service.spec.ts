@@ -7,7 +7,8 @@ describe('RiskAlertsService', () => {
   let service: RiskAlertsService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
-    risk_alerts: { findFirst: jest.fn(), update: jest.fn() },
+    students: { findFirst: jest.fn() },
+    risk_alerts: { findFirst: jest.fn(), updateMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -20,7 +21,11 @@ describe('RiskAlertsService', () => {
     service = module.get(RiskAlertsService);
     jest.clearAllMocks();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-    prisma.risk_alerts.findFirst.mockResolvedValue({ id: 'a1' });
+    prisma.risk_alerts.findFirst.mockResolvedValue({
+      id: 'a1',
+      student_id: 's1',
+    });
+    prisma.risk_alerts.updateMany.mockResolvedValue({ count: 1 });
   });
 
   it('throws Forbidden when no tenant', async () => {
@@ -38,11 +43,10 @@ describe('RiskAlertsService', () => {
   });
 
   it('acknowledge stamps is_acknowledged + acknowledged_by', async () => {
-    prisma.risk_alerts.update.mockResolvedValue({ id: 'a1' });
     await service.acknowledge('u1', 'a1');
-    expect(prisma.risk_alerts.update).toHaveBeenCalledWith(
+    expect(prisma.risk_alerts.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'a1' },
+        where: { id: 'a1', tenant_id: 't1', student_id: 's1' },
         data: expect.objectContaining({
           is_acknowledged: true,
           acknowledged_by: 'u1',
@@ -52,9 +56,8 @@ describe('RiskAlertsService', () => {
   });
 
   it('resolve stamps is_resolved + resolved_at', async () => {
-    prisma.risk_alerts.update.mockResolvedValue({ id: 'a1' });
     await service.resolve('u1', 'a1');
-    expect(prisma.risk_alerts.update).toHaveBeenCalledWith(
+    expect(prisma.risk_alerts.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           is_resolved: true,
@@ -65,12 +68,34 @@ describe('RiskAlertsService', () => {
   });
 
   it('dismiss stamps is_resolved (no dedicated dismiss column)', async () => {
-    prisma.risk_alerts.update.mockResolvedValue({ id: 'a1' });
     await service.dismiss('u1', 'a1');
-    expect(prisma.risk_alerts.update).toHaveBeenCalledWith(
+    expect(prisma.risk_alerts.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ is_resolved: true }),
       }),
     );
+  });
+
+  it('denies a school-A role before mutating a school-B alert', async () => {
+    prisma.students.findFirst.mockResolvedValue({
+      id: 's1',
+      organization_id: 'school-b',
+      first_name: 'Other',
+      last_name: 'Student',
+    });
+    const context = {
+      tenantId: 't1',
+      userId: 'u1',
+      authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
+      organizationScope: {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      },
+    };
+
+    await expect(service.resolve('u1', 'a1', context)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.risk_alerts.updateMany).not.toHaveBeenCalled();
   });
 });

@@ -194,10 +194,10 @@ export function DeploymentReadinessPanel() {
                 </Box>
 
                 {!!result.details && (
-                  <details sx={{ fontSize: '0.75rem' }}>
-                    <summary sx={{ cursor: 'pointer', color: 'text.secondary' }}>
+                  <Box component="details" sx={{ fontSize: '0.75rem' }}>
+                    <Box component="summary" sx={{ cursor: 'pointer', color: 'text.secondary' }}>
                       View details
-                    </summary>
+                    </Box>
                     <Box component="pre" sx={{ mt: 1, borderRadius: 1, bgcolor: 'grey.100', p: 1, overflowX: 'auto' }}>
                       {
                         (() => {
@@ -213,7 +213,7 @@ export function DeploymentReadinessPanel() {
                         })() as string
                       }
                     </Box>
-                  </details>
+                  </Box>
                 )}
               </CardContent>
             </Card>

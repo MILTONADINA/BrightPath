@@ -6,12 +6,22 @@ import { Button } from "@/components/ui/button";
 import { useErrorLogs } from "@/hooks/useErrorLogs";
 import { formatDistanceToNow } from "date-fns";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export const ErrorLogsTable = ({ tenantId }: { tenantId?: string }) => {
-  const { errors, isLoading, resolveError } = useErrorLogs(tenantId);
+  const { errors, isLoading, error, refetch, resolveError } = useErrorLogs(tenantId);
 
   if (isLoading) {
-    return <div>Loading error logs...</div>;
+    return <Box role="status">Loading error logs...</Box>;
+  }
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Failed to load error logs"
+        retry={() => void refetch()}
+      />
+    );
   }
 
   const getSeverityColor = (severity: string) => {
@@ -75,7 +85,7 @@ export const ErrorLogsTable = ({ tenantId }: { tenantId?: string }) => {
           {(!errors || errors.length === 0) && (
             <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
               <ErrorIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1 }} />
-              <p>No errors logged</p>
+              <Box component="p">No errors logged</Box>
             </Box>
           )}
         </Box>

@@ -95,12 +95,8 @@ describe('api/security', () => {
     expect(result.status).toBe('checked_out');
   });
 
-  // ---- Dead write-path guard (R17-08) ----
-  // The backend has no POST /security/visitors/check-in or :id/check-out handler,
-  // so the dashboard must disable those controls via this flag rather than POST a
-  // request that always 404s. Keep this false until the backend write routes land.
-  it('VISITOR_WRITE_AVAILABLE is false while the backend write routes are absent', () => {
-    expect(VISITOR_WRITE_AVAILABLE).toBe(false);
+  it('enables visitor writes backed by the registered SECURITY routes', () => {
+    expect(VISITOR_WRITE_AVAILABLE).toBe(true);
   });
 
   // ---- Gate Passes ----

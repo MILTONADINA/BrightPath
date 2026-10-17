@@ -134,7 +134,7 @@ export function CreateAssignmentAttachments({
             <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
           ) : (
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Drag & drop files here, or click to select
+              Drag &amp; drop files here, or click to select
             </Box>
           )}
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>

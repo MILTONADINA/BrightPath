@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
+import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import {
   assertSessionRefsInTenant,
   assertTimetableEntryRefsInTenant,
@@ -10,6 +10,7 @@ import {
   CreateExamSessionDto,
   CreateExamTimetableEntryDto,
 } from './dto/exams.dto';
+import { EXAM_SESSION_WRITE_ROLES } from './exam-session-policy.roles';
 
 /**
  * Build + persist an exam session from the validated CreateExamSessionDto.
@@ -39,7 +40,12 @@ export async function createExamSessionForTenant(
   if (new Date(dto.end_date) < new Date(dto.start_date)) {
     throw new BadRequestException('end_date must not be before start_date');
   }
-  const organizationId = await resolveTenantOrganizationId(prisma, tenantId);
+  const organizationId = await resolveActorCapabilityOrganizationId(
+    prisma,
+    tenantId,
+    userId,
+    EXAM_SESSION_WRITE_ROLES,
+  );
   const data: Prisma.exam_sessionsUncheckedCreateInput = {
     tenant_id: tenantId,
     organization_id: organizationId,
@@ -74,6 +80,20 @@ export async function createExamTimetableEntryForTenant(
     exam_session_id: dto.exam_session_id,
     subject_id: dto.subject_id,
   });
+  const session = await prisma.exam_sessions.findFirst({
+    where: { id: dto.exam_session_id, tenant_id: tenantId },
+    select: { start_date: true, end_date: true },
+  });
+  if (!session) {
+    // Defence in depth for a concurrent session removal after the FK guard.
+    throw new BadRequestException('Exam session is no longer available');
+  }
+  const examDate = new Date(dto.exam_date);
+  if (examDate < session.start_date || examDate > session.end_date) {
+    throw new BadRequestException(
+      'exam_date must fall within the exam session date range',
+    );
+  }
   // Business-logic guard: reject a negative-duration slot (end at/before start).
   // Mirror university-exams.helpers parseSlotTimes.
   const startTime = timeToDate(dto.start_time);
@@ -81,16 +101,27 @@ export async function createExamTimetableEntryForTenant(
   if (endTime <= startTime) {
     throw new BadRequestException('end_time must be after start_time');
   }
+  const derivedDuration = (endTime.getTime() - startTime.getTime()) / 60_000;
+  if (!Number.isInteger(derivedDuration)) {
+    throw new BadRequestException(
+      'Exam duration must be a whole number of minutes',
+    );
+  }
+  if (dto.duration_minutes !== derivedDuration) {
+    throw new BadRequestException(
+      'duration_minutes must match the start_time and end_time interval',
+    );
+  }
   const data: Prisma.exam_timetable_entriesUncheckedCreateInput = {
     tenant_id: tenantId,
     exam_session_id: dto.exam_session_id,
     subject_id: dto.subject_id,
     // @db.Date column: coerce the date-only wire string ("2026-03-28") to a
     // Date so Prisma does not 500 with PrismaClientValidationError.
-    exam_date: new Date(dto.exam_date),
+    exam_date: examDate,
     start_time: startTime,
     end_time: endTime,
-    duration_minutes: dto.duration_minutes,
+    duration_minutes: derivedDuration,
     venue: dto.venue,
   };
   return prisma.exam_timetable_entries.create({ data });

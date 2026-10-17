@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,17 +10,49 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test Dean' }, roles: [{ role: 'dean' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test Dean' }, roles: [{ role: 'dean' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
+const deanState = vi.hoisted(() => ({
+  stats: {
+    departments: 4,
+    courses: 20,
+    students: 500,
+    lecturers: 30,
+    programs: 11,
+    scopeLabel: 'Faculty of Agriculture' as string | null,
+  },
+  statsError: null as unknown,
+  departmentsError: null as unknown,
+  sectionsError: null as unknown,
+  departments: [{ id: 'department-1', name: 'Agronomy', code: 'AGR' }],
+  refetchStats: vi.fn(),
+  refetchDepartments: vi.fn(),
+  refetchSections: vi.fn(),
+}));
+
 vi.mock('@/hooks/useUniversity', () => ({
-  useDeanStats: () => ({ data: { departments: 4, courses: 20, students: 500, lecturers: 30 }, isLoading: false }),
-  useDeanDepartments: () => ({ data: [] }),
-  useDeanCourseSections: () => ({ data: [] }),
+  useDeanStats: () => ({ data: deanState.stats, isLoading: false, error: deanState.statsError, refetch: deanState.refetchStats }),
+  useDeanDepartments: () => ({ data: deanState.departments, error: deanState.departmentsError, refetch: deanState.refetchDepartments }),
+  useDeanCourseSections: () => ({
+    data: {
+      items: [],
+      total: 0,
+      period: { academicYearId: 'ay-1', academicYearName: '2026/27', semesterName: 'Semester 2', semesterNumber: 2 },
+    },
+    error: deanState.sectionsError,
+    refetch: deanState.refetchSections,
+  }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="error-state" data-retryable={typeof retry === 'function'}>error-state</button>
+  ),
 }));
 
 vi.mock('@/components/courses/CoursesTable', () => ({
@@ -67,6 +99,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DeanDashboard', () => {
+  beforeEach(() => {
+    deanState.statsError = null;
+    deanState.departmentsError = null;
+    deanState.sectionsError = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<DeanDashboard />);
     expect(container).toBeTruthy();
@@ -88,8 +126,54 @@ describe('DeanDashboard', () => {
     expect(getByTestId('tabs')).toBeTruthy();
   });
 
-  it('shows no departments empty state when no departments', () => {
+  it('does not fabricate an empty approval queue without an authoritative source', () => {
+    const { getAllByText, queryByText } = wrap(<DeanDashboard />);
+    expect(getAllByText(/approval queue unavailable/i).length).toBeGreaterThan(0);
+    expect(queryByText(/all caught up/i)).toBeNull();
+    expect(queryByText(/no pending approvals/i)).toBeNull();
+  });
+
+  it('offers a real department-directory action for each overview row', () => {
     const { getByText } = wrap(<DeanDashboard />);
-    expect(getByText('No departments configured')).toBeTruthy();
+    expect(getByText('View directory').tagName).toBe('BUTTON');
+  });
+
+  // #14: "Programs" was a hard-coded literal 0 rendered next to four measured
+  // figures, and the subtitle was the static string "Faculty of Science &
+  // Technology overview" — so every dean but one read a stranger's faculty name
+  // over their own numbers.
+  it('renders the measured programs count, never a hard-coded 0', () => {
+    const { getByText, getAllByTestId } = wrap(<DeanDashboard />);
+    const cards = getAllByTestId('card');
+    const programsCard = cards.find((card) => card.textContent?.includes('Programs'));
+    expect(programsCard).toBeTruthy();
+    expect(programsCard?.textContent).toContain('11');
+    expect(getByText('Programs')).toBeTruthy();
+  });
+
+  it('captions the figures with the faculty the backend actually scoped them to', () => {
+    const { getByText, queryByText } = wrap(<DeanDashboard />);
+    expect(getByText('Faculty of Agriculture overview')).toBeTruthy();
+    // The old static copy must never reappear for a dean of another faculty.
+    expect(queryByText(/Faculty of Science & Technology/)).toBeNull();
+  });
+
+  it('says institution-wide instead of inventing a faculty for tenant-wide readers', () => {
+    deanState.stats = { ...deanState.stats, scopeLabel: null };
+    const { getByText, queryByText } = wrap(<DeanDashboard />);
+    expect(getByText('Institution-wide faculty overview')).toBeTruthy();
+    expect(queryByText(/Faculty of Science & Technology/)).toBeNull();
+    deanState.stats = { ...deanState.stats, scopeLabel: 'Faculty of Agriculture' };
+  });
+
+  it.each([
+    ['statsError', 'faculty statistics'],
+    ['departmentsError', 'departments'],
+    ['sectionsError', 'course sections'],
+  ] as const)('renders a retryable error when %s fails', (field) => {
+    deanState[field] = new Error(`${field} unavailable`);
+    const { getByTestId, queryByText } = wrap(<DeanDashboard />);
+    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('Departments')).toBeNull();
   });
 });

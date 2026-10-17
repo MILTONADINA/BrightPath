@@ -5,7 +5,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { PrincipalService } from './principal.service';
 import { PrincipalApprovalsService } from './principal-approvals.service';
 import { PrincipalHodService } from './principal-hod.service';
@@ -15,9 +15,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   PrincipalTenantQueryDto,
   PrincipalApprovalCountQueryDto,
+  PrincipalOrphanedHodQueryDto,
 } from './dto/principal-query.dto';
 
-type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
+type AuthedReq = RoleScopedRequest;
 
 const PRINCIPAL_ROLES = [
   UserRole.PRINCIPAL,
@@ -66,7 +67,7 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalTenantQueryDto,
   ) {
-    return this.approvals.counts(await this.tenant(req));
+    return this.approvals.countsForUser(req.user?.sub ?? '');
   }
 
   @Get('approvals/assessments/count')
@@ -81,7 +82,7 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,
   ) {
-    return this.approvals.assessmentsCount(await this.tenant(req));
+    return this.approvals.assessmentsCountForUser(req.user?.sub ?? '');
   }
 
   @Get('approvals/expenses/count')
@@ -108,7 +109,7 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,
   ) {
-    return this.approvals.leaveRequestsCount(await this.tenant(req));
+    return this.approvals.leaveRequestsCountForUser(req.user?.sub ?? '');
   }
 
   @Get('system-alerts')
@@ -120,7 +121,10 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalTenantQueryDto,
   ) {
-    return this.principal.systemAlerts(await this.tenant(req));
+    return this.principal.systemAlerts(
+      await this.tenant(req),
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('orphaned-hods')
@@ -130,8 +134,12 @@ export class PrincipalController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async orphanedHods(
     @Req() req: AuthedReq,
-    @Query() _query: PrincipalTenantQueryDto,
+    @Query() query: PrincipalOrphanedHodQueryDto,
   ) {
-    return this.hod.orphanedHods(await this.tenant(req));
+    return this.hod.orphanedHods(
+      await this.tenant(req),
+      req.organizationScope,
+      { cursor: query.cursor, limit: query.limit },
+    );
   }
 }

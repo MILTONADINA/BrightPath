@@ -15,6 +15,9 @@ describe('AppVersionController', () => {
             // Versions return '1.0.0'; URL keys return undefined so the
             // helper falls back to defaultStoreUrl.
             get: jest.fn((key: string, def?: unknown) => {
+              if (key === 'APP_STORE_URL_IOS') {
+                return 'https://apps.apple.com/ke/app/brightpath/id1234567890';
+              }
               if (key.startsWith('APP_STORE_URL_')) return undefined;
               if (key.startsWith('APP_VERSION_')) return '1.0.0';
               return def;
@@ -103,10 +106,10 @@ describe('AppVersionController', () => {
       expect(result.updateUrl).toContain('vercel.app');
     });
 
-    it('treats empty currentVersion as 0.0.0', () => {
-      const result = controller.versionCheck('android', '');
-      // 0.0.0 < 1.0.0 → force update
-      expect(result.isForceUpdate).toBe(true);
+    it('rejects an empty client version instead of coercing it to zero', () => {
+      expect(() => controller.versionCheck('android', '')).toThrow(
+        'strict MAJOR.MINOR.PATCH',
+      );
     });
 
     it('returns the response DTO shape', () => {
@@ -145,16 +148,16 @@ describe('AppVersionController', () => {
       expect(helpers.normalizePlatform(undefined)).toBe('unknown');
     });
 
-    it('compareSemver handles null version strings (L165 arm=1)', () => {
-      expect(helpers.compareSemver(null as any, null as any)).toBe(0);
+    it('compareSemver rejects null version strings', () => {
+      expect(() => helpers.compareSemver(null as any, null as any)).toThrow();
     });
 
-    it('compareSemver handles undefined version parts (L166 arm=1)', () => {
-      expect(helpers.compareSemver('1', '1')).toBe(0);
+    it('compareSemver rejects missing version parts', () => {
+      expect(() => helpers.compareSemver('1', '1')).toThrow();
     });
 
-    it('compareSemver handles empty version string (L165/L166 arm=1)', () => {
-      expect(helpers.compareSemver('', '')).toBe(0);
+    it('compareSemver rejects empty version strings', () => {
+      expect(() => helpers.compareSemver('', '')).toThrow();
     });
   });
 

@@ -18,11 +18,13 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
 import {
   UpdateAttendanceRecordDto,
   AttendanceRecordsQueryDto,
@@ -39,52 +41,64 @@ export class AttendanceController {
   // ============ QUERIES ============
 
   @Get('records')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'List attendance records with optional filters' })
   findAllRecords(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Query() query: AttendanceRecordsQueryDto,
   ) {
     return this.attendanceService.findAllRecords(
-      req.user!.sub,
+      req.user.sub,
       query.class_id,
       query.date ? new Date(query.date) : undefined,
       query.startDate ? new Date(query.startDate) : undefined,
       query.endDate ? new Date(query.endDate) : undefined,
       query.page ?? 1,
       query.limit ?? 25,
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Get('student/:studentId/records')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
+  @Roles(...ATTENDANCE_WRITE_ROLES, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: "A student's attendance records over a date range" })
   findStudentRecords(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() query: AttendanceStudentRecordsQueryDto,
   ) {
     return this.attendanceService.findStudentRecords(
-      req.user!.sub,
+      req.user.sub,
       studentId,
       query.fromDate ? new Date(query.fromDate) : undefined,
       query.toDate ? new Date(query.toDate) : undefined,
+      query.page ?? 1,
+      query.limit ?? 25,
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Get('records/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'Get a single attendance record by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 404, description: 'Record not found' })
-  findOneRecord(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  findOneRecord(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.findOneRecord(id, tenantId);
+    return this.attendanceService.findOneRecord(
+      id,
+      tenantId,
+      req.user?.sub ?? '',
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
   }
 
   @Patch('records/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'Update an attendance record' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
@@ -107,7 +121,7 @@ export class AttendanceController {
   }
 
   @Delete('records/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'Delete an attendance record' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({

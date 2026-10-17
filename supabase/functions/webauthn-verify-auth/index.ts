@@ -7,10 +7,11 @@
 // authenticator-data rpIdHash, user-presence, and signCount (clone) regression.
 // Without the signature check, clientDataJSON is fully attacker-controlled and
 // anyone could authenticate as any user by email. Everything below fails closed.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import {
   ChallengeConsumptionError,
   consumeChallengeBeforeCommit,
@@ -19,15 +20,25 @@ import {
   allowedWebAuthnOrigins,
   b64ToBytes,
   bytesEqual,
+  decodeAuthenticatorDataB64,
+  decodeClientDataJsonB64,
   expectedRpId,
-  parseAuthenticatorData,
   sha256,
   timingSafeEqualStr,
   toB64Url,
   verifyAssertionSignature,
 } from "../_shared/webauthn.ts";
+import {
+  issuePasskeySessionExchange,
+  PasskeySessionExchangeError,
+} from "./session-exchange.ts";
+import {
+  consumeAuthenticationCeremony,
+  loadAuthenticationCeremony,
+} from "../webauthn-authenticate/authentication-ceremony.ts";
 
 interface VerifyAuthRequest {
+  ceremonyId?: string;
   // The portal client sends these top-level; we also accept the nested shape.
   credentialId?: string;
   clientDataJSON?: string;
@@ -63,6 +74,9 @@ serve(async (req: Request) => {
       headers: corsHeaders(req.headers.get("origin")),
     });
   }
+  if (req.method !== "POST") {
+    return json(req, { error: "Method Not Allowed" }, 405);
+  }
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -70,6 +84,7 @@ serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const body: VerifyAuthRequest = await req.json();
+    const ceremonyId = body.ceremonyId;
 
     // Normalize the request shape (top-level fields or nested credential.response).
     const credentialId = body.credentialId ?? body.credential?.id;
@@ -80,7 +95,8 @@ serve(async (req: Request) => {
     const signatureB64 = body.signature ?? body.credential?.response?.signature;
 
     if (
-      !credentialId || !clientDataJSONB64 || !authenticatorDataB64 ||
+      !ceremonyId || !credentialId || !clientDataJSONB64 ||
+      !authenticatorDataB64 ||
       !signatureB64
     ) {
       return json(req, { error: "Missing credential assertion fields" }, 400);
@@ -89,12 +105,18 @@ serve(async (req: Request) => {
     // Find credential (and its registered public key + signCount).
     const { data: storedCred, error: credError } = await supabase
       .from("webauthn_credentials")
-      .select("*, user:profiles(id, email)")
+      .select("*, user:profiles(id, email, status)")
       .eq("credential_id", credentialId)
       .single();
 
-    if (credError || !storedCred) {
+    if (credError) {
+      return json(req, { error: "Credential lookup unavailable" }, 503);
+    }
+    if (!storedCred) {
       return json(req, { error: "Credential not found" }, 404);
+    }
+    if (isDisabledProfileStatus(storedCred.user?.status)) {
+      return json(req, { error: "Account is not active" }, 403);
     }
     if (!storedCred.public_key) {
       return json(
@@ -104,29 +126,29 @@ serve(async (req: Request) => {
       );
     }
 
-    // Look up the active authentication challenge for this credential's user.
-    const { data: challenge, error: challengeError } = await supabase
-      .from("webauthn_challenges")
-      .select("*")
-      .eq("user_id", storedCred.user_id)
-      .eq("type", "authentication")
-      .maybeSingle();
+    // Look up the exact opaque ceremony issued to this browser. Authentication
+    // options are never keyed by user id: doing so lets an unauthenticated
+    // caller overwrite another browser's live challenge.
+    const { data: challenge, error: challengeError } =
+      await loadAuthenticationCeremony(supabase, ceremonyId);
 
     if (challengeError) {
       return json(req, { error: "Challenge lookup unavailable" }, 503);
     }
-    if (!challenge || new Date(challenge.expires_at) < new Date()) {
+    if (
+      !challenge || challenge.user_id !== storedCred.user_id ||
+      new Date(challenge.expires_at) < new Date()
+    ) {
       return json(req, { error: "Invalid or expired challenge" }, 400);
     }
 
     // ---- Parse + validate clientDataJSON ----
-    const clientDataBytes = b64ToBytes(clientDataJSONB64);
-    let clientData: { type?: string; challenge?: string; origin?: string };
-    try {
-      clientData = JSON.parse(new TextDecoder().decode(clientDataBytes));
-    } catch {
+    const parsedClientData = decodeClientDataJsonB64(clientDataJSONB64);
+    if (!parsedClientData.ok) {
       return json(req, { error: "Malformed clientDataJSON" }, 400);
     }
+    const clientDataBytes = parsedClientData.value.bytes;
+    const clientData = parsedClientData.value.value;
 
     // type MUST be webauthn.get for an authentication ceremony.
     if (clientData.type !== "webauthn.get") {
@@ -154,8 +176,12 @@ serve(async (req: Request) => {
     }
 
     // ---- Parse + validate authenticatorData ----
-    const authDataBytes = b64ToBytes(authenticatorDataB64);
-    const authData = parseAuthenticatorData(authDataBytes);
+    const parsedAuthData = decodeAuthenticatorDataB64(authenticatorDataB64);
+    if (!parsedAuthData.ok) {
+      return json(req, { error: "Malformed authenticatorData" }, 400);
+    }
+    const authDataBytes = parsedAuthData.value.bytes;
+    const authData = parsedAuthData.value.value;
 
     // rpIdHash MUST equal SHA-256(rpId).
     const rpId = expectedRpId();
@@ -204,14 +230,7 @@ serve(async (req: Request) => {
     let counterUpdate;
     try {
       counterUpdate = await consumeChallengeBeforeCommit(
-        async () =>
-          await supabase
-            .from("webauthn_challenges")
-            .delete()
-            .eq("user_id", storedCred.user_id)
-            .eq("type", "authentication")
-            .eq("challenge", challenge.challenge)
-            .select("user_id"),
+        async () => await consumeAuthenticationCeremony(supabase, challenge),
         async () =>
           await supabase
             .from("webauthn_credentials")
@@ -247,14 +266,31 @@ serve(async (req: Request) => {
       return json(req, { error: "Concurrent assertion detected" }, 409);
     }
 
+    let exchange;
+    try {
+      exchange = await issuePasskeySessionExchange({
+        db: supabase,
+        userId: storedCred.user_id,
+        credentialId,
+        ceremonyId,
+      });
+    } catch (exchangeError) {
+      if (exchangeError instanceof PasskeySessionExchangeError) {
+        return json(
+          req,
+          { error: exchangeError.message },
+          exchangeError.status,
+        );
+      }
+      throw exchangeError;
+    }
+
     return json(
       req,
       {
-        success: true,
-        user_id: storedCred.user_id,
-        userId: storedCred.user_id,
-        email: storedCred.user?.email,
-        message: "Authentication successful",
+        assertionVerified: true,
+        exchangeTokenHash: exchange.tokenHash,
+        exchangeType: exchange.type,
       },
       200,
     );

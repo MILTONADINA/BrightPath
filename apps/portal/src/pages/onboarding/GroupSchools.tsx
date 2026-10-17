@@ -1,139 +1,196 @@
-import { useState } from "react";
-import AddIcon from "@mui/icons-material/Add";
-import BusinessIcon from "@mui/icons-material/Business";
-import CircularProgress from "@mui/material/CircularProgress";
-import DeleteIcon from "@mui/icons-material/Delete";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/useToast";
-import { supabase } from "@/integrations/supabase/client";
-import Box from "@mui/material/Box";
+import { useState } from 'react';
+import AddIcon from '@mui/icons-material/Add';
+import BusinessIcon from '@mui/icons-material/Business';
+import CircularProgress from '@mui/material/CircularProgress';
+import Box from '@mui/material/Box';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/useToast';
+import { fetchCountries } from '@/lib/api/settings';
+import {
+  provisionGroupSchool,
+  GroupSchoolProvisioningError,
+  type GroupSchoolDraft,
+  type GroupSchoolProvisioningResult,
+} from '@/lib/api/group-onboarding';
+import { GroupSchoolFormCard } from './GroupSchoolFormCard';
 
-const COUNTRIES = [
-  { code: "KE", name: "Kenya" },
-  { code: "UG", name: "Uganda" },
-  { code: "TZ", name: "Tanzania" },
-  { code: "RW", name: "Rwanda" },
-  { code: "NG", name: "Nigeria" },
-];
+interface SchoolRow extends GroupSchoolDraft {
+  row_id: string;
+  result?: GroupSchoolProvisioningResult;
+}
 
-const INSTITUTION_LEVELS = [
-  { value: "primary", label: "Primary School" },
-  { value: "secondary", label: "Secondary School" },
-  { value: "tvet", label: "TVET/Vocational" },
-  { value: "university", label: "University/College" },
-];
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-interface School {
-  name: string;
-  country_code: string;
-  region: string;
-  level: string;
-  principal_email: string;
+function blankSchool(): SchoolRow {
+  return {
+    row_id: crypto.randomUUID(),
+    name: '',
+    country_code: '',
+    region: '',
+    level: '',
+    principal_name: '',
+    principal_email: '',
+  };
+}
+
+function rowIsComplete(row: SchoolRow): boolean {
+  return [
+    row.name,
+    row.country_code,
+    row.region,
+    row.level,
+    row.principal_name,
+    row.principal_email,
+  ].every((value) => value.trim().length > 0);
 }
 
 export default function GroupSchools() {
   const [searchParams] = useSearchParams();
-  const orgId = searchParams.get("org_id");
+  const organizationId = searchParams.get('org_id');
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [schools, setSchools] = useState<School[]>([
-    {
-      name: "",
-      country_code: "KE",
-      region: "",
-      level: "secondary",
-      principal_email: "",
-    },
-  ]);
+  const [schools, setSchools] = useState<SchoolRow[]>([blankSchool()]);
+  const {
+    data: countries = [],
+    isLoading: countriesLoading,
+    error: countriesError,
+  } = useQuery({
+    queryKey: ['country-presets', 'group-school-onboarding'],
+    queryFn: fetchCountries,
+  });
 
-  const addSchool = () => {
-    setSchools([
-      ...schools,
-      {
-        name: "",
-        country_code: "KE",
-        region: "",
-        level: "secondary",
-        principal_email: "",
-      },
-    ]);
+  const updateSchool = (
+    index: number,
+    field: keyof GroupSchoolDraft,
+    value: string,
+  ) => {
+    setSchools((current) =>
+      current.map((school, candidate) =>
+        candidate === index
+          ? { ...school, [field]: value, result: undefined }
+          : school,
+      ),
+    );
   };
 
-  const removeSchool = (index: number) => {
-    if (schools.length > 1) {
-      setSchools(schools.filter((_, i) => i !== index));
-    }
-  };
-
-  const updateSchool = (index: number, field: keyof School, value: string) => {
-    const newSchools = [...schools];
-    newSchools[index][field] = value;
-    setSchools(newSchools);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!orgId) {
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!organizationId || !UUID_RE.test(organizationId)) return;
+    if (countriesError || countriesLoading || countries.length === 0) {
       toast({
-        title: "Error",
-        description: "Organization ID missing",
-        variant: "destructive",
+        title: 'Country catalog unavailable',
+        description: 'Retry after the supported-country catalog has loaded.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!schools.every(rowIsComplete)) {
+      toast({
+        title: 'Missing Information',
+        description: 'Complete every required school and principal field.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const supportedCountries = new Set(countries.map((country) => country.id));
+    if (
+      schools.some((school) => !supportedCountries.has(school.country_code))
+    ) {
+      toast({
+        title: 'Unsupported country',
+        description:
+          'Choose each school country from the current supported catalog.',
+        variant: 'destructive',
       });
       return;
     }
 
     setIsLoading(true);
-
-    try {
-      const { error } = await supabase.functions.invoke("onboarding-group", {
-        body: {
-          action: "add-schools",
-          organization_id: orgId,
-          schools: schools.map((school) => ({
-            ...school,
-            institution_level: school.level,
-          })),
-        },
-      });
-
-      if (error) throw error;
-
-      toast({
-        title: "Schools Added",
-        description: "Invitations sent to school principals",
-      });
-
-      navigate("/dashboard");
-    } catch (error: unknown) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Error adding schools:", error);
-      toast({
-        title: "Failed to Add Schools",
-        description: error.message || "Please try again",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
+    const next = schools.map((school) => ({ ...school }));
+    for (let index = 0; index < next.length; index += 1) {
+      if (next[index].result?.complete) continue;
+      try {
+        const result = await provisionGroupSchool(organizationId, next[index]);
+        next[index] = {
+          ...next[index],
+          school_id: result.school_id ?? next[index].school_id,
+          result,
+        };
+      } catch (error: unknown) {
+        const schoolId =
+          error instanceof GroupSchoolProvisioningError
+            ? error.schoolId
+            : next[index].school_id;
+        next[index] = {
+          ...next[index],
+          school_id: schoolId,
+          result: {
+            school_id: schoolId,
+            complete: false,
+            invitation_pending: false,
+            message:
+              error instanceof Error
+                ? error.message
+                : 'This school was not completed. Retry or review the Schools Directory.',
+          },
+        };
+      }
+      setSchools([...next]);
     }
+    setIsLoading(false);
+
+    const completed = next.filter((school) => school.result?.complete).length;
+    if (completed === next.length) {
+      toast({
+        title: 'Group Setup Complete',
+        description: `${completed} school${completed === 1 ? '' : 's'} created with confirmed principal invitations.`,
+      });
+      navigate('/dashboard');
+      return;
+    }
+    toast({
+      title: 'Group Setup Partially Complete',
+      description:
+        `${completed} of ${next.length} schools completed. Persisted schools were not rolled back; ` +
+        'review each row and retry only the unfinished work.',
+      variant: 'destructive',
+    });
   };
 
-  if (!orgId) {
+  if (!organizationId || !UUID_RE.test(organizationId)) {
     return (
-      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--primary) / 0.1))' }}>
-        <Card sx={{ width: '100%', maxWidth: '2xl' }}>
+      <Box
+        sx={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          p: 2,
+        }}
+      >
+        <Card sx={{ width: '100%', maxWidth: '32rem' }}>
           <CardHeader>
             <CardTitle>Invalid Link</CardTitle>
-            <CardDescription>Organization ID is missing. Please start over.</CardDescription>
+            <CardDescription>
+              The root organization identifier is missing or invalid. Please
+              start over.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => navigate("/auth")}>Return to sign in</Button>
+            <Button onClick={() => navigate('/onboarding/group/organization')}>
+              Restart group setup
+            </Button>
           </CardContent>
         </Card>
       </Box>
@@ -141,141 +198,88 @@ export default function GroupSchools() {
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--primary) / 0.1))' }}>
-      <Card sx={{ width: '100%', maxWidth: '4xl' }}>
+    <Box
+      sx={{
+        minHeight: '100vh',
+        p: { xs: 2, md: 4 },
+        bgcolor: 'background.default',
+      }}
+    >
+      <Card sx={{ width: '100%', maxWidth: '64rem', mx: 'auto' }}>
         <CardHeader>
-          <Box sx={{ mx: 'auto', width: '48px', height: '48px', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1, bgcolor: 'primary.light', opacity: 0.1 }}>
-            <BusinessIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
-          </Box>
-          <CardTitle sx={{ textAlign: 'center', fontSize: '1.5rem' }}>Add Schools to Your Organization</CardTitle>
+          <BusinessIcon
+            sx={{ mx: 'auto', height: 40, width: 40, color: 'primary.main' }}
+          />
+          <CardTitle sx={{ textAlign: 'center', fontSize: '1.5rem' }}>
+            Add Schools to Your Organization
+          </CardTitle>
           <CardDescription sx={{ textAlign: 'center' }}>
-            Add schools and invite principals to manage each one
+            Create each school and send its principal a backend-issued
+            invitation.
           </CardDescription>
         </CardHeader>
-
         <CardContent>
-          <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box
+            component="form"
+            onSubmit={handleSubmit}
+            sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}
+          >
+            {countriesLoading && (
+              <Box role="status">Loading supported countries…</Box>
+            )}
+            {countriesError && (
+              <Box role="alert" sx={{ color: 'error.main' }}>
+                Supported countries could not be loaded. Retry before
+                continuing.
+              </Box>
+            )}
             {schools.map((school, index) => (
-              <Card key={index} sx={{ position: 'relative' }}>
-                <CardHeader sx={{ pb: 2 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <CardTitle sx={{ fontSize: '1rem' }}>School {index + 1}</CardTitle>
-                    {schools.length > 1 && (
-                      <Button
-                        aria-label={`Delete School ${index + 1}`}
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeSchool(index)}
-                      >
-                        <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
-                      </Button>
-                    )}
-                  </Box>
-                </CardHeader>
-                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label htmlFor={`school-name-${index}`}>School name *</Label>
-                    <Input
-                      id={`school-name-${index}`}
-                      value={school.name}
-                      onChange={(e) => updateSchool(index, "name", e.target.value)}
-                      placeholder="e.g., St. Mary's Secondary School"
-                      required
-                    />
-                  </Box>
-
-                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <Label htmlFor={`school-country-${index}`}>Country *</Label>
-                      <Select
-                        value={school.country_code}
-                        onValueChange={(value) => updateSchool(index, "country_code", value)}
-                      >
-                        <SelectTrigger id={`school-country-${index}`}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {COUNTRIES.map((c) => (
-                            <SelectItem key={c.code} value={c.code}>
-                              {c.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Box>
-
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <Label htmlFor={`school-region-${index}`}>Region/City *</Label>
-                      <Input
-                        id={`school-region-${index}`}
-                        value={school.region}
-                        onChange={(e) => updateSchool(index, "region", e.target.value)}
-                        placeholder="e.g., Nairobi"
-                        required
-                      />
-                    </Box>
-                  </Box>
-
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label htmlFor={`school-level-${index}`}>Institution Level *</Label>
-                    <Select
-                      value={school.level}
-                      onValueChange={(value) => updateSchool(index, "level", value)}
-                    >
-                      <SelectTrigger id={`school-level-${index}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {INSTITUTION_LEVELS.map((level) => (
-                          <SelectItem key={level.value} value={level.value}>
-                            {level.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Box>
-
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label htmlFor={`principal-email-${index}`}>Principal Email *</Label>
-                    <Input
-                      id={`principal-email-${index}`}
-                      type="email"
-                      value={school.principal_email}
-                      onChange={(e) => updateSchool(index, "principal_email", e.target.value)}
-                      placeholder="principal@school.edu"
-                      required
-                    />
-                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                      We'll send an invitation to this principal to set up their school
-                    </Box>
-                  </Box>
-                </CardContent>
-              </Card>
+              <GroupSchoolFormCard
+                key={school.row_id}
+                index={index}
+                school={school}
+                countries={countries}
+                result={school.result}
+                canRemove={schools.length > 1}
+                busy={isLoading}
+                onChange={(field, value) => updateSchool(index, field, value)}
+                onRemove={() =>
+                  setSchools((current) =>
+                    current.filter((_, candidate) => candidate !== index),
+                  )
+                }
+              />
             ))}
 
             <Button
               type="button"
               variant="outline"
-              sx={{ width: '100%' }}
-              onClick={addSchool}
+              onClick={() =>
+                setSchools((current) => [...current, blankSchool()])
+              }
+              disabled={isLoading}
             >
               <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Add Another School
             </Button>
-
             <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
               <Button
                 type="button"
                 variant="outline"
                 sx={{ flex: 1 }}
-                onClick={() => navigate("/dashboard")}
+                onClick={() => navigate('/dashboard')}
               >
-                Skip for Now
+                Finish Later
               </Button>
-              <Button type="submit" sx={{ flex: 1 }} disabled={isLoading}>
+              <Button
+                type="submit"
+                sx={{ flex: 1 }}
+                disabled={
+                  isLoading || countriesLoading || Boolean(countriesError)
+                }
+              >
                 {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
-                Send Invitations &amp; Complete
+                Create Schools &amp; Send Invitations
               </Button>
             </Box>
           </Box>

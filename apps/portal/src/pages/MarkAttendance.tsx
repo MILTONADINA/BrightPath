@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloudIcon from "@mui/icons-material/Cloud";
@@ -16,40 +16,60 @@ import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { ConflictResolutionDialog } from "@/components/attendance/ConflictResolutionDialog";
 import { useAttendanceConflicts } from "@/hooks/useAttendanceConflicts";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { AttendanceTable, AttendanceStatsCards } from "./MarkAttendanceTable";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { useStableTenantDay } from "@/hooks/useStableTenantDay";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { MarkAttendanceReadFailure } from "./MarkAttendanceLoadState";
+import { type AttendanceDraft, type AttendanceDraftStatus, hydrateAttendanceDraft, isAttendanceDraftComplete } from "./attendance-marking-guard";
 
 const MarkAttendance = () => {
   const { classId } = useParams<{ classId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { locale, isLoading: tenantConfigLoading } = useTenantConfig();
+  const explicitDate = searchParams.get("date");
 
-  const date = searchParams.get("date") || new Date().toISOString().split("T")[0];
-  const sessionType = searchParams.get("type") || "daily";
+  const configReady = !tenantConfigLoading;
+  const date = useStableTenantDay(locale.timezone, explicitDate, configReady) ?? "";
 
-  const { data: enrollments, isLoading: enrollmentsLoading } = useClassEnrollments(classId || "");
+  const {
+    data: enrollments,
+    isLoading: enrollmentsLoading,
+    error: enrollmentsError,
+    refetch: refetchEnrollments,
+  } = useClassEnrollments(classId || "");
   const {
     attendanceRecords: existingSessions,
     createAttendanceSession,
     bulkUpsertAttendance,
     isMarking: isCreating,
-    isUpserting: _isUpserting
-  } = useAttendance({ classId: classId || undefined, date });
+    isUpserting: _isUpserting,
+    isLoading: attendanceLoading,
+    error: attendanceError,
+    refetch: refetchAttendance,
+  } = useAttendance(
+    { classId: classId || undefined, date: date || undefined },
+    { enabled: Boolean(classId && date) },
+  );
 
-  const [attendance, setAttendance] = useState<
-    Record<string, { status: string; remarks: string }>
-  >({});
+  const [attendance, setAttendance] = useState<AttendanceDraft>({});
+  const studentIds = useMemo(
+    () => enrollments?.map((enrollment) => enrollment.student_id) ?? [],
+    [enrollments],
+  );
 
   // Wire the SHARED offline queue (same hook useGradeEntry uses) so offline /
   // network-error attendance is actually persisted to IndexedDB and synced when
   // back online. A no-op stub here silently DISCARDED every offline save while
   // still showing a green "saved offline" toast (R4-01).
   const { isOnline, queueOperation, pendingCount } = useOfflineSync();
+  const existingSession = existingSessions?.find(
+    (record) => record.class_id === classId && record.date.slice(0, 10) === date,
+  );
 
   const {
-    sessionId,
-    setSessionId,
     conflictDialogOpen,
     setConflictDialogOpen,
     conflictData,
@@ -58,9 +78,9 @@ const MarkAttendance = () => {
   } = useAttendanceConflicts({
     classId,
     date,
-    sessionType,
-    sessionId: undefined,
+    sessionId: existingSession?.id,
     attendance,
+    studentIds,
     setAttendance,
     existingSessions,
     createAttendanceSession,
@@ -79,30 +99,14 @@ const MarkAttendance = () => {
   });
 
   useEffect(() => {
-    if (!classId || !existingSessions || existingSessions.length === 0) return;
-    const session = existingSessions.find((s) => s.session_type === sessionType);
-    if (session) setSessionId(session.id);
-  }, [existingSessions, sessionType, classId, setSessionId]);
-
-  useEffect(() => {
-    if (!enrollments || !classId) return;
-    const initialAttendance: typeof attendance = {};
-    const existingRecords = existingSessions?.find((s) => s.id === sessionId)?.attendance_entries || [];
-
-    enrollments.forEach((enrollment) => {
-      const studentId = enrollment.student_id;
-      const existingRecord = existingRecords.find((r) => r.student_id === studentId);
-      if (existingRecord) {
-        initialAttendance[studentId] = {
-          status: existingRecord.status,
-          remarks: existingRecord.remarks || "",
-        };
-      } else {
-        initialAttendance[studentId] = { status: "present", remarks: "" };
-      }
-    });
-    setAttendance(initialAttendance);
-  }, [enrollments, existingSessions, sessionId, classId]);
+    if (!enrollments || !classId || attendanceError) return;
+    setAttendance(
+      hydrateAttendanceDraft(
+        studentIds,
+        existingSession?.attendance_entries ?? [],
+      ),
+    );
+  }, [enrollments, existingSession, classId, attendanceError, studentIds]);
 
   if (!classId) {
     return (
@@ -116,7 +120,7 @@ const MarkAttendance = () => {
     );
   }
 
-  const handleStatusChange = (studentId: string, status: string) => {
+  const handleStatusChange = (studentId: string, status: AttendanceDraftStatus) => {
     setAttendance({ ...attendance, [studentId]: { ...attendance[studentId], status } });
   };
 
@@ -138,7 +142,7 @@ const MarkAttendance = () => {
     setAttendance(newAttendance);
   };
 
-  if (enrollmentsLoading) {
+  if ((tenantConfigLoading && !explicitDate) || enrollmentsLoading || attendanceLoading) {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -150,6 +154,26 @@ const MarkAttendance = () => {
           </Box>
         </Box>
       </DashboardLayout>
+    );
+  }
+
+  if (attendanceError) {
+    return (
+      <MarkAttendanceReadFailure
+        kind="attendance"
+        onBack={() => navigate("/attendance/tracker")}
+        onRetry={() => void refetchAttendance()}
+      />
+    );
+  }
+
+  if (enrollmentsError) {
+    return (
+      <MarkAttendanceReadFailure
+        kind="roster"
+        onBack={() => navigate("/attendance/tracker")}
+        onRetry={() => void refetchEnrollments()}
+      />
     );
   }
 
@@ -179,6 +203,8 @@ const MarkAttendance = () => {
     late: Object.values(attendance).filter((a) => a.status === "late").length,
     excused: Object.values(attendance).filter((a) => a.status === "excused").length,
   };
+  const attendanceComplete = isAttendanceDraftComplete(attendance, studentIds);
+  const unmarkedCount = studentIds.length - Object.values(stats).reduce((a, b) => a + b, 0);
 
   return (
     <DashboardLayout>
@@ -192,7 +218,7 @@ const MarkAttendance = () => {
             <div>
               <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Mark Attendance</Box>
               <Box component="p" sx={{ color: 'text.secondary' }}>
-                {enrollments[0]?.class_sections?.name} - {format(new Date(date), "EEEE, MMMM d, yyyy")}
+                {enrollments[0]?.class_sections?.name} - {formatDbDate(date, "EEEE, MMMM d, yyyy")}
               </Box>
             </div>
           </Box>
@@ -209,7 +235,7 @@ const MarkAttendance = () => {
                 {pendingCount} pending
               </Badge>
             )}
-            <Button onClick={handleSave} disabled={isCreating} sx={{ minHeight: '44px' }}>
+            <Button onClick={handleSave} disabled={isCreating || !attendanceComplete} sx={{ minHeight: '44px' }}>
               <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {isCreating ? "Saving..." : "Save Attendance"}
             </Button>
@@ -221,6 +247,15 @@ const MarkAttendance = () => {
             <WifiOffIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               You're currently offline. Your changes will be saved locally and synced automatically when you're back online.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {!attendanceComplete && (
+          <Alert>
+            <AlertDescription>
+              {unmarkedCount} student{unmarkedCount === 1 ? " is" : "s are"} not marked.
+              Mark every student before saving this register.
             </AlertDescription>
           </Alert>
         )}

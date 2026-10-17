@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { useNavigate } from "react-router-dom";
 
 interface DuplicatePaymentDetectorProps {
@@ -28,21 +29,54 @@ interface DuplicatePaymentDetectorProps {
   /** Payment method to check (maps to method column) */
   paymentMethod: string;
   onDuplicateFound?: (existingPaymentId: string) => void;
+  onVerificationStateChange?: (state: DuplicateVerificationState) => void;
 }
+
+export type DuplicateVerificationState =
+  | "idle"
+  | "checking"
+  | "clear"
+  | "duplicate"
+  | "error";
 
 export function DuplicatePaymentDetector({
   transactionId,
   paymentMethod,
   onDuplicateFound,
+  onVerificationStateChange,
 }: DuplicatePaymentDetectorProps) {
   const navigate = useNavigate();
   const [hasChecked, setHasChecked] = useState(false);
 
-  const { data: existingPayment, isLoading } = useQuery({
+  const { data: existingPayment, isLoading, isError, error } = useQuery({
     queryKey: ["duplicate-payment", transactionId, paymentMethod],
     queryFn: () => checkDuplicatePayment(transactionId, paymentMethod),
     enabled: !!transactionId && !!paymentMethod && transactionId.length > 0,
   });
+
+  useEffect(() => {
+    setHasChecked(false);
+  }, [transactionId, paymentMethod]);
+
+  useEffect(() => {
+    const state: DuplicateVerificationState = !transactionId || !paymentMethod
+      ? "idle"
+      : isLoading
+        ? "checking"
+        : isError
+          ? "error"
+          : existingPayment
+            ? "duplicate"
+            : "clear";
+    onVerificationStateChange?.(state);
+  }, [
+    transactionId,
+    paymentMethod,
+    isLoading,
+    isError,
+    existingPayment,
+    onVerificationStateChange,
+  ]);
 
   useEffect(() => {
     if (existingPayment && !hasChecked) {
@@ -54,6 +88,31 @@ export function DuplicatePaymentDetector({
   }, [existingPayment, hasChecked, onDuplicateFound]);
 
   if (isLoading || !transactionId) return null;
+
+  // INV-TRUTH-001. A duplicate lookup that did not complete is not evidence
+  // that the reference is clear. The parent dialog observes the `error` state
+  // and disables submission; this alert explains why the action is blocked.
+  if (isError) {
+    return (
+      <Alert variant="destructive">
+        <WarningIcon sx={{ height: 16, width: 16 }} />
+        <AlertDescription>
+          <Box component="p" sx={{ fontWeight: 500 }}>
+            Duplicate check unavailable
+          </Box>
+          <Box component="p" sx={{ fontSize: '0.875rem' }}>
+            This payment cannot be recorded until transaction reference
+            verification succeeds. Retry the check or use a different reference.
+          </Box>
+          {error instanceof Error && (
+            <Box component="p" sx={{ mt: 0.5, fontSize: '0.75rem' }}>
+              {error.message}
+            </Box>
+          )}
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
   if (!existingPayment) return null;
 
@@ -88,7 +147,7 @@ export function DuplicatePaymentDetector({
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ color: 'text.secondary' }}>Amount:</Box>
               <Box component="span" sx={{ fontWeight: 500 }}>
-                {existingPayment.amount.toLocaleString()} KES
+                {formatStoredFeeMoney(existingPayment.amount, existingPayment.currency)}
               </Box>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>

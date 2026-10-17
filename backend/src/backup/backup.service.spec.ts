@@ -4,6 +4,7 @@ import { BackupService, BackupExportResult } from './backup.service';
 import { BackupRestoreService } from './backup-restore.service';
 import { BackupExportService } from './backup-export.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { CASCADE_DESCENDANTS } from './backup-restore-guard.helper';
 
 describe('BackupService', () => {
   let service: BackupService;
@@ -72,7 +73,26 @@ describe('BackupService', () => {
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
+    // Parent row locks (FOR UPDATE) + tenant counts for the cascade
+    // descendants Prisma does not model (discussion_forums / forum_posts).
+    $queryRaw: jest.fn((q: unknown) => {
+      const o = q as { strings?: string[] };
+      const text = Array.isArray(o?.strings) ? o.strings.join(' ') : '';
+      if (/FOR UPDATE/.test(text)) return Promise.resolve([]);
+      return Promise.resolve([{ count: BigInt(0) }]);
+    }),
   };
+
+  // The real PrismaService exposes `count` on EVERY model. The cascade guard now
+  // fails closed — "could not look" is not "no rows" — so this double has to be
+  // as complete as the client it stands in for, or the restore aborts.
+  for (const children of Object.values(CASCADE_DESCENDANTS)) {
+    for (const table of children) {
+      const model = (mockPrismaService as Record<string, any>)[table] ?? {};
+      model.count = model.count ?? jest.fn().mockResolvedValue(0);
+      (mockPrismaService as Record<string, any>)[table] = model;
+    }
+  }
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({

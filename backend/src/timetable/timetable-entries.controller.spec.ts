@@ -28,7 +28,7 @@ describe('TimetableEntriesController', () => {
   });
 
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
-    ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
+    ({ user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides } }) as any;
 
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
   const reqNoUser = () => ({}) as any;
@@ -48,6 +48,7 @@ describe('TimetableEntriesController', () => {
       expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith(
         'teacher-1',
         'tenant-1',
+        'user-1',
       );
       expect(result).toEqual({ monday: [] });
     });
@@ -57,7 +58,11 @@ describe('TimetableEntriesController', () => {
     it('should return class schedule', async () => {
       getSvc().getClassSchedule = jest.fn().mockResolvedValue({ monday: [] });
       const result = await controller.getClassSchedule('cs1', mockReq());
-      expect(getSvc().getClassSchedule).toHaveBeenCalledWith('cs1', 'tenant-1');
+      expect(getSvc().getClassSchedule).toHaveBeenCalledWith(
+        'cs1',
+        'tenant-1',
+        'user-1',
+      );
       expect(result).toEqual({ monday: [] });
     });
   });
@@ -78,7 +83,11 @@ describe('TimetableEntriesController', () => {
         endTime: '09:00',
       };
       const result = await controller.checkConflict(dto as any, mockReq());
-      expect(getSvc().checkConflicts).toHaveBeenCalledWith('tenant-1', dto);
+      expect(getSvc().checkConflicts).toHaveBeenCalledWith(
+        'tenant-1',
+        dto,
+        'user-1',
+      );
       expect(result.hasConflict).toBe(false);
     });
   });
@@ -116,6 +125,7 @@ describe('TimetableEntriesController', () => {
       expect(getSvc().checkConflicts).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ excludeEntryId: 'te1' }),
+        'user-1',
       );
     });
   });
@@ -133,6 +143,7 @@ describe('TimetableEntriesController', () => {
       expect(getSvc().getAvailableSlots).toHaveBeenCalledWith(
         'tenant-1',
         query,
+        'user-1',
       );
       expect(result).toHaveLength(1);
     });
@@ -143,7 +154,11 @@ describe('TimetableEntriesController', () => {
       getSvc().assignTeacher = jest.fn().mockResolvedValue({ success: true });
       const dto = { teacherId: 't1', subjectId: 'sub1', classSectionId: 'cs1' };
       await controller.assignTeacher(dto as any, mockReq());
-      expect(getSvc().assignTeacher).toHaveBeenCalledWith('tenant-1', dto);
+      expect(getSvc().assignTeacher).toHaveBeenCalledWith(
+        'tenant-1',
+        dto,
+        'user-1',
+      );
     });
   });
 
@@ -154,7 +169,7 @@ describe('TimetableEntriesController', () => {
     it('should fall back to empty string', async () => {
       getSvc().getTeacherSchedule = jest.fn().mockResolvedValue({});
       await controller.getTeacherSchedule('t1', noTenantReq());
-      expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith('t1', '');
+      expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith('t1', '', 'u1');
     });
   });
 
@@ -162,7 +177,7 @@ describe('TimetableEntriesController', () => {
     it('should fall back to empty string', async () => {
       getSvc().getClassSchedule = jest.fn().mockResolvedValue({});
       await controller.getClassSchedule('cs1', noTenantReq());
-      expect(getSvc().getClassSchedule).toHaveBeenCalledWith('cs1', '');
+      expect(getSvc().getClassSchedule).toHaveBeenCalledWith('cs1', '', 'u1');
     });
   });
 
@@ -172,7 +187,7 @@ describe('TimetableEntriesController', () => {
         .fn()
         .mockResolvedValue({ hasConflict: false });
       await controller.checkConflict({} as any, noTenantReq());
-      expect(getSvc().checkConflicts).toHaveBeenCalledWith('', {});
+      expect(getSvc().checkConflicts).toHaveBeenCalledWith('', {}, 'u1');
     });
   });
 
@@ -194,6 +209,7 @@ describe('TimetableEntriesController', () => {
       expect(getSvc().checkConflicts).toHaveBeenCalledWith(
         '',
         expect.any(Object),
+        'u1',
       );
     });
   });
@@ -202,7 +218,7 @@ describe('TimetableEntriesController', () => {
     it('should fall back to empty string', async () => {
       getSvc().getAvailableSlots = jest.fn().mockResolvedValue([]);
       await controller.getAvailableSlots({} as any, noTenantReq());
-      expect(getSvc().getAvailableSlots).toHaveBeenCalledWith('', {});
+      expect(getSvc().getAvailableSlots).toHaveBeenCalledWith('', {}, 'u1');
     });
   });
 
@@ -210,7 +226,7 @@ describe('TimetableEntriesController', () => {
     it('should fall back to empty string', async () => {
       getSvc().assignTeacher = jest.fn().mockResolvedValue({});
       await controller.assignTeacher({} as any, noTenantReq());
-      expect(getSvc().assignTeacher).toHaveBeenCalledWith('', {});
+      expect(getSvc().assignTeacher).toHaveBeenCalledWith('', {}, 'u1');
     });
   });
 
@@ -220,13 +236,13 @@ describe('TimetableEntriesController', () => {
   it('getTeacherSchedule with undefined req.user', () => {
     getSvc().getTeacherSchedule = jest.fn().mockResolvedValue({});
     controller.getTeacherSchedule('t1', reqNoUser());
-    expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith('t1', '');
+    expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith('t1', '', '');
   });
 
   it('getClassSchedule with undefined req.user', () => {
     getSvc().getClassSchedule = jest.fn().mockResolvedValue({});
     controller.getClassSchedule('cs1', reqNoUser());
-    expect(getSvc().getClassSchedule).toHaveBeenCalledWith('cs1', '');
+    expect(getSvc().getClassSchedule).toHaveBeenCalledWith('cs1', '', '');
   });
 
   it('checkConflict with undefined req.user', () => {
@@ -234,19 +250,19 @@ describe('TimetableEntriesController', () => {
       .fn()
       .mockResolvedValue({ hasConflict: false });
     controller.checkConflict({} as any, reqNoUser());
-    expect(getSvc().checkConflicts).toHaveBeenCalledWith('', {});
+    expect(getSvc().checkConflicts).toHaveBeenCalledWith('', {}, '');
   });
 
   it('getAvailableSlots with undefined req.user', () => {
     getSvc().getAvailableSlots = jest.fn().mockResolvedValue([]);
     controller.getAvailableSlots({} as any, reqNoUser());
-    expect(getSvc().getAvailableSlots).toHaveBeenCalledWith('', {});
+    expect(getSvc().getAvailableSlots).toHaveBeenCalledWith('', {}, '');
   });
 
   it('assignTeacher with undefined req.user', () => {
     getSvc().assignTeacher = jest.fn().mockResolvedValue({});
     controller.assignTeacher({} as any, reqNoUser());
-    expect(getSvc().assignTeacher).toHaveBeenCalledWith('', {});
+    expect(getSvc().assignTeacher).toHaveBeenCalledWith('', {}, '');
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

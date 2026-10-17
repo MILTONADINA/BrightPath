@@ -21,15 +21,16 @@ import { PrismaService } from '../prisma/prisma.service';
 export class TimetableActivationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async setActive(id: string, tenantId: string) {
+  async setActive(id: string, tenantId: string, organizationId: string) {
     await this.prisma.$executeRaw`
       UPDATE timetables
       SET is_active = (id = ${id}::uuid), updated_at = NOW()
-      WHERE tenant_id = ${tenantId}::uuid`;
+      WHERE tenant_id = ${tenantId}::uuid
+        AND organization_id = ${organizationId}::uuid`;
     // Return the activated row to preserve the prior update() return shape.
     // Ownership/existence is already proven by the caller's findById guard.
     return this.prisma.timetables.findFirstOrThrow({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, organization_id: organizationId },
     });
   }
 
@@ -44,6 +45,7 @@ export class TimetableActivationService {
   async applyUpdate(
     id: string,
     tenantId: string,
+    organizationId: string,
     data: Prisma.timetablesUncheckedUpdateInput,
   ) {
     const { is_active, ...rest } = data;
@@ -66,6 +68,8 @@ export class TimetableActivationService {
         updated_at: new Date(),
       },
     });
-    return is_active === true ? this.setActive(id, tenantId) : updated;
+    return is_active === true
+      ? this.setActive(id, tenantId, organizationId)
+      : updated;
   }
 }

@@ -35,7 +35,7 @@ vi.mock('@/hooks/useSetup', () => ({
   useInitializeGroupTenant: () => ({ mutateAsync: mockInitializeGroupTenant }),
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signUp: vi.fn().mockResolvedValue({
@@ -69,13 +69,16 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 import { useSchoolAdminSignup } from '@/pages/hooks/useSchoolAdminSignup';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 describe('useSchoolAdminSignup', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mockSearchParamsValues = new URLSearchParams();
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { access_token: 'tok', user: { id: 'u1' } } }, error: null,
+    } as never);
   });
 
   afterEach(() => {
@@ -299,6 +302,30 @@ describe('useSchoolAdminSignup', () => {
   });
 
   describe('handleSignup — error handling', () => {
+    it('does not provision a tenant when getSession resolves an error', async () => {
+      vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+        data: { session: null }, error: new Error('session unavailable'),
+      } as never);
+      const { result } = renderHook(() => useSchoolAdminSignup());
+      act(() => {
+        result.current.setFormData({
+          fullName: 'John Doe', email: 'john@test.com', password: 'StrongPass1!xx',
+          schoolName: 'School', schoolLevel: 'secondary', country: 'KE', acceptedTerms: true,
+        });
+      });
+
+      await act(async () => {
+        await result.current.handleSignup({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+        vi.advanceTimersByTime(1);
+      });
+
+      expect(mockInitializeTenant).not.toHaveBeenCalled();
+      expect(mockInitializeGroupTenant).not.toHaveBeenCalled();
+      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+        title: 'Signup Failed', variant: 'destructive',
+      }));
+    });
+
     it('should handle signup error from supabase', async () => {
       vi.mocked(supabase.auth.signUp).mockResolvedValueOnce({
         data: { user: null, session: null },

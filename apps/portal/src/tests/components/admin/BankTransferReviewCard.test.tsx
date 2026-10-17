@@ -20,7 +20,7 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number) => `$${amount.toFixed(2)}`,
+  formatCurrency: (amount: unknown) => `$${Number(amount).toFixed(2)}`,
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
 }));
 
@@ -61,15 +61,18 @@ const wrap = (ui: React.ReactElement) =>
 const sampleRequest: BankTransferRequest = {
   id: 'req1',
   reference_number: 'REF-001',
-  user_bank_name: 'First National Bank',
-  user_account_name: 'John Doe',
-  user_account_number: '1234567890',
-  amount: 5000,
+  amount: '5000.00',
+  currency: 'KES',
   created_at: new Date().toISOString(),
   status: 'pending',
-  tenant_id: 't1',
-  user_id: 'u1',
-} as any;
+  invoice_number: 'INV-001',
+  submitted_notes: 'payer note',
+  destination_account: {
+    bank_name: 'First National Bank',
+    account_name: 'John Doe',
+    account_number: '1234567890',
+  },
+};
 
 describe('BankTransferReviewCard', () => {
   it('renders without crashing', () => {
@@ -258,5 +261,20 @@ describe('BankTransferReviewCard', () => {
       />
     );
     expect(screen.getByTestId('textarea')).toHaveValue('some notes');
+  });
+
+  it('labels uncollected payer evidence instead of rendering invented values', () => {
+    wrap(
+      <BankTransferReviewCard
+        request={{ ...sampleRequest, destination_account: null }}
+        verificationNotes=""
+        onNotesChange={vi.fn()}
+        onVerify={vi.fn()}
+        onCancel={vi.fn()}
+        isVerifying={false}
+      />
+    );
+    expect(screen.getAllByText('Not recorded')).toHaveLength(3);
+    expect(screen.getByText(/source bank\/account and payment proof were not collected/i)).toBeInTheDocument();
   });
 });

@@ -4,10 +4,13 @@ import {
   IsUUID,
   IsBoolean,
   IsInt,
+  IsIn,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { MATERIAL_TYPES } from '../../lms/dto/create-course-material.dto';
 
 /**
  * Body the portal's "Upload material" dialog sends to POST /course-materials.
@@ -47,9 +50,10 @@ export class AcademicCreateCourseMaterialDto {
     description: 'Material category / type (e.g. document, video, link)',
   })
   @IsString()
+  @IsIn(MATERIAL_TYPES)
   @IsOptional()
   @MaxLength(50)
-  category?: string;
+  category?: (typeof MATERIAL_TYPES)[number];
 
   @ApiPropertyOptional({ description: 'Stored file path / URL' })
   @IsString()
@@ -74,6 +78,10 @@ export class AcademicCreateCourseMaterialDto {
   @ApiPropertyOptional({ description: 'File size in bytes' })
   @IsInt()
   @Min(0)
+  // INV-CONTRACT-007 / INV-VERIFY-013: this is converted to BigInt for
+  // course_materials.file_size_bytes. Bound at JS's exact-integer ceiling so
+  // the number cannot be rounded before the conversion reaches the bigint DB.
+  @Max(9_007_199_254_740_991)
   @IsOptional()
   file_size?: number;
 

@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useAuth } from "@/contexts/AuthContext";
-import { WHATSAPP_AVAILABLE } from "@/lib/api/communication";
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
 import Box from "@mui/material/Box";
 
@@ -53,7 +53,7 @@ export default function WhatsAppMessagingPage() {
             <SendIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            {!WHATSAPP_AVAILABLE ? (
+            {!WHATSAPP_CAPABILITY.available ? (
               <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Not available yet</Badge>
             ) : isLoading ? (
               <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Sending...</Badge>
@@ -83,6 +83,9 @@ export default function WhatsAppMessagingPage() {
       <Card>
         <CardHeader><CardTitle>Send Message</CardTitle><CardDescription>Send a WhatsApp message</CardDescription></CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {!WHATSAPP_CAPABILITY.available && (
+            <Box role="status" sx={{ color: 'warning.main' }}>{WHATSAPP_CAPABILITY.reason}</Box>
+          )}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Phone Number</Label>
             <Input 
@@ -104,7 +107,7 @@ export default function WhatsAppMessagingPage() {
           {isError && error && (
             <Box sx={{ color: 'red.600', fontSize: '0.875rem' }}>Error: {error.message}</Box>
           )}
-          <Button onClick={handleSend} disabled={!WHATSAPP_AVAILABLE || isLoading || !phoneNumber || !message} sx={{ bgcolor: 'success.main', '&:hover': { bgcolor: 'success.dark' } }}>
+          <Button onClick={handleSend} disabled={!WHATSAPP_CAPABILITY.available || isLoading || !phoneNumber || !message} sx={{ bgcolor: 'success.main', '&:hover': { bgcolor: 'success.dark' } }}>
             {isLoading ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <WhatsAppIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Send via WhatsApp
           </Button>

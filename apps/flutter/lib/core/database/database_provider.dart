@@ -77,6 +77,11 @@ final studentsDaoProvider = Provider((ref) {
   return ref.watch(appDatabaseProvider).studentsDao;
 });
 
+/// Per-account clinic history used by nurses when connectivity disappears.
+final clinicVisitsDaoProvider = Provider((ref) {
+  return ref.watch(appDatabaseProvider).clinicVisitsDao;
+});
+
 /// Cached grades used by the offline student, parent, and staff feeds.
 final gradesDaoProvider = Provider((ref) {
   return ref.watch(appDatabaseProvider).gradesDao;

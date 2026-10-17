@@ -19,7 +19,7 @@ import Box from "@mui/material/Box";
 export default function CountryPresetPage() {
 
   const { profile, } = useAuth();
-  const { preset, isLoading, formatCurrency, formatDate, error } = useCountryPreset(profile?.tenant_id);
+  const { preset, isLoading, formatCurrency, formatDate, error, reload } = useCountryPreset(profile?.tenant_id);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -32,12 +32,10 @@ export default function CountryPresetPage() {
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => void reload()}
       />
     );
   }
-  const gradeScales = preset?.education?.gradeScales || [];
-  const educationLevels = preset?.education?.levels || [];
-  const examBoards = preset?.education?.examBoards || [];
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -67,10 +65,10 @@ export default function CountryPresetPage() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Exam Boards</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Grading System</CardTitle>
             <SchoolIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'orange.600' }}>{examBoards.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'orange.600' }}>{preset?.grading_system || "Not specified"}</Box></CardContent>
         </Card>
       </Box>
 
@@ -94,19 +92,19 @@ export default function CountryPresetPage() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Education System</CardTitle><CardDescription>Grade scales and levels</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Regional Configuration</CardTitle><CardDescription>Fields owned by the country preset contract</CardDescription></CardHeader>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>Grade Scales</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{gradeScales.length} configured</Box>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Language</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{preset?.language || "Not specified"}</Box>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>Education Levels</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{educationLevels.length} levels</Box>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Time zone</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{preset?.timezone || "Not specified"}</Box>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>Exam Boards</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{examBoards.length} boards</Box>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Grading System</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{preset?.grading_system || "Not specified"}</Box>
             </Box>
           </CardContent>
         </Card>

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInitializeTenant, useInitializeGroupTenant } from "@/hooks/useSetup";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { getCurrencyForCountry } from "@/lib/constants/countryMappings";
 import { recordConsents } from "@/lib/api/userConsents";
 import { CONSENT_DEFINITIONS } from "@/lib/constants/consents";
@@ -127,7 +127,8 @@ export function useSchoolAdminSignup() {
       }
       if (!authData.user) throw new Error("Failed to create account");
 
-      const { data: sessionData } = await supabase.auth.getSession();
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
       if (!sessionData.session) {
         const { error: loginErr } = await supabase.auth.signInWithPassword({
           email: normalizedEmail,
@@ -169,15 +170,13 @@ export function useSchoolAdminSignup() {
       // GDPR: record acceptance of the Privacy Policy + Terms. The form cannot
       // submit without acceptedTerms === true (enforced by validateForm), so
       // every successful signup has consented. Append one immutable row per
-      // required document. Best-effort: a consent-write failure must not roll
-      // back an otherwise-successful account creation, but it is logged so the
-      // gap is visible. tenant_id is left null here — it is captured at signup
-      // time before the owner's tenant id is reliably resolvable on the client.
+      // required document through the NestJS API. Best-effort: a consent-write
+      // failure must not roll back an otherwise-successful account creation,
+      // but it is logged so the gap is visible. Identity and any available
+      // tenant context are resolved from the signed session by the backend.
       try {
         await recordConsents(
           CONSENT_DEFINITIONS.map((definition) => ({
-            userId: authData.user.id,
-            tenantId: null,
             purpose: definition.purpose,
             version: definition.version,
             accepted: true,

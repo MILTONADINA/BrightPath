@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 // Assign Students Dialog Component
 export function AssignStudentsDialog({
@@ -32,8 +33,8 @@ export function AssignStudentsDialog({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
 
-  const { data: students, isLoading: studentsLoading } = useStudents();
-  const { data: assignments } = useRouteAssignments(routeId);
+  const { data: students, isLoading: studentsLoading, error: studentsError, refetch: refetchStudents } = useStudents();
+  const { data: assignments, error: assignmentsError, refetch: refetchAssignments } = useRouteAssignments(routeId);
   const assignMutation = useAssignStudentToRoute();
   const removeMutation = useRemoveStudentFromRoute();
 
@@ -77,6 +78,11 @@ export function AssignStudentsDialog({
     await removeMutation.mutateAsync(assignmentId);
     toast.success("Student removed from route");
   };
+
+  // INV-TRUTH-001: failed student or assignment reads must not present an
+  // empty assignment selector or claim that no students use this route.
+  const readError = studentsError ?? assignmentsError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchStudents(), refetchAssignments()]); }} />;
 
   return (
     <Dialog open={true} onOpenChange={() => onClose()}>

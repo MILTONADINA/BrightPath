@@ -20,11 +20,22 @@ interface PlanCardProps {
   onSelect: () => void;
 }
 
+function featureLabel(key: string, value: unknown): string {
+  const label = key.replace(/_gb$/, "").replace(/_/g, " ");
+  if (typeof value === "number") {
+    return `${label}: ${value}${key.endsWith("_gb") ? " GB" : ""}`;
+  }
+  if (typeof value === "string" && value.trim()) return `${label}: ${value}`;
+  return label;
+}
+
 export function PlanCard({ plan, isSelected, onSelect }: PlanCardProps) {
   const { t } = useTranslation("onboarding");
   const [isExpanded, setIsExpanded] = useState(false);
   const price = plan.monthly_price_cents / 100;
-  const features = Object.entries(plan.features ?? {});
+  const features = Object.entries(plan.features ?? {}).filter(
+    ([, value]) => value !== false && value !== null && value !== undefined,
+  );
 
   return (
     <Card
@@ -61,19 +72,19 @@ export function PlanCard({ plan, isSelected, onSelect }: PlanCardProps) {
       </CardHeader>
       <CardContent sx={{ flex: 1, display: "flex", flexDirection: "column", pt: 0, minHeight: 0 }}>
         <Box sx={{ flex: 1, overflowY: isExpanded ? "auto" : "hidden", display: "flex", flexDirection: "column", gap: 1, pr: 0.5 }}>
-          {features.slice(0, 4).map(([key]) => (
+          {features.slice(0, 4).map(([key, value]) => (
             <Box key={key} sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
               <CheckIcon sx={{ height: 16, width: 16, color: "primary.main", mt: 0.25, flexShrink: 0 }} />
-              <Box component="span" sx={{ fontSize: "0.875rem" }}>{key.replace(/_/g, " ")}</Box>
+              <Box component="span" sx={{ fontSize: "0.875rem" }}>{featureLabel(key, value)}</Box>
             </Box>
           ))}
           {features.length > 4 && (
             <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
               <CollapsibleContent sx={{ display: "flex", flexDirection: "column", gap: 1, mt: 1 }}>
-                {features.slice(4).map(([key]) => (
+                {features.slice(4).map(([key, value]) => (
                   <Box key={key} sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
                     <CheckIcon sx={{ height: 16, width: 16, color: "primary.main", mt: 0.25, flexShrink: 0 }} />
-                    <Box component="span" sx={{ fontSize: "0.875rem" }}>{key.replace(/_/g, " ")}</Box>
+                    <Box component="span" sx={{ fontSize: "0.875rem" }}>{featureLabel(key, value)}</Box>
                   </Box>
                 ))}
               </CollapsibleContent>

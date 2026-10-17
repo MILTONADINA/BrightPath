@@ -45,6 +45,11 @@ export class ReportsReportCardController {
     @Body() dto: GenerateReportCardDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.resolveUrl(req.user.sub, dto);
+    return this.service.resolveUrl(
+      req.user.sub,
+      dto,
+      req.user.tenant_id,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
   }
 }

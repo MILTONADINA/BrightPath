@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -18,6 +18,9 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
 
 vi.mock('@/lib/api/financial', () => ({
   verifyReceiptUniquenessViaBackend: vi.fn().mockResolvedValue(true),
@@ -110,8 +113,9 @@ const defaultProps = {
   onOpenChange: vi.fn(),
   invoiceId: 'inv-1',
   invoiceNumber: 'INV-2026-001',
-  outstandingAmount: 7500,
+  outstandingAmount: '7500.00',
   studentId: 'stu-9',
+  currency: 'KES',
 };
 
 const wrap = (ui: React.ReactElement) =>
@@ -125,6 +129,10 @@ describe('ManualPaymentDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsRecording = false;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('renders without crashing when open', () => {
@@ -149,7 +157,7 @@ describe('ManualPaymentDialog', () => {
 
   it('shows outstanding amount in alert', () => {
     wrap(<ManualPaymentDialog {...defaultProps} />);
-    expect(screen.getByText('KES 7,500')).toBeInTheDocument();
+    expect(screen.getByText('KSh 7,500')).toBeInTheDocument();
   });
 
   it('shows Payment Method selector', () => {
@@ -160,6 +168,19 @@ describe('ManualPaymentDialog', () => {
   it('shows Amount field', () => {
     wrap(<ManualPaymentDialog {...defaultProps} />);
     expect(screen.getByText('Amount (KES) *')).toBeInTheDocument();
+  });
+
+  it('uses the invoice row currency and fails closed when the field is absent (INV-MONEY-001)', () => {
+    const { rerender } = wrap(<ManualPaymentDialog {...defaultProps} currency="NGN" />);
+    expect(screen.getByText('₦ 7,500')).toBeInTheDocument();
+    expect(screen.getByText('Amount (NGN) *')).toBeInTheDocument();
+    rerender(
+      <QueryClientProvider client={makeQc()}>
+        <MemoryRouter><ManualPaymentDialog {...defaultProps} currency={undefined} /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Currency unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Amount (currency unavailable) *')).toBeInTheDocument();
   });
 
   it('shows Receipt/Reference Number field', () => {
@@ -249,6 +270,8 @@ describe('ManualPaymentDialog', () => {
   });
 
   it('submits a CreatePaymentDto-shaped payload (receipt_number + payment_date + student_id)', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
     const { container } = wrap(<ManualPaymentDialog {...defaultProps} />);
     // Fill the two required fields without defaults (receipt_number, payer_name).
     fireEvent.change(container.querySelector('#receipt_number')!, { target: { value: 'RCP-MANUAL-001' } });
@@ -263,7 +286,60 @@ describe('ManualPaymentDialog', () => {
       receipt_number: 'RCP-MANUAL-001',
       payment_reference: 'RCP-MANUAL-001',
     });
-    // transaction_date default is today's date-only ISO string.
-    expect(payload.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // INV-TIME-001: payments.payment_date uses the tenant day, already Aug 22.
+    expect(payload.payment_date).toBe('2026-08-22');
+  });
+  // INV-MONEY-002. CreatePaymentDto.amount is guarded by @IsExactMoney, which
+  // rejects a JSON number outright, so this form must register `amount` as TEXT
+  // (no `valueAsNumber`) and ship the typed string unchanged.
+  it('submits amount as an exact decimal STRING, never a JSON number', async () => {
+    const { container } = wrap(<ManualPaymentDialog {...defaultProps} />);
+    fireEvent.change(container.querySelector('#receipt_number')!, { target: { value: 'RCP-MANUAL-002' } });
+    fireEvent.change(container.querySelector('#payer_name')!, { target: { value: 'Jane Payer' } });
+    fireEvent.change(container.querySelector('#amount')!, { target: { value: '3200.55' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+
+    await waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
+    const payload = mockRecordPayment.mock.calls[0][0];
+    expect(typeof payload.amount).toBe('string');
+    expect(payload.amount).toBe('3200.55');
+  });
+
+  it('pre-fills the outstanding balance as an exact decimal string', async () => {
+    const { container } = wrap(<ManualPaymentDialog {...defaultProps} />);
+    fireEvent.change(container.querySelector('#receipt_number')!, { target: { value: 'RCP-MANUAL-003' } });
+    fireEvent.change(container.querySelector('#payer_name')!, { target: { value: 'Jane Payer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+
+    await waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
+    expect(mockRecordPayment.mock.calls[0][0].amount).toBe('7500.00');
+  });
+
+  // manualPaymentSchema refuses a third decimal, so nothing reaches the wire.
+  // The backend would have answered 400 (@IsExactMoney) and, worse, a client
+  // that "helpfully" rounded would have posted a different amount than the one
+  // the clerk read off the bank slip.
+  it('blocks a third decimal at the schema instead of rounding it onto the wire', async () => {
+    const { container } = wrap(<ManualPaymentDialog {...defaultProps} />);
+    fireEvent.change(container.querySelector('#receipt_number')!, { target: { value: 'RCP-MANUAL-004' } });
+    fireEvent.change(container.querySelector('#payer_name')!, { target: { value: 'Jane Payer' } });
+    fireEvent.change(container.querySelector('#amount')!, { target: { value: '3200.555' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(mockRecordPayment).not.toHaveBeenCalled();
+  });
+
+  // The same field one decimal shorter DOES submit — proving the test above
+  // fails on the third decimal and not on some unrelated required field.
+  it('accepts the same amount at two decimals, so the block above is the decimal rule', async () => {
+    const { container } = wrap(<ManualPaymentDialog {...defaultProps} />);
+    fireEvent.change(container.querySelector('#receipt_number')!, { target: { value: 'RCP-MANUAL-005' } });
+    fireEvent.change(container.querySelector('#payer_name')!, { target: { value: 'Jane Payer' } });
+    fireEvent.change(container.querySelector('#amount')!, { target: { value: '3200.55' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+
+    await waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
+    expect(mockRecordPayment.mock.calls[0][0].amount).toBe('3200.55');
   });
 });

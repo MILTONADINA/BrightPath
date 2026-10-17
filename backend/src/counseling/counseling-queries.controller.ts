@@ -15,13 +15,14 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CounselingSessionsService } from './counseling-sessions.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
+import { CounselingPageQueryDto } from './dto/counseling-page-query.dto';
 
 /** Counseling read/aggregate endpoints (statistics, history, upcoming). */
 @ApiTags('Counseling')
@@ -34,7 +35,7 @@ export class CounselingQueriesController {
     private readonly auditService: AuditService,
   ) {}
 
-  private tenantOrThrow(req: Request): string {
+  private tenantOrThrow(req: RoleScopedRequest): string {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new ForbiddenException('Missing tenant context');
     return tenantId;
@@ -44,8 +45,15 @@ export class CounselingQueriesController {
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Aggregate counseling statistics' })
   @ApiQuery({ name: 'counselorId', required: false })
-  statistics(@Req() req: Request, @Query('counselorId') counselorId?: string) {
-    return this.service.getStatistics(this.tenantOrThrow(req), counselorId);
+  statistics(
+    @Req() req: RoleScopedRequest,
+    @Query('counselorId') counselorId?: string,
+  ) {
+    return this.service.getStatistics(
+      this.tenantOrThrow(req),
+      req.organizationScope,
+      counselorId,
+    );
   }
 
   @Get('students/:studentId/history')
@@ -54,7 +62,8 @@ export class CounselingQueriesController {
   @ApiParam({ name: 'studentId', description: 'Student UUID' })
   history(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
+    @Query() page: CounselingPageQueryDto = new CounselingPageQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
     auditCounseling(
@@ -64,18 +73,39 @@ export class CounselingQueriesController {
       'student-history',
       studentId,
     );
-    return this.service.findByStudent(tenantId, studentId);
+    return this.service.findByStudent(
+      tenantId,
+      req.organizationScope,
+      studentId,
+      page,
+    );
   }
 
   @Get('counselors/:counselorId/upcoming')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Upcoming scheduled sessions for a counselor' })
   @ApiParam({ name: 'counselorId', description: 'Counselor (staff) UUID' })
-  upcoming(
+  async upcoming(
     @Param('counselorId', ParseUUIDPipe) counselorId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
+    @Query() page: CounselingPageQueryDto = new CounselingPageQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
-    return this.service.upcomingForCounselor(tenantId, counselorId);
+    // A READ of confidential counseling PII has no mutation row as secondary
+    // evidence. Await persistence before querying/returning the session details.
+    await this.auditService.logAwait({
+      tenantId,
+      userId: req.user?.sub ?? '',
+      action: 'READ',
+      resourceType: 'CounselingSession',
+      resourceId: counselorId,
+      changes: { scope: 'counselor-upcoming' },
+    });
+    return this.service.upcomingForCounselor(
+      tenantId,
+      req.organizationScope,
+      counselorId,
+      page,
+    );
   }
 }

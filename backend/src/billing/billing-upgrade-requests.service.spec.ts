@@ -23,6 +23,8 @@ describe('BillingUpgradeRequestsService', () => {
     };
     tenants: { findMany: jest.Mock };
     plan_templates: { findMany: jest.Mock };
+    $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -39,7 +41,12 @@ describe('BillingUpgradeRequestsService', () => {
       },
       tenants: { findMany: jest.fn().mockResolvedValue([]) },
       plan_templates: { findMany: jest.fn().mockResolvedValue([]) },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation(
+      (run: (tx: typeof prisma) => Promise<unknown>) => run(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BillingUpgradeRequestsService,
@@ -104,6 +111,14 @@ describe('BillingUpgradeRequestsService', () => {
     expect(where.status).toBe('pending');
     expect(where.requested_template_id).toBe('tpl-1');
     expect(where.current_plan_id).toBe('plan-1');
+    expect(prisma.$transaction).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({ isolationLevel: 'Serializable' }),
+    );
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.plan_upgrade_requests.findFirst.mock.invocationCallOrder[0],
+    );
   });
 
   it('create dedups on the null-key (no plan/template) double-submit', async () => {
@@ -229,5 +244,14 @@ describe('BillingUpgradeRequestsService', () => {
       service.review(U, 'r-1', { action: 'approve' }),
     ).rejects.toThrow(ConflictException);
     expect(prisma.plan_upgrade_requests.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('uses the request tenant snapshot without re-reading a mutable profile', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: 'stale' });
+    await service.review(U, 'r-1', { action: 'approve' }, T);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(
+      prisma.plan_upgrade_requests.findFirst.mock.calls[0][0].where,
+    ).toEqual({ id: 'r-1', tenant_id: T });
   });
 });

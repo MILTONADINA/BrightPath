@@ -33,6 +33,10 @@ interface SubjectFormDialogProps {
     isPending: boolean;
 }
 
+function isSubjectCategory(value: string): value is SubjectCategory {
+    return SUBJECT_CATEGORIES.some((category) => category.value === value);
+}
+
 export function SubjectFormDialog({
     open,
     onOpenChange,
@@ -96,9 +100,11 @@ export function SubjectFormDialog({
                             <Label htmlFor="category">Category *</Label>
                             <Select
                                 value={formData.category}
-                                onValueChange={(value: SubjectCategory) =>
-                                    onFormDataChange({ ...formData, category: value })
-                                }
+                                onValueChange={(value) => {
+                                    if (isSubjectCategory(value)) {
+                                        onFormDataChange({ ...formData, category: value });
+                                    }
+                                }}
                             >
                                 <SelectTrigger id="category">
                                     <SelectValue placeholder="Select category" />

@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { emptyConvertedRevenue } from './platform-revenue-currency.helper';
+import { fixedMoney } from './revenue-math.util';
 
 /**
  * Platform-admin cross-tenant analytics. Powers the Tenant Analytics Comparison
@@ -31,11 +34,7 @@ export class PlatformTenantAnalyticsService {
   async getTenantAnalyticsComparison() {
     const [tenants, studentGroups, activeGroups, staffGroups, revenueByTenant] =
       await Promise.all([
-        this.prisma.tenants.findMany({
-          orderBy: { name: 'asc' },
-          select: { id: true, name: true, type: true },
-          take: 100,
-        }),
+        this.loadCompleteTenantCatalogue(),
         this.prisma.students.groupBy({
           by: ['tenant_id'],
           where: { deleted_at: null },
@@ -90,6 +89,31 @@ export class PlatformTenantAnalyticsService {
     });
   }
 
+  private async loadCompleteTenantCatalogue() {
+    const tenants: Array<{ id: string; name: string; type: string }> = [];
+    let cursor: string | undefined;
+
+    for (;;) {
+      const page = await this.prisma.tenants.findMany({
+        // prisma-scan-allow-unbounded: the stable 100-row cursor is exhausted.
+        // INV-TRUTH-004: comparison aggregates are one row per tenant, so a
+        // first-page cap would silently omit otherwise-complete tenant groups.
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        select: { id: true, name: true, type: true },
+        take: 100,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      assertMaterializationWithinLimit(
+        tenants.length,
+        page.length,
+        'platform tenant analytics catalogue',
+      );
+      tenants.push(...page);
+      if (page.length < 100) return tenants;
+      cursor = page[page.length - 1].id;
+    }
+  }
+
   /**
    * Assignable subscription plans from plan_catalog — the ONLY ids the
    * tenant_subscription.plan_id FK accepts. The /platform/plans templates come
@@ -104,7 +128,9 @@ export class PlatformTenantAnalyticsService {
     return plans.map((p) => ({
       id: p.id,
       name: p.display_name || p.name,
-      price: (p.monthly_price_cents ?? 0) / 100,
+      price: fixedMoney(
+        new Prisma.Decimal(p.monthly_price_cents ?? 0).div(100),
+      ),
       billing_period: 'monthly',
       is_active: p.is_active ?? true,
     }));

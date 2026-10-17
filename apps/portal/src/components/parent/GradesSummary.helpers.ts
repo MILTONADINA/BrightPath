@@ -4,6 +4,9 @@
  * (required by react-refresh/only-export-components).
  */
 
+import type { GradeScaleItem } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
+
 interface GradeWithDetails {
   id: string;
   marks_obtained: number;
@@ -27,33 +30,28 @@ export interface SubjectPerformance {
   subjectName: string;
   subjectCode: string;
   average: number;
-  grade: string;
+  /** The school's band label for the average, or null when it has no scale. */
+  grade: string | null;
   assessments: GradeWithDetails[];
 }
 
 /**
- * Calculate letter grade from percentage
+ * INV-CONTRACT-006: this file used to carry its own copy of the private
+ * 12-band ladder (A, A-, B+, B, B-, C+, C, C-, D+, D, D-, E) — the same one
+ * useStudentStats carried — and lettered every subject average with it. No
+ * tenant configures that ladder and the backend stamps none of its labels, so
+ * the subject average contradicted the stored letters on the rows beneath it.
+ * The subject average is now lettered from the school's own bands, or not at
+ * all. Re-exported so callers keep one import site.
  */
-export function calculateLetterGrade(percentage: number): string {
-  if (percentage >= 90) return "A";
-  if (percentage >= 80) return "A-";
-  if (percentage >= 75) return "B+";
-  if (percentage >= 70) return "B";
-  if (percentage >= 65) return "B-";
-  if (percentage >= 60) return "C+";
-  if (percentage >= 55) return "C";
-  if (percentage >= 50) return "C-";
-  if (percentage >= 45) return "D+";
-  if (percentage >= 40) return "D";
-  if (percentage >= 35) return "D-";
-  return "E";
-}
+export { letterFromScale };
 
 /**
  * Group grades by subject and compute averages
  */
 export function computeSubjectPerformance(
-  grades: GradeWithDetails[] | undefined
+  grades: GradeWithDetails[] | undefined,
+  bands?: GradeScaleItem[] | null
 ): SubjectPerformance[] {
   if (!grades) return [];
 
@@ -63,7 +61,7 @@ export function computeSubjectPerformance(
 
     let subject = acc.find((s) => s.subjectName === subjectName);
     if (!subject) {
-      subject = { subjectName, subjectCode, average: 0, grade: "", assessments: [] };
+      subject = { subjectName, subjectCode, average: 0, grade: null, assessments: [] };
       acc.push(subject);
     }
     subject.assessments.push(grade);
@@ -82,7 +80,7 @@ export function computeSubjectPerformance(
       );
       const percentage = totalPossible > 0 ? (totalScore / totalPossible) * 100 : 0;
       subject.average = Math.round(percentage * 10) / 10;
-      subject.grade = calculateLetterGrade(percentage);
+      subject.grade = letterFromScale(percentage, bands);
     }
   });
 

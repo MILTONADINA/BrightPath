@@ -1,8 +1,12 @@
 # BrightPath — Quality State
 
-> Single source of truth for code quality, test coverage, CI gates, known
-> issues, and deploy checklists. Updated whenever a quality-affecting
-> change lands. Last revision: **2026-05-04**.
+> **HISTORICAL SNAPSHOT — not the current quality or deployment authority.**
+> This file preserves the 2026-05-04 state. Current verification is defined by
+> [`VERIFICATION.md`](audit/VERIFICATION.md); backend hosting is governed by
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md).
+
+> It was the single source of truth at that historical revision. Last revision:
+> **2026-05-04**.
 
 ---
 
@@ -31,7 +35,7 @@ python3 -c 'with open("coverage/lcov.info") as f: ...'  # 57.17%
 cd apps/portal && pnpm test:coverage    # ~30 min on Windows; CI uses 16-shard
 
 # All-surfaces TypeScript checks
-cd apps/portal && pnpm typecheck         # 0 errors
+bash scripts/portal-typecheck-ratchet.sh # real portal + E2E compile; baseline may only fall
 cd apps/marketing && npx tsc --noEmit    # 0 errors
 cd backend && npx tsc --noEmit           # 0 errors
 

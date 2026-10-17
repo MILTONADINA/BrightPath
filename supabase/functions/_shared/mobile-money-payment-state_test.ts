@@ -62,7 +62,7 @@ Deno.test("a clean zero-row compare-and-set is the benign concurrent replay", as
   assertEquals(result.state, "unchanged");
 });
 
-Deno.test("the transition is always tenant- and source-status-scoped", async () => {
+Deno.test("the transition can bind tenant, provider reference, method, and source status", async () => {
   const { client, filters } = fakeClient({
     data: { id: "payment-1" },
     error: null,
@@ -72,12 +72,16 @@ Deno.test("the transition is always tenant- and source-status-scoped", async () 
     id: "payment-1",
     tenantId: "tenant-1",
     fromStatus: "completed",
+    paymentReference: "provider-reference-1",
+    paymentMethod: "mpesa",
     values: { status: "pending" },
   });
   assertEquals(result.state, "updated");
   assertEquals(filters, [
     ["id", "payment-1"],
     ["tenant_id", "tenant-1"],
+    ["payment_reference", "provider-reference-1"],
+    ["payment_method", "mpesa"],
     ["status", "completed"],
   ]);
 });

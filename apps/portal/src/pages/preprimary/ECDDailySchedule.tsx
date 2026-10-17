@@ -29,6 +29,15 @@ export function ECDDailySchedule({ schedule }: ECDDailyScheduleProps) {
         <CardDescription>Daily activities and learning time</CardDescription>
       </CardHeader>
       <CardContent>
+        {schedule.length === 0 ? (
+          /* The dashboard used to hand this card an eleven-row literal
+             timetable whenever the fetch came back empty — which is always,
+             since there is no schedule model yet. Saying nothing is configured
+             is the truth; inventing a day is not. */
+          <Box sx={{ color: 'text.secondary' }} data-testid="schedule-empty">
+            No schedule configured for today.
+          </Box>
+        ) : (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {schedule.map((item) => (
             <div
@@ -51,6 +60,7 @@ export function ECDDailySchedule({ schedule }: ECDDailyScheduleProps) {
             </div>
           ))}
         </Box>
+        )}
       </CardContent>
     </Card>
   );

@@ -16,7 +16,8 @@ part 'create_trade_dto.g.dart';
 /// * [tradeCategory] - Category
 /// * [description] - Description
 @BuiltValue()
-abstract class CreateTradeDto implements Built<CreateTradeDto, CreateTradeDtoBuilder> {
+abstract class CreateTradeDto
+    implements Built<CreateTradeDto, CreateTradeDtoBuilder> {
   /// Trade name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -35,16 +36,19 @@ abstract class CreateTradeDto implements Built<CreateTradeDto, CreateTradeDtoBui
 
   CreateTradeDto._();
 
-  factory CreateTradeDto([void updates(CreateTradeDtoBuilder b)]) = _$CreateTradeDto;
+  factory CreateTradeDto([void updates(CreateTradeDtoBuilder b)]) =
+      _$CreateTradeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateTradeDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateTradeDto> get serializer => _$CreateTradeDtoSerializer();
+  static Serializer<CreateTradeDto> get serializer =>
+      _$CreateTradeDtoSerializer();
 }
 
-class _$CreateTradeDtoSerializer implements PrimitiveSerializer<CreateTradeDto> {
+class _$CreateTradeDtoSerializer
+    implements PrimitiveSerializer<CreateTradeDto> {
   @override
   final Iterable<Type> types = const [CreateTradeDto, _$CreateTradeDto];
 
@@ -88,7 +92,11 @@ class _$CreateTradeDtoSerializer implements PrimitiveSerializer<CreateTradeDto> 
     CreateTradeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -159,4 +167,3 @@ class _$CreateTradeDtoSerializer implements PrimitiveSerializer<CreateTradeDto> 
     return result.build();
   }
 }
-

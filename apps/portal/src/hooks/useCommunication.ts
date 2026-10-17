@@ -43,6 +43,7 @@ export function useCreateCommunication() {
       type: string;
       subject?: string;
       body: string;
+      idempotencyKey: string;
     }) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("Please sign in to create messages");
@@ -54,11 +55,19 @@ export function useCreateCommunication() {
       );
       await requirePermission(profile.id, "create", "communications");
 
-      return createCommunicationDraft(data);
+      const { idempotencyKey, ...draft } = data;
+      return createCommunicationDraft(draft, idempotencyKey);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["communications"] });
       toast({ title: "Communication created" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Couldn't create message",
+        description: error.message || "The message draft could not be created.",
+        variant: "destructive",
+      });
     },
   });
 }
@@ -118,6 +127,13 @@ export function useAddCommunicationRecipients() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["communications"] });
       toast({ title: "Recipients added" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Couldn't add recipients",
+        description: error.message || "Recipients could not be attached to the message.",
+        variant: "destructive",
+      });
     },
   });
 }
@@ -247,7 +263,7 @@ export function useStudentAnnouncements(studentId: string) {
     queryKey: ["student_announcements", studentId],
     queryFn: async () => {
       if (!studentId || !profile?.tenant_id) return [];
-      const announcements = await fetchStudentAnnouncements(studentId);
+      const announcements = await fetchStudentAnnouncements();
       
       return announcements.map((comm: StudentAnnouncement) => ({
         id: comm.id,

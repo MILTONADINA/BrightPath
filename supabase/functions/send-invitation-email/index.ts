@@ -20,14 +20,28 @@
 //   2. OUTPUT ESCAPING — every reflected field is HTML-escaped before it is
 //      embedded in the email body, and the invitation_url is validated to be an
 //      http(s) URL (rejecting `javascript:` / `data:` and markup injection).
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
+import {
+  buildDeliveryReplayIdentity,
+  completeDeliveryReplay,
+  DeliveryIdempotencyError,
+  deliveryReplayResponse,
+  requireDeliveryIdempotencyKey,
+  reserveDeliveryReplay,
+} from "../_shared/delivery-idempotency.ts";
 import { authorizeSendCaller } from "../_shared/send-auth.ts";
+import {
+  PROVIDER_UNAVAILABLE_STATUS,
+  unconfiguredDelivery,
+} from "../_shared/unconfigured-delivery.ts";
 import { generateInvitationEmail, isHttpUrl } from "./email-template.ts";
 import { isInvitationEmailServiceCaller } from "./service-authorization.ts";
 
 interface SendInvitationEmailRequest {
+  tenant_id?: string;
   email: string;
   invitation_url: string;
   inviter_name?: string;
@@ -39,6 +53,7 @@ serve(async (req: Request) => {
   const corsResponse = handleCors(req);
   if (corsResponse) return corsResponse;
 
+  let deliveryReservationOpen = false;
   try {
     // --- Verified internal-caller gate (fail-closed). The shared gate first
     // authenticates the bearer; this second authorization check deliberately
@@ -55,7 +70,14 @@ serve(async (req: Request) => {
     }
 
     const body: SendInvitationEmailRequest = await req.json();
-    const { email, invitation_url, inviter_name, role, school_name } = body;
+    const {
+      tenant_id,
+      email,
+      invitation_url,
+      inviter_name,
+      role,
+      school_name,
+    } = body;
 
     if (!email || !invitation_url) {
       return jsonResponse(req, 400, { error: "Missing required fields" });
@@ -79,18 +101,57 @@ serve(async (req: Request) => {
     });
 
     if (!resendApiKey && !sendgridApiKey) {
-      // Simulation mode
-      console.warn("SIMULATED EMAIL:", {
-        to: email,
-        subject: "You're invited!",
-        body: emailHtml,
-      });
-      return jsonResponse(req, 200, {
-        success: true,
-        simulation: true,
-        message: "Email simulated (no API key configured)",
-      });
+      return jsonResponse(
+        req,
+        PROVIDER_UNAVAILABLE_STATUS,
+        unconfiguredDelivery("Email"),
+      );
     }
+
+    const requestKey = requireDeliveryIdempotencyKey(req);
+    const replayIdentity = await buildDeliveryReplayIdentity({
+      path: "/send-invitation-email",
+      tenantId: tenant_id,
+      requestKey,
+      // The recovery URL can be regenerated for the same account. Its token is
+      // deliberately excluded so a retry replays the original delivery result
+      // instead of sending a second, conflicting setup link.
+      payload: { email: email.trim().toLowerCase(), role, school_name },
+    });
+    const replayDb = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+    const replay = deliveryReplayResponse(
+      await reserveDeliveryReplay(
+        replayDb,
+        replayIdentity,
+        "/send-invitation-email",
+        tenant_id,
+      ),
+    );
+    if (replay) {
+      return jsonResponse(
+        req,
+        replay.status,
+        replay.body as Record<string, unknown>,
+      );
+    }
+    deliveryReservationOpen = true;
+    const completedResponse = async (
+      payload: Record<string, unknown>,
+      status = 200,
+    ) => {
+      await completeDeliveryReplay(
+        replayDb,
+        replayIdentity,
+        "/send-invitation-email",
+        status,
+        payload,
+      );
+      deliveryReservationOpen = false;
+      return jsonResponse(req, status, payload);
+    };
 
     // Use Resend if available
     if (resendApiKey) {
@@ -110,10 +171,13 @@ serve(async (req: Request) => {
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || "Failed to send email");
+        return await completedResponse(
+          { success: false, error: "Email provider rejected the invitation" },
+          502,
+        );
       }
 
-      return jsonResponse(req, 200, { success: true, message_id: data.id });
+      return await completedResponse({ success: true, message_id: data.id });
     }
 
     // Use SendGrid as fallback
@@ -133,20 +197,33 @@ serve(async (req: Request) => {
       });
 
       if (!response.ok) {
-        const error = await response.text();
-        throw new Error(`SendGrid error: ${error}`);
+        await response.text();
+        return await completedResponse(
+          { success: false, error: "Email provider rejected the invitation" },
+          502,
+        );
       }
 
-      return jsonResponse(req, 200, { success: true });
+      return await completedResponse({ success: true });
     }
 
-    // Unreachable in practice (the no-provider case returns in simulation mode
+    // Unreachable in practice (the no-provider case returns an unavailable
     // above), but makes the handler's return type total — `serve` requires every
     // path to resolve to a Response, never undefined.
     return jsonResponse(req, 500, { error: "No email provider configured" });
   } catch (error) {
     console.error("Send invitation email error:", error);
-    return jsonResponse(req, 500, { error: "Failed to send email" });
+    if (deliveryReservationOpen) {
+      return jsonResponse(req, 409, {
+        success: false,
+        in_doubt: true,
+        error: "Invitation delivery may have been accepted",
+      });
+    }
+    const status = error instanceof DeliveryIdempotencyError
+      ? error.status
+      : 500;
+    return jsonResponse(req, status, { error: "Failed to send email" });
   }
 });
 

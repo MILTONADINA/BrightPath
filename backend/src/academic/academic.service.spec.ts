@@ -5,8 +5,18 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('AcademicYearsService', () => {
   let service: AcademicYearsService;
 
-  const mockPrismaService = {
-    $transaction: jest.fn(),
+  const mockPrismaService: any = {
+    // remove()/update() now run through runAcademicSerialized, which wraps the
+    // whole guard-then-write in a SERIALIZABLE transaction so a dependent row
+    // cannot be inserted between the dependency count and the delete. Every
+    // test therefore needs $transaction to actually run its callback.
+    $transaction: jest.fn(async (cb: (tx: unknown) => unknown) =>
+      cb(mockPrismaService),
+    ),
+    // lockAcademicParent takes a `SELECT ... FOR UPDATE` on the tenant-owned
+    // parent before checking dependents, so a dependent insert cannot land
+    // between the guard and the delete. Default: the parent row exists.
+    $queryRaw: jest.fn().mockResolvedValue([{ id: '1' }]),
     academic_years: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
@@ -22,6 +32,9 @@ describe('AcademicYearsService', () => {
     },
     terms: {
       count: jest.fn(),
+      // The date-range guard rejects narrowing a year so that an existing term
+      // would fall outside it; default null = no such term.
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     student_enrollments: {
       count: jest.fn(),
@@ -150,53 +163,64 @@ describe('AcademicYearsService', () => {
   });
 
   describe('remove', () => {
-    it('should delete an academic year', async () => {
+    // remove() ARCHIVES rather than deletes. An academic year anchors terms and
+    // grades, course offerings and LMS submissions, fees, timetables and
+    // enrolments, so a hard delete cannot be made safe by counting children —
+    // the counts can never be exhaustive, and a miss destroys history.
+    it('archives the tenant-scoped year instead of deleting it', async () => {
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: '1',
         tenant_id: 'tenant-1',
       });
-      // R9-10: remove() now counts dependent terms/enrollments/invoices scoped
-      // to the tenant BEFORE the deleteMany. No dependents => delete proceeds.
-      mockPrismaService.terms.count.mockResolvedValue(0);
-      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
-      mockPrismaService.invoices.count.mockResolvedValue(0);
-      mockPrismaService.academic_years.deleteMany.mockResolvedValue({
+      mockPrismaService.academic_years.updateMany.mockResolvedValue({
         count: 1,
       });
 
       const result = await service.remove('1', 'tenant-1');
 
       expect(result.count).toBe(1);
-      expect(mockPrismaService.terms.count).toHaveBeenCalledWith({
-        where: { academic_year_id: '1', tenant_id: 'tenant-1' },
-      });
-      expect(mockPrismaService.student_enrollments.count).toHaveBeenCalledWith({
-        where: { academic_year_id: '1', tenant_id: 'tenant-1' },
-      });
-      expect(mockPrismaService.invoices.count).toHaveBeenCalledWith({
-        where: { academic_year_id: '1', tenant_id: 'tenant-1' },
-      });
-      expect(mockPrismaService.academic_years.deleteMany).toHaveBeenCalledWith({
+      expect(mockPrismaService.academic_years.updateMany).toHaveBeenCalledWith({
         where: { id: '1', tenant_id: 'tenant-1' },
+        data: {
+          status: 'archived',
+          is_current: false,
+          updated_at: expect.any(Date),
+        },
       });
+      // The whole point: history survives.
+      expect(
+        mockPrismaService.academic_years.deleteMany,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.academic_years.delete).not.toHaveBeenCalled();
     });
 
-    it('should throw and NOT deleteMany when dependent records exist', async () => {
+    it('still archives — and still never deletes — when dependents exist', async () => {
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: '1',
         tenant_id: 'tenant-1',
       });
-      // R9-10: a dependent term references the year => Conflict, no delete.
       mockPrismaService.terms.count.mockResolvedValue(2);
-      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
-      mockPrismaService.invoices.count.mockResolvedValue(0);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(5);
+      mockPrismaService.invoices.count.mockResolvedValue(3);
+      mockPrismaService.academic_years.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
-      await expect(service.remove('1', 'tenant-1')).rejects.toThrow(
-        /Cannot delete academic year/,
-      );
+      await expect(service.remove('1', 'tenant-1')).resolves.toEqual({
+        count: 1,
+      });
 
       expect(
         mockPrismaService.academic_years.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('archives only within the caller tenant', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(service.remove('1', 'other-tenant')).rejects.toThrow();
+      expect(
+        mockPrismaService.academic_years.updateMany,
       ).not.toHaveBeenCalled();
     });
   });

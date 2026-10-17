@@ -1,7 +1,7 @@
 /**
  * Tests for Attendance page
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 
@@ -19,8 +19,17 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 let mockStats: Record<string, number> | undefined = undefined;
+let requestedDate: string | undefined;
 vi.mock('@/hooks/useAttendanceStats', () => ({
-  useSchoolAttendanceStats: () => ({ data: mockStats }),
+  useSchoolAttendanceStats: (date?: string) => {
+    requestedDate = date;
+    return { data: mockStats };
+  },
+}));
+
+const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: tenant.timezone }, isLoading: false }),
 }));
 
 vi.mock('@/components/attendance/MarkAttendanceTab', () => ({
@@ -41,7 +50,11 @@ describe('Attendance page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockStats = undefined;
+    requestedDate = undefined;
+    tenant.timezone = 'Africa/Nairobi';
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it('renders the page heading', () => {
     render(<Attendance />);
@@ -110,5 +123,15 @@ describe('Attendance page', () => {
     render(<Attendance />);
     expect(screen.getByTestId('tabs')).toBeInTheDocument();
     expect(screen.getByTestId('tabs-list')).toBeInTheDocument();
+  });
+
+  it('requests stats for the tenant calendar day, not UTC', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    tenant.timezone = 'Pacific/Kiritimati';
+
+    render(<Attendance />);
+
+    expect(requestedDate).toBe('2026-08-22');
   });
 });

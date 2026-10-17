@@ -7,14 +7,17 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Box } from "@mui/material";
+import { formatFeeAggregate, type FeeCurrencyResolution } from "@/lib/fee-currency";
+import { exactMoneyRatioPercent } from "@/lib/exact-money";
 
 interface FeeSummary {
-  totalInvoiced: number;
-  totalPaid: number;
-  totalBalance: number;
+  totalInvoiced: string;
+  totalPaid: string;
+  totalBalance: string;
   invoiceCount: number;
   paidCount: number;
   pendingCount: number;
+  currencyResolution: FeeCurrencyResolution;
 }
 
 interface FeeSummaryCardsProps {
@@ -33,7 +36,7 @@ export function FeeSummaryCards({ summary }: FeeSummaryCardsProps) {
         </CardHeader>
         <CardContent>
           <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-            KES {summary.totalInvoiced.toLocaleString()}
+            {formatFeeAggregate(summary.totalInvoiced, summary.currencyResolution)}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             {summary.invoiceCount} invoice(s)
@@ -49,7 +52,7 @@ export function FeeSummaryCards({ summary }: FeeSummaryCardsProps) {
         </CardHeader>
         <CardContent>
           <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
-            KES {summary.totalPaid.toLocaleString()}
+            {formatFeeAggregate(summary.totalPaid, summary.currencyResolution)}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             {summary.paidCount} paid
@@ -65,7 +68,7 @@ export function FeeSummaryCards({ summary }: FeeSummaryCardsProps) {
         </CardHeader>
         <CardContent>
           <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
-            KES {summary.totalBalance.toLocaleString()}
+            {formatFeeAggregate(summary.totalBalance, summary.currencyResolution)}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             {summary.pendingCount} pending
@@ -78,10 +81,10 @@ export function FeeSummaryCards({ summary }: FeeSummaryCardsProps) {
         </CardHeader>
         <CardContent>
           <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-            {summary.totalInvoiced > 0
-              ? Math.round((summary.totalPaid / summary.totalInvoiced) * 100)
-              : 0}
-            %
+            {summary.currencyResolution.kind === "single"
+              ? Math.round(exactMoneyRatioPercent(summary.totalPaid, summary.totalInvoiced) ?? 0) // justified: rounds a dimensionless display percentage, not money
+              : summary.currencyResolution.kind === "empty" ? 0 : "—"}
+            {summary.currencyResolution.kind === "single" || summary.currencyResolution.kind === "empty" ? "%" : ""}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Completion rate</Box>
         </CardContent>

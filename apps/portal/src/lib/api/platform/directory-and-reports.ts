@@ -4,6 +4,8 @@
 
 import { backendApi } from '../backend-api-client';
 import type { AuditLogEntry, Tenant } from './types';
+import { fetchAllPlatformTenantRows } from './tenant-pages';
+import { fetchAllFilteredAuditLogs } from './audit-log-pages';
 
 // ============================================================================
 // TENANT DIRECTORY
@@ -15,9 +17,9 @@ export interface TenantDirectoryEntry {
   slug?: string;
   status: 'active' | 'suspended' | 'pending';
   plan?: string;
-  school_count: number;
-  student_count: number;
-  staff_count: number;
+  school_count?: number;
+  student_count?: number;
+  staff_count?: number;
   subscription_end?: string;
   created_at: string;
 }
@@ -26,17 +28,15 @@ export interface TenantRegistryEntry extends TenantDirectoryEntry {
   admin_email?: string;
   admin_name?: string;
   last_login?: string;
-  revenue_mtd?: number;
+  revenue_mtd?: string;
 }
 
 export async function fetchTenantsForDirectory(): Promise<TenantDirectoryEntry[]> {
-  const { data } = await backendApi.get<TenantDirectoryEntry[]>('/platform/tenants/directory');
-  return data;
+  return fetchAllPlatformTenantRows<TenantDirectoryEntry>();
 }
 
 export async function fetchTenantRegistry(): Promise<TenantRegistryEntry[]> {
-  const { data } = await backendApi.get<TenantRegistryEntry[]>('/platform/tenants/registry');
-  return data;
+  return fetchAllPlatformTenantRows<TenantRegistryEntry>();
 }
 
 export async function suspendTenant(tenantId: string): Promise<{ success: boolean }> {
@@ -74,8 +74,8 @@ export async function fetchTenantPrincipal(tenantId: string): Promise<TenantPrin
 // ============================================================================
 
 export async function fetchTenantsWithPlans(): Promise<Tenant[]> {
-  const { data } = await backendApi.get<Tenant[]>('/platform/tenants');
-  return data.map((tenant) => ({
+  const tenants = await fetchAllPlatformTenantRows<Tenant>();
+  return tenants.map((tenant) => ({
     ...tenant,
     plan: tenant.subscription_tier ?? tenant.plan,
   }));
@@ -144,10 +144,7 @@ export interface FilteredAuditLogEntry extends AuditLogEntry {
 }
 
 export async function fetchFilteredAuditLogs(filters: AuditLogFilters): Promise<FilteredAuditLogEntry[]> {
-  const { data } = await backendApi.get<FilteredAuditLogEntry[]>('/platform/audit-logs/search', {
-    params: filters,
-  });
-  return data;
+  return fetchAllFilteredAuditLogs<FilteredAuditLogEntry>(filters);
 }
 
 export async function fetchAuditLogActions(): Promise<string[]> {
@@ -157,24 +154,6 @@ export async function fetchAuditLogActions(): Promise<string[]> {
 
 export async function fetchAuditLogEntityTypes(): Promise<string[]> {
   const { data } = await backendApi.get<string[]>('/platform/audit-logs/entity-types');
-  return data;
-}
-
-// ============================================================================
-// ONBOARDING STATUS
-// ============================================================================
-
-export interface TenantOnboarding {
-  tenant_id: string;
-  tenant_name: string;
-  steps_completed: string[];
-  total_steps: number;
-  completion_percentage: number;
-  last_activity?: string;
-}
-
-export async function fetchTenantsOnboardingStatus(): Promise<TenantOnboarding[]> {
-  const { data } = await backendApi.get<TenantOnboarding[]>('/platform/onboarding-status');
   return data;
 }
 

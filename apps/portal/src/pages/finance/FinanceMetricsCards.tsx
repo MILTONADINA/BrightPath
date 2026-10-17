@@ -3,15 +3,23 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils";
+import { formatFeeAggregate } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 
 interface FinanceMetricsCardsProps {
-  totalCollected: number;
-  totalPending: number;
+  totalCollected: string;
+  totalPending: string;
   pendingCount: number;
   collectionRate: number;
-  totalInvoiced: number;
+  totalInvoiced: string;
+  /**
+   * ISO-4217 unit /finance/summary narrowed its aggregate to. The server names
+   * it precisely so a consumer does not have to guess — and a guessed symbol
+   * misstates the debt (invoice-stats.helper.ts). `null` means the server named
+   * none, in which case the amount is shown WITHOUT a fabricated unit rather
+   * than defaulted to KES.
+   */
+  currency: string | null;
 }
 
 export function FinanceMetricsCards({
@@ -20,7 +28,13 @@ export function FinanceMetricsCards({
   pendingCount,
   collectionRate,
   totalInvoiced,
+  currency,
 }: FinanceMetricsCardsProps) {
+  const money = (amount: unknown) =>
+    formatFeeAggregate(
+      amount,
+      currency ? { kind: "single", currency } : { kind: "unavailable" },
+    );
   return (
     <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
       <Card>
@@ -32,7 +46,7 @@ export function FinanceMetricsCards({
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-            {formatCurrency(totalCollected)}
+            {money(totalCollected)}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
             Sum of all paid invoices
@@ -49,7 +63,7 @@ export function FinanceMetricsCards({
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-            {formatCurrency(totalPending)}
+            {money(totalPending)}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
             Total unpaid amount
@@ -84,7 +98,7 @@ export function FinanceMetricsCards({
             {collectionRate.toFixed(1)}%
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-            Of {formatCurrency(totalInvoiced)} invoiced
+            Of {money(totalInvoiced)} invoiced
           </Box>
         </CardContent>
       </Card>

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
-import { fetchGradesWithRelations } from "@/lib/api/grades";
+import { fetchGradesWithRelations, fetchEffectiveGradeScale } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import {
@@ -15,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface GradesTableProps {
   searchQuery: string;
@@ -55,7 +57,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
     navigate(`/teacher/grade-entry?gradeId=${gradeId}`);
   };
 
-  const { data: grades, isLoading } = useQuery({
+  const { data: grades, isLoading, error, refetch } = useQuery({
     queryKey: ["grades", searchQuery],
     queryFn: async () => {
       // Define the expected return type to avoid "Type instantiation is excessively deep" error
@@ -65,17 +67,37 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
     },
   });
 
+  // INV-CONTRACT-006: the badge is the SCHOOL'S band label. This used to be a
+  // private A>=80/B>=70/C>=60/D>=50/F ladder that no tenant configured and the
+  // server stamps none of — the same table's rows carried one letter and the
+  // student's own page another. With no scale (unset, or a failed read) the
+  // percentage stands alone rather than a fabricated band.
+  const { data: gradeBands } = useQuery({
+    queryKey: ["effective-grade-scale"],
+    queryFn: fetchEffectiveGradeScale,
+    staleTime: 10 * 60 * 1000,
+  });
+
   const getGradeBadge = (score: number, totalMarks: number) => {
-    const percentage = (score / totalMarks) * 100;
-    if (percentage >= 80) return <Badge>A</Badge>;
-    if (percentage >= 70) return <Badge variant="secondary">B</Badge>;
-    if (percentage >= 60) return <Badge variant="outline">C</Badge>;
-    if (percentage >= 50) return <Badge variant="outline">D</Badge>;
-    return <Badge variant="destructive">F</Badge>;
+    const percentage = totalMarks > 0 ? (score / totalMarks) * 100 : 0;
+    const letter = letterFromScale(percentage, gradeBands);
+    if (!letter) {
+      return (
+        <Box component="span" sx={{ color: 'text.secondary' }}>
+          {percentage.toFixed(0)}%
+        </Box>
+      );
+    }
+    return (
+      <Badge variant={percentage >= 50 ? "default" : "destructive"}>{letter}</Badge>
+    );
   };
 
   if (isLoading) {
     return <Box sx={{ textAlign: 'center', py: 4 }}>Loading grades...</Box>;
+  }
+  if (error) {
+    return <ErrorState error={error} title="Grades unavailable" retry={() => void refetch()} />;
   }
 
   return (

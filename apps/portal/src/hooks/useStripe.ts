@@ -17,7 +17,10 @@ export function useInitiateStripePayment() {
       amount,
     }: {
       invoiceId: string;
-      amount: number;
+      // INV-MONEY-002: StripeIntentDto.amount is @IsExactMoney — an exact
+      // decimal string. Callers pass the user's typed text or a ledger-derived
+      // balance already normalized with `normalizeExactMoney`.
+      amount: string;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
@@ -26,7 +29,7 @@ export function useInitiateStripePayment() {
 
       // Create payment intent via edge function
       const data = await financialApi.createStripePaymentIntent(invoiceId, amount);
-      if (!data?.clientSecret || !data?.paymentIntentId) {
+      if (!data?.clientSecret || !data?.paymentIntentId || !data?.publishableKey) {
         throw new Error("Stripe did not return a usable payment intent");
       }
 
@@ -42,12 +45,16 @@ export function useInitiateStripePayment() {
 
       return {
         success: true,
-        // The backend has already persisted the canonical pending row. It does
-        // not return that database row id, so never fabricate one for polling.
-        paymentId: undefined,
         clientSecret: data.clientSecret,
-        checkoutUrl: undefined,
         paymentIntentId: data.paymentIntentId,
+        publishableKey: data.publishableKey,
+        // OUR payments row id. Status tracking must use this, not the Stripe
+        // `pi_…` id: GET /finance/payments/:id is behind a ParseUUIDPipe.
+        paymentId: data.paymentId,
+        // The unit the intent was actually raised in (the invoice's own
+        // currency). Dropping it here is what left the card-confirmation UI
+        // with nothing to label the amount with but a "KES" literal.
+        currency: data.currency,
       };
     },
     onSuccess: (data) => {

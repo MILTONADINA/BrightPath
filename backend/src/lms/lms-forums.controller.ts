@@ -22,28 +22,11 @@ import { CreateForumPostDto } from './dto/create-forum-post.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-
-/** Staff who may open a discussion forum. */
-const FORUM_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.HOD,
-  UserRole.REGISTRAR,
-  UserRole.TEACHER,
-] as const;
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { LMS_FORUM_AUTHOR_ROLES } from './lms-access-roles';
 
 /** Anyone who may participate in a forum (staff + students). */
-const POST_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.HOD,
-  UserRole.REGISTRAR,
-  UserRole.TEACHER,
-  UserRole.STUDENT,
-] as const;
+const POST_ROLES = [...LMS_FORUM_AUTHOR_ROLES, UserRole.STUDENT] as const;
 
 /**
  * LmsForumsController — create discussion forums and forum posts. Split into
@@ -59,14 +42,18 @@ export class LmsForumsController {
 
   @Post('forums')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...FORUM_ROLES)
+  @Roles(...LMS_FORUM_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Create a discussion forum' })
   @ApiResponse({ status: 201, description: 'Forum created' })
   createForum(
     @Body() dto: CreateDiscussionForumDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.createForum(req.user.sub, dto);
+    return this.service.createForum(
+      req.user.sub,
+      dto,
+      req.authorizedRoleRows ?? [],
+    );
   }
 
   @Post('forums/:forumId/posts')
@@ -78,8 +65,13 @@ export class LmsForumsController {
   createPost(
     @Param('forumId', ParseUUIDPipe) forumId: string,
     @Body() dto: CreateForumPostDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.createPost(req.user.sub, forumId, dto);
+    return this.service.createPost(
+      req.user.sub,
+      forumId,
+      dto,
+      req.authorizedRoleRows ?? [],
+    );
   }
 }

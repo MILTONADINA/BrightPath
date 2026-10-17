@@ -6,6 +6,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { toast } from "sonner";
@@ -32,7 +33,7 @@ const ParentProfile = () => {
     data_sharing_consent: false,
   });
 
-  const { data: profileDetails, isLoading: profileLoading } = useQuery({
+  const { data: profileDetails, isLoading: profileLoading, error: profileError, refetch: refetchProfile } = useQuery({
     queryKey: ["parent-profile", user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
@@ -41,7 +42,7 @@ const ParentProfile = () => {
     enabled: !!user?.id,
   });
 
-  const { data: savedPreferences, isLoading: preferencesLoading } = useQuery({
+  const { data: savedPreferences, isLoading: preferencesLoading, error: preferencesError, refetch: refetchPreferences } = useQuery({
     queryKey: ["parent-preferences", user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
@@ -124,6 +125,12 @@ const ParentProfile = () => {
       </Box>
     );
   }
+
+  // INV-TRUTH-001 / INV-TRUTH-005: read failures are not blank profile data,
+  // and the local consent defaults must never become saveable persisted state
+  // while the real preferences are unavailable.
+  const readError = profileError ?? preferencesError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchProfile(), refetchPreferences()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

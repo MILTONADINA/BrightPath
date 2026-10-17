@@ -1,5 +1,5 @@
 // Regression test for the R78 settlement-flip gap after the R96 atomic rewrite:
-// a resolved RPC error must still return false so Airtel retries. PostgreSQL now
+// a resolved transport error must still return false so Airtel retries. PostgreSQL
 // owns both the payment flip and invoice write in one transaction.
 //
 // Run: deno test --no-lock --no-check --allow-all supabase/functions/airtel-webhook/subscription-flip-error_test.ts
@@ -9,7 +9,7 @@ import { reconcileSubscription } from "./index.ts";
 const SUB = {
   id: "sub-1",
   invoice_id: "inv-1",
-  amount: 5000,
+  amount: "5000.00",
   tenant_id: "tenant-1",
 };
 
@@ -17,8 +17,8 @@ function makeSupabase() {
   const rpcCalls: string[] = [];
   const directWrites: string[] = [];
   const client = {
-    rpc(functionName: string) {
-      rpcCalls.push(functionName);
+    settleMobileMoney(request: Record<string, unknown>) {
+      rpcCalls.push(String(request.kind));
       return Promise.resolve({
         data: null,
         error: { message: "connection reset" },
@@ -49,12 +49,19 @@ function makeSupabase() {
 
 Deno.test("Airtel: a failed completed-flip write returns false (handler 5xx -> retry), never success over an unpersisted settlement", async () => {
   const { client, rpcCalls, directWrites } = makeSupabase();
-  const ok = await reconcileSubscription(client, SUB, "TS", 5000, undefined);
+  const ok = await reconcileSubscription(
+    client,
+    SUB,
+    "TS",
+    5000,
+    undefined,
+    "airtel-ref-1",
+  );
   assertEquals(
     ok,
-    false,
+    "retryable",
     "a resolved { error } on the completed-flip must NOT be reported as reconciled",
   );
-  assertEquals(rpcCalls, ["settle_mobile_money_subscription_payment"]);
+  assertEquals(rpcCalls, ["subscription"]);
   assertEquals(directWrites, [], "no separate payment/invoice write remains");
 });

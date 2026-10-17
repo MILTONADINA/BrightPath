@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, act } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, act, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,12 +9,20 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const updateMutateAsync = vi.fn().mockResolvedValue({ id: 'term-1' });
 const createMutateAsync = vi.fn().mockResolvedValue({ id: 'term-new' });
+const termsWire = vi.hoisted(() => ({
+  terms: [] as unknown[],
+  termsError: null as Error | null,
+  years: [] as unknown[],
+  yearsError: null as Error | null,
+  refetchTerms: vi.fn(),
+  refetchYears: vi.fn(),
+}));
 
 const sampleTerm = {
   id: 'term-1',
@@ -28,11 +36,11 @@ const sampleTerm = {
 };
 
 vi.mock('@/hooks/useAcademicData', () => ({
-  useTerms: () => ({ data: [sampleTerm], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useTerms: () => ({ data: termsWire.terms, isLoading: false, error: termsWire.termsError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: termsWire.refetchTerms }),
   useCreateTerm: () => ({ data: null, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: createMutateAsync, isPending: false, refetch: vi.fn() }),
   useUpdateTerm: () => ({ data: null, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: updateMutateAsync, isPending: false, refetch: vi.fn() }),
   useDeleteTerm: () => ({ data: null, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAcademicYears: () => ({ data: [{ id: 'ay-1', name: '2026' }], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAcademicYears: () => ({ data: termsWire.years, isLoading: false, error: termsWire.yearsError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: termsWire.refetchYears })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -76,9 +84,23 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TermsTab', () => {
+  beforeEach(() => {
+    termsWire.terms = [sampleTerm];
+    termsWire.termsError = null;
+    termsWire.years = [{ id: 'ay-1', name: '2026' }];
+    termsWire.yearsError = null;
+  });
+
   it('renders TermsTab without crashing', () => {
     const { container } = wrap(<TermsTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not present a failed terms read as an empty term list', () => {
+    termsWire.termsError = new Error('terms unavailable');
+    wrap(<TermsTab />);
+    expect(screen.getByText('Terms unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No Terms')).toBeNull();
   });
 
   it('strips academic_year_id from the update payload on the edit path (UpdateTermDto whitelist)', async () => {

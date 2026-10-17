@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { refundOrganizationWhere } from './finance-organization-scope.helper';
 
 /**
  * Atomic compare-and-set for a pending refund decision (approve/reject).
@@ -11,15 +12,22 @@ import { PrismaService } from '../prisma/prisma.service';
  * Returns the freshly re-read row.
  */
 export async function claimPendingRefund(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   id: string,
   tenantId: string,
   // Unchecked variant: allows setting the scalar FK approved_by (the relation's
   // backing column) directly in updateMany — the checked MutationInput omits it.
   data: Prisma.refundsUncheckedUpdateManyInput,
+  actorScope?: ActorOrganizationScope,
 ) {
   const claimed = await prisma.refunds.updateMany({
-    where: { id, tenant_id: tenantId, status: 'pending' },
+    where: {
+      id,
+      tenant_id: tenantId,
+      status: 'pending',
+      deleted_at: null,
+      ...refundOrganizationWhere(actorScope, tenantId),
+    },
     data,
   });
   if (claimed.count === 0) {
@@ -27,5 +35,12 @@ export async function claimPendingRefund(
       'Refund was already decided by a concurrent request',
     );
   }
-  return prisma.refunds.findFirst({ where: { id, tenant_id: tenantId } });
+  return prisma.refunds.findFirst({
+    where: {
+      id,
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...refundOrganizationWhere(actorScope, tenantId),
+    },
+  });
 }

@@ -6,7 +6,7 @@
  */
 import { createAuthenticatedApiClient } from '@brightpath/shared/api';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
 
@@ -27,12 +27,18 @@ if (!baseURL && isProd) {
 const finalBaseURL = baseURL;
 
 async function getSupabaseAccessToken(requestConfig: { url?: string }) {
-    let { data: { session } } = await supabase.auth.getSession();
+    const {
+        data: initialSessionData,
+        error: sessionError,
+    } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    let session = initialSessionData.session;
 
     // If no session, try refreshing - this handles timing issues during page load
     if (!session) {
         prodConsole.warn('[BackendAPI] No session found, attempting refresh...');
         const refreshResult = await supabase.auth.refreshSession();
+        if (refreshResult.error) throw refreshResult.error;
         session = refreshResult.data.session;
     }
 
@@ -44,7 +50,27 @@ async function getSupabaseAccessToken(requestConfig: { url?: string }) {
 
 async function refreshSupabaseAccessToken() {
     const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
-    return session && !refreshError ? session.access_token : null;
+    if (refreshError) throw refreshError;
+    return session?.access_token ?? null;
+}
+
+function redirectToMfa(): void {
+    // MfaPolicyGuard allows the enrolment page itself, avoiding a loop.
+    const target = '/security/mfa';
+    if (typeof window !== 'undefined' && window.location.pathname !== target) {
+        window.location.assign(target);
+    }
+}
+
+function hasCanonicalMfaError(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) return false;
+    const response = (error as { response?: { status?: number; data?: unknown } }).response;
+    if (response?.status !== 403 || typeof response.data !== 'object' || response.data === null) {
+        return false;
+    }
+    const envelopeError = (response.data as { error?: unknown }).error;
+    return typeof envelopeError === 'object' && envelopeError !== null &&
+        (envelopeError as { code?: unknown }).code === 'MFA_REQUIRED';
 }
 
 export const backendApi = createAuthenticatedApiClient({
@@ -54,7 +80,6 @@ export const backendApi = createAuthenticatedApiClient({
     refreshAccessToken: refreshSupabaseAccessToken,
     events: {
         accessTokenError: (error) => {
-            // Do not block the request; let the backend enforce auth.
             prodConsole.warn('[BackendAPI] Failed to get session:', error);
         },
         unauthorized: () => {
@@ -64,11 +89,7 @@ export const backendApi = createAuthenticatedApiClient({
             prodConsole.error('[BackendAPI] Failed to refresh session:', error);
         },
         mfaRequired: () => {
-            // MfaPolicyGuard allows the enrolment page itself, avoiding a loop.
-            const target = '/security/mfa';
-            if (typeof window !== 'undefined' && window.location.pathname !== target) {
-                window.location.assign(target);
-            }
+            redirectToMfa();
         },
         serverError: (error) => {
             const { method, url } = error.config || {};
@@ -86,6 +107,40 @@ export const backendApi = createAuthenticatedApiClient({
         },
     },
 });
+
+const NETWORK_RETRYABLE_READ_METHODS = new Set(['get', 'head', 'options']);
+
+// The shared transport's cold-start retry uses __coldStartRetry as its replay
+// marker. Pre-mark mutations so an ambiguous network failure is returned to the
+// caller instead of replaying a payment, message, or other side effect.
+backendApi.interceptors.request.use((requestConfig) => {
+    const method = (requestConfig.method ?? 'get').toLowerCase();
+    if (!NETWORK_RETRYABLE_READ_METHODS.has(method)) {
+        requestConfig.__coldStartRetry = true;
+    }
+    const impersonationToken = typeof sessionStorage === 'undefined'
+        ? null
+        : sessionStorage.getItem('impersonation_token');
+    if (impersonationToken) {
+        if (typeof requestConfig.headers.set === 'function') {
+            requestConfig.headers.set('X-Impersonation-Token', impersonationToken);
+        } else {
+            requestConfig.headers['X-Impersonation-Token'] = impersonationToken;
+        }
+    }
+    return requestConfig;
+});
+
+// The shared transport also accepts older error shapes. The NestJS exception
+// filter's canonical envelope is { error: { code } }, so keep this portal-side
+// compatibility interceptor until all generated/shared clients consume it.
+backendApi.interceptors.response.use(
+    (response) => response,
+    (error: unknown) => {
+        if (hasCanonicalMfaError(error)) redirectToMfa();
+        return Promise.reject(error);
+    },
+);
 
 /**
  * Checks the health of the Supabase backend.

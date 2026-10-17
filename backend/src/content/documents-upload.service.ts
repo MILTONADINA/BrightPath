@@ -1,4 +1,9 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -102,11 +107,24 @@ export class DocumentsUploadService {
     this.assertFile(file);
     const tenantId = await this.tenant(userId);
     const { path } = await this.putObject(tenantId, file);
-    const { data } = await this.bucket().createSignedUrl(
+    const signedUrl = await insertOrCompensate(
+      this.bucket(),
       path,
-      SIGNED_URL_TTL_SECONDS,
+      async () => {
+        const { data, error } = await this.bucket().createSignedUrl(
+          path,
+          SIGNED_URL_TTL_SECONDS,
+        );
+        if (error || !data?.signedUrl) {
+          throw new InternalServerErrorException(
+            'Failed to create a document download URL',
+          );
+        }
+        return data.signedUrl;
+      },
+      this.logger,
     );
-    return { url: data?.signedUrl ?? '', path };
+    return { url: signedUrl, path };
   }
 
   /** POST /documents — store bytes and persist the document metadata row. */

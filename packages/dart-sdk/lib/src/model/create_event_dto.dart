@@ -18,7 +18,8 @@ part 'create_event_dto.g.dart';
 /// * [maxAttendees] - Maximum attendees
 /// * [organizerId] - Organizer user ID
 @BuiltValue()
-abstract class CreateEventDto implements Built<CreateEventDto, CreateEventDtoBuilder> {
+abstract class CreateEventDto
+    implements Built<CreateEventDto, CreateEventDtoBuilder> {
   /// Event name
   @BuiltValueField(wireName: r'event_name')
   String get eventName;
@@ -45,16 +46,19 @@ abstract class CreateEventDto implements Built<CreateEventDto, CreateEventDtoBui
 
   CreateEventDto._();
 
-  factory CreateEventDto([void updates(CreateEventDtoBuilder b)]) = _$CreateEventDto;
+  factory CreateEventDto([void updates(CreateEventDtoBuilder b)]) =
+      _$CreateEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEventDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateEventDto> get serializer => _$CreateEventDtoSerializer();
+  static Serializer<CreateEventDto> get serializer =>
+      _$CreateEventDtoSerializer();
 }
 
-class _$CreateEventDtoSerializer implements PrimitiveSerializer<CreateEventDto> {
+class _$CreateEventDtoSerializer
+    implements PrimitiveSerializer<CreateEventDto> {
   @override
   final Iterable<Type> types = const [CreateEventDto, _$CreateEventDto];
 
@@ -112,7 +116,11 @@ class _$CreateEventDtoSerializer implements PrimitiveSerializer<CreateEventDto> 
     CreateEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -197,4 +205,3 @@ class _$CreateEventDtoSerializer implements PrimitiveSerializer<CreateEventDto> 
     return result.build();
   }
 }
-

@@ -4,12 +4,14 @@ import { ApiProperty } from '@nestjs/swagger';
 const ASSESSMENT_STATUSES = [
   'draft',
   'published',
+  'submitted',
   'verified',
   'released',
 ] as const;
 
-// The qualified name keeps Swagger from advertising the assessments module's
-// extra "submitted" state on this grades route, whose validator rejects it.
+// The qualified name avoids a Swagger collision with the assessments module.
+// `submitted` is the only source state accepted by the HOD approval endpoint,
+// so the generic teacher transition must be able to reach it.
 export class GradesUpdateAssessmentStatusDto {
   @ApiProperty({
     description: 'New status for the assessment',

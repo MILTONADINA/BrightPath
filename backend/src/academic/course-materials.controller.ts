@@ -15,9 +15,13 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { LmsMaterialsQueryService } from '../lms/lms-materials-query.service';
+import {
+  ACADEMIC_COURSE_MATERIAL_READ_ROLES,
+  ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+} from './academic-course-material-policy.roles';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,13 +40,7 @@ export class CourseMaterialsController {
   constructor(private readonly materialsQuery: LmsMaterialsQueryService) {}
 
   @Get()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.STUDENT,
-  )
+  @Roles(...ACADEMIC_COURSE_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for a class section' })
   @ApiQuery({ name: 'classId', description: 'Class section UUID' })
   @ApiResponse({ status: 200, description: 'List of course materials' })
@@ -57,25 +55,20 @@ export class CourseMaterialsController {
       throw new BadRequestException('classId must be a valid UUID');
     }
 
-    // The query service applies the enrollment + visibility gate: staff see
-    // every row, a student only gets published material for a class they are
-    // enrolled in (never private drafts / non-enrolled classes).
+    // The query service pairs staff authority with its role-row school. A
+    // learner branch sees only published enrolled material, even when the same
+    // caller is staff in another school.
     return this.materialsQuery.listRawForClass({
       tenantId: req.user?.tenant_id ?? '',
       userId: req.user?.sub,
       userRoles: req.userRoles ?? [],
       classId: id,
+      staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
     });
   }
 
   @Get('by-courses')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.STUDENT,
-  )
+  @Roles(...ACADEMIC_COURSE_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for a set of courses' })
   @ApiQuery({
     name: 'courseIds',
@@ -104,6 +97,7 @@ export class CourseMaterialsController {
       userId: req.user?.sub,
       userRoles: req.userRoles ?? [],
       courseIds: ids,
+      staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
     });
   }
 }

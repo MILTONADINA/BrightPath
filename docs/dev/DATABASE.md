@@ -5,7 +5,8 @@
 BrightPath uses PostgreSQL via Supabase with:
 - Row-Level Security (RLS) for tenant isolation
 - 100+ tables with comprehensive migrations
-- Supabase Realtime for live updates
+- A durable PostgreSQL event feed exposed and reauthorized through NestJS;
+  clients never subscribe to business tables through Supabase Realtime
 
 ---
 
@@ -16,7 +17,8 @@ BrightPath uses PostgreSQL via Supabase with:
 Use your Supabase cloud project for development.
 
 ```bash
-# Set credentials in .env
+# Transitional portal Auth configuration only; these public values never
+# authorize direct database/business access and leave the browser after ADR-005
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your-anon-key
 ```

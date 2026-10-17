@@ -14,10 +14,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Box } from "@mui/material";
 
 export default function AdvancedAnalytics() {
-  const { templates, isLoading, deleteTemplate } = useReportTemplates();
+  const { templates, isLoading, error, refetch, deleteTemplate } = useReportTemplates();
   const [selectedTab, setSelectedTab] = useState("templates");
 
   const getTypeIcon = (_type: string) => {
@@ -43,7 +44,7 @@ export default function AdvancedAnalytics() {
             <CalendarTodayIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Scheduled Reports
           </TabsTrigger>
-          <TabsTrigger value="builder">
+          <TabsTrigger value="builder" disabled={isLoading || Boolean(error)}>
             <BarChartIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Report Builder
           </TabsTrigger>
@@ -52,6 +53,14 @@ export default function AdvancedAnalytics() {
         <TabsContent value="templates" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 3 }}>
           {isLoading ? (
             <Box sx={{ textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>Loading templates...</Box>
+          ) : error ? (
+            <ErrorState
+              error={error}
+              title="Report templates unavailable"
+              message="Templates could not be loaded. Retry before creating or deleting templates."
+              retry={() => { void refetch(); }}
+              retryLabel="Retry templates"
+            />
           ) : templates.length === 0 ? (
             <Card>
               <CardContent sx={{ textAlign: 'center', py: 6 }}>
@@ -115,7 +124,7 @@ export default function AdvancedAnalytics() {
         </TabsContent>
 
         <TabsContent value="builder" sx={{ mt: 3 }}>
-          <ReportBuilder />
+          {!isLoading && !error && <ReportBuilder />}
         </TabsContent>
       </Tabs>
     </Box>

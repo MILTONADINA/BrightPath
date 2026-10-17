@@ -40,8 +40,8 @@ export function CoursePreviewTable({ parsedData }: CoursePreviewTableProps) {
                 <TableHead>Code</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Program</TableHead>
-                <TableHead>Department</TableHead>
                 <TableHead>Credits</TableHead>
+                <TableHead>Description</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -52,8 +52,8 @@ export function CoursePreviewTable({ parsedData }: CoursePreviewTableProps) {
                   </TableCell>
                   <TableCell>{course.name}</TableCell>
                   <TableCell>{course.program}</TableCell>
-                  <TableCell>{course.department || "-"}</TableCell>
                   <TableCell>{course.credits || "-"}</TableCell>
+                  <TableCell>{course.description || "-"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

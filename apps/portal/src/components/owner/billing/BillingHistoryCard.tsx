@@ -7,36 +7,32 @@ import ErrorIcon from "@mui/icons-material/Error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
-import { BillingHistoryItem } from "@/types/common";
+import type { BillingHistoryItem } from "@/lib/api/financial/subscriptions";
 import { Box } from "@mui/material";
 
 export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] }) {
-  const getEventIcon = (eventType: string) => {
+  const getEventIcon = (eventType: BillingHistoryItem["type"]) => {
     switch (eventType) {
-      case "invoice_generated":
+      case "invoice":
         return <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
-      case "payment_received":
+      case "payment":
         return <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
-      case "reminder_sent":
+      case "refund":
         return <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
-      case "invoice_paid":
+      case "credit":
         return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
-      case "invoice_overdue":
-        return <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
       default:
         return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
     }
   };
 
-  const getEventBadgeVariant = (eventType: string): "default" | "destructive" | "secondary" | "outline" => {
+  const getEventBadgeVariant = (eventType: BillingHistoryItem["type"]): "default" | "destructive" | "secondary" | "outline" => {
     switch (eventType) {
-      case "invoice_paid":
-      case "payment_received":
+      case "payment":
+      case "credit":
         return "default";
-      case "invoice_overdue":
+      case "refund":
         return "destructive";
-      case "reminder_sent":
-        return "secondary";
       default:
         return "outline";
     }
@@ -64,22 +60,20 @@ export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] 
             ) : (
               history.map((item) => (
                 <Box key={item.id} sx={{ display: 'flex', gap: 1.5, pb: 2, borderBottom: 1, borderColor: 'divider', '&:last-child': { border: 'none' } }}>
-                  <Box sx={{ mt: 0.5 }}>{getEventIcon(item.event_type)}</Box>
+                  <Box sx={{ mt: 0.5 }}>{getEventIcon(item.type)}</Box>
                   <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Box sx={{ fontWeight: 500 }}>{item.description}</Box>
-                      <Badge variant={getEventBadgeVariant(item.event_type)}>
-                        {item.event_type.replace(/_/g, " ")}
+                      <Badge variant={getEventBadgeVariant(item.type)}>
+                        {item.type}
                       </Badge>
+                    </Box>
+                    <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
+                      {item.currency} {item.amount} · Balance {item.currency} {item.balance_after}
                     </Box>
                     <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {format(new Date(item.created_at), "MMM dd, yyyy 'at' h:mm a")}
                     </Box>
-                    {item.metadata !== undefined && item.metadata !== null && typeof item.metadata === 'object' ? (
-                      <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace', bgcolor: 'grey.100', p: 1, borderRadius: 1, mt: 1, overflowX: 'auto' }}>
-                        <Box component="pre" sx={{ whiteSpace: 'pre-wrap' }}>{String(JSON.stringify(item.metadata, null, 2))}</Box>
-                      </Box>
-                    ) : null}
                   </Box>
                 </Box>
               ))

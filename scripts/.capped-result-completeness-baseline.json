@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "invariant": "INV-TRUTH-004",
+  "policy": "exact-fingerprint non-growth ratchet",
+  "findings": {
+    "backend": [],
+    "portal": [],
+    "flutter": [],
+    "edge": []
+  }
+}

@@ -7,10 +7,12 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
-import '../../../core/offline/sync_payloads_field_ops.dart';
+import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
+import '../../../core/time/tenant_clock_provider.dart';
 import '../../../shared/utils/uuid_validation.dart';
+import 'clinic_visit_offline_enqueue.dart';
 
 // showClinicVisitSaveSnackBar lives in clinic_visit_save_feedback.dart
 // (file-size budget); re-exported so existing imports keep working.
@@ -51,6 +53,8 @@ class ClinicVisitSaveService {
   final IsOnline _isOnline;
   final EnqueueSync _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
+  final UserIdProvider _userIdProvider;
+  final DateTime Function() _now;
 
   /// Default constructor wires the service from a [WidgetRef]. Production call
   /// sites use this; tests use [ClinicVisitSaveService.withDeps].
@@ -58,7 +62,9 @@ class ClinicVisitSaveService {
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueueSync = ref.read(enqueueSyncProvider),
-        _tenantIdProvider = (() => ref.read(authProvider).tenantId);
+        _tenantIdProvider = (() => ref.read(authProvider).tenantId),
+        _userIdProvider = (() => ref.read(authProvider).user?.id),
+        _now = (() => ref.read(tenantClockProvider).now);
 
   /// Test-only constructor with explicit dependencies.
   @visibleForTesting
@@ -67,10 +73,14 @@ class ClinicVisitSaveService {
     required IsOnline isOnline,
     required EnqueueSync enqueueSync,
     required TenantIdProvider tenantIdProvider,
+    UserIdProvider? userIdProvider,
+    DateTime Function()? now,
   })  : _apiPost = apiPost,
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
-        _tenantIdProvider = tenantIdProvider;
+        _tenantIdProvider = tenantIdProvider,
+        _userIdProvider = userIdProvider ?? (() => null),
+        _now = now ?? DateTime.now;
 
   static ApiPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
@@ -90,22 +100,32 @@ class ClinicVisitSaveService {
     String? notes,
     bool? returnToClass,
     String? status,
+    DateTime Function()? now,
   }) async {
     // Backend @IsUUID() rejects a non-UUID student_id — online with a 400,
-    // offline on EVERY replay until silent eviction (medical-record loss).
     // The picker binds a real UUID; this keeps any call site poison-op-safe.
     if (!isUuid(studentId)) {
       return const ClinicVisitSaveResult(
         success: false,
-        errorMessage:
-            'Select a student from the search results before saving.',
+        errorMessage: 'Select a student from the search results before saving.',
+      );
+    }
+    if (temperature != null &&
+        (temperature.toDouble() * 10).roundToDouble() !=
+            temperature.toDouble() * 10) {
+      return const ClinicVisitSaveResult(
+        success: false,
+        errorMessage: 'Temperature must use at most one decimal place.',
       );
     }
     final visitId = _uuid.v4();
+    final occurrence = ClinicVisitOccurrence.from((now ?? _now)());
     final body = <String, dynamic>{
       'id': visitId,
       'student_id': studentId,
       'complaint': complaint,
+      'visit_date': occurrence.date,
+      'visit_time': occurrence.time,
       if (diagnosis != null && diagnosis.isNotEmpty) 'diagnosis': diagnosis,
       if (treatment != null && treatment.isNotEmpty) 'treatment': treatment,
       if (temperature != null) 'temperature': temperature,
@@ -114,10 +134,20 @@ class ClinicVisitSaveService {
       if (status != null) 'status': status,
     };
 
-    // Re-queues the SAME visitId offline so a committed-but-lost write dedupes.
+    final owner = captureSyncOwner(_tenantIdProvider, _userIdProvider);
+    if (owner == null) {
+      return const ClinicVisitSaveResult(
+        success: false,
+        errorMessage: syncOwnerUnavailableMessage,
+      );
+    }
+
     Future<ClinicVisitSaveResult> queueOffline(Object? cause) async {
       try {
-        await _queueOffline(
+        await enqueueClinicVisitOffline(
+          enqueue: _enqueueSync,
+          owner: owner,
+          occurrence: occurrence,
           visitId: visitId,
           studentId: studentId,
           complaint: complaint,
@@ -133,7 +163,8 @@ class ClinicVisitSaveService {
         // Queue-full StateError carries the actionable guidance — surface it.
         return ClinicVisitSaveResult(
           success: false,
-          errorMessage: qe is StateError ? qe.message : (cause ?? qe).toString(),
+          errorMessage:
+              qe is StateError ? qe.message : (cause ?? qe).toString(),
         );
       }
     }
@@ -152,36 +183,5 @@ class ClinicVisitSaveService {
       }
       return ClinicVisitSaveResult(success: false, errorMessage: e.toString());
     }
-  }
-
-  Future<void> _queueOffline({
-    required String visitId,
-    required String studentId,
-    required String complaint,
-    String? diagnosis,
-    String? treatment,
-    num? temperature,
-    String? notes,
-    bool? returnToClass,
-    String? status,
-  }) async {
-    final tenantId = _tenantIdProvider() ?? '';
-    // On-device visit time — replay later must keep when it actually happened.
-    final iso = DateTime.now().toIso8601String();
-    final op = SyncFieldPayloads.clinicVisitOp(
-      visitId: visitId,
-      studentId: studentId,
-      complaint: complaint,
-      tenantId: tenantId,
-      visitDate: iso.split('T').first,
-      visitTime: iso.split('T').last.substring(0, 8),
-      diagnosis: diagnosis,
-      treatment: treatment,
-      temperature: temperature,
-      notes: notes,
-      returnToClass: returnToClass,
-      status: status,
-    );
-    await _enqueueSync(op);
   }
 }

@@ -10,17 +10,22 @@ import { PrismaService } from '../prisma/prisma.service';
 export class BillingUsageHistoryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async history(userId: string) {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!u?.tenant_id) {
+  async history(userId: string, trustedTenantId?: string) {
+    const tenantId =
+      trustedTenantId !== undefined
+        ? trustedTenantId
+        : (
+            await this.prisma.profiles.findUnique({
+              where: { id: userId },
+              select: { tenant_id: true },
+            })
+          )?.tenant_id;
+    if (!tenantId) {
       throw new ForbiddenException('User not associated with a tenant');
     }
 
     return this.prisma.tenant_usage_snapshots.findMany({
-      where: { tenant_id: u.tenant_id },
+      where: { tenant_id: tenantId },
       orderBy: { snapshot_date: 'desc' },
       take: 6,
     });

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import type { TransportOrganizationWhere } from './transport-read-organization-scope.helper';
 
 /**
  * Vehicle list filters + the DERIVED `service_due` flag.
@@ -54,10 +55,14 @@ export function resolveServiceDueCutoff(
  */
 export function buildVehicleWhere(
   tenantId: string,
+  organizationWhere: TransportOrganizationWhere,
   cutoff: Date,
   filters?: VehicleListFilters,
 ): Prisma.transport_vehiclesWhereInput {
-  const where: Prisma.transport_vehiclesWhereInput = { tenant_id: tenantId };
+  const where: Prisma.transport_vehiclesWhereInput = {
+    tenant_id: tenantId,
+    ...organizationWhere,
+  };
 
   if (filters?.status) where.status = filters.status;
   if (filters?.serviceDue) {

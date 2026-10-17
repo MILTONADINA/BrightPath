@@ -14,25 +14,34 @@ part 'mark_notifications_read_dto.g.dart';
 /// Properties:
 /// * [ids] - Notification IDs to mark as read
 @BuiltValue()
-abstract class MarkNotificationsReadDto implements Built<MarkNotificationsReadDto, MarkNotificationsReadDtoBuilder> {
+abstract class MarkNotificationsReadDto
+    implements
+        Built<MarkNotificationsReadDto, MarkNotificationsReadDtoBuilder> {
   /// Notification IDs to mark as read
   @BuiltValueField(wireName: r'ids')
   BuiltList<String> get ids;
 
   MarkNotificationsReadDto._();
 
-  factory MarkNotificationsReadDto([void updates(MarkNotificationsReadDtoBuilder b)]) = _$MarkNotificationsReadDto;
+  factory MarkNotificationsReadDto([
+    void updates(MarkNotificationsReadDtoBuilder b),
+  ]) = _$MarkNotificationsReadDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MarkNotificationsReadDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<MarkNotificationsReadDto> get serializer => _$MarkNotificationsReadDtoSerializer();
+  static Serializer<MarkNotificationsReadDto> get serializer =>
+      _$MarkNotificationsReadDtoSerializer();
 }
 
-class _$MarkNotificationsReadDtoSerializer implements PrimitiveSerializer<MarkNotificationsReadDto> {
+class _$MarkNotificationsReadDtoSerializer
+    implements PrimitiveSerializer<MarkNotificationsReadDto> {
   @override
-  final Iterable<Type> types = const [MarkNotificationsReadDto, _$MarkNotificationsReadDto];
+  final Iterable<Type> types = const [
+    MarkNotificationsReadDto,
+    _$MarkNotificationsReadDto,
+  ];
 
   @override
   final String wireName = r'MarkNotificationsReadDto';
@@ -55,7 +64,11 @@ class _$MarkNotificationsReadDtoSerializer implements PrimitiveSerializer<MarkNo
     MarkNotificationsReadDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -105,4 +118,3 @@ class _$MarkNotificationsReadDtoSerializer implements PrimitiveSerializer<MarkNo
     return result.build();
   }
 }
-

@@ -79,6 +79,47 @@ Deno.test("send-invitation-email wires the service-only check after authenticati
   );
 });
 
+Deno.test("invitation delivery reserves and completes a durable replay before provider effects", () => {
+  assert(
+    src.includes("requireDeliveryIdempotencyKey(req)") &&
+      src.includes("await reserveDeliveryReplay(") &&
+      src.includes("await completeDeliveryReplay("),
+    "invitation sends must use the shared durable delivery replay contract",
+  );
+  const reserveAt = src.indexOf("await reserveDeliveryReplay(");
+  const providerAt = src.indexOf('fetch("https://api.resend.com/emails"');
+  assert(
+    reserveAt >= 0 && providerAt > reserveAt,
+    "the replay reservation must commit before the provider call",
+  );
+});
+
+Deno.test("provider rejection is cached while unresolved provider effects return in_doubt", () => {
+  assertEquals(
+    src.match(/Email provider rejected the invitation/g)?.length ?? 0,
+    2,
+  );
+  assert(
+    src.includes("deliveryReservationOpen") &&
+      src.includes("in_doubt: true") &&
+      src.includes("jsonResponse(req, 409"),
+    "a thrown provider/completion path must preserve the open replay as ambiguous",
+  );
+});
+
+Deno.test("replay identity is stable when Supabase regenerates the recovery URL", () => {
+  const identity = src.slice(
+    src.indexOf("buildDeliveryReplayIdentity({"),
+    src.indexOf("const replayDb"),
+  );
+  assert(identity.includes("email.trim().toLowerCase()"));
+  assert(identity.includes("role"));
+  assert(
+    !identity.includes("invitation_url"),
+    "a new recovery token must replay the original account delivery, not conflict or resend",
+  );
+});
+
 Deno.test("R46-03: validates the invitation_url is http(s) before embedding", () => {
   assert(
     src.includes("isHttpUrl(invitation_url)"),

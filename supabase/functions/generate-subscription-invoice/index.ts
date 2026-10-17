@@ -27,17 +27,29 @@
 //
 // Platform/owner-billing operation: requires a valid JWT AND a finance/admin
 // or platform_admin role (fail-closed allowlist).
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
+  canonicalDecimalMoney,
+  decimalMinorUnits,
+  type DecimalMoneyString,
+} from "../_shared/exact-money.ts";
+import {
   buildInvoiceReservationKey,
   buildInvoiceReservationRow,
   completeInvoiceGeneration,
+  INVOICE_RESERVATION_PENDING,
   releaseInvoiceGeneration,
   reserveInvoiceGeneration,
 } from "./invoice-reservation.ts";
+import {
+  type InvoiceTaxConfig,
+  loadTenantInvoiceTaxConfig,
+  normalizeInvoiceTaxConfig,
+  priceSubscriptionInvoice,
+} from "./invoice-tax.ts";
 
 interface SubscriptionInvoiceRequest {
   planInstanceId?: string;
@@ -51,6 +63,48 @@ interface SubscriptionInvoiceRequest {
 // deno-lint-ignore no-explicit-any
 export type InvoiceDb = { from(table: string): any };
 
+export class SubscriptionInvoicePricingConflict extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SubscriptionInvoicePricingConflict";
+  }
+}
+
+export function subscriptionInvoicePricingConflictResponse(
+  error: SubscriptionInvoicePricingConflict,
+  origin: string | null,
+): Response {
+  return new Response(
+    JSON.stringify({
+      error: error.message,
+      code: "INVOICE_PRICING_CONFLICT",
+    }),
+    {
+      status: 409,
+      headers: {
+        ...corsHeaders(origin),
+        "Content-Type": "application/json",
+      },
+    },
+  );
+}
+
+type PlanPriceColumn = "monthly_price" | "yearly_price";
+
+/** Mirrors the canonical owner invoice cycle contract and refuses unknown data. */
+export function planPriceColumnForBillingCycle(
+  billingCycle: string | null | undefined,
+): PlanPriceColumn {
+  const cycle = billingCycle?.toLowerCase();
+  if (cycle === "monthly" || cycle === "month") return "monthly_price";
+  if (cycle === "annual" || cycle === "yearly" || cycle === "year") {
+    return "yearly_price";
+  }
+  throw new SubscriptionInvoicePricingConflict(
+    `Unsupported billing cycle: ${cycle ?? "null"}`,
+  );
+}
+
 // Resolve the billed amount for a plan instance from the table its FK actually
 // points at. plan_instances.plan_definition_id REFERENCES
 // public.plan_definitions(id) (baseline migration:
@@ -58,17 +112,23 @@ export type InvoiceDb = { from(table: string): any };
 // monthly_price / yearly_price. The previous code looked the id up in
 // subscription_plans (price_monthly / price_annually) — a DIFFERENT catalog
 // table the id can never exist in — so every invoice was minted at 0.
-// Prices are NUMERIC(10,2) and may arrive as strings — Number() before use.
+// Prices are NUMERIC(10,2) and arrive as exact PostgREST strings.
 export async function resolvePlanInstanceAmount(
   db: InvoiceDb,
   planDefinitionId: string | null | undefined,
   billingCycle: string | null | undefined,
-): Promise<number> {
-  if (!planDefinitionId) return 0;
+): Promise<DecimalMoneyString> {
+  if (!planDefinitionId) {
+    throw new SubscriptionInvoicePricingConflict(
+      "Active plan definition is required",
+    );
+  }
+  const priceColumn = planPriceColumnForBillingCycle(billingCycle);
   const { data: plan, error } = await db
     .from("plan_definitions")
-    .select("monthly_price, yearly_price")
+    .select("monthly_price, yearly_price, status")
     .eq("id", planDefinitionId)
+    .eq("status", "active")
     .maybeSingle();
   // Fail closed: a failed price read must not silently mint a 0-amount invoice.
   if (error) {
@@ -78,33 +138,68 @@ export async function resolvePlanInstanceAmount(
       }`,
     );
   }
-  if (!plan) return 0;
-  const isAnnual = ["annually", "annual", "yearly"].includes(
-    (billingCycle ?? "").toLowerCase(),
-  );
-  const amount = Number(
-    (isAnnual ? plan.yearly_price : plan.monthly_price) ?? 0,
-  );
-  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+  if (!plan) {
+    throw new SubscriptionInvoicePricingConflict(
+      "Active plan definition is required",
+    );
+  }
+  const amount = canonicalDecimalMoney(plan[priceColumn]);
+  if (amount === null || decimalMinorUnits(amount) === null) {
+    throw new SubscriptionInvoicePricingConflict(
+      `Invalid ${priceColumn} for active plan definition`,
+    );
+  }
+  return amount;
 }
 
-// line_items carries the plan-instance discriminator (subscription_invoices has
-// no plan_instance_id column — line_items JSONB NOT NULL DEFAULT '[]' is the
-// only per-invoice structured slot), so the idempotency pre-check below can
-// tell two plan instances of the SAME tenant + billing window apart.
+// The applied subscription_invoices schema has no plan_instance_id column.
+// Keep the discriminator in line_items so the status-agnostic legacy read can
+// recover the durable tenant/plan/period identity without depending on pending
+// DDL. The idempotency_keys reservation serializes new writes before this row
+// is inserted.
 export function buildInvoiceLineItems(
   planInstanceId: string,
-  amount: number,
+  amount: DecimalMoneyString,
   periodStart: string,
   periodEnd: string,
 ): Record<string, unknown>[] {
-  return [
-    {
-      plan_instance_id: planInstanceId,
-      description: `Subscription ${periodStart} to ${periodEnd}`,
-      amount,
-    },
-  ];
+  return priceSubscriptionInvoice({
+    planInstanceId,
+    listedAmount: amount,
+    periodStart,
+    periodEnd,
+    taxConfig: normalizeInvoiceTaxConfig(null),
+  }).lineItems;
+}
+
+export function buildSubscriptionInvoiceInsert(input: {
+  tenantId: string;
+  planInstanceId: string;
+  invoiceNumber: string;
+  amount: DecimalMoneyString;
+  taxConfig: InvoiceTaxConfig;
+  periodStart: string;
+  periodEnd: string;
+}): Record<string, unknown> {
+  const pricing = priceSubscriptionInvoice({
+    planInstanceId: input.planInstanceId,
+    listedAmount: input.amount,
+    periodStart: input.periodStart,
+    periodEnd: input.periodEnd,
+    taxConfig: input.taxConfig,
+  });
+  return {
+    tenant_id: input.tenantId,
+    invoice_number: input.invoiceNumber,
+    amount: pricing.amount,
+    tax_amount: pricing.taxAmount,
+    total_amount: pricing.totalAmount,
+    billing_period_start: input.periodStart,
+    billing_period_end: input.periodEnd,
+    due_date: input.periodEnd,
+    status: "pending",
+    line_items: pricing.lineItems,
+  };
 }
 
 // IDEMPOTENCY (R-16) + plan-instance discrimination: a retried PaymentStep
@@ -117,6 +212,15 @@ export function buildInvoiceLineItems(
 // ([{ plan_instance_id }]) scopes the match to THIS plan instance.
 // Fail closed on a read error — minting blind on a failed dedup read is how
 // duplicates happen.
+/**
+ * The largest set of open invoices this dedup read can reason about completely.
+ * Not caller-controllable.
+ */
+export const OPEN_INVOICE_DEDUP_MAX_CANDIDATES = 50;
+/** One extra row is fetched solely to detect that the read was truncated. */
+export const OPEN_INVOICE_DEDUP_SCAN_LIMIT = OPEN_INVOICE_DEDUP_MAX_CANDIDATES +
+  1;
+
 export async function findExistingOpenInvoice(
   db: InvoiceDb,
   tenantId: string,
@@ -133,19 +237,34 @@ export async function findExistingOpenInvoice(
   // containment filter would miss them entirely and re-mint duplicates for
   // exactly the tenants with billing history.
   //
-  // The (tenant, period, status) key is narrow — at most a handful of open
+  // The (tenant, period, status) key is narrow — normally a handful of open
   // invoices — so fetch those and discriminate here: a row matches when it
   // names this plan instance, OR when it names none at all (legacy row, which
   // the original key already treated as the tenant's invoice for the period).
+  //
+  // INV-TRUTH-004: "normally a handful" is an ASSUMPTION, and a `.limit(N)`
+  // result must never be diffed as if it were the complete candidate set. The
+  // backend mints one invoice per plan instance per period
+  // (owner-invoice.helper.ts:253, :328), so a tenant with many plan instances
+  // can carry more than the cap in one billing window; past the cap a truncated
+  // read's `null` is indistinguishable from a genuine absence and the caller
+  // mints a DUPLICATE BILLABLE INVOICE. The applied table has no
+  // plan_instance_id column, so this status-agnostic scan remains the durable
+  // recovery path after the reservation response expires.
+  //
+  // So read ONE row past the cap purely to detect truncation. A hit inside the
+  // rows we did get is definitive (return it — that is the idempotent answer).
+  // A MISS on a truncated set proves nothing, so fail closed and raise: the
+  // caller answers 500 and the operator can retry or narrow, which is strictly
+  // better than silently double-billing a tenant.
   const { data: candidates, error } = await db
     .from("subscription_invoices")
     .select()
     .eq("tenant_id", tenantId)
     .eq("billing_period_start", periodStart)
     .eq("billing_period_end", periodEnd)
-    .in("status", ["draft", "pending"])
     .order("created_at", { ascending: true })
-    .limit(50);
+    .limit(OPEN_INVOICE_DEDUP_SCAN_LIMIT);
   if (error) {
     throw new Error(
       `subscription_invoices dedup read failed for tenant ${tenantId}: ${
@@ -164,7 +283,14 @@ export async function findExistingOpenInvoice(
         (li as Record<string, unknown>).plan_instance_id === planInstanceId,
     );
   };
-  return rows.find(namesThisPlan) ?? null;
+  const match = rows.find(namesThisPlan);
+  if (match) return match;
+  if (rows.length >= OPEN_INVOICE_DEDUP_SCAN_LIMIT) {
+    throw new Error(
+      `subscription_invoices dedup read was truncated at ${OPEN_INVOICE_DEDUP_MAX_CANDIDATES} open invoices for tenant ${tenantId} (${periodStart}..${periodEnd}); refusing to mint a possibly duplicate invoice`,
+    );
+  }
+  return null;
 }
 
 export const handleGenerateSubscriptionInvoice = async (
@@ -172,7 +298,9 @@ export const handleGenerateSubscriptionInvoice = async (
 ): Promise<Response> => {
   let releaseReservation: (() => Promise<void>) | null = null;
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -186,7 +314,10 @@ export const handleGenerateSubscriptionInvoice = async (
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Missing authorization" }), {
         status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -195,11 +326,16 @@ export const handleGenerateSubscriptionInvoice = async (
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    const { data: { user }, error: authError } = await supabase.auth.getUser(
+      token,
+    );
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -209,10 +345,31 @@ export const handleGenerateSubscriptionInvoice = async (
     // would 403 EVERY legitimate caller), keyed by the JWT user.id. Mirror the
     // sibling sync-bank-account / get-integration-credentials functions. 403
     // unless the caller holds a finance/admin role (or platform_admin operator).
-    const { data: callerRoles } = await supabase
+    // INV-CONC-003: supabase-js RESOLVES with { error }; it never throws, so an
+    // undestructured error left `callerRoles` null and this gate read a
+    // PostgREST outage as "this caller holds no roles" -> a flat 403 for a
+    // legitimate tenant-wide owner. The outer try/catch could never see it. A
+    // failed authorization read is UNAVAILABLE (503), never a denial.
+    const { data: callerRoles, error: callerRolesError } = await supabase
       .from("user_roles")
       .select("role, tenant_id")
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      // SECURITY: user_roles rows with an organization_id are school-scoped.
+      // This creates a tenant-wide SaaS invoice, so a role for school A must
+      // never authorize billing changes that affect every school in the tenant.
+      .is("organization_id", null);
+    if (callerRolesError) {
+      return new Response(
+        JSON.stringify({ error: "Unable to verify user permissions" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     const FINANCE_ADMIN_ROLES = [
       "admin",
@@ -230,10 +387,15 @@ export const handleGenerateSubscriptionInvoice = async (
     if (!normalizedRoles.some((r) => FINANCE_ADMIN_ROLES.includes(r.role))) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
-    const isPlatformAdmin = normalizedRoles.some((r) => r.role === "platform_admin");
+    const isPlatformAdmin = normalizedRoles.some((r) =>
+      r.role === "platform_admin"
+    );
 
     const body: SubscriptionInvoiceRequest = await req.json().catch(() => ({}));
     const { planInstanceId, billingPeriodStart, billingPeriodEnd } = body;
@@ -243,25 +405,51 @@ export const handleGenerateSubscriptionInvoice = async (
         JSON.stringify({ error: "Missing required fields" }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
     // Resolve the tenant + billed amount server-side from the plan instance —
     // never trust a client-supplied tenantId/amount. A missing instance is a
     // 404, not a fabricated invoice.
-    const { data: planInstance } = await supabase
+    // INV-CONC-003: the same defect in read form. `.maybeSingle()` resolves as
+    // { data: null, error } on an outage, so an unchecked read turned a
+    // transient PostgREST failure into a confident "Plan instance not found"
+    // 404 for a plan that exists — the client then stops retrying.
+    const { data: planInstance, error: planInstanceError } = await supabase
       .from("plan_instances")
       .select("tenant_id, plan_definition_id, billing_cycle")
       .eq("id", planInstanceId)
       .maybeSingle();
 
+    if (planInstanceError) {
+      return new Response(
+        JSON.stringify({ error: "Unable to load the plan instance" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
     if (!planInstance?.tenant_id) {
-      return new Response(JSON.stringify({ error: "Plan instance not found" }), {
-        status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ error: "Plan instance not found" }),
+        {
+          status: 404,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     }
 
     // CROSS-TENANT WRITE GUARD: a finance/admin user of tenant A must not mint a
@@ -277,7 +465,10 @@ export const handleGenerateSubscriptionInvoice = async (
       if (!authorizedForTenant) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         });
       }
     }
@@ -295,6 +486,26 @@ export const handleGenerateSubscriptionInvoice = async (
     // ISO timestamps the caller sends down to a YYYY-MM-DD date string.
     const periodStart = billingPeriodStart.slice(0, 10);
     const periodEnd = billingPeriodEnd.slice(0, 10);
+
+    let taxConfig: InvoiceTaxConfig;
+    try {
+      taxConfig = await loadTenantInvoiceTaxConfig(
+        supabase,
+        planInstance.tenant_id,
+      );
+    } catch (error) {
+      console.error("Tenant tax settings lookup failed", error);
+      return new Response(
+        JSON.stringify({ error: "Unable to load tenant tax settings" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     // Atomically claim this tenant/plan-instance/period before the existing-row
     // read. The idempotency_keys primary key closes the read-then-insert race;
@@ -316,9 +527,32 @@ export const handleGenerateSubscriptionInvoice = async (
       select: async (key: string) => {
         const { data, error } = await supabase
           .from("idempotency_keys")
-          .select("response, status_code")
+          .select("response, status_code, expires_at")
           .eq("key", key)
           .maybeSingle();
+        return { data, error };
+      },
+      takeoverExpired: async (
+        key: string,
+        cutoffIso: string,
+        nextExpiryIso: string,
+        legacyNullMarker: boolean,
+      ) => {
+        let update = supabase
+          .from("idempotency_keys")
+          .update({
+            response: INVOICE_RESERVATION_PENDING,
+            status_code: 102,
+            expires_at: nextExpiryIso,
+          })
+          .eq("key", key)
+          .lte("expires_at", cutoffIso);
+        update = legacyNullMarker
+          ? update.is("response", null).is("status_code", null)
+          : update
+            .contains("response", INVOICE_RESERVATION_PENDING)
+            .eq("status_code", 102);
+        const { data, error } = await update.select("key");
         return { data, error };
       },
       complete: async (key: string, response: unknown, statusCode: number) => {
@@ -326,7 +560,8 @@ export const handleGenerateSubscriptionInvoice = async (
           .from("idempotency_keys")
           .update({ response, status_code: statusCode })
           .eq("key", key)
-          .is("response", null)
+          .contains("response", INVOICE_RESERVATION_PENDING)
+          .eq("status_code", 102)
           .select("key");
         return { data, error };
       },
@@ -335,7 +570,8 @@ export const handleGenerateSubscriptionInvoice = async (
           .from("idempotency_keys")
           .delete()
           .eq("key", key)
-          .is("response", null)
+          .contains("response", INVOICE_RESERVATION_PENDING)
+          .eq("status_code", 102)
           .select("key");
         return { data, error };
       },
@@ -347,7 +583,10 @@ export const handleGenerateSubscriptionInvoice = async (
     if (reservation.status === "cached") {
       return new Response(JSON.stringify(reservation.response), {
         status: reservation.statusCode,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     if (reservation.status === "in_flight") {
@@ -355,7 +594,10 @@ export const handleGenerateSubscriptionInvoice = async (
         JSON.stringify({ error: "Invoice generation already in progress" }),
         {
           status: 409,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         },
       );
     }
@@ -385,30 +627,25 @@ export const handleGenerateSubscriptionInvoice = async (
       releaseReservation = null;
       return new Response(JSON.stringify(payload), {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
     const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
     const { data: invoice, error } = await supabase
       .from("subscription_invoices")
-      .insert({
-        tenant_id: planInstance.tenant_id,
-        invoice_number: invoiceNumber,
+      .insert(buildSubscriptionInvoiceInsert({
+        tenantId: planInstance.tenant_id,
+        planInstanceId,
+        invoiceNumber,
         amount,
-        total_amount: amount,
-        billing_period_start: periodStart,
-        billing_period_end: periodEnd,
-        due_date: periodEnd,
-        status: "pending",
-        // Carries the plan-instance discriminator the dedup pre-check keys on.
-        line_items: buildInvoiceLineItems(
-          planInstanceId,
-          amount,
-          periodStart,
-          periodEnd,
-        ),
-      })
+        taxConfig,
+        periodStart,
+        periodEnd,
+      }))
       .select()
       .single();
 
@@ -424,25 +661,42 @@ export const handleGenerateSubscriptionInvoice = async (
     releaseReservation = null;
     return new Response(JSON.stringify(payload), {
       status: 200,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   } catch (error) {
+    let reservationReleaseFailed = false;
     if (releaseReservation) {
       try {
         await releaseReservation();
       } catch (releaseError) {
+        reservationReleaseFailed = true;
         console.error("Invoice reservation release error:", releaseError);
       }
     }
     console.error("Invoice generation error:", error);
+    if (error instanceof SubscriptionInvoicePricingConflict) {
+      return subscriptionInvoicePricingConflictResponse(
+        error,
+        req.headers.get("origin"),
+      );
+    }
     return new Response(
       JSON.stringify({
         error: "Failed to generate invoice",
+        ...(reservationReleaseFailed
+          ? { code: "RESERVATION_RELEASE_FAILED" }
+          : {}),
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 };

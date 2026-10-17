@@ -12,7 +12,6 @@ vi.mock('@/lib/api/communication', () => ({
   fetchClassEnrollmentIds: vi.fn().mockResolvedValue([]),
   fetchProfilePhoneNumbers: vi.fn().mockResolvedValue([]),
   createBulkNotificationRecords: vi.fn().mockResolvedValue([]),
-  updateNotificationStatuses: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
@@ -38,6 +37,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 import { useMessageSend } from '@/components/communication/useMessageSend';
+import { checkRateLimit, recordUsage } from '@/lib/rate-limiting/rateLimitService';
 
 describe('useMessageSend - email send', () => {
   beforeEach(() => {
@@ -70,6 +70,62 @@ describe('useMessageSend - email send', () => {
       title: 'Hi',
       data: { status: 'pending' },
     });
+  });
+
+  it('reserves the exact recipient quota before the first notification effect', async () => {
+    const { result } = renderHook(() => useMessageSend());
+
+    const ok = await result.current.sendMessage({
+      subject: 'Quota order',
+      body: 'Hello',
+      channel: 'email',
+      recipientType: 'individual',
+      recipients: ['r1', 'r2'],
+    });
+
+    expect(ok).toBe(true);
+    expect(recordUsage).toHaveBeenCalledWith(
+      'message_send',
+      2,
+      expect.stringMatching(/^message-send:/),
+    );
+    expect(
+      vi.mocked(recordUsage).mock.invocationCallOrder[0],
+    ).toBeLessThan(postMock.mock.invocationCallOrder[0]);
+  });
+
+  it('does not send when the durable quota reservation fails', async () => {
+    vi.mocked(recordUsage).mockRejectedValueOnce(new Error('quota unavailable'));
+    const { result } = renderHook(() => useMessageSend());
+
+    await expect(result.current.sendMessage({
+      subject: 'No send',
+      body: 'Hello',
+      channel: 'email',
+      recipientType: 'individual',
+      recipients: ['r1'],
+    })).rejects.toThrow('quota unavailable');
+    expect(postMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('useMessageSend - unavailable WhatsApp', () => {
+  it('stops before quota, recipient lookup, or pending notification writes', async () => {
+    vi.clearAllMocks();
+    const { result } = renderHook(() => useMessageSend());
+
+    const ok = await result.current.sendMessage({
+      subject: 'WhatsApp notice',
+      body: 'Hello',
+      channel: 'whatsapp',
+      recipientType: 'individual',
+      recipients: ['r1'],
+    });
+
+    expect(ok).toBe(false);
+    expect(checkRateLimit).not.toHaveBeenCalled();
+    expect(getMock).not.toHaveBeenCalled();
+    expect(postMock).not.toHaveBeenCalled();
   });
 });
 

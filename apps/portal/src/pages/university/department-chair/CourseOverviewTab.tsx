@@ -34,7 +34,7 @@ export function CourseOverviewTab({ courses, coursesLoading, onCreateSection }: 
       <CardHeader>
         <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <MenuBookIcon sx={{ height: 20, width: 20 }} />
-          Courses & Sections
+          Courses &amp; Sections
         </CardTitle>
         <CardDescription>Manage department courses and their sections</CardDescription>
       </CardHeader>

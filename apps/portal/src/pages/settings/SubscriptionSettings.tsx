@@ -20,9 +20,17 @@ import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Box from "@mui/material/Box";
 import { useNavigate } from "react-router-dom";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function SubscriptionSettings() {
-  const { subscription, entitlements, isLoading } = useEntitlements();
+  const {
+    subscription,
+    entitlements,
+    isLoading,
+    error,
+    isKnown,
+    refetch,
+  } = useEntitlements();
   const { currentUsage } = useUsageTracking();
   const { hasRole } = useAuth();
   const navigate = useNavigate();
@@ -43,11 +51,9 @@ export default function SubscriptionSettings() {
     sms_sent?: number;
     whatsapp_sent?: number;
     storage_gb?: number;
-    storage_used_mb?: number;
   };
   const messagesSent = (usage.sms_sent ?? 0) + (usage.whatsapp_sent ?? 0);
-  const storageGb =
-    usage.storage_gb ?? (usage.storage_used_mb != null ? usage.storage_used_mb / 1024 : 0);
+  const storageGb = usage.storage_gb ?? 0;
 
   const messagesLimit = limitFor("messages") ?? limitFor("sms");
   const storageLimit = limitFor("storage_gb") ?? limitFor("storage");
@@ -70,6 +76,17 @@ export default function SubscriptionSettings() {
     return <LoadingSpinner size="lg" text="Loading subscription..." />;
   }
 
+  if (error || isKnown === false) {
+    return (
+      <ErrorState
+        error={error ?? new Error("Subscription state is not available")}
+        title="Subscription unavailable"
+        message="BrightPath could not verify this tenant's plan and feature entitlements."
+        retry={() => void refetch()}
+      />
+    );
+  }
+
   const getStatusBadge = (status: string) => {
     const badges = {
       trial: <Badge sx={{ bgcolor: 'primary.main' }}>Trial</Badge>,
@@ -84,7 +101,7 @@ export default function SubscriptionSettings() {
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscription & Billing</Box>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscription &amp; Billing</Box>
         <Box component="p" sx={{ color: 'text.secondary' }}>
           Manage your subscription plan and view usage
         </Box>

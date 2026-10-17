@@ -1,10 +1,9 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
-import { computeSubjectExtremes } from './kcpe-stats.util';
 import { STUDENT_IDENTITY_SELECT } from './student-identity-select';
 import { assertModuleInTenant } from './secondary-university-idor-guard';
-import { findExistingReadingAssessment } from './primary-reading-dedup.helper';
+import { createOrReturnByClientId } from './client-idempotency.helper';
 import { mapKcpeProgressFields } from './primary-progress-map.helper';
 import { mapReadingAssessmentFields } from './primary-reading-map.helper';
 import {
@@ -12,6 +11,7 @@ import {
   resolveCallerStudentId,
   resolveProgressStudentId,
 } from './primary-student-resolve.helper';
+import { queryKcpeStats } from './kcpe-stats-query.helper';
 
 @Injectable()
 export class PrimaryService {
@@ -103,43 +103,16 @@ export class PrimaryService {
     });
   }
 
-  async getStats(userId: string) {
+  async getStats(userId: string, studentId?: string) {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const totalModules = await this.prisma.kcpe_prep_modules.count({
-      where: { tenant_id: profile.tenant_id },
-    });
-    const progress = await this.prisma.kcpe_student_progress.aggregate({
-      where: { tenant_id: profile.tenant_id },
-      _avg: { score: true },
-      _count: true,
-    });
-
-    // Derive top/weakest subject from per-subject average scores over the FULL
-    // set (no row cap) — GROUP BY module subject in SQL, then pick the
-    // highest/lowest average. A capped findMany would rank an arbitrary sample.
-    const subjectAverages = await this.prisma.$queryRaw<
-      { subject: string; avg_score: number | null }[]
-    >`
-      SELECT m.subject AS subject, AVG(p.score) AS avg_score
-      FROM kcpe_student_progress p
-      JOIN kcpe_prep_modules m ON m.id = p.module_id
-      WHERE p.tenant_id = ${profile.tenant_id}::uuid AND p.score IS NOT NULL
-      GROUP BY m.subject
-    `;
-    const { topSubject, weakestSubject } =
-      computeSubjectExtremes(subjectAverages);
-
-    return {
-      averageScore: Number(progress._avg.score || 0),
-      modulesCompleted: progress._count,
-      totalModules,
-      topSubject,
-      weakestSubject,
-    };
+    if (studentId) {
+      await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
+    }
+    return queryKcpeStats(this.prisma, profile.tenant_id, studentId);
   }
 
   async getReadingLevels(userId: string, _classId?: string) {
@@ -164,35 +137,33 @@ export class PrimaryService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = profile.tenant_id;
 
     // Accept both the DTO field (student_id) and the legacy camelCase key.
     const studentId = (data.student_id ?? data.studentId) as string;
     // Cross-tenant FK guard: body student_id is client-supplied and Prisma
     // bypasses RLS, so confirm it is the caller's before the write — otherwise
     // getReadingLevels's include:{students:{profiles}} leaks that tenant's PII.
-    await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
+    await assertStudentInTenant(this.prisma, tenantId, studentId);
 
     // Map DTO field names onto columns (guards Invalid Date).
     const f = mapReadingAssessmentFields(data);
-    // R92 idempotency: dedup on (tenant, student, date) so a replay yields one row.
-    const existing = await findExistingReadingAssessment(this.prisma, profile.tenant_id, studentId, f.assessmentDate); // prettier-ignore
-    if (existing) return existing;
     // assessed_by is derived server-side (never client-supplied).
-    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId } }); // prettier-ignore
-    return this.prisma.reading_levels.create({
-      data: {
-        tenant_id: profile.tenant_id,
-        student_id: studentId,
-        assessment_date: f.assessmentDate,
-        reading_level: f.readingLevel,
-        fluency_wpm: f.fluencyWpm,
-        accuracy_percent: f.accuracyPercent,
-        comprehension_score: f.comprehensionScore,
-        notes: f.notes,
-        // assessed_by is a staff FK — null when the caller has no staff row
-        // (userId is a profiles.id and would violate the FK).
+    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId, tenant_id: tenantId } }); // prettier-ignore
+    const id = data.id as string;
+    return createOrReturnByClientId(
+      () => this.prisma.reading_levels.create({ data: {
+        id, tenant_id: tenantId, student_id: studentId,
+        assessment_date: f.assessmentDate, reading_level: f.readingLevel,
+        fluency_wpm: f.fluencyWpm, accuracy_percent: f.accuracyPercent,
+        comprehension_score: f.comprehensionScore, notes: f.notes,
+        // assessed_by is a staff FK — null when the caller has no staff row.
         assessed_by: staff?.id ?? null,
-      },
-    });
+      } }), // prettier-ignore
+      () =>
+        this.prisma.reading_levels.findFirst({
+          where: { id, tenant_id: tenantId },
+        }),
+    );
   }
 }

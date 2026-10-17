@@ -254,7 +254,7 @@ describe('api/boarding', () => {
   // ---- Mess Bills ----
 
   it('fetchMessBills calls GET /boarding/mess-bills', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'mb1', amount: 3000 }] });
+    mockGet.mockResolvedValue({ data: [{ id: 'mb1', total_amount: '3000.00' }] });
     const result = await fetchMessBills(undefined, 'pending');
     expect(mockGet).toHaveBeenCalledWith('/boarding/mess-bills', {
       params: { hostelAllocationId: undefined, status: 'pending' },
@@ -262,26 +262,45 @@ describe('api/boarding', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('createMessBill calls POST /boarding/mess-bills', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'mb1', amount: 3000 } });
+  // The body must be CreateMessBillDto exactly: the column is `total_amount`
+  // (there is no `amount`/`status` column on mess_bills), and INV-MONEY-002
+  // makes it an @IsExactMoney STRING — a JSON number is a hard 400.
+  it('createMessBill calls POST /boarding/mess-bills with the real DTO columns', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'mb1', total_amount: '3000.00' } });
     const result = await createMessBill({
       hostel_allocation_id: 'ba1',
-      amount: 3000,
+      total_amount: '3000.00',
       billing_period_start: '2026-01-01',
       billing_period_end: '2026-01-31',
-      status: 'pending',
     });
-    expect(mockPost).toHaveBeenCalledWith(
-      '/boarding/mess-bills',
-      expect.objectContaining({ amount: 3000 })
-    );
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(mockPost).toHaveBeenCalledWith('/boarding/mess-bills', expect.any(Object));
+    expect(typeof body.total_amount).toBe('string');
+    expect(body.total_amount).toBe('3000.00');
+    expect(body).not.toHaveProperty('amount');
+    expect(body).not.toHaveProperty('status');
     expect(result.id).toBe('mb1');
   });
 
+  it('createMessBill refuses a total_amount that cannot be sent exactly', async () => {
+    await expect(
+      createMessBill({
+        hostel_allocation_id: 'ba1',
+        total_amount: '3000.005',
+        billing_period_start: '2026-01-01',
+        billing_period_end: '2026-01-31',
+      })
+    ).rejects.toThrow(/total_amount/);
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
   it('updateMessBill calls PATCH /boarding/mess-bills/:id', async () => {
-    mockPatch.mockResolvedValue({ data: { id: 'mb1', status: 'paid' } });
-    await updateMessBill('mb1', { status: 'paid' });
-    expect(mockPatch).toHaveBeenCalledWith('/boarding/mess-bills/mb1', { status: 'paid' });
+    mockPatch.mockResolvedValue({ data: { id: 'mb1', payment_status: 'paid' } });
+    await updateMessBill('mb1', { amount_paid: '3000.00' });
+    const body = mockPatch.mock.calls[0][1] as Record<string, unknown>;
+    expect(mockPatch).toHaveBeenCalledWith('/boarding/mess-bills/mb1', expect.any(Object));
+    expect(typeof body.amount_paid).toBe('string');
+    expect(body.amount_paid).toBe('3000.00');
   });
 
   // ---- Stats ----

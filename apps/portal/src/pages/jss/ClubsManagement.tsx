@@ -1,4 +1,5 @@
 ﻿import React, { useState } from 'react';
+import { useDeferredValue } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import CodeIcon from "@mui/icons-material/Code";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
@@ -23,7 +24,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { 
   type StudentClub 
 } from '@/lib/api/institution';
-import { useStudentClubs } from "@/hooks/jss/useStudentClubs";
+import { useStudentClubPage } from "@/hooks/jss/useStudentClubs";
 
 import Box from "@mui/material/Box";
 import { CreateClubDialog } from "./CreateClubDialog";
@@ -35,6 +36,8 @@ const ClubsManagement: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const deferredSearch = useDeferredValue(searchTerm.trim());
 
   // Form state
   const [formData, setFormData] = useState({
@@ -45,7 +48,11 @@ const ClubsManagement: React.FC = () => {
   });
 
   // Use custom hook
-  const { data: clubs, isLoading, error, createMutation } = useStudentClubs(tenantId, selectedCategory);
+  const { data: clubPage, isLoading, error, createMutation } = useStudentClubPage(tenantId, {
+    category: selectedCategory, search: deferredSearch || undefined, page, limit: 25,
+  });
+  const clubs = clubPage?.data ?? [];
+  const summary = clubPage?.meta.summary;
 
   const resetForm = () => {
     setFormData({
@@ -85,11 +92,6 @@ const ClubsManagement: React.FC = () => {
     { value: 'tech', label: 'Technology', icon: CodeIcon },
     { value: 'other', label: 'Other', icon: Music }
   ];
-
-  // Filter clubs
-  const filteredClubs = clubs?.filter(club => 
-    searchTerm === '' || club.name?.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
 
   const getCategoryIcon = (category: string) => {
     const cat = categories.find(c => c.value === category);
@@ -154,7 +156,7 @@ const ClubsManagement: React.FC = () => {
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Clubs</CardTitle>
               </CardHeader>
               <CardContent>
-                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{clubs?.length || 0}</Box>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{summary?.total ?? 0}</Box>
               </CardContent>
             </Card>
             <Card>
@@ -163,7 +165,7 @@ const ClubsManagement: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
-                  {clubs?.filter(c => c.category === 'academic').length || 0}
+                  {summary?.byCategory.academic ?? 0}
                 </Box>
               </CardContent>
             </Card>
@@ -173,7 +175,7 @@ const ClubsManagement: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-                  {clubs?.filter(c => c.category === 'sports').length || 0}
+                  {summary?.byCategory.sports ?? 0}
                 </Box>
               </CardContent>
             </Card>
@@ -183,14 +185,14 @@ const ClubsManagement: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>
-                  {clubs?.filter(c => c.category === 'arts' || c.category === 'service').length || 0}
+                  {(summary?.byCategory.arts ?? 0) + (summary?.byCategory.service ?? 0)}
                 </Box>
               </CardContent>
             </Card>
           </Box>
 
           {/* Category Tabs and Search */}
-          <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
+          <Tabs value={selectedCategory} onValueChange={(value) => { setSelectedCategory(value); setPage(1); }}>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' }, gap: 2 }}>
               <TabsList>
                 {categories.map(cat => (
@@ -205,7 +207,7 @@ const ClubsManagement: React.FC = () => {
                 <Input
                   placeholder="Search clubs..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
                   sx={{ pl: 5 }}
                 />
               </Box>
@@ -217,11 +219,11 @@ const ClubsManagement: React.FC = () => {
             <CardHeader>
               <CardTitle>Active Clubs</CardTitle>
               <CardDescription>
-                {filteredClubs.length} clubs found
+                {clubPage?.meta.total ?? 0} clubs found
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {filteredClubs.length === 0 ? (
+              {clubs.length === 0 ? (
                 <EmptyState
                   title="No Clubs Found"
                   description={searchTerm 
@@ -231,7 +233,7 @@ const ClubsManagement: React.FC = () => {
                 />
               ) : (
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
-                  {filteredClubs.map((club) => {
+                  {clubs.map((club) => {
                     const CategoryIcon = getCategoryIcon(club.category);
                     return (
                       <Box key={club.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', overflow: 'hidden', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}>
@@ -265,6 +267,10 @@ const ClubsManagement: React.FC = () => {
                   })}
                 </Box>
               )}
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
+                <Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+                <Button variant="outline" disabled={!clubPage?.meta.hasMore} onClick={() => setPage(page + 1)}>Next</Button>
+              </Box>
             </CardContent>
           </Card>
         </>

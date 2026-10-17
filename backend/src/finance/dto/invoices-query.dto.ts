@@ -5,8 +5,14 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  Matches,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { INVOICE_STATUSES } from '../invoice-status';
+import {
+  IsCanonicalCsv,
+  NormalizeCanonicalCsv,
+} from './canonical-csv-query.decorator';
 
 /**
  * Invoice list query. Extends pagination with the invoice-specific filters so a
@@ -16,32 +22,35 @@ import { PaginationQueryDto } from '../../common/dto/pagination.dto';
  * Mirrors PaymentsQueryDto; the handler binds a SINGLE @Query() DTO.
  */
 export class InvoicesQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ description: 'Filter by student id' })
+  @ApiPropertyOptional({ description: 'Filter by student id', format: 'uuid' })
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @IsUUID()
   student_id?: string;
 
   @ApiPropertyOptional({
     description: 'Filter by status (comma-separated, e.g. pending,partial)',
   })
   @IsOptional()
+  @NormalizeCanonicalCsv()
   @IsString()
   @MaxLength(200)
+  @IsCanonicalCsv(INVOICE_STATUSES)
   status?: string;
 
   @ApiPropertyOptional({
-    description: 'Inclusive lower bound on issue_date (ISO 8601 timestamp)',
+    description: 'Inclusive lower bound on issue_date (YYYY-MM-DD)',
   })
   @IsOptional()
-  @IsISO8601()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true, strictSeparator: true })
   start_date?: string;
 
   @ApiPropertyOptional({
-    description: 'Inclusive upper bound on issue_date (ISO 8601 timestamp)',
+    description: 'Inclusive upper bound on issue_date (YYYY-MM-DD)',
   })
   @IsOptional()
-  @IsISO8601()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true, strictSeparator: true })
   end_date?: string;
 
   @ApiPropertyOptional({ description: 'Filter by term id', format: 'uuid' })

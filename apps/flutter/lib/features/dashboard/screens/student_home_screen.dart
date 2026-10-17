@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/time/tenant_clock_provider.dart';
+import '../domain/dashboard_clock.dart';
 import 'dashboard_scaffold.dart';
 
 /// Student Home Dashboard — quick read access to the student's own day:
@@ -14,7 +16,9 @@ class StudentHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final greeting = greetingFor(DateTime.now());
+    final greeting = greetingFor(
+      dashboardSchoolNow(ref.watch(tenantClockProvider)),
+    );
 
     return DashboardScaffold(
       title: 'BrightPath',

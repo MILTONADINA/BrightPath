@@ -24,6 +24,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@mui/material";
 import { useAuth } from "@/contexts/AuthContext";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
   fetchBroadcastRecipientCounts,
   sendBroadcastByRecipientType,
@@ -58,6 +59,8 @@ export function BulkMessagingDialog({
     data: recipientCounts,
     isLoading: countsLoading,
     isError: countsError,
+    error: countsQueryError,
+    refetch: refetchRecipientCounts,
   } = useQuery({
     queryKey: ["broadcast-recipient-counts", profile?.tenant_id],
     queryFn: () => fetchBroadcastRecipientCounts(profile?.tenant_id),
@@ -132,9 +135,13 @@ export function BulkMessagingDialog({
               </Box>
             )}
             {countsError && (
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main' }}>
-                Couldn't load recipient counts. Counts may be unavailable.
-              </Box>
+              <ErrorState
+                error={countsQueryError}
+                title="Recipient counts unavailable"
+                message="We couldn't verify the audience size. Retry before sending so the preview cannot be mistaken for zero recipients."
+                retry={() => void refetchRecipientCounts()}
+                retryLabel="Retry counts"
+              />
             )}
           </Box>
 
@@ -171,7 +178,7 @@ export function BulkMessagingDialog({
           </Button>
           <Button
             disabled={
-              !message.trim() || !selectedGroup || sendMutation.isPending
+              !message.trim() || !selectedGroup || countsError || !recipientCounts || sendMutation.isPending
             }
             onClick={() => sendMutation.mutate()}
           >

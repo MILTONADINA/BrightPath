@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 interface ClassWithDetails {
   id: string;
@@ -60,10 +61,10 @@ const MyClasses = () => {
 
   // Get teacher's classes from timetable_entries
   // Teacher is linked via staff table (teacher_id in timetable_entries refers to staff.id)
-  const { data: teacherClasses, isLoading: classesLoading } = useTeacherClasses();
+  const { data: teacherClasses, isLoading: classesLoading, error: classesError, refetch: refetchClasses } = useTeacherClasses();
 
   // Get roster for selected class
-  const { data: roster, isLoading: rosterLoading } = useClassRoster(selectedClass?.id);
+  const { data: roster, isLoading: rosterLoading, error: rosterError, refetch: refetchRoster } = useClassRoster(selectedClass?.id);
 
   // Filter classes by search
   const filteredClasses = useMemo(() => {
@@ -84,6 +85,10 @@ const MyClasses = () => {
     setSelectedClass(classData);
     setRosterDialogOpen(true);
   };
+
+  const readError = classesError || rosterError;
+  // INV-TRUTH-001: failed class/roster reads are unavailable, not no assigned classes.
+  if (readError) return <ErrorState error={readError} retry={() => { void refetchClasses(); if (selectedClass) void refetchRoster(); }} />;
 
   if (classesLoading) {
     return (

@@ -18,10 +18,12 @@ import {
   routesOf,
   validates,
 } from '../../test/support/work-and-leave-memory-db';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('StaffController', () => {
   let controller: StaffController;
   let assignmentsController: StaffAssignmentsController;
+  const organizationScope = { tenantWide: true, organizationIds: [] };
 
   const mockStaffService = {
     create: jest.fn(),
@@ -117,7 +119,10 @@ describe('StaffController', () => {
     });
   });
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope,
+  } as any;
 
   describe('create', () => {
     it('should call staffService.create with data, userId, and tenantId', () => {
@@ -127,6 +132,7 @@ describe('StaffController', () => {
         expect.objectContaining({ first_name: 'Jane' }),
         'user-1',
         'tenant-1',
+        '',
       );
       return expect(result).resolves.toEqual({ id: 'staff-1' });
     });
@@ -136,8 +142,24 @@ describe('StaffController', () => {
     it('should call staffService.getStats with tenant_id', async () => {
       mockStaffService.getStats = jest.fn().mockResolvedValue({ total: 10 });
       const result = await controller.getStats(mockReq);
-      expect(mockStaffService.getStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockStaffService.getStats).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+        undefined,
+        organizationScope,
+      );
       expect(result).toEqual({ total: 10 });
+    });
+
+    it('forwards a validated organization with the authenticated actor', async () => {
+      mockStaffService.getStats = jest.fn().mockResolvedValue({ total: 4 });
+      await controller.getStats(mockReq, { organizationId: 'school-1' });
+      expect(mockStaffService.getStats).toHaveBeenCalledWith(
+        'tenant-1',
+        'school-1',
+        'user-1',
+        organizationScope,
+      );
     });
   });
 
@@ -148,6 +170,7 @@ describe('StaffController', () => {
       expect(mockStaffService.findOne).toHaveBeenCalledWith(
         'staff-1',
         'tenant-1',
+        organizationScope,
       );
       return expect(result).resolves.toEqual({ id: 'staff-1' });
     });
@@ -165,9 +188,27 @@ describe('StaffController', () => {
         'staff-1',
         'tenant-1',
         expect.any(Object),
+        organizationScope,
       );
       return expect(result).resolves.toEqual({ id: 'staff-1' });
     });
+  });
+
+  it.each(['getStats', 'findAll', 'findOne', 'update'] as const)(
+    '%s preserves admin while admitting principal and deputy workflows',
+    (method) => {
+      expect(Reflect.getMetadata(ROLES_KEY, controller[method])).toEqual([
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+        UserRole.DEPUTY_PRINCIPAL,
+      ]);
+    },
+  );
+
+  it.each(['create', 'remove'] as const)('%s remains admin-only', (method) => {
+    expect(Reflect.getMetadata(ROLES_KEY, controller[method])).toEqual([
+      UserRole.ADMIN,
+    ]);
   });
 
   describe('remove', () => {

@@ -1,5 +1,4 @@
-import { applyDecorators } from '@nestjs/common';
-import { IsNumber, Max, Min } from 'class-validator';
+import { IsExactMoney } from '../common/exact-money.decorator';
 
 const MONEY_MAX = 10_000_000;
 
@@ -10,17 +9,9 @@ const MONEY_MAX = 10_000_000;
  * do not gain four physical lines for every monetary DTO property.
  */
 export function IsPositiveMoney(): PropertyDecorator {
-  return applyDecorators(
-    IsNumber({ maxDecimalPlaces: 2 }),
-    Min(0.01),
-    Max(MONEY_MAX),
-  );
+  return IsExactMoney({ min: '0.01', max: String(MONEY_MAX) });
 }
 
 export function IsNonNegativeMoney(): PropertyDecorator {
-  return applyDecorators(
-    IsNumber({ maxDecimalPlaces: 2 }),
-    Min(0),
-    Max(MONEY_MAX),
-  );
+  return IsExactMoney({ min: '0', max: String(MONEY_MAX) });
 }

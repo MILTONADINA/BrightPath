@@ -1,6 +1,12 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+/** Delegate surface these guards need — satisfied by PrismaService and a tx. */
+type AssignmentGuardClient = Pick<
+  PrismaService,
+  'assignment_submissions' | 'lms_assignments'
+>;
+
 /**
  * R20-02 cascade guard for the LMS assignment hard-delete.
  *
@@ -10,18 +16,14 @@ import { PrismaService } from '../prisma/prisma.service';
  * irreversibly wipes every student's submitted work, score, feedback and
  * graded_at for that assignment. Mirrors the established round-9/10 dependent-
  * count guards (assertNoCourseDependents / assertAssessmentHasNoGrades): before
- * the delete, count tenant-scoped submissions that carry REAL student work
- * (any non-draft status — submitted, late, graded or returned; only drafts are
- * empty placeholders) and block the delete with a 409 when any exist, so the
- * caller must clear/return the submissions first instead of cascade-wiping
- * real academic work. Using `not: 'draft'` also fails closed for any future
- * submission status.
+ * the delete, count every tenant-scoped submission row. Draft rows contain
+ * persisted student text and notes too, so none is an empty placeholder.
  *
  * Extracted as a helper to keep assignments.service.ts under the 200-line
  * backend-service god-file limit (mirrors assignment-tenant-guard.ts).
  */
 export async function assertAssignmentHasNoSubmissions(
-  prisma: PrismaService,
+  prisma: AssignmentGuardClient,
   assignmentId: string,
   tenantId: string,
 ): Promise<void> {
@@ -29,15 +31,44 @@ export async function assertAssignmentHasNoSubmissions(
     where: {
       assignment_id: assignmentId,
       tenant_id: tenantId,
-      status: { not: 'draft' },
     },
   });
   if (dependents > 0) {
     throw new ConflictException(
       `Cannot delete assignment: ${dependents} student submission(s) ` +
-        `(submitted, late, graded or returned work) reference it. Return or ` +
-        `clear those submissions first — deleting would permanently destroy ` +
-        `real student work.`,
+        `reference it. Remove or archive those submissions first — deleting ` +
+        `would permanently destroy student work.`,
     );
+  }
+}
+
+/**
+ * Delete the assignment row.
+ *
+ * The P2003 branch below is NOT a "database-backed final guard", though it was
+ * described as one: assignment_submissions_assignment_id_fkey is
+ * ON DELETE CASCADE in the live DDL, so PostgreSQL never raises a foreign-key
+ * violation here — it deletes the submissions. The branch is unreachable, and
+ * believing it was a backstop is what left the count unlocked. The real
+ * protection is the caller holding the assignment locked FOR UPDATE across the
+ * count and the delete; the branch is kept only so that if the FK is ever
+ * changed to RESTRICT the failure is a 409 rather than a 500.
+ */
+export async function deleteAssignmentWithoutSubmissions(
+  prisma: AssignmentGuardClient,
+  assignmentId: string,
+  tenantId: string,
+) {
+  try {
+    return await prisma.lms_assignments.deleteMany({
+      where: { id: assignmentId, tenant_id: tenantId },
+    });
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'P2003') {
+      throw new ConflictException(
+        'Cannot delete assignment: student work now references it.',
+      );
+    }
+    throw error;
   }
 }

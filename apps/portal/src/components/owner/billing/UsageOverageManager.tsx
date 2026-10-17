@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import ErrorIcon from "@mui/icons-material/Error";
 import PeopleIcon from "@mui/icons-material/People";
@@ -12,6 +13,15 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import {
+  calculateOverageSummary,
+  STORAGE_OVERAGE_PRICE,
+  STUDENT_OVERAGE_PRICE,
+  type PlanInstance,
+} from "./usage-overage-calculation.helper";
+import { formatCurrency } from "@/lib/utils";
+import { compareExactMoney, toExactMoneyString } from "@/lib/exact-money";
+import { SUBSCRIPTION_LEDGER_CURRENCY } from "@/lib/platform-billing";
 
 // ---------------------------------------------------------------------------
 // Single source of truth for overage billing.
@@ -23,33 +33,36 @@ import { Box } from "@mui/material";
 // the invoice mutation MUST compute identical quantities and amounts so the
 // owner is billed exactly the total shown on screen.
 // ---------------------------------------------------------------------------
-const STUDENT_LIMIT_KEY = "max_students" as const;
-const STORAGE_LIMIT_KEY = "max_storage_gb" as const;
-const DEFAULT_STUDENT_LIMIT = 100;
-const DEFAULT_STORAGE_LIMIT_GB = 10;
-
-// Canonical overage prices (KES). The backend stores client-supplied
-// {quantity, unit_price, amount} verbatim, so these are the authoritative
-// figures for both the on-screen total and the generated invoice.
-const STUDENT_OVERAGE_PRICE = 50; // KES per student over limit
-const STORAGE_OVERAGE_PRICE = 100; // KES per GB over limit
+function OverageCard({ children }: { children: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Usage Overage Management</CardTitle>
+        <CardDescription>Monitor and bill for usage exceeding plan limits</CardDescription>
+      </CardHeader>
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {children}
+      </CardContent>
+    </Card>
+  );
+}
 
 export function UsageOverageManager() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: usageSnapshot } = useQuery({
+  const hasTenant = Boolean(profile?.tenant_id);
+  // Generated overage invoices settle in the canonical USD subscription ledger.
+  const formatOverageMoney = (amount: unknown) =>
+    formatCurrency(amount, SUBSCRIPTION_LEDGER_CURRENCY);
+
+  const usageQuery = useQuery({
     queryKey: ["usage-snapshot", profile?.tenant_id],
-    queryFn: async () => {
-      return await fetchLatestUsageSnapshot();
-    },
-    enabled: !!profile?.tenant_id,
+    queryFn: fetchLatestUsageSnapshot,
+    enabled: hasTenant,
   });
 
-  interface PlanInstance {
-    template_snapshot?: { parameters?: Record<string, number> } | null;
-  }
-  const { data: planInstance } = useQuery({
+  const planQuery = useQuery({
     queryKey: ["plan-instance", profile?.tenant_id],
     queryFn: async () => {
       const data = await fetchPlanFromSettings();
@@ -58,53 +71,46 @@ export function UsageOverageManager() {
       }
       return data as unknown as PlanInstance;
     },
-    enabled: !!profile?.tenant_id,
+    enabled: hasTenant,
   });
 
-  // ----- Single computation block: feeds BOTH the UI and the mutation -----
-  const planParameters = planInstance?.template_snapshot?.parameters;
-  const studentLimit = planParameters?.[STUDENT_LIMIT_KEY] ?? DEFAULT_STUDENT_LIMIT;
-  const currentStudents = usageSnapshot?.student_count || 0;
-  const studentOverage = Math.max(0, currentStudents - studentLimit);
-  const studentOverageCost = studentOverage * STUDENT_OVERAGE_PRICE;
-
-  const storageLimit = planParameters?.[STORAGE_LIMIT_KEY] ?? DEFAULT_STORAGE_LIMIT_GB;
-  const currentStorage = usageSnapshot?.storage_gb || 0;
-  // Round at the source: float GB subtraction yields long mantissas (10.7-10 =
-  // 0.7000000000000002) that fail the backend OverageInvoiceItemDto @IsNumber
-  // maxDecimalPlaces (quantity 4dp, amount 2dp) → 400. Rounding here keeps the
-  // displayed total identical to the billed amount.
-  const storageOverage = Number(
-    Math.max(0, currentStorage - storageLimit).toFixed(4),
-  );
-  const storageOverageCost = Number(
-    (storageOverage * STORAGE_OVERAGE_PRICE).toFixed(2),
-  );
-
-  const totalOverage = studentOverageCost + storageOverageCost;
-  const hasOverage = totalOverage > 0;
+  const inputsLoading = hasTenant && (usageQuery.isFetching || planQuery.isFetching);
+  const inputsError = !hasTenant
+    ? new Error("No tenant is available for overage billing.")
+    : usageQuery.error || planQuery.error;
+  const summary = !inputsLoading && !inputsError && usageQuery.data && planQuery.data
+    ? calculateOverageSummary(usageQuery.data, planQuery.data)
+    : null;
 
   const generateOverageInvoiceMutation = useMutation({
     mutationFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
-      if (studentOverage === 0 && storageOverage === 0) {
+      if (!summary) {
+        throw new Error("Verified usage and plan limits are not loaded.");
+      }
+      if (summary.studentOverage === 0 && summary.storageOverage === 0) {
         throw new Error("No overages detected. Usage within plan limits.");
       }
 
+      // OverageInvoiceItemDto validates unit_price/amount with @IsExactMoney:
+      // money crosses the wire as an exact decimal string, never a JSON
+      // number. calculateOverageSummary already bounds each cost to 2dp, so a
+      // refusal here means the computation drifted — fail the mutation rather
+      // than bill a re-rounded figure.
       return await generateOverageInvoice({
         tenantId: profile.tenant_id,
         items: [
-          ...(studentOverage > 0 ? [{
-            description: `Student Overage (${studentOverage} students over ${studentLimit} limit)`,
-            quantity: studentOverage,
-            unit_price: STUDENT_OVERAGE_PRICE,
-            amount: studentOverageCost,
+          ...(summary.studentOverage > 0 ? [{
+            description: `Student Overage (${summary.studentOverage} students over ${summary.studentLimit} limit)`,
+            quantity: summary.studentOverage,
+            unit_price: toExactMoneyString(STUDENT_OVERAGE_PRICE, "unit_price"),
+            amount: toExactMoneyString(summary.studentOverageCost),
           }] : []),
-          ...(storageOverage > 0 ? [{
-            description: `Storage Overage (${storageOverage.toFixed(2)} GB over ${storageLimit} GB limit)`,
-            quantity: storageOverage,
-            unit_price: STORAGE_OVERAGE_PRICE,
-            amount: storageOverageCost,
+          ...(summary.storageOverage > 0 ? [{
+            description: `Storage Overage (${summary.storageOverage.toFixed(2)} GB over ${summary.storageLimit} GB limit)`,
+            quantity: summary.storageOverage,
+            unit_price: toExactMoneyString(STORAGE_OVERAGE_PRICE, "unit_price"),
+            amount: toExactMoneyString(summary.storageOverageCost),
           }] : []),
         ],
       });
@@ -118,15 +124,56 @@ export function UsageOverageManager() {
     },
   });
 
+  if (inputsLoading) {
+    return (
+      <OverageCard>
+        <Box role="status" sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>
+          Loading verified usage and plan limits…
+        </Box>
+        <Button disabled sx={{ width: '100%' }}>
+          <AttachMoneyIcon sx={{ mr: 1, height: 16, width: 16 }} />
+          Generate Overage Invoice
+        </Button>
+      </OverageCard>
+    );
+  }
+
+  if (inputsError || !summary) {
+    return (
+      <OverageCard>
+        <Alert variant="destructive" role="alert">
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
+          <AlertDescription>
+            <strong>Billing data unavailable</strong>
+            <Box component="p" sx={{ mt: 0.5 }}>
+              Verified usage and plan limits could not be loaded. Invoice generation is blocked.
+            </Box>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void Promise.all([usageQuery.refetch(), planQuery.refetch()])}
+              sx={{ mt: 1 }}
+            >
+              Retry billing data
+            </Button>
+          </AlertDescription>
+        </Alert>
+        <Button disabled sx={{ width: '100%' }}>
+          <AttachMoneyIcon sx={{ mr: 1, height: 16, width: 16 }} />
+          Generate Overage Invoice
+        </Button>
+      </OverageCard>
+    );
+  }
+
+  const {
+    studentLimit, currentStudents, studentOverage, studentOverageCost,
+    storageLimit, currentStorage, storageOverage, storageOverageCost, totalOverage,
+  } = summary;
+  const hasOverage = compareExactMoney(totalOverage, "0.00") === 1;
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Usage Overage Management</CardTitle>
-        <CardDescription>
-          Monitor and bill for usage exceeding plan limits
-        </CardDescription>
-      </CardHeader>
-      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <OverageCard>
         {hasOverage && (
           <Alert variant="destructive">
             <ErrorIcon sx={{ height: 16, width: 16 }} />
@@ -161,7 +208,7 @@ export function UsageOverageManager() {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderRadius: 2, bgcolor: 'rgba(211,47,47,0.08)' }}>
                 <span>Overage charge</span>
                 <Box component="span" sx={{ fontWeight: 600 }}>
-                  KES {studentOverageCost.toLocaleString()}
+                  {formatOverageMoney(studentOverageCost)}
                 </Box>
               </Box>
             </Box>
@@ -192,7 +239,7 @@ export function UsageOverageManager() {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderRadius: 2, bgcolor: 'rgba(211,47,47,0.08)' }}>
                 <span>Overage charge</span>
                 <Box component="span" sx={{ fontWeight: 600 }}>
-                  KES {storageOverageCost.toLocaleString()}
+                  {formatOverageMoney(storageOverageCost)}
                 </Box>
               </Box>
             </Box>
@@ -206,7 +253,7 @@ export function UsageOverageManager() {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: 600 }}>
                 <span>Total Overage Charges</span>
                 <Box component="span" sx={{ color: 'error.main' }}>
-                  KES {totalOverage.toLocaleString()}
+                  {formatOverageMoney(totalOverage)}
                 </Box>
               </Box>
             </Box>
@@ -228,7 +275,6 @@ export function UsageOverageManager() {
             <Box component="p" sx={{ fontSize: '0.875rem', mt: 0.5 }}>No overage charges at this time</Box>
           </Box>
         )}
-      </CardContent>
-    </Card>
+    </OverageCard>
   );
 }

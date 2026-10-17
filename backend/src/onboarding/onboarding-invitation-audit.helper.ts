@@ -7,7 +7,7 @@ interface InvitationAcceptanceAuditArgs {
   invitation: {
     id: string;
     tenant_id: string;
-    school_id: string | null;
+    school_id?: string | null;
     invited_by: string;
   };
 }
@@ -30,7 +30,6 @@ export async function recordInvitationAcceptanceAudit(
           role: args.acceptedRole,
           invited_by: args.invitation.invited_by,
           tenant_id: args.invitation.tenant_id,
-          school_id: args.invitation.school_id,
           organization_id: args.organizationId,
         },
         tenant_id: args.invitation.tenant_id,

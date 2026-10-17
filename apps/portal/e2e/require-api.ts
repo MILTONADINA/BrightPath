@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test, type APIResponse } from '@playwright/test';
 
 /**
  * Shared handling for "the API was not reachable" in the security and
@@ -30,7 +30,10 @@ import { test } from '@playwright/test';
  */
 export const API_REQUIRED = process.env.E2E_REQUIRE_API === 'true';
 
-export function requireApi(response: unknown, what: string): boolean {
+export function requireApi(
+  response: APIResponse | null | undefined,
+  what: string,
+): response is APIResponse {
   if (response) return true;
 
   const message =

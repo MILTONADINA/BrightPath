@@ -3,18 +3,15 @@
  * Normalizes times to tenant timezone and handles DST
  */
 
-import { useAuth } from "@/contexts/AuthContext";
-import { useMemo } from "react";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 /**
- * Get tenant timezone from profile or default
+ * Get tenant timezone from the canonical tenant config
  */
 export function useTenantTimezone(): string {
-  const { profile } = useAuth();
-
-  return useMemo(() => {
-    return profile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
-  }, [profile]);
+  const { locale } = useTenantConfig();
+  // INV-CONTRACT-004: /users/me/profile never emits timezone; tenant config does.
+  return locale.timezone;
 }
 
 /**
@@ -109,4 +106,3 @@ export function useTimezone() {
     isDST: (date?: Date) => isDSTActive(timezone, date),
   };
 }
-

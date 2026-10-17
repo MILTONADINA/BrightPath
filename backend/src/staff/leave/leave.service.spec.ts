@@ -6,7 +6,10 @@ import {
 import { randomUUID } from 'node:crypto';
 import { WL_CODES } from '../../common/graph-work-and-leave-policy-helper';
 import { decideLeaveRequestTx } from './leave-cancel.helper';
-import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
+import {
+  CreateLeaveRequestDto,
+  LeaveStatus,
+} from './dto/create-leave-request.dto';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 import {
   ADMIN,
@@ -1553,5 +1556,171 @@ describe('LeaveService payroll cutoff (policy-only until a profile supplies one)
     expect(ledger(w, 'DEBIT')).toEqual([
       expect.objectContaining({ days: expect.objectContaining({ n: -2 }) }),
     ]);
+  });
+});
+
+/** r124 query and validation regressions retained under the actor-aware facade. */
+describe('r124 LeaveService scoped query and validation regressions', () => {
+  it('findAllRequests keeps the alias and exact tenant, school and status predicates', async () => {
+    const w = createWorld();
+    await seed(w);
+    await file(w);
+    const queries: Row[] = [];
+    w.db.intercept = (call) => {
+      if (
+        call.table === 'staff_leave_requests' &&
+        ['findMany', 'count'].includes(call.op)
+      )
+        queries.push(call.args);
+    };
+    const page = await w.leaveService.findAllRequests(actor(HOD), {
+      status: LeaveStatus.PENDING,
+    });
+    expect(page.data).toHaveLength(1);
+    expect(queries).toHaveLength(2);
+    for (const query of queries)
+      expect(query.where).toEqual({
+        tenant_id: T,
+        organization_id: { in: [O1] },
+        status: 'pending',
+      });
+    await expect(
+      w.requests.findAllRequests(T, { status: LeaveStatus.APPROVED }, HOD),
+    ).resolves.toMatchObject({ data: [] });
+  });
+
+  it('R6-22 scopes the staff lookup by tenant and soft-delete state before any write', async () => {
+    const w = createWorld();
+    const reads: Row[] = [];
+    w.db.intercept = (call) => {
+      if (call.table === 'staff' && call.op === 'findFirst')
+        reads.push(call.args);
+    };
+    const absent = randomUUID();
+    await expect(
+      w.requests.createRequest(body({ tenant_id: T, staff_id: absent }), U1),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(reads).toContainEqual(
+      expect.objectContaining({
+        where: { id: absent, tenant_id: T, deleted_at: null },
+      }),
+    );
+    expect(w.rows('staff_leave_requests')).toEqual([]);
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+    expect(w.db.writes).toEqual([]);
+  });
+
+  it('R92 derives the full 30-day span before checking balance even when a client claims one day', async () => {
+    const w = createWorld();
+    await seed(w);
+    await refused(
+      () =>
+        file(w, U1, {
+          start_date: '2026-06-01',
+          end_date: '2026-06-30',
+          total_days: 1,
+        }),
+      409,
+      WL_CODES.LEAVE_BALANCE_INSUFFICIENT,
+    );
+    expect(w.rows('staff_leave_requests')).toEqual([]);
+    expect(ledger(w, 'DEBIT')).toEqual([]);
+  });
+
+  it('R92 invalid windows stop before reading balance or creating a request', async () => {
+    const w = createWorld();
+    const balance = jest.spyOn(w.ledger, 'balance');
+    await expect(
+      file(w, U1, { start_date: '2026-06-10', end_date: '2026-06-01' }),
+    ).rejects.toThrow('end date must not be before start date');
+    expect(balance).not.toHaveBeenCalled();
+    expect(w.rows('staff_leave_requests')).toEqual([]);
+  });
+
+  it('R35-02 rejects both legacy attachment names and writes calendar-day Dates only', async () => {
+    const w = createWorld();
+    await seed(w);
+    for (const name of ['attachment_url', 'supporting_document_url']) {
+      await expect(
+        validates(CreateLeaveRequestDto, {
+          ...body({ tenant_id: T, staff_id: S1 }),
+          [name]: 'https://storage.example.com/docs/cert.pdf',
+        }),
+      ).rejects.toBeDefined();
+    }
+    const head = await file(w);
+    const row = stored(w, head.id);
+    expect(row.start_date).toEqual(new Date('2026-06-01T00:00:00.000Z'));
+    expect(row.end_date).toEqual(new Date('2026-06-03T00:00:00.000Z'));
+    expect(row.status).toBe('pending');
+    expect(row.supporting_document_url).toBeNull();
+    expect(row).not.toHaveProperty('attachment_url');
+  });
+
+  it('a null ledger aggregate is zero rather than a fabricated default balance', async () => {
+    const w = createWorld();
+    w.db.intercept = (call) =>
+      call.table === 'leave_balance_ledger' && call.op === 'aggregate'
+        ? { _sum: { days: null } }
+        : undefined;
+    await refused(() => file(w), 409, WL_CODES.LEAVE_BALANCE_INSUFFICIENT);
+    expect(w.rows('staff_leave_requests')).toEqual([]);
+    expect(w.rows('leave_balance_ledger')).toEqual([]);
+  });
+
+  it('the missing-staff balance path refuses before the ledger read', async () => {
+    const w = createWorld();
+    const read = jest.spyOn(w.balance, 'getBalance');
+    await expect(
+      w.leaveService.getBalance(actor(ADMIN), randomUUID()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('retains canonical cursor rejection for oversized and malformed versioned cursor payloads', async () => {
+    const w = createWorld();
+    const encode = (value: object) =>
+      Buffer.from(JSON.stringify(value)).toString('base64url');
+    for (const after of [
+      'x'.repeat(2049),
+      encode({ version: 2, id: S1, position: 'at' }),
+      encode({ version: 2, id: S1, createdAt: null }),
+      encode({ version: 3, id: S1, position: 'at', createdAt: null }),
+      encode({ version: 1, id: S1, createdAt: 'invalid-date' }),
+    ]) {
+      await expect(
+        w.leaveService.findAll(actor(HOD), { after }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
+    await expect(
+      w.leaveService.findAll(actor(HOD), {
+        after: encode({
+          version: 1,
+          id: S1,
+          createdAt: '2026-06-01T00:00:00.000Z',
+        }),
+      }),
+    ).resolves.toMatchObject({ data: [] });
+  });
+
+  it('retains the canonical pagination DTO validation including its page and sort guards', async () => {
+    await expect(
+      validates(LeaveRequestQueryDto, {
+        limit: '100',
+        page: '100000',
+        sort: 'created_at:desc',
+      }),
+    ).resolves.toMatchObject({ limit: 100, page: 100000 });
+    for (const query of [
+      { limit: '101' },
+      { limit: '0' },
+      { page: '100001' },
+      { page: '0' },
+      { sort: 'created_at;delete' },
+    ]) {
+      await expect(
+        validates(LeaveRequestQueryDto, query),
+      ).rejects.toBeDefined();
+    }
   });
 });

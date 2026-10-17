@@ -1,10 +1,15 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { toDbDate } from '../../common/graph-work-and-leave-policy-helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { LeaveStatus } from './dto/create-leave-request.dto';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../../common/keyset-pagination.helper';
 import {
   STAFF_INCLUDE,
   projectRequest,
@@ -33,36 +38,6 @@ export function findOpenLeaveRequest(
   });
 }
 
-const INVALID_CURSOR = 'Invalid pagination cursor';
-
-/** Cursor of the first row not yet returned (compatible with the shared helper). */
-function encodeCursor(id: string): string {
-  return Buffer.from(
-    JSON.stringify({ version: 3, id, position: 'at' }),
-  ).toString('base64url');
-}
-
-function decodeCursor(
-  after?: string,
-): { id: string; inclusive: boolean } | null {
-  if (!after) return null;
-  try {
-    const parsed = JSON.parse(
-      Buffer.from(after, 'base64url').toString('utf8'),
-    ) as { version?: unknown; id?: unknown; position?: unknown };
-    if (typeof parsed.id !== 'string' || parsed.id.length === 0) {
-      throw new Error(INVALID_CURSOR);
-    }
-    if (parsed.version === 3 && parsed.position === 'at') {
-      return { id: parsed.id, inclusive: true };
-    }
-    if (parsed.version === 2) return { id: parsed.id, inclusive: false };
-    throw new Error(INVALID_CURSOR);
-  } catch {
-    throw new BadRequestException(INVALID_CURSOR);
-  }
-}
-
 async function leaveRequestPage(
   prisma: PrismaService,
   where: Prisma.staff_leave_requestsWhereInput,
@@ -70,29 +45,21 @@ async function leaveRequestPage(
   reader: LeaveReader,
 ) {
   const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
-  const cursor = decodeCursor(query.after);
+  const cursor = decodeCreatedAtCursor(query.after);
   const [rows, total] = await Promise.all([
     prisma.staff_leave_requests.findMany({
       where,
       include: STAFF_INCLUDE,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      ...(cursor
-        ? { cursor: { id: cursor.id }, skip: cursor.inclusive ? 0 : 1 }
-        : {}),
+      ...createdAtCursorArgs(cursor),
     }),
     prisma.staff_leave_requests.count({ where }),
   ]);
-  const page = rows.slice(0, limit);
-  const next = rows.length > limit ? rows[limit] : undefined;
+  const page = toCursorPage(rows, limit, total);
   return {
-    data: page.map((row) => projectRequest(row, reader)),
-    meta: {
-      total,
-      limit,
-      hasMore: next !== undefined,
-      nextCursor: next ? encodeCursor(next.id) : null,
-    },
+    data: page.data.map((row) => projectRequest(row, reader)),
+    meta: page.meta,
   };
 }
 

@@ -6,206 +6,221 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import {
-    assignSubjectToStaff,
-    removeSubjectAssignment,
-    fetchStaffAssignments,
-    createLeaveRequest,
-    approveLeaveRequest,
-    rejectLeaveRequest,
-    fetchLeaveRequests,
-    getStaffLeaveBalance,
+  assignSubjectToStaff,
+  removeSubjectAssignment,
+  fetchStaffAssignments,
+  fetchAllStaffAssignments,
+  type Staff,
+  createLeaveRequest,
+  approveLeaveRequest,
+  rejectLeaveRequest,
+  fetchLeaveRequests,
+  getStaffLeaveBalance,
 } from '@/lib/api/staff';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { staffKeys } from './keys';
 
 export function useAssignSubject() {
-    const queryClient = useQueryClient();
-    const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
-    return useMutation({
-        mutationFn: async (input: Parameters<typeof assignSubjectToStaff>[0]) => {
-            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+  return useMutation({
+    mutationFn: async (input: Parameters<typeof assignSubjectToStaff>[0]) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-            await requirePermission(profile.id, "update", "staff", input.staffId);
+      await requirePermission(profile.id, 'update', 'staff', input.staffId);
 
-            const result = await assignSubjectToStaff(input);
+      const result = await assignSubjectToStaff(input);
 
-            await logAuditEvent({
-                userId: profile.id,
-                tenantId: profile.tenant_id,
-                action: "staff.subject_assigned",
-                entityType: "staff_assignment",
-                details: { staffId: input.staffId, subjectId: input.subjectId },
-            });
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: 'staff.subject_assigned',
+        entityType: 'staff_assignment',
+        details: { staffId: input.staffId, subjectId: input.subjectId },
+      });
 
-            return result;
-        },
-        onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({
-                queryKey: staffKeys.assignments(variables.staffId)
-            });
-            toast.success("Subject assigned successfully");
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to assign subject: ${error.message}`);
-        },
-    });
+      return result;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: staffKeys.assignments(variables.staffId),
+      });
+      toast.success('Subject assigned successfully');
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to assign subject: ${error.message}`);
+    },
+  });
 }
 
 export function useRemoveSubjectAssignment() {
-    const queryClient = useQueryClient();
-    const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
-    return useMutation({
-        mutationFn: async (assignmentId: string) => {
-            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+  return useMutation({
+    mutationFn: async (assignmentId: string) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-            await requirePermission(profile.id, "update", "staff");
+      await requirePermission(profile.id, 'update', 'staff');
 
-            const result = await removeSubjectAssignment(assignmentId);
+      const result = await removeSubjectAssignment(assignmentId);
 
-            await logAuditEvent({
-                userId: profile.id,
-                tenantId: profile.tenant_id,
-                action: "staff.subject_removed",
-                entityType: "staff_assignment",
-                entityId: assignmentId,
-                details: { removed: true },
-            });
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: 'staff.subject_removed',
+        entityType: 'staff_assignment',
+        entityId: assignmentId,
+        details: { removed: true },
+      });
 
-            return result;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: staffKeys.all });
-            toast.success("Subject assignment removed");
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to remove assignment: ${error.message}`);
-        },
-    });
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      toast.success('Subject assignment removed');
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to remove assignment: ${error.message}`);
+    },
+  });
 }
 
 export function useStaffAssignments(staffId: string, academicYearId?: string) {
-    return useQuery({
-        queryKey: staffKeys.assignments(staffId, academicYearId),
-        queryFn: () => fetchStaffAssignments(staffId, academicYearId),
-        enabled: !!staffId,
-    });
+  return useQuery({
+    queryKey: staffKeys.assignments(staffId, academicYearId),
+    queryFn: () => fetchStaffAssignments(staffId, academicYearId),
+    enabled: !!staffId,
+  });
+}
+
+export function useAllStaffAssignments(staff: Staff[] | undefined) {
+  return useQuery({
+    queryKey: [...staffKeys.all, 'assignments', 'all', staff?.map((member) => member.id)],
+    queryFn: () => fetchAllStaffAssignments(staff ?? []),
+    enabled: staff !== undefined,
+  });
 }
 
 export function useCreateLeaveRequest() {
-    const queryClient = useQueryClient();
-    const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
-    return useMutation({
-        mutationFn: async (input: Parameters<typeof createLeaveRequest>[0]) => {
-            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+  return useMutation({
+    mutationFn: async (input: Parameters<typeof createLeaveRequest>[0]) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-            const result = await createLeaveRequest(input);
+      const result = await createLeaveRequest(input);
 
-            await logAuditEvent({
-                userId: profile.id,
-                tenantId: profile.tenant_id,
-                action: "leave_request.created",
-                entityType: "leave_request",
-                entityId: result?.id,
-                details: { type: input.leave_type },
-            });
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: 'leave_request.created',
+        entityType: 'leave_request',
+        entityId: result?.id,
+        details: { type: input.leave_type },
+      });
 
-            return result;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: staffKeys.all });
-            toast.success("Leave request submitted");
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to submit leave request: ${error.message}`);
-        },
-    });
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      toast.success('Leave request submitted');
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to submit leave request: ${error.message}`);
+    },
+  });
 }
 
 export function useApproveLeaveRequest() {
-    const queryClient = useQueryClient();
-    const { user, profile } = useAuth();
+  const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
 
-    return useMutation({
-        mutationFn: async (requestId: string) => {
-            if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+  return useMutation({
+    mutationFn: async (requestId: string) => {
+      if (!user?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-            await requirePermission(user.id, "update", "leave_requests", requestId);
+      await requirePermission(user.id, 'update', 'leave_requests', requestId);
 
-            const result = await approveLeaveRequest(requestId, user.id);
+      const result = await approveLeaveRequest(requestId, user.id);
 
-            await logAuditEvent({
-                userId: user.id,
-                tenantId: profile.tenant_id,
-                action: "leave_request.approved",
-                entityType: "leave_request",
-                entityId: requestId,
-                details: { approved: true },
-            });
+      await logAuditEvent({
+        userId: user.id,
+        tenantId: profile.tenant_id,
+        action: 'leave_request.approved',
+        entityType: 'leave_request',
+        entityId: requestId,
+        details: { approved: true },
+      });
 
-            return result;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: staffKeys.all });
-            toast.success("Leave request approved");
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to approve: ${error.message}`);
-        },
-    });
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      toast.success('Leave request approved');
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to approve: ${error.message}`);
+    },
+  });
 }
 
 export function useRejectLeaveRequest() {
-    const queryClient = useQueryClient();
-    const { user, profile } = useAuth();
+  const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
 
-    return useMutation({
-        mutationFn: async ({ requestId, reason }: { requestId: string; reason: string }) => {
-            if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+  return useMutation({
+    mutationFn: async ({ requestId, reason }: { requestId: string; reason: string }) => {
+      if (!user?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-            await requirePermission(user.id, "update", "leave_requests", requestId);
+      await requirePermission(user.id, 'update', 'leave_requests', requestId);
 
-            const result = await rejectLeaveRequest(requestId, user.id, reason);
+      const result = await rejectLeaveRequest(requestId, user.id, reason);
 
-            await logAuditEvent({
-                userId: user.id,
-                tenantId: profile.tenant_id,
-                action: "leave_request.rejected",
-                entityType: "leave_request",
-                entityId: requestId,
-                details: { reason },
-            });
+      await logAuditEvent({
+        userId: user.id,
+        tenantId: profile.tenant_id,
+        action: 'leave_request.rejected',
+        entityType: 'leave_request',
+        entityId: requestId,
+        details: { reason },
+      });
 
-            return result;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: staffKeys.all });
-            toast.success("Leave request rejected");
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to reject: ${error.message}`);
-        },
-    });
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      toast.success('Leave request rejected');
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to reject: ${error.message}`);
+    },
+  });
 }
 
-export function useLeaveRequests(params: {
-    staffId?: string;
-    status?: string;
-    year?: number;
-}) {
-    return useQuery({
-        queryKey: staffKeys.leaveRequests(params),
-        queryFn: () => fetchLeaveRequests(params),
-    });
+export function useLeaveRequests(params: { staffId?: string; status?: string; year?: number }) {
+  return useQuery({
+    queryKey: staffKeys.leaveRequests(params),
+    queryFn: () => {
+      const { status } = params;
+      if (
+        status !== undefined && status !== 'pending' && status !== 'approved' &&
+        status !== 'rejected' && status !== 'cancelled'
+      ) {
+        throw new Error(`Unsupported leave request status: ${status}`);
+      }
+      return fetchLeaveRequests({ ...params, status });
+    },
+  });
 }
 
 export function useStaffLeaveBalance(staffId: string, year: number) {
-    return useQuery({
-        queryKey: staffKeys.leaveBalance(staffId, year),
-        queryFn: () => getStaffLeaveBalance(staffId, year),
-        enabled: !!staffId && !!year,
-    });
+  return useQuery({
+    queryKey: staffKeys.leaveBalance(staffId, year),
+    queryFn: () => getStaffLeaveBalance(staffId, year),
+    enabled: !!staffId && !!year,
+  });
 }

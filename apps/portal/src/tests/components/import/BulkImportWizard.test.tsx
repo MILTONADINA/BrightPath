@@ -1,133 +1,142 @@
-/**
- * BulkImportWizard tests
- * The source file uses `->` unescaped in JSX which causes a parse error in Vitest.
- * We test the wizard's sub-components and integration contract via the mocked sub-step components.
- */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    user: { id: 'u1' },
-    profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
-    isLoading: false,
-  }),
+const {
+  useImportWizard,
+  setStep,
+  handleValidate,
+  handleCommit,
+  downloadErrorsCSV,
+} = vi.hoisted(() => ({
+  useImportWizard: vi.fn(),
+  setStep: vi.fn(),
+  handleValidate: vi.fn(),
+  handleCommit: vi.fn(),
+  downloadErrorsCSV: vi.fn(),
 }));
 
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
+vi.mock('@/components/import/bulk-import/useImportWizard', () => ({ useImportWizard }));
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children }: { children: React.ReactNode }) => <section>{children}</section>,
+  CardContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  CardDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
+  CardHeader: ({ children }: { children: React.ReactNode }) => <header>{children}</header>,
+  CardTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
 }));
-
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-
-// Stub the BulkImportWizard module itself to bypass the JSX parse error in the source
-// (source has unescaped `->` in JSX text which SWC rejects)
-vi.mock('@/components/import/BulkImportWizard', () => ({
-  BulkImportWizard: ({ onComplete }: { onComplete?: () => void }) => (
-    <div data-testid="bulk-import-wizard">
-      <div data-testid="feature-gate">
-        <div data-testid="card">
-          <div data-testid="card-header">
-            <h2>Bulk Import</h2>
-            <p>Upload to Map &amp; Preview to Validate &amp; Commit</p>
-            <div data-testid="progress" data-value={25} />
-          </div>
-          <div data-testid="card-content">
-            <div data-testid="file-upload-step">FileUploadStep</div>
-          </div>
-        </div>
-      </div>
+vi.mock('@/components/ui/progress', () => ({
+  Progress: ({ value }: { value: number }) => <div role="progressbar" aria-valuenow={value} />,
+}));
+vi.mock('@/components/ui/FeatureGate', () => ({
+  FeatureGate: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('@/components/import/bulk-import/FileUploadStep', () => ({
+  FileUploadStep: ({ entityType }: { entityType: string }) => <div>upload:{entityType}</div>,
+}));
+vi.mock('@/components/import/bulk-import/FieldMappingStep', () => ({
+  FieldMappingStep: ({ onBack, onValidate }: { onBack: () => void; onValidate: () => void }) => (
+    <div>
+      mapping
+      <button onClick={onBack}>mapping back</button>
+      <button onClick={onValidate}>validate rows</button>
+    </div>
+  ),
+}));
+vi.mock('@/components/import/bulk-import/ImportValidationStep', () => ({
+  ImportValidationStep: ({
+    onBack,
+    onCommit,
+    onDownloadErrors,
+  }: {
+    onBack: () => void;
+    onCommit: () => void;
+    onDownloadErrors: () => void;
+  }) => (
+    <div>
+      validation
+      <button onClick={onBack}>validation back</button>
+      <button onClick={onCommit}>commit rows</button>
+      <button onClick={onDownloadErrors}>download errors</button>
     </div>
   ),
 }));
 
-const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const Wrapper = ({ children }: { children: React.ReactNode }) => (
-  <QueryClientProvider client={makeQC()}>
-    <MemoryRouter>{children}</MemoryRouter>
-  </QueryClientProvider>
-);
+import { BulkImportWizard } from '@/components/import/BulkImportWizard';
+
+function state(overrides: Record<string, unknown> = {}) {
+  return {
+    step: 'upload',
+    setStep,
+    entityType: 'students',
+    setEntityType: vi.fn(),
+    file: null,
+    headers: [],
+    rows: [],
+    mapping: {},
+    setMapping: vi.fn(),
+    validationResult: null,
+    organizationId: 'org-a',
+    setOrganizationId: vi.fn(),
+    organizationOptions: [],
+    organizationOptionsError: null,
+    isProcessing: false,
+    downloadTemplate: vi.fn(),
+    handleFileUpload: vi.fn(),
+    handleValidate,
+    handleCommit,
+    downloadErrorsCSV,
+    ...overrides,
+  };
+}
 
 describe('BulkImportWizard', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('renders with card and header', async () => {
-    const { BulkImportWizard } = await import('@/components/import/BulkImportWizard');
-    render(
-      <Wrapper>
-        <BulkImportWizard />
-      </Wrapper>
-    );
-    expect(screen.getByText('Bulk Import')).toBeDefined();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useImportWizard.mockReturnValue(state());
   });
 
-  it('renders feature gate wrapper', async () => {
-    const { BulkImportWizard } = await import('@/components/import/BulkImportWizard');
-    render(
-      <Wrapper>
-        <BulkImportWizard />
-      </Wrapper>
-    );
-    expect(screen.getByTestId('feature-gate')).toBeDefined();
+  it('loads the real wizard and renders its upload step', () => {
+    render(<BulkImportWizard />);
+    expect(screen.getByRole('heading', { name: 'Bulk Import' })).toBeInTheDocument();
+    expect(screen.getByText('upload:students')).toBeInTheDocument();
   });
 
-  it('renders progress bar', async () => {
-    const { BulkImportWizard } = await import('@/components/import/BulkImportWizard');
-    render(
-      <Wrapper>
-        <BulkImportWizard />
-      </Wrapper>
-    );
-    expect(screen.getByTestId('progress')).toBeDefined();
+  it('reports upload progress as twenty-five percent', () => {
+    render(<BulkImportWizard />);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
   });
 
-  it('shows FileUploadStep on upload step', async () => {
-    const { BulkImportWizard } = await import('@/components/import/BulkImportWizard');
-    render(
-      <Wrapper>
-        <BulkImportWizard />
-      </Wrapper>
-    );
-    expect(screen.getByTestId('file-upload-step')).toBeDefined();
+  it('adds the processing increment to progress', () => {
+    useImportWizard.mockReturnValue(state({ isProcessing: true }));
+    render(<BulkImportWizard />);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
   });
 
-  it('renders the wizard container', async () => {
-    const { BulkImportWizard } = await import('@/components/import/BulkImportWizard');
-    render(
-      <Wrapper>
-        <BulkImportWizard />
-      </Wrapper>
-    );
-    expect(screen.getByTestId('bulk-import-wizard')).toBeDefined();
+  it('moves from mapping back to upload through the product callback', () => {
+    useImportWizard.mockReturnValue(state({ step: 'map-preview' }));
+    render(<BulkImportWizard />);
+    fireEvent.click(screen.getByRole('button', { name: 'mapping back' }));
+    expect(setStep).toHaveBeenCalledWith('upload');
   });
 
-  it('renders card content area', async () => {
-    const { BulkImportWizard } = await import('@/components/import/BulkImportWizard');
-    render(
-      <Wrapper>
-        <BulkImportWizard />
-      </Wrapper>
-    );
-    expect(screen.getByTestId('card-content')).toBeDefined();
+  it('forwards the mapping validation action', () => {
+    useImportWizard.mockReturnValue(state({ step: 'map-preview' }));
+    render(<BulkImportWizard />);
+    fireEvent.click(screen.getByRole('button', { name: 'validate rows' }));
+    expect(handleValidate).toHaveBeenCalledOnce();
   });
 
-  it('accepts onComplete prop', async () => {
-    const { BulkImportWizard } = await import('@/components/import/BulkImportWizard');
+  it('forwards validation commit and error-download actions', () => {
+    useImportWizard.mockReturnValue(state({ step: 'validate', validationResult: { valid: [], invalid: [] } }));
+    render(<BulkImportWizard />);
+    fireEvent.click(screen.getByRole('button', { name: 'commit rows' }));
+    fireEvent.click(screen.getByRole('button', { name: 'download errors' }));
+    expect(handleCommit).toHaveBeenCalledOnce();
+    expect(downloadErrorsCSV).toHaveBeenCalledOnce();
+  });
+
+  it('passes onComplete into the real wizard hook', () => {
     const onComplete = vi.fn();
-    render(
-      <Wrapper>
-        <BulkImportWizard onComplete={onComplete} />
-      </Wrapper>
-    );
-    // Component renders without error when onComplete is provided
-    expect(screen.getByTestId('bulk-import-wizard')).toBeDefined();
+    render(<BulkImportWizard onComplete={onComplete} />);
+    expect(useImportWizard).toHaveBeenCalledWith(onComplete);
   });
 });

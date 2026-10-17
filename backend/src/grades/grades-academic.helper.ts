@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { pointsForLetter, type GradeRange } from './grades-scale.helper';
 
 /**
  * Shared pure helpers for the tertiary academic surfaces (course enrollments,
@@ -68,13 +69,14 @@ interface GpaSummary {
 export function calculateGpaSummary(
   rows: CourseGpaRow[],
   termId?: string,
+  scale?: GradeRange[] | null,
 ): GpaSummary {
   let totalCredits = decimal(0);
   let totalPoints = decimal(0);
   let termCredits = decimal(0);
   let termPoints = decimal(0);
   for (const row of rows) {
-    const points = letterToPoints(row.grade);
+    const points = letterToPoints(row.grade, scale);
     if (points == null) continue;
     const credits = decimal(
       row.credits_earned ?? row.courses?.credit_hours ?? 0,
@@ -118,8 +120,14 @@ export interface AcademicPerformanceResult {
  */
 export function letterToPoints(
   grade: string | null | undefined,
+  scale?: GradeRange[] | null,
 ): number | null {
   if (!grade) return null;
+  // A tenant-configured scale is authoritative. Schools on a 5.0 or 9-point
+  // scale persist their own points, and using the US 4.0 map instead produced
+  // a wrong GPA — and, through standingFromGpa, a wrong academic standing.
+  const configured = pointsForLetter(scale, grade);
+  if (configured != null) return configured;
   const map: Record<string, number> = {
     'A+': 4.0,
     A: 4.0,
@@ -144,10 +152,19 @@ export type AcademicStanding =
   'president_list' | 'dean_list' | 'good' | 'probation' | 'suspension';
 
 /** Derive an academic-standing code from a cumulative GPA (0.0–4.0 scale). */
-export function standingFromGpa(gpa: number): AcademicStanding {
-  if (gpa >= 3.85) return 'president_list';
-  if (gpa >= 3.5) return 'dean_list';
-  if (gpa >= 2.0) return 'good';
-  if (gpa >= 1.0) return 'probation';
+export function standingFromGpa(
+  gpa: number,
+  scaleMax?: number | null,
+): AcademicStanding {
+  // The bands are fractions of the scale, not absolute points. On a 5.0 scale a
+  // 3.9 GPA is 78% — solid, not president's list — while the old absolute
+  // thresholds would have awarded the top honour, and on a 9-point scale every
+  // student above 2.0 read as "good" regardless of performance.
+  const max = scaleMax && scaleMax > 0 ? scaleMax : 4.0;
+  const ratio = gpa / max;
+  if (ratio >= 3.85 / 4) return 'president_list';
+  if (ratio >= 3.5 / 4) return 'dean_list';
+  if (ratio >= 2.0 / 4) return 'good';
+  if (ratio >= 1.0 / 4) return 'probation';
   return 'suspension';
 }

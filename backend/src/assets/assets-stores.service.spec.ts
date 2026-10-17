@@ -28,6 +28,11 @@ describe('AssetsStoresService (R5-04)', () => {
     $executeRaw: executeRaw,
     $transaction: transaction,
     profiles: { findUnique },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'store_keeper', organization_id: null }]),
+    },
   };
 
   beforeEach(async () => {
@@ -39,6 +44,9 @@ describe('AssetsStoresService (R5-04)', () => {
     }).compile();
     service = module.get(AssetsStoresService);
     findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'store_keeper', organization_id: null },
+    ]);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -162,7 +170,7 @@ describe('AssetsStoresService (R5-04)', () => {
   });
 
   it('listItems escapes LIKE metacharacters in the search term (no wildcard injection)', async () => {
-    queryRaw.mockResolvedValueOnce([]);
+    queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
     await service.listItems('user-1', '100%_a\\b');
     // The bound pattern must have %, _ and \ escaped so they match literally,
     // not as LIKE wildcards. Bare '%100%_a\b%' would match unintended rows.
@@ -171,11 +179,124 @@ describe('AssetsStoresService (R5-04)', () => {
     expect(bound).not.toContain('%100%_a\\b%');
   });
 
+  it('scopes school-store reads and fails closed on NULL attribution', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'store_keeper', organization_id: 'school-a' },
+    ]);
+    queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
+
+    await service.listItems('user-1');
+
+    const query = queryRaw.mock.calls.at(-1)![0];
+    expect(query.values).toContain('school-a');
+    expect(query.strings.join('')).toContain('organization_id IN');
+    expect(query.strings.join('')).not.toContain('organization_id IS NULL OR');
+  });
+
+  it('preserves tenant-wide store authority without an organization filter', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'store_keeper', organization_id: null },
+    ]);
+    queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
+
+    await service.listItems('user-1');
+
+    const query = queryRaw.mock.calls.at(-1)![0];
+    expect(query.strings.join('')).not.toContain('organization_id IN');
+  });
+
+  it('returns stable page metadata and an offset that makes item 51 reachable', async () => {
+    const item51 = { id: 'i51', name: 'Zinc' };
+    queryRaw
+      .mockResolvedValueOnce([item51])
+      .mockResolvedValueOnce([{ total: 51n }]);
+
+    const result = await service.listItems('user-1', undefined, 50, 2);
+
+    expect(result).toEqual({
+      items: [item51],
+      meta: { page: 2, limit: 50, total: 51, hasMore: false },
+    });
+    expect(queryRaw.mock.calls[0][0].values).toEqual(
+      expect.arrayContaining([50, 50]),
+    );
+  });
+
+  it('excludes NULL and another school from a scoped store mutation', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'store_keeper', organization_id: 'school-a' },
+    ]);
+    queryRaw.mockResolvedValueOnce([]);
+
+    await expect(
+      service.updateItemQuantity('user-1', 'item-school-b', 9),
+    ).rejects.toThrow(NotFoundException);
+
+    const query = queryRaw.mock.calls.at(-1)![0];
+    expect(query.values).toContain('school-a');
+    expect(query.strings.join('')).toContain('organization_id IN');
+    expect(query.strings.join('')).not.toContain('organization_id IS NULL OR');
+  });
+
+  it('listTransactions tenant-scopes the ledger and caps an oversized page', async () => {
+    const rows = [{ id: 'tx-1', store_item: { name: 'Rice', sku: 'RICE-1' } }];
+    queryRaw.mockResolvedValueOnce(rows);
+    await expect(service.listTransactions('user-1', 500)).resolves.toBe(rows);
+    const bound = lastBound();
+    // Without the bound tenant id the storekeeper would see another school's
+    // stock movements; without the cap a client could pull the whole ledger.
+    expect(bound).toContain('tenant-1');
+    expect(bound).toContain(100);
+    expect(bound).not.toContain(500);
+  });
+
+  it('listTransactions uses the 20-row default page and floors a non-positive limit', async () => {
+    queryRaw.mockResolvedValueOnce([]);
+    await service.listTransactions('user-1');
+    expect(lastBound()).toEqual(['tenant-1', 20]);
+    queryRaw.mockResolvedValueOnce([]);
+    await service.listTransactions('user-1', 0);
+    expect(lastBound()).toEqual(['tenant-1', 1]);
+  });
+
+  it('listRequisitions tenant-scopes the queue and binds the status filter', async () => {
+    const rows = [{ id: 'req-1', status: 'pending' }];
+    queryRaw.mockResolvedValueOnce(rows);
+    await expect(service.listRequisitions('user-1', 'pending')).resolves.toBe(
+      rows,
+    );
+    const bound = lastBound();
+    expect(bound).toContain('tenant-1');
+    // The status is bound to both placeholders (IS NULL test + equality test).
+    expect(bound.filter((value) => value === 'pending')).toHaveLength(2);
+  });
+
+  it('listRequisitions binds NULL for an absent status so the whole tenant queue returns', async () => {
+    queryRaw.mockResolvedValueOnce([]);
+    await service.listRequisitions('user-1');
+    const bound = lastBound();
+    expect(bound).toContain('tenant-1');
+    // Both status placeholders must be NULL — a literal 'undefined' would
+    // silently match nothing and the dashboard would look empty.
+    expect(bound.filter((value) => value === null)).toHaveLength(2);
+  });
+
   it('updateItemQuantity 404s when nothing in the tenant matched', async () => {
     queryRaw.mockResolvedValueOnce([]); // UPDATE … RETURNING empty
     await expect(
       service.updateItemQuantity('user-1', 'item-other', 9),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('updateItemQuantity returns the updated row with the new quantity and tenant bound', async () => {
+    const updated = { id: 'item-1', current_quantity: 42 };
+    queryRaw.mockResolvedValueOnce([updated]); // UPDATE … RETURNING
+    await expect(
+      service.updateItemQuantity('user-1', 'item-1', 42),
+    ).resolves.toBe(updated);
+    // quantity, item id, JWT-resolved tenant id — in that bind order. The
+    // tenant id in the UPDATE … WHERE is what stops a bare-id cross-tenant write.
+    expect(lastBound()).toEqual([42, 'item-1', 'tenant-1']);
   });
 
   it('getItem returns the tenant-scoped row', async () => {

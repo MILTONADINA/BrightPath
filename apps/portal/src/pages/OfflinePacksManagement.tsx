@@ -15,9 +15,9 @@ import {
   useOfflinePacksForPage,
   useCoursesForPacks,
   useDepartmentsForPacks,
-  useCreatePackForPage,
   useOfflinePacks,
 } from "@/hooks/useOfflinePacks";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function OfflinePacksManagement() {
   const [open, setOpen] = useState(false);
@@ -29,24 +29,13 @@ export default function OfflinePacksManagement() {
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: packs } = useOfflinePacksForPage();
-  const { data: courses } = useCoursesForPacks();
-  const { data: departments } = useDepartmentsForPacks();
-  const createPack = useCreatePackForPage(
-    () => setOpen(false),
-    () => setFormData({ name: "", description: "", courseId: "", departmentId: "" })
-  );
-  const { downloadPack, isDownloading } = useOfflinePacks();
-
-  const handleDownload = (packId: string) => {
-    downloadPack({
-      packId,
-      deviceInfo: {
-        userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
-        platform: typeof navigator !== "undefined" ? navigator.platform : "",
-      },
-    });
-  };
+  const packsRead = useOfflinePacksForPage();
+  const coursesRead = useCoursesForPacks();
+  const departmentsRead = useDepartmentsForPacks();
+  const { data: packs } = packsRead;
+  const { data: courses } = coursesRead;
+  const { data: departments } = departmentsRead;
+  const { canDownload } = useOfflinePacks();
 
 
   const formatBytes = (bytes: number) => {
@@ -57,13 +46,19 @@ export default function OfflinePacksManagement() {
     return Math.round(bytes / Math.pow(k, i) * 100) / 100 + " " + sizes[i];
   };
 
+  const readError = packsRead.error || coursesRead.error || departmentsRead.error;
+  // INV-TRUTH-001: failed pack/reference reads are not an empty pack library or
+  // genuinely empty course/department selectors.
+  if (readError) return <ErrorState error={readError} title="Failed to load offline packs"
+    retry={() => void Promise.all([packsRead.refetch(), coursesRead.refetch(), departmentsRead.refetch()])} />;
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 } }}>
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { xs: 3, sm: 2 } }}>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Box component="h1" sx={{ fontSize: { xs: '3rem', sm: '1.875rem' }, fontWeight: 700 }}>Offline Content Packs</Box>
           <Box component="p" sx={{ fontSize: { xs: '1.25rem', sm: '1rem' }, color: 'text.secondary', mt: { xs: 1.5, sm: 1 } }}>
-            Download course materials for offline access
+            Prepare content records for a future offline delivery workflow
           </Box>
         </Box>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -146,10 +141,9 @@ export default function OfflinePacksManagement() {
               </div>
 
               <Button
-                onClick={() => createPack.mutate(formData)}
-                disabled={createPack.isPending || !formData.name}
+                disabled
               >
-                Create Pack
+                Content packaging unavailable
               </Button>
             </Box>
           </DialogContent>
@@ -190,11 +184,10 @@ export default function OfflinePacksManagement() {
               <Button
                 sx={{ width: '100%' }}
                 variant="outline"
-                onClick={() => handleDownload(pack.id)}
-                disabled={isDownloading}
+                disabled={!canDownload}
               >
                 <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Download
+                Content download unavailable
               </Button>
             </CardContent>
           </Card>

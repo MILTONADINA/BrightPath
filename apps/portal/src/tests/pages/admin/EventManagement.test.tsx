@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,9 +8,21 @@ const toastError = vi.fn();
 vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: vi.fn() } }));
 
 const mutate = vi.fn();
+const eventState = vi.hoisted(() => ({
+  events: [] as Array<Record<string, unknown>>,
+  upcoming: [] as Array<Record<string, unknown>>,
+  eventsError: null as Error | null,
+  upcomingError: null as Error | null,
+  eventsRefetch: vi.fn(),
+  upcomingRefetch: vi.fn(),
+  upcomingLimit: undefined as number | undefined,
+}));
 vi.mock('@/hooks/queries/useEvents', () => ({
-  useEvents: () => ({ data: [], isLoading: false, error: null }),
-  useUpcomingEvents: () => ({ data: [] }),
+  useEvents: () => ({ data: eventState.events, isLoading: false, error: eventState.eventsError, refetch: eventState.eventsRefetch }),
+  useUpcomingEvents: (limit: number) => {
+    eventState.upcomingLimit = limit;
+    return { data: eventState.upcoming, isLoading: false, error: eventState.upcomingError, refetch: eventState.upcomingRefetch };
+  },
   useCreateEvent: () => ({ mutate, isPending: false }),
   useDeleteEvent: () => ({ mutate: vi.fn() }),
 }));
@@ -23,12 +35,12 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, retry }: any) => <div data-testid="errorstate">{title}<button onClick={retry}>Retry</button></div>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -81,6 +93,11 @@ describe('EventManagement', () => {
   beforeEach(() => {
     toastError.mockClear();
     mutate.mockClear();
+    eventState.events = [];
+    eventState.upcoming = [];
+    eventState.eventsError = null;
+    eventState.upcomingError = null;
+    eventState.upcomingLimit = undefined;
     capturedProps = null;
   });
 
@@ -96,5 +113,25 @@ describe('EventManagement', () => {
     capturedProps!.onSubmit();
     expect(mutate).not.toHaveBeenCalled();
     expect(toastError).toHaveBeenCalledWith('Title, start date and end date are required');
+  });
+
+  it('labels month and upcoming figures as capped response windows', () => {
+    eventState.events = [{ id: 'e1', title: 'Assembly', event_type: 'academic', start_date: new Date().toISOString(), location: 'Hall' }];
+    eventState.upcoming = [{ id: 'e2', title: 'Sports day', event_type: 'sports', start_date: new Date().toISOString() }];
+    wrap(<EventManagement />);
+    expect(screen.getByText('Events loaded this month (200 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('Upcoming events loaded (5 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('This month within loaded page (200 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('1 event loaded this month (200 maximum)')).toBeInTheDocument();
+    expect(eventState.upcomingLimit).toBe(5);
+  });
+
+  it('renders and retries an upcoming-event rejection before its zero KPI', () => {
+    eventState.upcomingError = new Error('upcoming outage');
+    wrap(<EventManagement />);
+    expect(screen.getByTestId('errorstate')).toHaveTextContent('Events unavailable');
+    expect(screen.queryByText('Upcoming events loaded (5 maximum)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(eventState.upcomingRefetch).toHaveBeenCalledTimes(1);
   });
 });

@@ -25,9 +25,9 @@ import { useAcademicYears } from "@/hooks/useAcademicData";
 import { useExamSessions, usePublishExamSession, examKeys } from "@/hooks/queries/useAdvancedFeatures";
 import { backendApi } from "@/lib/api/backendApi";
 import { useToast } from "@/hooks/useToast";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 // exam_sessions has no is_published column — publish/draft is driven off `status`
 // ('draft' | 'published' | 'ongoing' | 'completed' | 'canceled').
@@ -178,8 +178,8 @@ export default function ExamSessionManagement() {
                 {typedSessions.map((session) => (
                   <TableRow key={session.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{session.name}</TableCell>
-                    <TableCell>{format(new Date(session.start_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell>{format(new Date(session.end_date), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(session.start_date, "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(session.end_date, "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={session.status === "published" ? "default" : "secondary"}>{session.status === "published" ? "Published" : "Draft"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       {session.status !== "published" && (

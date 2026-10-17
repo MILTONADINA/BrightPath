@@ -43,6 +43,9 @@ export class CreateRubricLevelDto {
   @ApiProperty({ description: 'Display order (0-based)' })
   @IsInt()
   @Min(0)
+  // INV-CONTRACT-007 / INV-VERIFY-013: rubric_levels.order_index is int4;
+  // cap nested writers before one bad level aborts the entire transaction.
+  @Max(100_000)
   sort_order!: number;
 }
 
@@ -73,6 +76,8 @@ export class CreateRubricCriterionDto {
   @ApiProperty({ description: 'Display order (0-based)' })
   @IsInt()
   @Min(0)
+  // Same int4 contract for rubric_criteria.order_index.
+  @Max(100_000)
   sort_order!: number;
 
   @ApiProperty({

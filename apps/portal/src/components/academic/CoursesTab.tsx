@@ -30,20 +30,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  useCourses,
-  useCreateCourse,
-  useUpdateCourse,
-  useDeleteCourse,
-} from "@/hooks/useAcademicData";
-import { usePrograms } from "@/hooks/useAcademicData";
+import { useCoursePage, useCreateCourse, useUpdateCourse, useDeleteCourse, usePrograms } from "@/hooks/useAcademicData";
 import { CourseWithRelations, CourseFormData, CoursePayload } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
-
+import { ErrorState } from "@/components/shared/ErrorState";
+import { CoursePageControls } from "@/components/courses/CoursePageControls";
 export function CoursesTab() {
-  const { data: courses, isLoading } = useCourses();
-  const { data: programs } = usePrograms();
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const { data: coursePage, isLoading, error: coursesError, refetch: refetchCourses } = useCoursePage({ page, limit: 25, search: search || undefined });
+  const courses = coursePage?.data;
+  const { data: programs, error: programsError, refetch: refetchPrograms } = usePrograms();
   const createMutation = useCreateCourse();
   const updateMutation = useUpdateCourse();
   const deleteMutation = useDeleteCourse();
@@ -73,8 +71,6 @@ export function CoursesTab() {
     setIsDialogOpen(true);
   };
 
-  // Map portal form state to the backend Create/UpdateCourseDto field names —
-  // the DTO is whitelist + forbidNonWhitelisted, so legacy keys would 400.
   const buildPayload = (): CoursePayload => ({
     course_code: formData.code,
     course_name: formData.name,
@@ -107,6 +103,18 @@ export function CoursesTab() {
     return <div>Loading...</div>;
   }
 
+  const readError = coursesError ?? programsError;
+  if (readError || programs === undefined) {
+    return (
+      <ErrorState
+        error={readError}
+        title="Courses unavailable"
+        message={readError ? undefined : "School scope is unavailable, so courses cannot be loaded."}
+        retry={() => void Promise.all([refetchCourses(), refetchPrograms()])}
+      />
+    );
+  }
+
   return (
     <>
       <Card>
@@ -120,6 +128,7 @@ export function CoursesTab() {
           </Box>
         </CardHeader>
         <CardContent>
+          <CoursePageControls search={search} page={page} total={coursePage?.meta.total ?? 0} hasMore={coursePage?.meta.hasMore ?? false} onSearchChange={(value) => { setSearch(value); setPage(1); }} onPageChange={setPage} />
           {!programs || programs.length === 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
               <MenuBookIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />

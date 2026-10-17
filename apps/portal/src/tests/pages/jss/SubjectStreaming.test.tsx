@@ -10,15 +10,17 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const mockUseSubjectPathways = vi.fn(() => ({ data: undefined, isLoading: false, error: null }));
+const pathwayState = { error: null as Error | null };
+const mockUseSubjectPathways = vi.fn(() => ({ data: undefined, isLoading: false, error: pathwayState.error, refetch: vi.fn() }));
 vi.mock('@/hooks/jss/useSubjectPathways', () => ({
   useSubjectPathways: () => mockUseSubjectPathways(),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 // Render the REAL page (previously stubbed to hide a `Map` undefined-icon crash)
 import SubjectStreaming from '@/pages/jss/SubjectStreaming';
@@ -29,6 +31,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SubjectStreaming', () => {
+  it('INV-TRUTH-001: distinguishes a pathways outage from zero configured pathways', () => {
+    pathwayState.error = new Error('offline');
+    wrap(<SubjectStreaming />);
+    expect(screen.getByTestId('read-error')).toBeTruthy();
+    expect(screen.queryByText('Configured Pathways')).toBeNull();
+    pathwayState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<SubjectStreaming />);
     expect(container).toBeTruthy();

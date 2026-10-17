@@ -5,17 +5,21 @@ import {
 } from '@nestjs/common';
 import { QueueJob } from './queue-job.interface';
 import { SmsService } from '../../communication/sms/sms.service';
+import { maskPhone, scrubPhoneNumbers } from '../../common/pii-mask.util';
+import type { SmsDispatchContext } from '../../communication/sms/sms-dispatch-governance.helper';
 
 /** Job data types for type safety */
 interface SendSmsData {
   to: string | string[];
   message: string;
   tenantId: string;
+  governance?: SmsDispatchContext;
 }
 
 interface SendBulkSmsData {
   recipients: Array<{ phone: string; message: string }>;
   tenantId: string;
+  governance?: SmsDispatchContext;
 }
 
 /**
@@ -55,16 +59,23 @@ export class SmsProcessor {
 
     this.logger.log(`Sending SMS to ${phones.length} recipient(s)`);
 
-    const results = await this.smsService.sendSms(
+    const args: Parameters<SmsService['sendSms']> = [
       recipients,
       data.message,
       undefined,
       data.tenantId,
-    );
+    ];
+    if (data.governance) args.push(data.governance);
+    const results = await this.smsService.sendSms(...args);
 
     const failures = results.filter((r) => !r.success);
     if (failures.length > 0) {
-      const errorMessages = failures.map((f) => f.error).join('; ');
+      // INV-SEC-005: this Error is logged by process() and persisted on the
+      // job row, so scrub the provider text — Africa's Talking echoes the
+      // destination MSISDN back in its per-recipient error strings.
+      const errorMessages = scrubPhoneNumbers(
+        failures.map((f) => f.error).join('; '),
+      );
       throw new Error(
         `SMS delivery failed for ${failures.length}/${results.length} recipients: ${errorMessages}`,
       );
@@ -84,8 +95,20 @@ export class SmsProcessor {
     // R76: capture the FAILED recipients so a partial batch does not drop them
     // with only scattered warn logs. A whole-job retry would re-send to the
     // already-delivered majority, so instead we emit ONE structured, alertable
-    // error record listing exactly who to re-send to (manual/targeted follow-up).
-    const failedRecipients: Array<{ phone: string; error: string }> = [];
+    // error record identifying exactly who to re-send to (manual/targeted
+    // follow-up).
+    //
+    // INV-SEC-005: the identification is by MASKED phone plus the recipient's
+    // INDEX in the job payload — never the raw MSISDN. A parent/guardian phone
+    // number is their mobile-money handle and OTP destination; copying it into
+    // a structured error log ships it to the aggregator, outside the tenant's
+    // data boundary. Nothing is lost operationally: the durable job_queue row
+    // still holds the full recipient list, and `index` addresses it exactly.
+    const failedRecipients: Array<{
+      index: number;
+      phone: string;
+      error: string;
+    }> = [];
 
     // Process in batches of 10
     const batchSize = 10;
@@ -94,12 +117,14 @@ export class SmsProcessor {
 
       const results = await Promise.allSettled(
         batch.map(async (recipient) => {
-          const smsResults = await this.smsService.sendSms(
+          const args: Parameters<SmsService['sendSms']> = [
             [{ phone: recipient.phone }],
             recipient.message,
             undefined,
             data.tenantId,
-          );
+          ];
+          if (data.governance) args.push(data.governance);
+          const smsResults = await this.smsService.sendSms(...args);
 
           if (smsResults.some((r) => !r.success)) {
             throw new Error(
@@ -115,8 +140,11 @@ export class SmsProcessor {
         } else {
           failed++;
           failedRecipients.push({
-            phone: batch[idx].phone,
-            error: String(result.reason),
+            index: i + idx,
+            phone: maskPhone(batch[idx].phone),
+            // Provider errors echo the destination number back, so scrub the
+            // message too rather than trusting it.
+            error: scrubPhoneNumbers(String(result.reason)),
           });
         }
       });
@@ -134,9 +162,9 @@ export class SmsProcessor {
     }
 
     // R76: a PARTIAL failure — surface the exact failed recipients as one
-    // structured error record (Loki/monitoring can alert + the phones are
-    // captured for a targeted re-send) rather than losing them to per-recipient
-    // warns that no one queries.
+    // structured error record (Loki/monitoring can alert + the payload indexes
+    // are captured for a targeted re-send) rather than losing them to
+    // per-recipient warns that no one queries. INV-SEC-005: masked, never raw.
     if (failedRecipients.length > 0) {
       this.logger.error(
         JSON.stringify({

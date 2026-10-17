@@ -16,10 +16,12 @@ import { TransportFleetService } from './transport-fleet.service';
 import { TransportRoutesService } from './transport-routes.service';
 import { TransportAssignmentsService } from './transport-assignments.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { TransportCreationController } from './transport-creation.controller';
 
 @Module({
   imports: [PrismaModule],
   controllers: [
+    TransportCreationController,
     TransportController,
     TransportDriversController,
     TransportRoutesController,

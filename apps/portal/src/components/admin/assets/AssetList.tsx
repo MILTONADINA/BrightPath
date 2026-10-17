@@ -13,6 +13,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from '@/components/ui/button';
 import { Tables } from '@/types/database.types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import { Box, useTheme } from "@mui/material";
 import type { Theme } from "@mui/material/styles";
 
@@ -21,6 +22,7 @@ type Asset = Tables<'assets'>;
 interface AssetListProps {
     assets?: Asset[];
     isLoading: boolean;
+    currency: string;
     onView?: (asset: Asset) => void;
     onEdit?: (asset: Asset) => void;
     onDelete?: (asset: Asset) => void;
@@ -45,7 +47,19 @@ const conditionPalette: Record<string, (t: Theme) => string> = {
     disposed: (t) => t.palette.grey[500],
 };
 
-export function AssetList({ assets, isLoading, onView, onEdit, onDelete }: AssetListProps) {
+// assets.condition / assets.status are nullable VarChar columns (schema.prisma),
+// so a row can legitimately arrive with no value — resolve those (and any value
+// the palette doesn't know) to the neutral token instead of indexing on null.
+function paletteColor(
+    palette: Record<string, (t: Theme) => string>,
+    key: string | null,
+    theme: Theme,
+): string {
+    const token = key === null ? undefined : palette[key];
+    return (token ?? ((t: Theme) => t.palette.grey[500]))(theme);
+}
+
+export function AssetList({ assets, isLoading, currency, onView, onEdit, onDelete }: AssetListProps) {
     const theme = useTheme();
     if (isLoading) {
         return (
@@ -90,21 +104,21 @@ export function AssetList({ assets, isLoading, onView, onEdit, onDelete }: Asset
                         </TableCell>
                         <TableCell sx={{ fontSize: '0.875rem' }}>{asset.location || '-'}</TableCell>
                         <TableCell>
-                            <Badge style={{ backgroundColor: (conditionPalette[asset.condition] ?? ((t: Theme) => t.palette.grey[500]))(theme), color: theme.palette.common.white }}>
+                            <Badge style={{ backgroundColor: paletteColor(conditionPalette, asset.condition, theme), color: theme.palette.common.white }}>
                                 {asset.condition}
                             </Badge>
                         </TableCell>
                         <TableCell>
-                            <Badge style={{ backgroundColor: (statusPalette[asset.status] ?? ((t: Theme) => t.palette.grey[500]))(theme), color: theme.palette.common.white }}>
+                            <Badge style={{ backgroundColor: paletteColor(statusPalette, asset.status, theme), color: theme.palette.common.white }}>
                                 {asset.status?.replace('_', ' ')}
                             </Badge>
                         </TableCell>
                         <TableCell>
+                            {/* INV-MONEY-001/INV-VERIFY-013: assets have no
+                                per-row unit; their values use the tenant's
+                                stored currency, never a hardcoded KES label. */}
                             {asset.current_value
-                                ? new Intl.NumberFormat('en-US', {
-                                    style: 'currency',
-                                    currency: 'KES',
-                                }).format(asset.current_value)
+                                ? formatStoredFeeMoney(asset.current_value, currency)
                                 : '-'
                             }
                         </TableCell>

@@ -16,27 +16,25 @@ import 'sync_dio_failure_helper.dart';
 import 'sync_create_preflight.dart';
 import 'sync_queue.dart';
 import 'sync_replay_scope.dart';
+import 'sync_read_model_handoff.dart';
 import 'sync_retry_policy.dart';
 import 'sync_ordering.dart'
-    show blockedByEarlierMessage, blockedBySyncingSameOwnerEntity;
+    show
+        blockedByEarlierEntityIntent,
+        blockedByEarlierMessage,
+        blockedBySyncingSameOwnerEntity;
 
-// SyncState/syncStateProvider live in sync_state.dart; re-exported so existing
-// `import '.../sync_service.dart'` sites keep working.
 export 'sync_state.dart' show SyncState, syncStateProvider;
 part 'sync_service_providers.dart';
 
 /// Sync service — drains the offline queue (API_DESIGN_SPEC.md §4) on a 30s
 /// timer + connectivity listener. Backoff anchored to the LAST ATTEMPT (F-007).
-/// After maxRetries (5) → `failed`; 409 → `conflicted`; non-retryable upload
-/// replay → dead-lettered `failed` (R4-44). Fenced to signed-in user + tenant
-/// (F-008). R4-05: `file_uploads`/`messages` replay via [_uploadReplay]/
-/// [_messageReplay] (the backend's generic `/sync/record` rejects both).
+/// Fenced to signed-in user + tenant; file/message replay uses its typed path.
 class SyncService {
   final ApiClient _api;
   final SyncQueueManager _queue;
 
-  /// A null resolver disables that identity dimension for legacy/test callers;
-  /// production supplies both so signed-out/foreign-scope work never drains.
+  /// Production supplies both resolvers so foreign/signed-out work never drains.
   final CurrentUserIdProvider? _currentUserId;
   final CurrentTenantIdProvider? _currentTenantId;
   final bool _allowLegacyUnownedOperations;
@@ -63,22 +61,19 @@ class SyncService {
         _uploadReplay = uploadReplay,
         _messageReplay = messageReplay;
 
-  /// Start periodic sync (every 30 seconds) + connectivity listener.
-  /// When device transitions from offline → online, triggers immediate sync.
   void startPeriodicSync() {
     _periodicSync?.cancel();
     _periodicSync = Timer.periodic(const Duration(seconds: 30), (_) async {
       await processQueue();
     });
 
-    // Listen for connectivity changes — trigger immediate sync on reconnect
     _connectivitySub?.cancel();
     _connectivitySub =
         Connectivity().onConnectivityChanged.listen((results) async {
       final isOnline = !results.contains(ConnectivityResult.none);
       if (isOnline && _wasOffline) {
         debugPrint('[SyncService] Connectivity restored — immediate sync');
-        await processQueue();
+        await processQueue(connectivityRestored: true);
       }
       _wasOffline = !isOnline;
     });
@@ -91,8 +86,10 @@ class SyncService {
     _connectivitySub = null;
   }
 
-  /// Process all due pending operations (subject to backoff + user fencing).
-  Future<int> processQueue({bool force = false}) async {
+  Future<int> processQueue({
+    bool force = false,
+    bool connectivityRestored = false,
+  }) async {
     if (_isSyncing) return 0;
     _isSyncing = true;
     int processed = 0;
@@ -101,8 +98,7 @@ class SyncService {
       final pending = await _queue.recoverStaleClaimsAndGetPending();
       final now = DateTime.now().millisecondsSinceEpoch;
 
-      // F-008: when fencing is wired, drain only the signed-in user's ops.
-      // Signed out (sessionUser == null) → drain nothing (post-logout safety).
+      // When fencing is wired, drain only the signed-in user's operations.
       final fencing = _currentUserId != null;
       final tenantFencing = _currentTenantId != null;
       final sessionUser = _currentUserId?.call();
@@ -121,14 +117,18 @@ class SyncService {
                 (op.tenantId.isNotEmpty && op.tenantId != sessionTenant))) {
           continue;
         }
-        // F-007: backoff anchored to the LAST ATTEMPT, not creation time, so a
-        // long-offline op isn't deemed "due" the instant it's created.
+        // F-007: anchor backoff to the last attempt, not creation time.
         final backoffMs = SyncRetryPolicy.backoffDelay(op.retries);
         final recordedAnchor = op.lastAttemptAt ?? op.timestamp;
         // A corrected device clock must not wedge the mutation until a bogus
         // future wall-clock value catches up. Treat future anchors as due now.
         final anchor = recordedAnchor > now ? now - backoffMs : recordedAnchor;
         if ((op.retryNotBeforeAt ?? 0) > now) continue;
+        if (!force &&
+            !connectivityRestored &&
+            SyncRetryPolicy.connectivityBackoffActive(op, now)) {
+          break;
+        }
         if (!force && op.retries > 0 && now < anchor + backoffMs) continue;
 
         // Serialize by entity — skip while a same-entity op is in-flight.
@@ -136,6 +136,7 @@ class SyncService {
         if (blocked) continue;
         // R68: preserve per-conversation chat order (hold behind earlier msg).
         if (blockedByEarlierMessage(op, _queue.all)) continue;
+        if (blockedByEarlierEntityIntent(op, _queue.all)) continue;
         // Atomically CLAIM (pending→syncing); a losing concurrent drain skips.
         if (!await _queue.claim(op.id)) continue;
         // Superseded by a newer same-entity op → drop the stale payload (LWW).
@@ -148,10 +149,16 @@ class SyncService {
             if (await createReplayAlreadyCommitted(_api, op)) return;
             await _executeOperation(op);
           });
-          await _queue.markCompleted(op.id);
+          if (requiresReadModelHandoff(op)) {
+            await _queue.markCommitted(op.id);
+          } else {
+            await _queue.markCompleted(op.id);
+          }
           processed++;
         } on DioException catch (e) {
           if (await handleSyncDioFailure(_queue, op, e)) break;
+        } on CreateReplayConflict catch (e) {
+          await _queue.markConflicted(op.id, e.message);
         } on FileUploadNonRetryableException catch (e) {
           // R4-44: source file gone — dead-letter (banner shows it), not drop.
           await _queue.markFailed(op.id, e.message, permanent: true);
@@ -169,6 +176,12 @@ class SyncService {
   Future<void> _executeOperation(SyncOperation op) async {
     if (op.table == 'file_uploads') return _uploadReplay!(op); // R4-05
     if (op.table == 'messages') return _messageReplay!(op); // offline chat send
+    if (op.table == 'clinic_visits' &&
+        op.type == SyncOperationType.create &&
+        !op.data.containsKey('_base_updated_at')) {
+      await _api.post<void>('/clinic-visits', data: op.data);
+      return;
+    }
     switch (op.type) {
       case SyncOperationType.create:
         await _api.post<void>('/sync/record/${op.table}', data: op.data);
@@ -181,7 +194,5 @@ class SyncService {
     }
   }
 
-  void dispose() {
-    stopPeriodicSync(); // Cancels both timer and connectivity listener
-  }
+  void dispose() => stopPeriodicSync();
 }

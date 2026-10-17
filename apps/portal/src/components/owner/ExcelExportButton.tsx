@@ -8,6 +8,12 @@ import { toast } from "sonner";
 import { createWorkbook, downloadWorkbook } from "@/lib/excel-utils";
 import { neutralizeSpreadsheetRow } from "@/lib/spreadsheet-safe";
 import { formatCurrency } from "@/lib/utils";
+import {
+  measuredAverage,
+  measuredCell,
+  measuredMoneyCell,
+  measuredMoneyTotal,
+} from "./export-measured";
 import { prodConsole } from "@/lib/production-logger";
 import type { SchoolComparisonData, AggregatedReportData } from "@/hooks/useNetworkAnalyticsPage";
 
@@ -24,14 +30,17 @@ export async function exportNetworkData({
 }: ExcelExportProps) {
   try {
     if (type === "comparison" && schoolComparison) {
+      // A metric the analytics API never computed must reach the spreadsheet as
+      // "Not measured" — writing 0 / 0.0 there reports a fabricated figure as
+      // this network's revenue, collection, attendance and GPA (INV-TRUTH-002).
       const comparisonData = schoolComparison.map((school) => ({
         "School Name": school.school_name,
         Students: school.student_count,
         Staff: school.staff_count,
-        "Total Revenue": formatCurrency(school.total_revenue),
-        "Collection Rate (%)": school.collection_rate.toFixed(1),
-        "Attendance Rate (%)": school.attendance_rate.toFixed(1),
-        "Average GPA": school.avg_gpa.toFixed(2),
+        "Total Revenue": measuredMoneyCell(school.total_revenue, school.currency),
+        "Collection Rate (%)": measuredCell(school.collection_rate, 1),
+        "Attendance Rate (%)": measuredCell(school.attendance_rate, 1),
+        "Average GPA": measuredCell(school.avg_gpa, 2),
         "Active Plan": school.active_plan || "N/A",
       }));
 
@@ -63,30 +72,35 @@ export async function exportNetworkData({
         },
         {
           Metric: "Total Revenue",
-          Value: formatCurrency(
-            schoolComparison.reduce((sum, s) => sum + s.total_revenue, 0)
+          Value: measuredMoneyTotal(
+            schoolComparison.map((s) => ({
+              amount: s.total_revenue,
+              currency: s.currency,
+            }))
           ),
         },
         {
           Metric: "Average Collection Rate",
-          Value: `${(
-            schoolComparison.reduce((sum, s) => sum + s.collection_rate, 0) /
-            schoolComparison.length
-          ).toFixed(1)}%`,
+          Value: measuredAverage(
+            schoolComparison.map((s) => s.collection_rate),
+            1,
+            "%"
+          ),
         },
         {
           Metric: "Average Attendance Rate",
-          Value: `${(
-            schoolComparison.reduce((sum, s) => sum + s.attendance_rate, 0) /
-            schoolComparison.length
-          ).toFixed(1)}%`,
+          Value: measuredAverage(
+            schoolComparison.map((s) => s.attendance_rate),
+            1,
+            "%"
+          ),
         },
         {
           Metric: "Average GPA",
-          Value: (
-            schoolComparison.reduce((sum, s) => sum + s.avg_gpa, 0) /
-            schoolComparison.length
-          ).toFixed(2),
+          Value: measuredAverage(
+            schoolComparison.map((s) => s.avg_gpa),
+            2
+          ),
         },
       ];
       const summarySheet = workbook.addWorksheet("Summary");
@@ -119,7 +133,10 @@ export async function exportNetworkData({
         },
         {
           Metric: "Total Revenue",
-          Value: formatCurrency(aggregatedReport.total_revenue),
+          Value: formatCurrency(
+            aggregatedReport.total_revenue,
+            aggregatedReport.currency ?? undefined
+          ),
         },
         {
           Metric: "Average Collection Rate",
@@ -127,9 +144,12 @@ export async function exportNetworkData({
         },
         {
           Metric: "Average Attendance Rate",
-          Value: `${aggregatedReport.avg_attendance_rate}%`,
+          Value: measuredAverage([aggregatedReport.avg_attendance_rate], 1, "%"),
         },
-        { Metric: "Average GPA", Value: aggregatedReport.avg_gpa.toFixed(2) },
+        {
+          Metric: "Average GPA",
+          Value: measuredCell(aggregatedReport.avg_gpa, 2),
+        },
       ];
       const summarySheet = workbook.addWorksheet("Summary");
       summarySheet.columns = [
@@ -157,7 +177,7 @@ export async function exportNetworkData({
 
       const revenueData = aggregatedReport.revenue_trend.map((trend) => ({
         Month: trend.month,
-        Revenue: formatCurrency(trend.amount),
+        Revenue: formatCurrency(trend.amount, aggregatedReport.currency ?? undefined),
       }));
       const revenueSheet = workbook.addWorksheet("Revenue Trend");
       revenueSheet.columns = [

@@ -24,9 +24,8 @@ export class BulkMarkAttendanceDto {
   @IsReasonableDate()
   date!: string;
 
-  // Capped: studentIds.length is used directly as the Prisma `take` for the
-  // enrollment lookup AND fans out into the bulk write — bounding the array
-  // bounds both the read and the amplified write (max one class roster).
+  // Capped: studentIds bounds both the class-scoped enrollment candidate set
+  // and the amplified write fan-out (max one class roster).
   @ApiProperty({
     description: 'Array of student IDs to mark (max 100)',
     type: [String],

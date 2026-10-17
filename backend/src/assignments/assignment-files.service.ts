@@ -1,10 +1,14 @@
 import {
   Injectable,
   BadRequestException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertAssignmentMutator } from './assignment-tenant-guard';
+import { SupabaseService } from '../supabase/supabase.service';
+import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
+import { removeAttachmentStorageObject } from './assignment-file-object-delete.helper';
+import { assertCanGradeAssignment } from './assignment-grade-authz';
 
 /**
  * AssignmentFilesService — soft/hard-delete attachments and reminders bound to
@@ -12,10 +16,35 @@ import { assertAssignmentMutator } from './assignment-tenant-guard';
  *
  * - assignment_files / submission_files have no `deleted_at` -> hard delete.
  * - assignment_reminders has `deleted_at` -> soft delete.
+ *
+ * Attachment deletes destroy the STORAGE OBJECT before the metadata row: the
+ * upload path hands out a `getPublicUrl` link from the shared `uploads` bucket,
+ * so dropping only the row left the bytes serving at that already distributed
+ * URL. See removeAttachmentStorageObject for the ordering/fail-closed rationale.
  */
 @Injectable()
 export class AssignmentFilesService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(AssignmentFilesService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly supabase: SupabaseService,
+  ) {}
+
+  /** Purge the stored bytes; throws (row kept) if they could not be removed. */
+  private purgeObject(
+    path: string | null | undefined,
+    tenantId: string,
+    fileId: string,
+  ): Promise<void> {
+    return removeAttachmentStorageObject({
+      client: this.supabase.getClient(),
+      logger: this.logger,
+      path,
+      tenantId,
+      fileId,
+    });
+  }
 
   /** Resolve the caller's tenant from their user id (req.user.sub). */
   private async resolveTenantId(userId: string): Promise<string> {
@@ -48,19 +77,26 @@ export class AssignmentFilesService {
     const tenantId = await this.resolveTenantId(userId);
     const file = await this.prisma.assignment_files.findFirst({
       where: { id: fileId, tenant_id: tenantId },
-      select: { id: true, assignment_id: true },
+      select: { id: true, assignment_id: true, file_path: true },
     });
     if (!file) {
       throw new NotFoundException('Assignment file not found');
     }
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: file.assignment_id, tenant_id: tenantId },
-      select: { created_by: true },
+      select: { created_by: true, class_id: true, subject_id: true },
     });
     if (!assignment) {
       throw new NotFoundException('Assignment not found');
     }
-    assertAssignmentMutator(assignment.created_by, userId, roles);
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment,
+      userId,
+      roles,
+    });
+    // Bytes first, row second — a public URL outlives the metadata row.
+    await this.purgeObject(file.file_path, tenantId, fileId);
     await this.prisma.assignment_files.deleteMany({
       where: { id: fileId, tenant_id: tenantId },
     });
@@ -72,40 +108,34 @@ export class AssignmentFilesService {
    *
    * Object-level authz: the Prisma DB role bypasses RLS, so tenant-scope alone
    * would let a STUDENT JWT permanently delete ANY classmate's submission
-   * attachment by enumerated UUID. If the caller owns a `students` row we
-   * require the ownership chain
-   *   submission_files.submission_id -> assignment_submissions.student_id
-   * to match that student before deleting; otherwise (staff callers, who have
-   * no student record) the @Roles gate plus tenant-scope is sufficient. A
-   * mismatch throws 404 to avoid enumeration disclosure.
+   * attachment by enumerated UUID. Students must own the parent submission and
+   * cannot alter graded evidence. Staff pass the same assignment-owner/teaching
+   * authorization used by grading and submission uploads. Ownership mismatches
+   * throw 404 to avoid enumeration disclosure.
    */
   async removeSubmissionFile(
     fileId: string,
     userId: string,
+    roles: string[] = [],
   ): Promise<{ id: string; deleted: true }> {
     const tenantId = await this.resolveTenantId(userId);
     const file = await this.prisma.submission_files.findFirst({
       where: { id: fileId, tenant_id: tenantId },
-      select: { id: true, submission_id: true },
+      select: { id: true, submission_id: true, file_path: true },
     });
     if (!file) {
       throw new NotFoundException('Submission file not found');
     }
 
-    const student = await this.prisma.students.findFirst({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+    await assertSubmissionFileMutationAllowed(this.prisma, {
+      tenantId,
+      userId,
+      roles,
+      submissionId: file.submission_id,
     });
-    if (student) {
-      const submission = await this.prisma.assignment_submissions.findFirst({
-        where: { id: file.submission_id, tenant_id: tenantId },
-        select: { student_id: true },
-      });
-      if (submission?.student_id !== student.id) {
-        throw new NotFoundException('Submission file not found');
-      }
-    }
 
+    // Bytes first, row second — a public URL outlives the metadata row.
+    await this.purgeObject(file.file_path, tenantId, fileId);
     await this.prisma.submission_files.deleteMany({
       where: { id: fileId, tenant_id: tenantId },
     });
@@ -136,12 +166,17 @@ export class AssignmentFilesService {
     }
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: reminder.assignment_id, tenant_id: tenantId },
-      select: { created_by: true },
+      select: { created_by: true, class_id: true, subject_id: true },
     });
     if (!assignment) {
       throw new NotFoundException('Assignment not found');
     }
-    assertAssignmentMutator(assignment.created_by, userId, roles);
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment,
+      userId,
+      roles,
+    });
     await this.prisma.assignment_reminders.updateMany({
       where: { id: reminderId, tenant_id: tenantId, deleted_at: null },
       data: { deleted_at: new Date() },

@@ -2,6 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { Notification } from './notification-push.service';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
 
 @Injectable()
 export class NotificationRecordsService {
@@ -12,20 +17,26 @@ export class NotificationRecordsService {
   async getUserNotifications(
     userId: string,
     tenantId: string,
-    options: { limit?: number; unreadOnly?: boolean } = {},
-  ): Promise<Notification[]> {
+    options: { limit?: number; unreadOnly?: boolean; after?: string } = {},
+  ) {
     const whereClause: Prisma.notificationsWhereInput = {
       recipient_id: userId,
       tenant_id: tenantId,
       deleted_at: null,
     };
     if (options.unreadOnly) whereClause.status = { not: 'read' };
-    const notifications = await this.prisma.notifications.findMany({
-      where: whereClause,
-      orderBy: { created_at: 'desc' },
-      take: options.limit || 50,
-    });
-    return notifications.map((n) => ({
+    const limit = Math.min(Math.max(options.limit ?? 50, 1), 100);
+    const [notifications, total] = await Promise.all([
+      this.prisma.notifications.findMany({
+        where: whereClause,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...createdAtCursorArgs(decodeCreatedAtCursor(options.after)),
+      }),
+      this.prisma.notifications.count({ where: whereClause }),
+    ]);
+    const page = toCursorPage(notifications, limit, total);
+    const data: Notification[] = page.data.map((n) => ({
       id: n.id,
       tenantId: n.tenant_id || '',
       userId: n.recipient_id,
@@ -39,6 +50,7 @@ export class NotificationRecordsService {
       read: n.status === 'read',
       createdAt: n.created_at,
     }));
+    return { data, meta: page.meta };
   }
 
   async markAsRead(
@@ -80,6 +92,19 @@ export class NotificationRecordsService {
       data: { status: 'read' },
     });
     this.logger.log(`All notifications marked as read for user ${userId}`);
+  }
+
+  async deleteAllRead(userId: string, tenantId: string): Promise<void> {
+    await this.prisma.notifications.updateMany({
+      where: {
+        recipient_id: userId,
+        tenant_id: tenantId,
+        status: 'read',
+        deleted_at: null,
+      },
+      data: { deleted_at: new Date() },
+    });
+    this.logger.log(`All read notifications soft-deleted by ${userId}`);
   }
 
   // R68-05: mark a batch of notifications read in ONE scoped updateMany. The

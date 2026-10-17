@@ -1,17 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { PaymentsService } from './payments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PaymentsExportQueryService } from './payments-export-query.service';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const organizationScope = {
+  tenantWide: false,
+  organizationIds: ['school-a'],
+};
+const req = {
+  user: { sub: 'u-1' },
+  organizationScope,
+} as unknown as RoleScopedRequest;
 
 describe('FinancePaymentsExtraController', () => {
   let controller: FinancePaymentsExtraController;
   let payments: jest.Mocked<PaymentsService>;
   let extra: jest.Mocked<FinancePaymentsExtraService>;
+  let paymentExports: jest.Mocked<PaymentsExportQueryService>;
 
   beforeEach(async () => {
     payments = {
@@ -24,12 +33,19 @@ describe('FinancePaymentsExtraController', () => {
       findUnreconciledInvoices: jest.fn().mockResolvedValue([]),
       createPending: jest.fn().mockResolvedValue({ paymentId: 'p-new' }),
     } as unknown as jest.Mocked<FinancePaymentsExtraService>;
+    paymentExports = {
+      findPage: jest.fn().mockResolvedValue({
+        data: [],
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      }),
+    } as unknown as jest.Mocked<PaymentsExportQueryService>;
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinancePaymentsExtraController],
       providers: [
         { provide: PaymentsService, useValue: payments },
         { provide: FinancePaymentsExtraService, useValue: extra },
+        { provide: PaymentsExportQueryService, useValue: paymentExports },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -44,27 +60,72 @@ describe('FinancePaymentsExtraController', () => {
 
   it('unreconciledPayments delegates to findUnmatched', async () => {
     await controller.unreconciledPayments(req);
-    expect(payments.findUnmatched).toHaveBeenCalledWith('u-1');
+    expect(payments.findUnmatched).toHaveBeenCalledWith(
+      'u-1',
+      { limit: 100, after: undefined },
+      organizationScope,
+    );
+
+    await controller.unreconciledPayments(req, {
+      limit: 25,
+      after: 'next-page',
+    });
+    expect(payments.findUnmatched).toHaveBeenLastCalledWith(
+      'u-1',
+      { limit: 25, after: 'next-page' },
+      organizationScope,
+    );
+  });
+
+  it('forwards payment export pagination instead of returning the capped list', async () => {
+    const query = { limit: 100, after: 'next-page', start_date: '2026-01-01' };
+    await controller.exportPaymentsPage(req, query);
+    expect(paymentExports.findPage).toHaveBeenCalledWith(
+      'u-1',
+      query,
+      organizationScope,
+    );
   });
 
   it('checkDuplicate passes txn + method (empty txn default)', async () => {
     await controller.checkDuplicate(req, 'TXN-1', 'mpesa');
-    expect(extra.findDuplicate).toHaveBeenCalledWith('u-1', 'TXN-1', 'mpesa');
+    expect(extra.findDuplicate).toHaveBeenCalledWith(
+      'u-1',
+      'TXN-1',
+      'mpesa',
+      organizationScope,
+    );
     await controller.checkDuplicate(req);
-    expect(extra.findDuplicate).toHaveBeenCalledWith('u-1', '', undefined);
+    expect(extra.findDuplicate).toHaveBeenCalledWith(
+      'u-1',
+      '',
+      undefined,
+      organizationScope,
+    );
   });
 
   it('createPending / unreconciledInvoices / invoiceReceipts delegate', async () => {
     const dto = { invoiceId: 'inv-1', amount: 5000, paymentIntentId: 'pi_1' };
     await controller.createPending(req, dto);
-    expect(extra.createPending).toHaveBeenCalledWith('u-1', dto);
+    expect(extra.createPending).toHaveBeenCalledWith(
+      'u-1',
+      dto,
+      organizationScope,
+    );
     await controller.unreconciledInvoices(req);
-    expect(extra.findUnreconciledInvoices).toHaveBeenCalledWith('u-1');
+    expect(extra.findUnreconciledInvoices).toHaveBeenCalledWith(
+      'u-1',
+      organizationScope,
+    );
     await controller.invoiceReceipts(req, 'inv-1');
-    expect(extra.findReceiptsByInvoice).toHaveBeenCalledWith('u-1', 'inv-1');
+    expect(extra.findReceiptsByInvoice).toHaveBeenCalledWith(
+      'u-1',
+      'inv-1',
+      organizationScope,
+    );
   });
 
-  it('updatePayment converts payment_date to a Date and forwards the rest', async () => {
+  it('updatePayment leaves payment_date for the shared normalizer', async () => {
     await controller.updatePayment(req, 'p-1', {
       amount: 100,
       status: 'completed',
@@ -75,7 +136,7 @@ describe('FinancePaymentsExtraController', () => {
     expect(id).toBe('p-1');
     expect(data.amount).toBe(100);
     expect(data.status).toBe('completed');
-    expect(data.payment_date).toBeInstanceOf(Date);
+    expect(data.payment_date).toBe('2026-06-05');
   });
 
   it('updatePayment omits payment_date when not provided', async () => {
@@ -84,7 +145,13 @@ describe('FinancePaymentsExtraController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.unreconciledPayments({ user: {} } as unknown as Request);
-    expect(payments.findUnmatched).toHaveBeenCalledWith('');
+    await controller.unreconciledPayments({
+      user: {},
+    } as unknown as RoleScopedRequest);
+    expect(payments.findUnmatched).toHaveBeenCalledWith(
+      '',
+      { limit: 100, after: undefined },
+      undefined,
+    );
   });
 });

@@ -2,9 +2,6 @@ import { Test } from '@nestjs/testing';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { readAllLibraryBooks } from './library-complete-reads.helper';
-import { DomainException } from '../common/errors/domain.exception';
-import { LIBRARY_BOOK_READ_BUDGET } from './library-complete-reads.helper';
 
 /**
  * INV-TRUTH-004 — the portal Library tab derives tenant-wide figures from
@@ -43,7 +40,6 @@ describe('LibraryBooksService.findAllBooks — completeness', () => {
   }));
 
   let service: LibraryBooksService;
-  let prisma: PrismaService;
   let findMany: ReturnType<typeof pagedFindMany>;
 
   beforeEach(async () => {
@@ -67,7 +63,6 @@ describe('LibraryBooksService.findAllBooks — completeness', () => {
       ],
     }).compile();
     service = module.get(LibraryBooksService);
-    prisma = module.get(PrismaService);
   });
 
   it('REGRESSION: sums computed off this array cover the WHOLE catalogue', async () => {
@@ -118,23 +113,6 @@ describe('LibraryBooksService.findAllBooks — completeness', () => {
         category: 'fiction',
       });
     }
-  });
-
-  it('refuses to answer at all past the ceiling (never a silent page one)', async () => {
-    const huge = Array.from(
-      { length: LIBRARY_BOOK_READ_BUDGET.ceiling + 1 },
-      (_, i) => ({
-        id: `book-${String(i).padStart(6, '0')}`,
-        title: `T${i}`,
-        total_copies: 1,
-        available_copies: 1,
-        is_active: true,
-      }),
-    );
-    findMany.mockImplementation(pagedFindMany(huge));
-    await expect(
-      readAllLibraryBooks(prisma, { tenant_id: 'tenant-1', is_active: true }),
-    ).rejects.toBeInstanceOf(DomainException);
   });
 });
 

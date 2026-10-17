@@ -57,7 +57,6 @@ export class LibraryFinesController {
   })
   findFines(
     @Req() req: Request,
-    @Query('studentId') studentId?: string,
     @Query('status', new ParseEnumPipe(LibraryFineStatus, { optional: true }))
     status?: 'pending' | 'paid' | 'waived',
     @Query() query: ListLegacyLibraryFinesQueryDto = {},
@@ -65,7 +64,7 @@ export class LibraryFinesController {
     return this.libraryService.findFines(
       req.user?.tenant_id ?? '',
       req.user?.sub ?? '',
-      { ...query, studentId, status },
+      { ...query, status },
     );
   }
 

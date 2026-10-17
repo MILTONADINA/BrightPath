@@ -12,6 +12,7 @@ import {
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { DECORATORS } from '@nestjs/swagger';
 import { LibraryFineStatus } from './library-query.enums';
+import { ListLegacyLibraryFinesQueryDto } from './dto/library-list-query.dto';
 import {
   AssessLibraryFineDto,
   DecideLibraryFineAppealDto,
@@ -60,7 +61,9 @@ describe('LibraryFinesController', () => {
   describe('fines', () => {
     it('should list fines with filters', async () => {
       mockService.findFines.mockResolvedValue([]);
-      const result = await controller.findFines(req, 's1', 'pending');
+      const result = await controller.findFines(req, 'pending', {
+        studentId: 's1',
+      });
       expect(mockService.findFines).toHaveBeenCalledWith('t1', 'u1', {
         studentId: 's1',
         status: 'pending',
@@ -94,6 +97,31 @@ describe('LibraryFinesController', () => {
         parameters.find(({ name }) => name === 'status')?.schema?.enum,
       ).toEqual(Object.values(LibraryFineStatus));
     });
+
+    it('rejects an invalid studentId (400) and passes only the validated one', async () => {
+      const validation = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+      const check = (value: object) =>
+        validation.transform(value, {
+          type: 'query',
+          metatype: ListLegacyLibraryFinesQueryDto,
+        });
+      await expect(check({ studentId: 'not-a-uuid' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      const uuid = 'a0000000-0000-4000-8000-0000000000aa';
+      const query = await check({ studentId: uuid });
+      mockService.findFines.mockResolvedValue([]);
+      await controller.findFines(req, undefined, query);
+      expect(mockService.findFines).toHaveBeenCalledWith('t1', 'u1', {
+        ...query,
+        status: undefined,
+      });
+      expect(query.studentId).toBe(uuid);
+    });
   });
 
   // =========================================================================
@@ -124,7 +152,7 @@ describe('LibraryFinesController', () => {
   // branch coverage — findFines with all filters
   it('should pass studentId and status to findFines', () => {
     getSvc().findFines = jest.fn().mockResolvedValue([]);
-    controller.findFines(req, 'stu1', 'pending');
+    controller.findFines(req, 'pending', { studentId: 'stu1' });
     expect(getSvc().findFines).toHaveBeenCalledWith('t1', 'u1', {
       studentId: 'stu1',
       status: 'pending',

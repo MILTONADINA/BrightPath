@@ -1784,7 +1784,7 @@ protection for every other role. A table added without it is readable and
 writable through PostgREST by any authenticated user across tenants, and nothing
 else in the chain notices.
 
-**Enforced by:** `scripts/check-migration-rls.mjs` (gate `[58]`), with its
+**Enforced by:** `scripts/check-migration-rls.mjs` (gate `[59]`), with its
 catalogue in `scripts/migration-rls-control-plane-allowlist.json` and its
 shrink-only baseline in `scripts/migration-rls-baseline.json`. The
 `--selftest` carries positive and negative cases for every replayed DDL form.
@@ -3498,6 +3498,46 @@ acknowledgement, bootstrap, failure, pause/wake, and single-loop cases in
 message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
+
+### INV-CONTRACT-032 — A published API MUST stay backward compatible with the released snapshot
+
+**Applies to:** backend OpenAPI document, every released operation consumed by native apps
+
+**Normative:** Native apps remain installed after a release, so the exported
+OpenAPI document MUST remain backward compatible with the checked-in released
+reference snapshot (`backend/openapi.released.json`). Relative to that
+snapshot the current document MUST NOT: remove a path or an operation; remove a
+2xx response; remove a field from a 2xx response schema; add a required request
+body field, a required request body, or a required parameter; narrow an enum;
+or change a type or format. Additions (paths, operations, optional fields,
+optional parameters, response fields, response codes) are allowed. A snapshot
+refresh is a deliberate release act, never a side effect of a feature change.
+An intentional break MUST be listed in `scripts/openapi-breaking-exceptions.json`
+with the exact finding key, a descriptive reason and a clause id; an exception
+that no longer matches a break is stale and MUST fail.
+
+**Falsified by:** deleting a released operation or response field and exporting
+the new `backend/openapi.json` without a reviewed exception; making an optional
+query parameter required; changing a field from integer to string; removing a
+value from a released enum; or an exception entry with no reason, no clause id
+or no matching break.
+
+**Why:** A web deployment can be rolled forward at once, but a native build in
+the field keeps calling the old contract. Freshness (the openapi-freshness export
+check) only proves the file matches the code; it says nothing about whether the
+code still honours what installed clients were built against.
+
+**Enforced by:** gate `[60]`, `scripts/check-openapi-breaking.mjs`, which
+compares `backend/openapi.json` with `backend/openapi.released.json`, applies
+the reviewed exceptions in `scripts/openapi-breaking-exceptions.json`, enforces
+snapshot corpus floors, and carries a fixture-driven `--selftest` with a refused
+and an allowed case for each rule above.
+
+**Limits:** The gate compares the wire schema only; behavioural changes behind
+an unchanged schema need review under `docs/audit/VERIFICATION.md`. Release
+procedure: refresh the snapshot with
+`cp backend/openapi.json backend/openapi.released.json` in the release PR and
+clear the exceptions it makes stale.
 
 ---
 
@@ -8744,6 +8784,33 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
 **Limits:** These checks enforce recording and review instructions; the
 truth of the reachability evidence requires semantic review under
 `docs/architecture/MASTERPIECE_WORKFLOW.md`.
+
+### INV-VERIFY-059 — Merge-conflict markers MUST NOT be committed or left in the working tree
+
+**Applies to:** every tracked or untracked-unignored text file in the repository
+
+**Normative:** No such file MAY contain a conflict-marker triple: a line
+beginning with seven `<` characters and a space, followed later by a line of
+exactly seven `=` characters, followed later by a line beginning with seven `>`
+characters and a space. Binary files are excluded. A file that legitimately
+contains a triple (a merge fixture) MUST be named in the explicit allowlist in
+`scripts/check-conflict-markers.mjs` with a reason, and an allowlist entry that
+no longer matches a triple MUST fail. The working tree MUST also be clean of
+`git diff --check HEAD` "leftover conflict marker" findings. A lone separator
+line (a Markdown heading underline, for example) is not a conflict.
+
+**Falsified by:** a half-resolved merge committed with its markers intact; a
+tracked source file whose ordered marker triple survives resolution; or an
+allowlist entry with no reason or no matching file.
+
+**Why:** A resolved-looking merge can still ship markers inside files no compiler
+reads (Markdown, JSON-with-comments, shell, YAML). Nothing else in the gate suite
+inspects those files for this specific corruption.
+
+**Enforced by:** gate `[61]`, `scripts/check-conflict-markers.mjs`, a content scan
+with a text-file floor plus the `git diff --check HEAD` layer, with a
+`--selftest` whose fixtures are built by string repetition so the gate source
+never contains a marker.
 
 ## Enforcement debt
 

@@ -1895,11 +1895,24 @@ node scripts/check-ratchet-maintenance-policy.mjs --selftest \
   && node scripts/check-ratchet-maintenance-policy.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[58] Every public table created by a migration enables RLS and a policy."
+hr; echo "[59] Every public table created by a migration enables RLS and a policy."
 echo "     INV-TENANCY-010: replaying supabase/migrations in order, each public"
 echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_id"
 echo "     column or a reasoned entry in the closed control-plane catalogue."
 node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[60] The published API stays backward compatible with the released snapshot."
+echo "     INV-CONTRACT-032: removed operations/2xx fields, new required inputs,"
+echo "     narrowed enums and changed types are refused unless reviewed."
+node scripts/check-openapi-breaking.mjs --selftest \
+  && node scripts/check-openapi-breaking.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[61] No merge-conflict markers in tracked or working-tree text files."
+echo "     INV-VERIFY-059: a start/separator/end marker triple fails the build."
+node scripts/check-conflict-markers.mjs --selftest \
+  && node scripts/check-conflict-markers.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

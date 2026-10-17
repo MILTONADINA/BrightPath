@@ -9,6 +9,7 @@ jest.mock('@prisma/client', () => {
     PrismaClient: class {
       $connect = mockConnect;
       $disconnect = mockDisconnect;
+      assessments = {};
       constructor(public readonly options: unknown) {}
     },
   };

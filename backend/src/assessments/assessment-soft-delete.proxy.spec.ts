@@ -24,6 +24,20 @@ describe('assessment soft-delete proxy [PENDING MIGRATION — NOT DEPLOYED: asse
     });
   });
 
+  it('excludes tombstones from a bare findMany call', async () => {
+    const rows = [
+      { id: 'live', deleted_at: null },
+      { id: 'deleted', deleted_at: new Date('2026-10-16T00:00:00Z') },
+    ];
+    const findMany = jest.fn(({ where = {} } = {}) =>
+      Promise.resolve(rows.filter((row) => row.deleted_at === where.deleted_at)),
+    );
+    const scoped = applyAssessmentSoftDelete({ assessments: { findMany } });
+
+    await expect(scoped.assessments.findMany()).resolves.toEqual([rows[0]]);
+    expect(findMany).toHaveBeenCalledWith({ where: { deleted_at: null } });
+  });
+
   it('turns delegate deletes into tenant-scoped live-row tombstones', async () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 1 });
     const scoped = applyAssessmentSoftDelete({

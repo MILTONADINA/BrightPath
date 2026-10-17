@@ -14,7 +14,11 @@ import { GradesAcademicReportsController } from './grades-academic-reports.contr
 import { GradesAcademicStandingController } from './grades-academic-standing.controller';
 
 const LEARNER_VISIBILITY = {
-  OR: [{ verified_at: { not: null } }, { assessments: { status: 'released' } }],
+  assessments: { deleted_at: null },
+  OR: [
+    { verified_at: { not: null } },
+    { assessments: { status: 'released' } },
+  ],
 };
 
 describe('learner grade visibility', () => {
@@ -129,6 +133,9 @@ describe('learner grade visibility', () => {
 
     await service.findByStudent('student-1', 'tenant-1');
 
+    expect(findMany.mock.calls[0][0].where).toMatchObject({
+      assessments: { deleted_at: null },
+    });
     expect(findMany.mock.calls[0][0].where).not.toHaveProperty('OR');
   });
 
@@ -240,11 +247,17 @@ describe('learner grade visibility', () => {
 
     await queryGradeCardAverages(prisma, 'tenant-1', 'student-1', true);
     await querySubjectTermCells(prisma, 'tenant-1', 'student-1', true);
+    await queryGradeCardAverages(prisma, 'tenant-1', 'student-1', false);
+    await querySubjectTermCells(prisma, 'tenant-1', 'student-1', false);
 
     for (const [query] of queryRaw.mock.calls) {
       const sql = (query as { strings: string[] }).strings.join(' ');
-      expect(sql).toContain('g.verified_at IS NOT NULL');
+      expect(sql).toContain('a.deleted_at IS NULL');
+    }
+    for (const [query] of queryRaw.mock.calls.slice(0, 2)) {
+      const sql = (query as { strings: string[] }).strings.join(' ');
       expect(sql).toContain('a.tenant_id = g.tenant_id');
+      expect(sql).toContain('g.verified_at IS NOT NULL');
       expect(sql).toContain("a.status = 'released'");
     }
   });
@@ -271,6 +284,10 @@ describe('learner grade visibility', () => {
       expect(query.where).toMatchObject(LEARNER_VISIBILITY);
     }
     expect(findMany.mock.calls[0][0].where).toMatchObject(LEARNER_VISIBILITY);
+    expect(findMany.mock.calls[0][0].where).toMatchObject({
+      tenant_id: 'tenant-1',
+      student_id: 'student-1',
+    });
   });
 
   it('gates recent assessment detail and academic-performance aggregates', async () => {
@@ -318,6 +335,10 @@ describe('learner grade visibility', () => {
     await service.generateReportCard('student-1', 'term-1', 'tenant-1');
 
     expect(findMany.mock.calls[0][0].where).toMatchObject(LEARNER_VISIBILITY);
+    expect(findMany.mock.calls[0][0].where).toMatchObject({
+      tenant_id: 'tenant-1',
+      student_id: 'student-1',
+    });
   });
 
   it('threads learner-only mode through every mixed-role report controller', () => {

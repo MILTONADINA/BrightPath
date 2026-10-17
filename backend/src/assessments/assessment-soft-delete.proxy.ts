@@ -58,21 +58,22 @@ export function applyAssessmentSoftDelete<T extends object>(client: T): T {
         }
 
         const scopedArgs = [...args];
-        if (WHERE_OPERATIONS.has(methodName) && scopedArgs[0] !== undefined) {
-          const first = scopedArgs[0];
-          if (first && typeof first === 'object') {
-            const where = Reflect.get(first, 'where');
-            const preservedWhere =
-              where && typeof where === 'object' ? where : {};
-            const liveWhere = Object.assign({}, preservedWhere, {
-              deleted_at: null,
-            });
-            const nextArgs = Object.assign({}, first, { where: liveWhere });
-            if (deleteOperation) {
-              Object.assign(nextArgs, { data: { deleted_at: new Date() } });
-            }
-            scopedArgs[0] = nextArgs;
+        if (WHERE_OPERATIONS.has(methodName)) {
+          const first = scopedArgs[0] ?? {};
+          const where =
+            first && typeof first === 'object'
+              ? Reflect.get(first, 'where')
+              : undefined;
+          const preservedWhere =
+            where && typeof where === 'object' ? where : {};
+          const liveWhere = Object.assign({}, preservedWhere, {
+            deleted_at: null,
+          });
+          const nextArgs = Object.assign({}, first, { where: liveWhere });
+          if (deleteOperation) {
+            Object.assign(nextArgs, { data: { deleted_at: new Date() } });
           }
+          scopedArgs[0] = nextArgs;
         }
 
         return requireAssessmentSoftDeleteSchema(async () =>

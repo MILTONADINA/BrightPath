@@ -1053,6 +1053,10 @@ function assessmentPrismaProxyIsGuarded(sources) {
     /return\s+requireAppliedSchema\s*\(/.test(helper) &&
     /PENDING_MIGRATION\.ASSESSMENT_SOFT_DELETE/.test(helper) &&
     /deleted_at\s*:\s*null/.test(helper) &&
+    /if\s*\(WHERE_OPERATIONS\.has\(methodName\)\)\s*\{\s*const first = scopedArgs\[0\] \?\? \{\}/.test(
+      helper,
+    ) &&
+    /scopedArgs\[0\]\s*=\s*nextArgs/.test(helper) &&
     /operation\s*===\s*['"]deleteMany['"]/.test(helper) &&
     /applyAssessmentSoftDelete\s*\(this\)/.test(service)
   );
@@ -1694,7 +1698,7 @@ const SELFTEST = [
         { file: 'backend/src/prisma/prisma.service.ts', source: service },
         {
           file: 'backend/src/assessments/query.ts',
-          source: 'prisma.assessments.findMany({ where: { tenant_id: tenantId } });',
+          source: 'prisma.assessments.findMany();',
         },
       ];
       const proxyClassified = classifyDependencies({
@@ -1725,6 +1729,25 @@ const SELFTEST = [
           columns: new Set(['assessments.id']),
         },
       });
+      const unproxiedBareClassified = classifyDependencies({
+        sources: [
+          proxySources[0],
+          {
+            ...proxySources[1],
+            source: service.replace(
+              'return applyAssessmentSoftDelete(this);',
+              'return this;',
+            ),
+          },
+          proxySources[2],
+        ],
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema: {
+          tables: new Set(['assessments']),
+          columns: new Set(['assessments.id']),
+        },
+      });
       return (
         helper.includes('import {\n  PENDING_MIGRATION,\n  requireAppliedSchema,') &&
         helper.includes('return requireAppliedSchema(') &&
@@ -1735,6 +1758,8 @@ const SELFTEST = [
         migration.includes('ADD COLUMN IF NOT EXISTS deleted_at') &&
         dependencyNames(proxyClassified).columns.length === 0 &&
         dependencyNames(unwrappedProxyClassified).columns.join(',') ===
+          'assessments.deleted_at' &&
+        dependencyNames(unproxiedBareClassified).columns.join(',') ===
           'assessments.deleted_at'
       );
     },

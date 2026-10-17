@@ -43,6 +43,12 @@ export function queryGradeCardAverages(
     WHERE g.tenant_id = ${tenantId}::uuid
       AND g.deleted_at IS NULL
       AND g.student_id = ${studentId}::uuid
+      AND EXISTS (
+        SELECT 1 FROM assessments a
+        WHERE a.id = g.assessment_id
+          AND a.tenant_id = g.tenant_id
+          AND a.deleted_at IS NULL
+      )
       AND ${
         learnerOnly
           ? Prisma.sql`(
@@ -97,6 +103,12 @@ export function querySubjectTermCells(
     WHERE g.tenant_id = ${tenantId}::uuid
       AND g.deleted_at IS NULL
       AND g.student_id = ${studentId}::uuid
+      AND EXISTS (
+        SELECT 1 FROM assessments a
+        WHERE a.id = g.assessment_id
+          AND a.tenant_id = g.tenant_id
+          AND a.deleted_at IS NULL
+      )
       AND ${
         learnerOnly
           ? Prisma.sql`(

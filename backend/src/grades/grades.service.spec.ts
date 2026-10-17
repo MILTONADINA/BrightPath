@@ -1327,6 +1327,7 @@ describe('GradesService', () => {
         tenant_id: 'tenant-1',
         deleted_at: null,
         students: { deleted_at: null },
+        assessments: { deleted_at: null },
       };
       expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: softDeleteScoped }),
@@ -1355,6 +1356,7 @@ describe('GradesService', () => {
         tenant_id: 'tenant-1',
         deleted_at: null,
         students: { deleted_at: null }, // R64: exclude soft-deleted students
+        assessments: { deleted_at: null },
         student_id: 's1',
         subject_id: 'sub1',
         class_section_id: 'c1',
@@ -3229,9 +3231,7 @@ describe('GradesService', () => {
     it('should delete an assessment', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
       mockPrismaService.grades.count.mockResolvedValue(0);
-      (mockPrismaService.assessments as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.deleteAssessment('a1', 'tenant-1');
 

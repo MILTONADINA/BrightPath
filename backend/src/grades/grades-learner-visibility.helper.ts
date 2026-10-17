@@ -20,8 +20,9 @@ export function isLearnerOnly(roles: readonly string[] | undefined): boolean {
 export function learnerGradeVisibilityWhere(
   learnerOnly: boolean,
 ): Prisma.gradesWhereInput {
-  if (!learnerOnly) return {};
+  if (!learnerOnly) return { assessments: { deleted_at: null } };
   return {
+    assessments: { deleted_at: null },
     OR: [
       { verified_at: { not: null } },
       { assessments: { status: 'released' } },

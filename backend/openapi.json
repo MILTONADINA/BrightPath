@@ -24614,6 +24614,64 @@
         ]
       }
     },
+    "/api/v1/grades/student/{studentId}/detailed": {
+      "get": {
+        "operationId": "GradesController_getStudentDetailed",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "learnerOnly",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "termId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get detailed grades for a student",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grades": {
       "post": {
         "operationId": "GradesController_create",

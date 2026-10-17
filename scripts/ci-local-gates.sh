@@ -1893,6 +1893,19 @@ node scripts/check-ratchet-maintenance-policy.mjs --selftest \
   && node scripts/check-ratchet-maintenance-policy.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[58] The published API stays backward compatible with the released snapshot."
+echo "     INV-CONTRACT-031: removed operations/2xx fields, new required inputs,"
+echo "     narrowed enums and changed types are refused unless reviewed."
+node scripts/check-openapi-breaking.mjs --selftest \
+  && node scripts/check-openapi-breaking.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[59] No merge-conflict markers in tracked or working-tree text files."
+echo "     INV-VERIFY-059: a start/separator/end marker triple fails the build."
+node scripts/check-conflict-markers.mjs --selftest \
+  && node scripts/check-conflict-markers.mjs
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[35] Every tree-walking gate asserts it scanned something."
 # Enforced mechanically because fixing it by sweep failed three times: gates
 # 1/2/4, then 3 + the backend ratchet, then 5/10/16 — each pass covered the

@@ -1,0 +1,4 @@
+{
+  "_provenance": "INV-CONTRACT-031: reviewed, intentional API breaks against backend/openapi.released.json. Each entry needs key (as printed by scripts/check-openapi-breaking.mjs), reason, clause. Entries are removed when the release refreshes the snapshot; a stale entry fails the gate.",
+  "exceptions": []
+}

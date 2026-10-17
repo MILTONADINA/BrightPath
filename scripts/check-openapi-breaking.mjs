@@ -1,0 +1,532 @@
+#!/usr/bin/env node
+/**
+ * INV-CONTRACT-031 — the published API must stay backward compatible with the
+ * released snapshot, because native apps stay in the field after a release.
+ *
+ * Compares backend/openapi.json (current) against backend/openapi.released.json
+ * (the reference snapshot, refreshed deliberately at release time) and refuses:
+ *   removed-path / removed-operation, removed-success-response,
+ *   removed-response-field (2xx schemas), new-required-request-field,
+ *   new-required-parameter, narrowed-enum, changed-type.
+ * Additions are allowed. Intentional breaks are listed in
+ * scripts/openapi-breaking-exceptions.json with a reason and a clause id.
+ *
+ * No dependencies: plain JSON walking, $ref resolved within each document.
+ *
+ * Usage:
+ *   node scripts/check-openapi-breaking.mjs
+ *   node scripts/check-openapi-breaking.mjs --selftest
+ *   node scripts/check-openapi-breaking.mjs --current <spec> [--released <spec>]
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const CURRENT_PATH = "backend/openapi.json";
+const RELEASED_PATH = "backend/openapi.released.json";
+const EXCEPTIONS_PATH = "scripts/openapi-breaking-exceptions.json";
+const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
+// A truncated or empty snapshot would trivially "contain" nothing to break.
+const MIN_RELEASED_PATHS = 1_300;
+const MIN_RELEASED_OPERATIONS = 1_600;
+const CLAUSE_ID = /^INV-[A-Z]+-\d{3}$/;
+
+function resolveRef(doc, node) {
+  let current = node;
+  const seen = new Set();
+  while (current && typeof current.$ref === "string") {
+    const ref = current.$ref;
+    if (!ref.startsWith("#/") || seen.has(ref)) return undefined;
+    seen.add(ref);
+    current = ref
+      .slice(2)
+      .split("/")
+      .map((t) => t.replaceAll("~1", "/").replaceAll("~0", "~"))
+      .reduce((c, t) => (c === undefined || c === null ? undefined : c[t]), doc);
+  }
+  return current;
+}
+
+const typeSet = (s) =>
+  s.type === undefined ? null : [].concat(s.type).map(String).sort().join("|");
+
+/**
+ * Compare two schemas. `mode` is "request" or "response". Findings are pushed
+ * as { kind, where, detail }. `visited` stops $ref cycles on (old,new) pairs.
+ */
+function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
+  if (!oldRaw || typeof oldRaw !== "object") return;
+  if (!newRaw || typeof newRaw !== "object") {
+    ctx.findings.push({ kind: "changed-type", where, detail: "schema removed" });
+    return;
+  }
+  const refPair = `${oldRaw.$ref ?? ""}\u0000${newRaw.$ref ?? ""}`;
+  if (oldRaw.$ref || newRaw.$ref) {
+    if (visited.has(refPair)) return;
+    visited = new Set(visited).add(refPair);
+  }
+  const o = resolveRef(ctx.old, oldRaw);
+  const n = resolveRef(ctx.next, newRaw);
+  if (!o || typeof o !== "object") return;
+  if (!n || typeof n !== "object") {
+    ctx.findings.push({ kind: "changed-type", where, detail: "reference no longer resolves" });
+    return;
+  }
+
+  const ot = typeSet(o);
+  const nt = typeSet(n);
+  if (ot !== null && ot !== nt) {
+    ctx.findings.push({ kind: "changed-type", where, detail: `${ot} -> ${nt ?? "untyped"}` });
+    return;
+  }
+  if (o.format !== undefined && n.format !== undefined && o.format !== n.format) {
+    ctx.findings.push({ kind: "changed-type", where, detail: `format ${o.format} -> ${n.format}` });
+  }
+  if (Array.isArray(o.enum)) {
+    if (!Array.isArray(n.enum)) {
+      // Dropping the enum widens the accepted/emitted set: allowed.
+    } else {
+      const kept = new Set(n.enum.map((v) => JSON.stringify(v)));
+      const lost = o.enum.filter((v) => !kept.has(JSON.stringify(v)));
+      if (lost.length) {
+        ctx.findings.push({
+          kind: "narrowed-enum",
+          where,
+          detail: `removed ${lost.map((v) => JSON.stringify(v)).join(",")}`,
+        });
+      }
+    }
+  }
+
+  const oProps = o.properties ?? {};
+  const nProps = n.properties ?? {};
+  const oReq = new Set(o.required ?? []);
+  const nReq = new Set(n.required ?? []);
+  for (const name of Object.keys(oProps)) {
+    const at = `${where}/properties/${name}`;
+    if (!(name in nProps)) {
+      if (mode === "response") {
+        ctx.findings.push({ kind: "removed-response-field", where: at, detail: "field removed" });
+      }
+      continue;
+    }
+    compareSchema(ctx, oProps[name], nProps[name], mode, at, visited);
+  }
+  if (mode === "request") {
+    for (const name of nReq) {
+      if (!oReq.has(name)) {
+        ctx.findings.push({
+          kind: "new-required-request-field",
+          where: `${where}/properties/${name}`,
+          detail: name in oProps ? "became required" : "new required field",
+        });
+      }
+    }
+  }
+
+  if (o.items !== undefined) {
+    compareSchema(ctx, o.items, n.items, mode, `${where}/items`, visited);
+  }
+  if (o.additionalProperties && typeof o.additionalProperties === "object") {
+    compareSchema(
+      ctx,
+      o.additionalProperties,
+      n.additionalProperties && typeof n.additionalProperties === "object"
+        ? n.additionalProperties
+        : undefined,
+      mode,
+      `${where}/additionalProperties`,
+      visited,
+    );
+  }
+  for (const key of ["allOf", "oneOf", "anyOf"]) {
+    const oa = o[key];
+    if (!Array.isArray(oa)) continue;
+    const na = n[key];
+    if (!Array.isArray(na) || na.length < oa.length) {
+      ctx.findings.push({
+        kind: "changed-type",
+        where: `${where}/${key}`,
+        detail: `${key} branches ${oa.length} -> ${Array.isArray(na) ? na.length : 0}`,
+      });
+      continue;
+    }
+    oa.forEach((branch, i) =>
+      compareSchema(ctx, branch, na[i], mode, `${where}/${key}/${i}`, visited),
+    );
+  }
+}
+
+function jsonContent(doc, holder) {
+  const content = resolveRef(doc, holder)?.content;
+  if (!content || typeof content !== "object") return {};
+  return content;
+}
+
+function paramsOf(doc, pathItem, op) {
+  const out = new Map();
+  for (const list of [pathItem.parameters, op.parameters]) {
+    for (const raw of list ?? []) {
+      const p = resolveRef(doc, raw);
+      if (p && p.name && p.in) out.set(`${p.in}:${p.name}`, p);
+    }
+  }
+  return out;
+}
+
+function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
+  // Parameters: a newly required parameter breaks old callers.
+  const oldParams = paramsOf(ctx.old, oldPathItem, oldOp);
+  const newParams = paramsOf(ctx.next, newPathItem, newOp);
+  for (const [key, np] of newParams) {
+    const op = oldParams.get(key);
+    const wasRequired = op ? op.required === true || op.in === "path" : false;
+    const isRequired = np.required === true || np.in === "path";
+    if (isRequired && !wasRequired) {
+      ctx.findings.push({
+        kind: "new-required-parameter",
+        where: `${id} param ${key}`,
+        detail: op ? "became required" : "new required parameter",
+      });
+    }
+    if (op) {
+      compareSchema(ctx, op.schema, np.schema, "request", `${id} param ${key}`, new Set());
+    }
+  }
+
+  // Request body.
+  const oldBody = resolveRef(ctx.old, oldOp.requestBody);
+  const newBody = resolveRef(ctx.next, newOp.requestBody);
+  if (newBody?.required === true && oldBody?.required !== true) {
+    ctx.findings.push({
+      kind: "new-required-request-field",
+      where: `${id} requestBody`,
+      detail: oldBody ? "request body became required" : "new required request body",
+    });
+  }
+  if (oldBody) {
+    const oc = jsonContent(ctx.old, oldBody);
+    const nc = jsonContent(ctx.next, newBody ?? {});
+    for (const media of Object.keys(oc)) {
+      if (!(media in nc)) {
+        ctx.findings.push({
+          kind: "changed-type",
+          where: `${id} requestBody ${media}`,
+          detail: "accepted media type removed",
+        });
+        continue;
+      }
+      compareSchema(ctx, oc[media].schema, nc[media].schema, "request", `${id} requestBody ${media}`, new Set());
+    }
+  }
+
+  // Responses: every released 2xx must survive with a compatible shape.
+  for (const [status, rawResp] of Object.entries(oldOp.responses ?? {})) {
+    if (!/^2\d\d$|^2XX$/i.test(status)) continue;
+    const newResp = (newOp.responses ?? {})[status];
+    if (newResp === undefined) {
+      ctx.findings.push({
+        kind: "removed-success-response",
+        where: `${id} response ${status}`,
+        detail: "2xx response removed",
+      });
+      continue;
+    }
+    const oc = jsonContent(ctx.old, rawResp);
+    const nc = jsonContent(ctx.next, newResp);
+    for (const media of Object.keys(oc)) {
+      if (!(media in nc)) {
+        ctx.findings.push({
+          kind: "changed-type",
+          where: `${id} response ${status} ${media}`,
+          detail: "response media type removed",
+        });
+        continue;
+      }
+      compareSchema(ctx, oc[media].schema, nc[media].schema, "response", `${id} response ${status} ${media}`, new Set());
+    }
+  }
+}
+
+/** Pure comparison; returns the list of breaking findings (with stable keys). */
+export function compareSpecs(released, current) {
+  const ctx = { old: released, next: current, findings: [] };
+  const oldPaths = released.paths ?? {};
+  const newPaths = current.paths ?? {};
+  for (const [path, oldItem] of Object.entries(oldPaths)) {
+    const newItem = newPaths[path];
+    if (!newItem) {
+      ctx.findings.push({ kind: "removed-path", where: path, detail: "path removed" });
+      continue;
+    }
+    for (const method of METHODS) {
+      if (!oldItem[method]) continue;
+      const id = `${method.toUpperCase()} ${path}`;
+      if (!newItem[method]) {
+        ctx.findings.push({ kind: "removed-operation", where: id, detail: "operation removed" });
+        continue;
+      }
+      compareOperation(ctx, id, oldItem, newItem, oldItem[method], newItem[method]);
+    }
+  }
+  return ctx.findings.map((f) => ({ ...f, key: `${f.kind} ${f.where}` }));
+}
+
+export function validateExceptions(doc) {
+  const problems = [];
+  const list = doc?.exceptions;
+  if (!Array.isArray(list)) return ["exceptions file must contain an `exceptions` array"];
+  const seen = new Set();
+  list.forEach((e, i) => {
+    const at = `exceptions[${i}]`;
+    if (typeof e?.key !== "string" || !e.key.trim()) problems.push(`${at}: missing key`);
+    else if (seen.has(e.key)) problems.push(`${at}: duplicate key ${e.key}`);
+    else seen.add(e.key);
+    if (typeof e?.reason !== "string" || e.reason.trim().length < 10) {
+      problems.push(`${at}: reason must be a descriptive string`);
+    }
+    if (typeof e?.clause !== "string" || !CLAUSE_ID.test(e.clause)) {
+      problems.push(`${at}: clause must be a clause id such as INV-CONTRACT-031`);
+    }
+  });
+  return problems;
+}
+
+/** Apply exceptions: returns { blocked, excepted, problems }. */
+export function evaluate(released, current, exceptionsDoc) {
+  const problems = validateExceptions(exceptionsDoc);
+  const findings = compareSpecs(released, current);
+  const allowed = new Set((exceptionsDoc?.exceptions ?? []).map((e) => e.key));
+  const blocked = findings.filter((f) => !allowed.has(f.key));
+  const excepted = findings.filter((f) => allowed.has(f.key));
+  const live = new Set(findings.map((f) => f.key));
+  for (const key of allowed) {
+    if (!live.has(key)) problems.push(`stale exception (no matching break): ${key}`);
+  }
+  return { blocked, excepted, problems };
+}
+
+function countOperations(doc) {
+  let n = 0;
+  for (const item of Object.values(doc.paths ?? {})) {
+    for (const m of METHODS) if (item[m]) n += 1;
+  }
+  return n;
+}
+
+function readJson(rel) {
+  const file = resolve(ROOT, rel); // absolute paths (scratch proofs) win
+  if (!existsSync(file)) throw new Error(`${rel} is missing`);
+  return JSON.parse(readFileSync(file, "utf8"));
+}
+
+function argValue(flag, fallback) {
+  const i = process.argv.indexOf(flag);
+  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
+}
+
+function main() {
+  const released = readJson(argValue("--released", RELEASED_PATH));
+  const current = readJson(argValue("--current", CURRENT_PATH));
+  const exceptions = readJson(EXCEPTIONS_PATH);
+  const paths = Object.keys(released.paths ?? {}).length;
+  const ops = countOperations(released);
+  if (paths < MIN_RELEASED_PATHS || ops < MIN_RELEASED_OPERATIONS) {
+    console.error(
+      `FAIL: released snapshot underscanned (${paths} paths, ${ops} operations; floors ${MIN_RELEASED_PATHS}/${MIN_RELEASED_OPERATIONS}).`,
+    );
+    return 1;
+  }
+  const { blocked, excepted, problems } = evaluate(released, current, exceptions);
+  for (const p of problems) console.error(`FAIL: ${p}`);
+  for (const f of blocked) console.error(`BREAKING: ${f.key} (${f.detail})`);
+  if (problems.length || blocked.length) {
+    console.error(
+      `FAIL: ${blocked.length} breaking API change(s) against ${RELEASED_PATH}; ` +
+        `add a reviewed entry to ${EXCEPTIONS_PATH} only for an intentional break.`,
+    );
+    return 1;
+  }
+  console.log(
+    `PASS: openapi backward compatible (${paths} released paths, ${ops} operations, ${excepted.length} reviewed exception(s))`,
+  );
+  return 0;
+}
+
+// ---------------------------------------------------------------- selftest
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+
+function baseSpec() {
+  return {
+    openapi: "3.0.0",
+    paths: {
+      "/items": {
+        get: {
+          parameters: [
+            { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+            { name: "kind", in: "query", schema: { type: "string", enum: ["a", "b", "c"] } },
+          ],
+          responses: {
+            200: {
+              description: "ok",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/Page" } } },
+            },
+            404: { description: "nf" },
+          },
+        },
+        post: {
+          requestBody: {
+            required: true,
+            content: { "application/json": { schema: { $ref: "#/components/schemas/CreateItem" } } },
+          },
+          responses: {
+            201: {
+              description: "created",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/Item" } } },
+            },
+          },
+        },
+      },
+      "/items/{id}": {
+        delete: {
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: { 204: { description: "gone" } },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        Page: {
+          type: "object",
+          required: ["data"],
+          properties: {
+            data: { type: "array", items: { $ref: "#/components/schemas/Item" } },
+            total: { type: "integer" },
+          },
+        },
+        Item: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            status: { type: "string", enum: ["open", "closed"] },
+            parent: { $ref: "#/components/schemas/Item" },
+          },
+        },
+        CreateItem: {
+          type: "object",
+          required: ["name"],
+          properties: { name: { type: "string" }, note: { type: "string" } },
+        },
+      },
+    },
+  };
+}
+
+export function selftest() {
+  const results = [];
+  const check = (name, ok) => {
+    results.push({ name, ok });
+    if (!ok) console.error(`SELFTEST FAIL: ${name}`);
+  };
+  const kinds = (mutate) => {
+    const next = baseSpec();
+    mutate(next);
+    return compareSpecs(baseSpec(), next).map((f) => f.kind);
+  };
+  const refused = (name, kind, mutate) => check(`refuses ${name}`, kinds(mutate).includes(kind));
+  const allowed = (name, mutate) => check(`allows ${name}`, kinds(mutate).length === 0);
+  const S = (n) => n.components.schemas;
+
+  check("identical spec passes", compareSpecs(baseSpec(), baseSpec()).length === 0);
+
+  refused("removed path", "removed-path", (n) => delete n.paths["/items/{id}"]);
+  refused("removed operation", "removed-operation", (n) => delete n.paths["/items"].post);
+  refused("removed 2xx response", "removed-success-response", (n) => delete n.paths["/items"].get.responses[200]);
+  refused("removed 204 response", "removed-success-response", (n) => delete n.paths["/items/{id}"].delete.responses[204]);
+  refused("removed response field", "removed-response-field", (n) => delete S(n).Item.properties.status);
+  refused("removed nested array-item response field", "removed-response-field", (n) => {
+    S(n).Page.properties.data.items = { type: "object", properties: {} };
+  });
+  refused("newly required request field", "new-required-request-field", (n) => S(n).CreateItem.required.push("note"));
+  refused("new required request field", "new-required-request-field", (n) => {
+    S(n).CreateItem.properties.extra = { type: "string" };
+    S(n).CreateItem.required.push("extra");
+  });
+  {
+    const released = baseSpec();
+    delete released.paths["/items"].post.requestBody.required;
+    const found = compareSpecs(released, baseSpec()).map((f) => f.kind);
+    check("refuses request body made required", found.includes("new-required-request-field"));
+  }
+  refused("optional param made required", "new-required-parameter", (n) => {
+    n.paths["/items"].get.parameters[0].required = true;
+  });
+  refused("new required param", "new-required-parameter", (n) => {
+    n.paths["/items"].get.parameters.push({ name: "tenant", in: "header", required: true, schema: { type: "string" } });
+  });
+  refused("narrowed request enum (param)", "narrowed-enum", (n) => {
+    n.paths["/items"].get.parameters[1].schema.enum = ["a", "b"];
+  });
+  refused("narrowed response enum", "narrowed-enum", (n) => S(n).Item.properties.status.enum.pop());
+  refused("changed response type", "changed-type", (n) => (S(n).Page.properties.total.type = "string"));
+  refused("changed request field type", "changed-type", (n) => (S(n).CreateItem.properties.name.type = "integer"));
+  refused("changed param type", "changed-type", (n) => (n.paths["/items"].get.parameters[0].schema.type = "string"));
+  check("refuses format change", (() => {
+    const released = baseSpec();
+    released.components.schemas.Page.properties.total.format = "int32";
+    const next = baseSpec();
+    next.components.schemas.Page.properties.total.format = "int64";
+    return compareSpecs(released, next).some((f) => f.kind === "changed-type");
+  })());
+
+  allowed("added path", (n) => (n.paths["/new"] = { get: { responses: { 200: { description: "ok" } } } }));
+  allowed("added operation", (n) => (n.paths["/items/{id}"].get = { responses: { 200: { description: "ok" } } }));
+  allowed("added optional request field", (n) => (S(n).CreateItem.properties.opt = { type: "string" }));
+  allowed("added optional param", (n) => {
+    n.paths["/items"].get.parameters.push({ name: "q", in: "query", schema: { type: "string" } });
+  });
+  allowed("added response field", (n) => (S(n).Item.properties.extra = { type: "string" }));
+  allowed("added 2xx response code", (n) => (n.paths["/items"].get.responses[206] = { description: "partial" }));
+  allowed("removed error response", (n) => delete n.paths["/items"].get.responses[404]);
+  allowed("widened enum", (n) => S(n).Item.properties.status.enum.push("archived"));
+  allowed("required field relaxed", (n) => (S(n).CreateItem.required = []));
+  allowed("recursive $ref cycle terminates unchanged", () => {});
+  check("recursive $ref change is still found", (() => {
+    const next = baseSpec();
+    next.components.schemas.Item.properties.parent = { type: "string" };
+    return compareSpecs(baseSpec(), next).some((f) => f.kind === "changed-type");
+  })());
+
+  // Exceptions.
+  const next = baseSpec();
+  delete next.paths["/items/{id}"];
+  const key = compareSpecs(baseSpec(), next)[0].key;
+  const good = { exceptions: [{ key, reason: "endpoint replaced by /v2 before any native release", clause: "INV-CONTRACT-031" }] };
+  let r = evaluate(baseSpec(), next, good);
+  check("reviewed exception admits the intentional break", r.blocked.length === 0 && r.problems.length === 0 && r.excepted.length === 1);
+  r = evaluate(baseSpec(), next, { exceptions: [] });
+  check("no exception leaves the break blocked", r.blocked.length === 1);
+  r = evaluate(baseSpec(), next, { exceptions: [{ key, reason: "short", clause: "INV-CONTRACT-031" }] });
+  check("exception without a real reason is rejected", r.problems.some((p) => p.includes("reason")));
+  r = evaluate(baseSpec(), next, { exceptions: [{ key, reason: "a long enough reason here", clause: "nope" }] });
+  check("exception without a clause id is rejected", r.problems.some((p) => p.includes("clause")));
+  r = evaluate(baseSpec(), baseSpec(), good);
+  check("stale exception is rejected", r.problems.some((p) => p.includes("stale")));
+  r = evaluate(baseSpec(), next, { exceptions: [good.exceptions[0], good.exceptions[0]] });
+  check("duplicate exception is rejected", r.problems.some((p) => p.includes("duplicate")));
+  check("malformed exceptions file is rejected", validateExceptions({}).length === 1);
+
+  const failed = results.filter((x) => !x.ok);
+  if (failed.length) {
+    console.error(`FAIL: openapi-breaking selftest (${failed.length}/${results.length} failed)`);
+    return 1;
+  }
+  console.log(`PASS: openapi-breaking selftest (${results.length} cases)`);
+  return 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = process.argv.includes("--selftest") ? selftest() : main();
+}

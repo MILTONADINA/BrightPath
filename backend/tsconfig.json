@@ -17,12 +17,7 @@
     "skipLibCheck": true,
     "strict": true,
     "forceConsistentCasingInFileNames": true,
-    "noFallthroughCasesInSwitch": true,
-    "paths": {
-      "pg": [
-        "../node_modules/.pnpm/@types+pg@8.23.1/node_modules/@types/pg/index.d.ts"
-      ]
-    }
+    "noFallthroughCasesInSwitch": true
   },
   "exclude": [
     "prisma.config.ts",

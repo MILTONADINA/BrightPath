@@ -128,9 +128,10 @@ def valid_governance_scenario(*, team: bool = False) -> dict[str, object]:
             "protection_rules": [{"type": "branch_policy"}],
         },
         "prAttestationBranchPolicies": {
-            "total_count": 1,
+            "total_count": 2,
             "branch_policies": [
-                {"id": 2, "name": "main", "type": "branch"}
+                {"id": 2, "name": "main", "type": "branch"},
+                {"id": 3, "name": "dev", "type": "branch"},
             ],
         },
         "prAttestationEnvironmentSecrets": {
@@ -427,9 +428,10 @@ const github = {{
         return None, "github-script harness did not emit an outcome object"
     return outcome, None
 
-def verifier_script() -> str:
+def verifier_script(source: str | None = None) -> str:
     parser = "require 'json'; require 'psych'; value = Psych.safe_load(STDIN.read, aliases: false); STDOUT.write(JSON.generate(value))"
-    result = subprocess.run(['ruby', '-e', parser], input=(REPO_ROOT / '.github/workflows/branch-protection-check.yml').read_text(), text=True, capture_output=True)
+    workflow_source = source if source is not None else (REPO_ROOT / '.github/workflows/branch-protection-check.yml').read_text()
+    result = subprocess.run(['ruby', '-e', parser], input=workflow_source, text=True, capture_output=True)
     if result.returncode:
         raise AssertionError(f'verifier YAML did not parse: {result.stderr}')
     workflow = json.loads(result.stdout)
@@ -562,6 +564,27 @@ def main() -> None:
     check_parameters('unknown pull-request rule parameter', good,
                      lambda p: p.update(unknown_policy=False),
                      'Pull-request rule parameters must have exactly')
+
+    # Prove the source regression: before 472c6be50 the live GitHub response
+    # omitted this disabled field, while the verifier still required it.
+    old_workflow = subprocess.run(
+        ['git', 'show', '472c6be50^:.github/workflows/branch-protection-check.yml'],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    old_script = verifier_script(old_workflow)
+    omitted_dismissal = clone_scenario(good)
+    pull_request_parameters(omitted_dismissal).pop('dismissal_restriction')
+    old_outcome, error = run_branch_protection_script(old_script, omitted_dismissal)
+    if error:
+        raise AssertionError(f'old verifier harness failed: {error}')
+    old_failures = old_outcome['failed']
+    if not any('Pull-request rule parameters must have exactly' in message for message in old_failures):
+        raise AssertionError(f'old verifier did not reject the omitted field: {old_failures}')
+    print(f'EXPECTED FAILURE (472c6be50^ verifier): {old_failures[0]}')
+    print('PASS: current verifier accepts the same omitted GitHub field')
 
 
 if __name__ == '__main__':

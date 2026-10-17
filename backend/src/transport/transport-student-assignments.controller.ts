@@ -16,7 +16,6 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiOkResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -42,6 +41,7 @@ import {
   TRANSPORT_STATS_ROLES,
 } from './transport-read-organization-scope.helper';
 import { TransportStatsResponse } from './transport-money.swagger';
+import { TransportIntentCreatedResponse } from './transport-read-response.swagger';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -58,7 +58,7 @@ export class TransportStudentAssignmentsController {
     description:
       'With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost race is a 409, never an over-full trip.',
   })
-  @ApiCreatedResponse({ type: AssignStudentResponseDto })
+  @TransportIntentCreatedResponse(AssignStudentResponseDto)
   assignStudent(@Body() data: AssignStudentDto, @Req() req: Request) {
     const actor = req.user?.sub ?? '';
     const tenant = requireTenantId(req.user?.tenant_id);

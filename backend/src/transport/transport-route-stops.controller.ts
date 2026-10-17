@@ -42,6 +42,7 @@ import {
   publishRouteForRequest,
 } from './transport-route-stops-helper';
 import { requireTenantId } from './transport-require-tenant.helper';
+import { TransportIntentConflictResponse } from './transport-read-response.swagger';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -126,6 +127,7 @@ export class TransportRouteStopsController {
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Publish the next immutable route version' })
   @RoutePublishResponse()
+  @TransportIntentConflictResponse()
   publishRoute(
     @Param('routeId', ParseUUIDPipe) routeId: string,
     @Body() dto: PublishRouteDto,

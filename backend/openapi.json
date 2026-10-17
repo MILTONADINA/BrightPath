@@ -28425,7 +28425,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportRouteRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28433,6 +28462,7 @@
             "supabase-jwt": []
           }
         ],
+        "summary": "Create a route",
         "tags": [
           "Transport"
         ]
@@ -28986,7 +29016,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportRouteRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28994,6 +29053,7 @@
             "supabase-jwt": []
           }
         ],
+        "summary": "Update a route",
         "tags": [
           "Transport"
         ]
@@ -29228,6 +29288,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
           }
         },
         "security": [
@@ -29434,6 +29497,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
           }
         },
         "security": [
@@ -29571,6 +29637,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
           }
         },
         "security": [
@@ -29631,6 +29700,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
           }
         },
         "security": [
@@ -30013,6 +30085,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
           }
         },
         "security": [
@@ -30225,6 +30300,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
           }
         },
         "security": [
@@ -30294,6 +30372,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
           }
         },
         "security": [
@@ -30431,6 +30512,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
           }
         },
         "security": [
@@ -78726,6 +78810,82 @@
           "route_name"
         ]
       },
+      "TransportRouteRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_name": {
+            "type": "string"
+          },
+          "route_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "vehicle_registration": {
+            "type": "string",
+            "nullable": true
+          },
+          "driver_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "driver_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true
+          },
+          "monthly_fee": {
+            "type": "string",
+            "nullable": true,
+            "description": "Exact decimal; never a JSON number"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "route_name",
+          "route_code",
+          "description",
+          "vehicle_registration",
+          "driver_name",
+          "driver_phone",
+          "capacity",
+          "monthly_fee",
+          "is_active",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "UpdateVehicleDto": {
         "type": "object",
         "properties": {
@@ -79931,82 +80091,6 @@
         "required": [
           "assignment",
           "ended"
-        ]
-      },
-      "TransportRouteRowDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "route_name": {
-            "type": "string"
-          },
-          "route_code": {
-            "type": "string",
-            "nullable": true
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "vehicle_registration": {
-            "type": "string",
-            "nullable": true
-          },
-          "driver_name": {
-            "type": "string",
-            "nullable": true
-          },
-          "driver_phone": {
-            "type": "string",
-            "nullable": true
-          },
-          "capacity": {
-            "type": "number",
-            "nullable": true
-          },
-          "monthly_fee": {
-            "type": "string",
-            "nullable": true,
-            "description": "Exact decimal; never a JSON number"
-          },
-          "is_active": {
-            "type": "boolean"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "tenant_id",
-          "organization_id",
-          "route_name",
-          "route_code",
-          "description",
-          "vehicle_registration",
-          "driver_name",
-          "driver_phone",
-          "capacity",
-          "monthly_fee",
-          "is_active",
-          "created_at",
-          "updated_at"
         ]
       },
       "TransportAssignmentListItemDto": {

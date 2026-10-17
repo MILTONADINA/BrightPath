@@ -8,7 +8,10 @@ import { resolveActorCapabilityOrganizationId } from '../common/organization-ten
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRouteDto, CreateVehicleDto } from './dto/transport.dto';
 import { TransportService } from './transport.service';
-import { TransportVehicleCreateResponse } from './transport-read-response.swagger';
+import {
+  TransportRouteCreateResponse,
+  TransportVehicleCreateResponse,
+} from './transport-read-response.swagger';
 import { requireTenantId } from './transport-require-tenant.helper';
 
 @ApiTags('Transport')
@@ -34,6 +37,7 @@ export class TransportCreationController {
 
   @Post('routes')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @TransportRouteCreateResponse()
   async createRoute(@Body() data: CreateRouteDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const organizationId =

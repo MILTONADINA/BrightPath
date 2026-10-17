@@ -99,16 +99,23 @@ export function useTodayTrips() {
   });
 }
 
+/** Mint the submission's intent once, before the mutation runs, so React Query retries re-send it. */
+export function withTripIntent(
+  draft: transportApi.TransportTripDraft & { intent_id?: string },
+): transportApi.CreateTransportTripInput {
+  return { ...draft, intent_id: draft.intent_id ?? crypto.randomUUID() };
+}
+
 export function useScheduleTrip() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async (input: transportApi.TransportTripDraft) => {
+  const mutation = useMutation({
+    mutationFn: async (input: transportApi.CreateTransportTripInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // One intent id per submission: a network retry of this request replays the committed trip.
-      const result = await transportApi.createTransportTrip(profile.tenant_id, { ...input, intent_id: crypto.randomUUID() });
+      // intent_id is part of the variables: a retry of this request replays the committed trip.
+      const result = await transportApi.createTransportTrip(profile.tenant_id, input);
 
       await logAuditEvent({
         userId: profile.id,
@@ -131,6 +138,19 @@ export function useScheduleTrip() {
       toast.error(`Failed to schedule trip: ${error.message}`);
     },
   });
+
+  const { mutate, mutateAsync } = mutation;
+  return {
+    ...mutation,
+    mutate: (
+      draft: Parameters<typeof withTripIntent>[0],
+      options?: Parameters<typeof mutate>[1],
+    ) => mutate(withTripIntent(draft), options),
+    mutateAsync: (
+      draft: Parameters<typeof withTripIntent>[0],
+      options?: Parameters<typeof mutateAsync>[1],
+    ) => mutateAsync(withTripIntent(draft), options),
+  };
 }
 
 export function useUpdateTripStatus() {

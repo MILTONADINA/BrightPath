@@ -26,7 +26,10 @@ import {
 import { TRANSPORT_ROUTE_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { TransportRouteListQueryDto } from './dto/transport-route-list-query.dto';
 import { requireTenantId } from './transport-require-tenant.helper';
-import { TransportRouteDetailResponse } from './transport-read-response.swagger';
+import {
+  TransportRouteDetailResponse,
+  TransportRouteUpdateResponse,
+} from './transport-read-response.swagger';
 
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
 
@@ -112,6 +115,7 @@ export class TransportRoutesController {
 
   @Patch('routes/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @TransportRouteUpdateResponse()
   updateRoute(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateRouteDto,

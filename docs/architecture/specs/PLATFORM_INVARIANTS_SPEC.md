@@ -5498,7 +5498,9 @@ clean repository are observationally identical.
 also pins the complete migration-file floor and independent R124 finance
 PGlite, focused production-helper, and full-schema production-call-graph
 real-PostgreSQL test floors, including the ADR-005 BFF session transition,
-privilege, epoch-fencing and event-atomicity cases, through
+privilege, epoch-fencing and event-atomicity cases, and the bpa_transport
+custody-ledger real-PostgreSQL proof step with its own
+`BPA_TRANSPORT_POSTGRES_TEST_FLOOR`, through
 `scripts/run-migration-regression-gate.sh`.
 
 ### INV-VERIFY-003 — A test MUST be able to fail

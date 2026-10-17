@@ -15,7 +15,6 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiOkResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -38,6 +37,7 @@ import { TransportIncidentsService } from './transport-incidents.service';
 import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
+import { TransportIntentCreatedResponse } from './transport-read-response.swagger';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -88,7 +88,7 @@ export class TransportAssignmentsController {
   @Roles(...TRANSPORT_OPERATOR_ROLES)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Record a transport incident report' })
-  @ApiCreatedResponse({ type: RecordIncidentResponseDto })
+  @TransportIntentCreatedResponse(RecordIncidentResponseDto)
   recordIncident(
     @Req() req: AuthenticatedRequest,
     @Body() dto: RecordIncidentDto,
@@ -116,7 +116,7 @@ export class TransportAssignmentsController {
     description:
       'Records who, to which authority class, when and why. The server makes no outbound call.',
   })
-  @ApiCreatedResponse({ type: EscalationResponseDto })
+  @TransportIntentCreatedResponse(EscalationResponseDto)
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   escalateIncident(
     @Req() req: AuthenticatedRequest,

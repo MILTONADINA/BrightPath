@@ -14,7 +14,6 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiOkResponse,
   ApiParam,
 } from '@nestjs/swagger';
@@ -40,6 +39,7 @@ import { Roles } from '../auth/roles.decorator';
 import { Throttle } from '@nestjs/throttler';
 import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
+import { TransportIntentCreatedResponse } from './transport-read-response.swagger';
 
 /** Transport trips (portal /transport/trips). */
 @ApiTags('Transport')
@@ -68,7 +68,7 @@ export class TransportTripsController {
   @Post()
   @Roles(...TRANSPORT_OPERATION_ROLES)
   @ApiOperation({ summary: 'Schedule a trip (idempotent by intent_id)' })
-  @ApiCreatedResponse({ type: TransportTripDto })
+  @TransportIntentCreatedResponse(TransportTripDto)
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateTripDto) {
     return this.service.create(req.user.sub, dto);
   }
@@ -91,7 +91,7 @@ export class TransportTripsController {
   @Roles(...TRANSPORT_OPERATOR_ROLES)
   @Throttle({ long: { limit: 120, ttl: 60_000 } })
   @ApiOperation({ summary: 'Record boarding against the current trip' })
-  @ApiCreatedResponse({ type: BoardingResponseDto })
+  @TransportIntentCreatedResponse(BoardingResponseDto)
   @ApiParam({ name: 'tripId', format: 'uuid' })
   board(
     @Req() req: AuthenticatedRequest,
@@ -105,7 +105,7 @@ export class TransportTripsController {
   @Roles(...TRANSPORT_OPERATOR_ROLES)
   @Throttle({ long: { limit: 120, ttl: 60_000 } })
   @ApiOperation({ summary: 'Record release to a verified recipient' })
-  @ApiCreatedResponse({ type: AlightingResponseDto })
+  @TransportIntentCreatedResponse(AlightingResponseDto)
   @ApiParam({ name: 'tripId', format: 'uuid' })
   alight(
     @Req() req: AuthenticatedRequest,
@@ -134,7 +134,7 @@ export class TransportTripsController {
   @ApiOperation({
     summary: 'Clear an uncertain handover (a named officer, not its recorder)',
   })
-  @ApiCreatedResponse({ type: HandoverResolutionResponseDto })
+  @TransportIntentCreatedResponse(HandoverResolutionResponseDto)
   @ApiParam({ name: 'tripId', format: 'uuid' })
   @ApiParam({ name: 'eventId', format: 'uuid' })
   resolveHandover(

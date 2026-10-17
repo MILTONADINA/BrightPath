@@ -55,6 +55,7 @@ export const PENDING_MIGRATION = {
   CANONICAL_PASSKEY_CEREMONIES:
     '20260904170000_canonical_passkey_ceremonies.sql',
   DURABLE_BULK_IMPORT_JOBS: '20260904180000_durable_bulk_import_jobs.sql',
+  ASSESSMENT_SOFT_DELETE: '20261016090000_assessment_soft_delete.sql',
 } as const;
 
 /**

@@ -1040,6 +1040,24 @@ export function columnRefsIn(src, models, tableRefs) {
   return refs;
 }
 
+function assessmentPrismaProxyIsGuarded(sources) {
+  const files = new Map(sources.map(({ file, source }) => [file, source]));
+  const helper = jsCommentsOnly(
+    files.get('backend/src/assessments/assessment-soft-delete.proxy.ts') ?? '',
+  );
+  const service = jsCommentsOnly(files.get('backend/src/prisma/prisma.service.ts') ?? '');
+  return (
+    /import\s*{\s*PENDING_MIGRATION\s*,\s*requireAppliedSchema\s*,?\s*}\s*from\s*['"]\.\.\/common\/pending-schema\.helper['"]/.test(
+      helper,
+    ) &&
+    /return\s+requireAppliedSchema\s*\(/.test(helper) &&
+    /PENDING_MIGRATION\.ASSESSMENT_SOFT_DELETE/.test(helper) &&
+    /deleted_at\s*:\s*null/.test(helper) &&
+    /operation\s*===\s*['"]deleteMany['"]/.test(helper) &&
+    /applyAssessmentSoftDelete\s*\(this\)/.test(service)
+  );
+}
+
 export function validateBaseline(value) {
   if (!value || Array.isArray(value) || typeof value !== 'object') return false;
   if (
@@ -1635,6 +1653,93 @@ const SELFTEST = [
     },
   },
   {
+    name: 'assessment proxy is a canonical pending-schema guard for its delegate calls',
+    run: () => {
+      const helper = readFileSync(
+        'backend/src/assessments/assessment-soft-delete.proxy.ts',
+        'utf8',
+      );
+      const service = readFileSync('backend/src/prisma/prisma.service.ts', 'utf8');
+      const models = prismaModelsIn(`
+        model assessments {
+          id String @id
+          deleted_at DateTime?
+        }
+      `);
+      const migration = readFileSync(
+        'supabase/migrations/20261016090000_assessment_soft_delete.sql',
+        'utf8',
+      );
+      const classified = classifyDependencies({
+        sources: [
+          {
+            file: 'backend/src/assessments/example.ts',
+            source:
+              `import { requireAssessmentSoftDeleteSchema } from './assessment-soft-delete.proxy';\n` +
+              `requireAssessmentSoftDeleteSchema(() => prisma.assessments.findMany({}));`,
+          },
+        ],
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema: {
+          tables: new Set(['assessments']),
+          columns: new Set(['assessments.id']),
+        },
+      });
+      const proxySources = [
+        {
+          file: 'backend/src/assessments/assessment-soft-delete.proxy.ts',
+          source: helper,
+        },
+        { file: 'backend/src/prisma/prisma.service.ts', source: service },
+        {
+          file: 'backend/src/assessments/query.ts',
+          source: 'prisma.assessments.findMany({ where: { tenant_id: tenantId } });',
+        },
+      ];
+      const proxyClassified = classifyDependencies({
+        sources: proxySources,
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema: {
+          tables: new Set(['assessments']),
+          columns: new Set(['assessments.id']),
+        },
+      });
+      const unwrappedProxyClassified = classifyDependencies({
+        sources: [
+          proxySources[0],
+          {
+            ...proxySources[1],
+            source: service.replace(
+              'return applyAssessmentSoftDelete(this);',
+              'return this;',
+            ),
+          },
+          proxySources[2],
+        ],
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema: {
+          tables: new Set(['assessments']),
+          columns: new Set(['assessments.id']),
+        },
+      });
+      return (
+        helper.includes('import {\n  PENDING_MIGRATION,\n  requireAppliedSchema,') &&
+        helper.includes('return requireAppliedSchema(') &&
+        helper.includes('deleted_at: null') &&
+        helper.includes("operation === 'deleteMany'") &&
+        service.includes('return applyAssessmentSoftDelete(this);') &&
+        dependencyNames(classified).columns.length === 0 &&
+        migration.includes('ADD COLUMN IF NOT EXISTS deleted_at') &&
+        dependencyNames(proxyClassified).columns.length === 0 &&
+        dependencyNames(unwrappedProxyClassified).columns.join(',') ===
+          'assessments.deleted_at'
+      );
+    },
+  },
+  {
     name: 'legacy, malformed, duplicate, and unsorted baselines are rejected',
     run: () =>
       !validateBaseline(['old_shape']) &&
@@ -1795,35 +1900,51 @@ function addMissing(map, name, file, source, index) {
 const CANONICAL_SCHEMA_GUARDS = new Set([
   'backend/src/common/pending-schema.helper',
   'supabase/functions/_shared/pending-schema',
+  'backend/src/assessments/assessment-soft-delete.proxy',
 ]);
+
+const CANONICAL_ASSESSMENT_GUARD =
+  'backend/src/assessments/assessment-soft-delete.proxy';
 
 /** R124: ranges protected by the real, imported fail-closed schema helper. */
 export function appliedSchemaGuardRanges(source, file) {
   const uncommented = jsCommentsOnly(source);
-  let imported = false;
   const importRegex =
     /\bimport\s*{([^}]*)}\s*from\s*(['"])([^'"]+)\2\s*;?/gs;
+  const guardedBindings = new Set();
   for (const match of uncommented.matchAll(importRegex)) {
-    const exactBinding = match[1]
-      .split(',')
-      .some((binding) => binding.trim() === 'requireAppliedSchema');
-    if (!exactBinding || !match[3].startsWith('.')) continue;
+    if (!match[3].startsWith('.')) continue;
     const target = normalize(join(dirname(file), match[3])).replace(
       /\.ts$/,
       '',
     );
-    if (CANONICAL_SCHEMA_GUARDS.has(target)) {
-      imported = true;
-      break;
+    for (const binding of match[1].split(',')) {
+      const name = binding.trim();
+      if (
+        name === 'requireAppliedSchema' &&
+        CANONICAL_SCHEMA_GUARDS.has(target) &&
+        target !== CANONICAL_ASSESSMENT_GUARD
+      ) {
+        guardedBindings.add(name);
+      }
+      if (
+        name === 'requireAssessmentSoftDeleteSchema' &&
+        target === CANONICAL_ASSESSMENT_GUARD
+      ) {
+        guardedBindings.add(name);
+      }
     }
   }
-  if (!imported) return [];
+  if (guardedBindings.size === 0) return [];
   const code = jsCodeOnly(source);
   const ranges = [];
-  for (const match of code.matchAll(/\brequireAppliedSchema\s*\(/g)) {
-    const open = match.index + match[0].lastIndexOf('(');
-    const close = matchingParen(code, open);
-    if (close !== -1) ranges.push([open, close]);
+  for (const binding of guardedBindings) {
+    const callPattern = new RegExp(`\\b${binding}\\s*\\(`, 'g');
+    for (const match of code.matchAll(callPattern)) {
+      const open = match.index + match[0].lastIndexOf('(');
+      const close = matchingParen(code, open);
+      if (close !== -1) ranges.push([open, close]);
+    }
   }
   return ranges;
 }
@@ -1844,6 +1965,7 @@ export function classifyDependencies({
   knownFunctions = appliedFunctions,
   appliedSchema,
 }) {
+  const assessmentProxyGuarded = assessmentPrismaProxyIsGuarded(sources);
   const missing = {
     rpcs: new Map(),
     tables: new Map(),
@@ -1871,8 +1993,26 @@ export function classifyDependencies({
       if (!appliedSchema.tables.has(ref.name))
         addMissing(missing.tables, ref.name, file, source, ref.index);
     }
+    const implicitAssessmentReads = new Set(
+      tableRefs
+        .filter(
+          (ref) =>
+            ref.model === 'assessments' &&
+            returnsRowsByDefault(ref.method) &&
+            !topLevelObjectKeys(callBodyAt(source, ref.open)).has('select') &&
+            !topLevelObjectKeys(callBodyAt(source, ref.open)).has('omit'),
+        )
+        .map((ref) => ref.index),
+    );
     for (const ref of columnRefsIn(source, models, tableRefs)) {
       if (indexInRanges(ref.index, schemaGuardRanges)) continue;
+      if (
+        assessmentProxyGuarded &&
+        ref.name === 'assessments.deleted_at' &&
+        implicitAssessmentReads.has(ref.index)
+      ) {
+        continue;
+      }
       const table = ref.name.slice(0, ref.name.lastIndexOf('.'));
       if (
         appliedSchema.tables.has(table) &&

@@ -49,24 +49,3 @@ export function currentAssessmentGradeWhere(
     ...currentStudentGradeWhere(),
   };
 }
-
-/**
- * Raw-report equivalent of learnerGradeVisibilityWhere. The EXISTS is tenant
- * bound because backend Prisma bypasses RLS, including inside raw SQL.
- */
-export const LEARNER_GRADE_VISIBILITY_SQL = Prisma.sql`
-  (
-    g.verified_at IS NOT NULL
-    OR EXISTS (
-      SELECT 1
-      FROM assessments a
-      WHERE a.id = g.assessment_id
-        AND a.tenant_id = g.tenant_id
-        AND a.status = 'released'
-    )
-  )
-`;
-
-export function learnerGradeVisibilitySql(learnerOnly: boolean): Prisma.Sql {
-  return learnerOnly ? LEARNER_GRADE_VISIBILITY_SQL : Prisma.sql`TRUE`;
-}

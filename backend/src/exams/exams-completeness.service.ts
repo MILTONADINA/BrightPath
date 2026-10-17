@@ -6,6 +6,7 @@ import {
   assertMaterializationWithinLimit,
   materializedPageWeight,
 } from '../common/materialization-limit.helper';
+import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
 
 // Grade-completeness analysis extracted from ExamsReportsService for Q-10.
 // Both methods answer "for these assessments, which students/classes
@@ -22,19 +23,20 @@ export class ExamsCompletenessService {
     // entirely ungraded assessment visible, and DB aggregation avoids any
     // hidden 200-row assessment page. Assessments store their parent class in
     // class_section_id; expand that target to its concrete class sections.
-    const rows = await this.prisma.$queryRaw<
-      Array<{
-        assessment_id: string;
-        assessment_name: string;
-        assessment_type: string | null;
-        class_section_id: string | null;
-        subject_id: string | null;
-        class_name: string | null;
-        subject_name: string | null;
-        total_students: number | bigint;
-        graded_students: number | bigint;
-      }>
-    >(Prisma.sql`
+    const rows = await requireAssessmentSoftDeleteSchema(() =>
+      this.prisma.$queryRaw<
+        Array<{
+          assessment_id: string;
+          assessment_name: string;
+          assessment_type: string | null;
+          class_section_id: string | null;
+          subject_id: string | null;
+          class_name: string | null;
+          subject_name: string | null;
+          total_students: number | bigint;
+          graded_students: number | bigint;
+        }>
+      >(Prisma.sql`
       SELECT a.id AS assessment_id,
              a.name AS assessment_name,
              a.type AS assessment_type,
@@ -64,9 +66,11 @@ export class ExamsCompletenessService {
        AND g.deleted_at IS NULL
       WHERE a.tenant_id = ${tenantId}::uuid
         AND a.term_id = ${termId}::uuid
+        AND a.deleted_at IS NULL
       GROUP BY a.id, a.name, a.type, cs.id, cs.name, a.subject_id, s.name
       ORDER BY a.id, cs.id
-    `);
+    `),
+    );
     return rows.map((row) => {
       const totalStudents = Number(row.total_students);
       const gradedStudents = Number(row.graded_students);

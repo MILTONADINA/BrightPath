@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the shipped branch verifier against two complete graph cycles."""
 from __future__ import annotations
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import subprocess
 import tempfile
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+PRE_472C6BE50_WORKFLOW_SHA256 = 'ca065b0bbcc7a18dad7afc4df20b89e8a5e49bb77d4a965edb04a2f3c7a93a75'
 RULESET_REST_FIXTURE = json.loads((REPO_ROOT / 'scripts/fixtures/github-ruleset-response.json').read_text())
 GITHUB_ACTIONS_APP_ID = 15368
 DEDICATED_PR_APP_ID = 7_654_321
@@ -566,14 +568,10 @@ def main() -> None:
 
     # Prove the source regression: before 472c6be50 the live GitHub response
     # omitted this disabled field, while the verifier still required it.
-    old_workflow = subprocess.run(
-        ['git', 'show', '472c6be50^:.github/workflows/branch-protection-check.yml'],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    old_script = verifier_script(old_workflow)
+    old_workflow = (REPO_ROOT / 'scripts/fixtures/branch-protection-check.pre-472c6be50.yml').read_bytes()
+    if hashlib.sha256(old_workflow).hexdigest() != PRE_472C6BE50_WORKFLOW_SHA256:
+        raise AssertionError('historical branch-protection fixture SHA-256 mismatch')
+    old_script = verifier_script(old_workflow.decode('utf-8'))
     omitted_dismissal = clone_scenario(good)
     pull_request_parameters(omitted_dismissal).pop('dismissal_restriction')
     old_outcome, error = run_branch_protection_script(old_script, omitted_dismissal)

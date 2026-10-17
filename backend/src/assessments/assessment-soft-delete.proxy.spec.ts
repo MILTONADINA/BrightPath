@@ -110,4 +110,18 @@ describe('assessment soft-delete proxy (pending assessments.deleted_at column)',
       migration: '20261016090000_assessment_soft_delete.sql',
     });
   });
+
+  it('refuses upsert loudly so a tombstoned id never reaches the create path', () => {
+    const upsert = jest.fn();
+    const scoped = applyAssessmentSoftDelete({ assessments: { upsert } });
+
+    expect(() =>
+      scoped.assessments.upsert({
+        where: { id: 'tombstoned' },
+        create: { id: 'tombstoned' },
+        update: {},
+      }),
+    ).toThrow(/assessments\.upsert is not supported/);
+    expect(upsert).not.toHaveBeenCalled();
+  });
 });

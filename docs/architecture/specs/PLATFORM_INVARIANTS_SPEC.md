@@ -3484,6 +3484,45 @@ configured abuse limits.
 **Enforced by:** exact-path and method cases in
 `backend/src/common/guards/app-throttler.guard.spec.ts`.
 
+### INV-CONTRACT-030 — A soft-deleted row MUST be invisible to every backend read and write path of its model
+
+**Applies to:** backend (Prisma `assessments` model; any model that adopts
+`deleted_at` tombstones)
+
+**Normative:** A row whose `deleted_at` is set MUST NOT be returned by, counted
+by, aggregated by, updated by, or re-created through any backend read or write
+path of its own model. The live-row predicate MUST be applied centrally to the
+model's Prisma delegate, not per call site, and MUST preserve every tenant and
+school predicate the caller supplied. A delegate `delete`/`deleteMany` MUST
+become a live-row tombstone, and an operation that cannot honour the predicate
+(`upsert`, whose create path would collide with the tombstoned primary key)
+MUST be refused loudly. Reads of the model THROUGH OTHER models' relations are
+not filtered; that is safe only because the delete precondition refuses to
+tombstone an assessment that still has grades (counting tombstoned grades too),
+so no live related row can point at a tombstoned assessment. RLS does NOT
+filter `deleted_at`: the backend is canonical and Prisma uses `service_role`,
+which bypasses RLS, so the predicate cannot be delegated to the database.
+
+**Falsified by:** a bare `prisma.assessments.findMany()` that returns a
+tombstone; a delegate call that drops the caller's `tenant_id`; `upsert` on a
+tombstoned id raising a raw primary-key violation; a delete path that
+tombstones an assessment which still has grades; a client constructed without
+the proxy.
+
+**Why:** Tombstoned assessments were readable and editable through paths that
+forgot a per-call `deleted_at` filter, and the guard script enforced the proxy
+with no written clause behind it.
+
+**Enforced by:** the central Prisma proxy `applyAssessmentSoftDelete` (applied
+in the `PrismaService` constructor), whose presence and shape are checked by the
+schema-deps guard
+`scripts/check-applied-schema-deps.mjs` (`assessmentPrismaProxyIsGuarded` and its
+selftest, which refuses an unwrapped client and a bare unproxied
+`PrismaClient`); and the specs
+`backend/src/assessments/assessment-soft-delete.proxy.spec.ts`,
+`backend/src/assessments/assessment-soft-delete-reads.spec.ts` and
+`backend/src/assessments/assessment-delete-guard.spec.ts`.
+
 ---
 
 ## INV-CONC — two writers, one truth

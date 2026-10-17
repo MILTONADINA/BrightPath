@@ -15,8 +15,13 @@ const WHERE_OPERATIONS = new Set([
   'update',
   'updateMany',
   'updateManyAndReturn',
-  'upsert',
 ]);
+
+/**
+ * `upsert` on a tombstoned id would fall into the create path and raise a raw
+ * primary-key violation. No caller needs it, so it is refused outright.
+ */
+const UNSUPPORTED_OPERATIONS = new Set(['upsert']);
 
 export function requireAssessmentSoftDeleteSchema<T>(
   run: () => Promise<T>,
@@ -42,6 +47,11 @@ export function applyAssessmentSoftDelete<T extends object>(client: T): T {
 
       return (...args: unknown[]) => {
         const operation = String(property);
+        if (UNSUPPORTED_OPERATIONS.has(operation)) {
+          throw new TypeError(
+            `Prisma assessments.${operation} is not supported: it cannot honour soft-deleted rows`,
+          );
+        }
         const deleteOperation =
           operation === 'delete' || operation === 'deleteMany';
         const methodName =

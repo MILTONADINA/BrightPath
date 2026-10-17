@@ -1057,6 +1057,8 @@ function assessmentPrismaProxyIsGuarded(sources) {
       helper,
     ) &&
     /scopedArgs\[0\]\s*=\s*nextArgs/.test(helper) &&
+    /UNSUPPORTED_OPERATIONS\s*=\s*new Set\(\[\s*['"]upsert['"]\s*\]\)/.test(helper) &&
+    /UNSUPPORTED_OPERATIONS\.has\(operation\)\s*\)\s*\{\s*throw/.test(helper) &&
     /operation\s*===\s*['"]deleteMany['"]/.test(helper) &&
     /applyAssessmentSoftDelete\s*\(this\)/.test(service)
   );
@@ -1731,15 +1733,15 @@ const SELFTEST = [
       });
       const unproxiedBareClassified = classifyDependencies({
         sources: [
-          proxySources[0],
           {
-            ...proxySources[1],
-            source: service.replace(
-              'return applyAssessmentSoftDelete(this);',
-              'return this;',
-            ),
+            file: 'backend/src/prisma/prisma.service.ts',
+            source: 'export class PrismaService extends PrismaClient {}',
           },
-          proxySources[2],
+          {
+            file: 'backend/src/assessments/query.ts',
+            source:
+              'const bare = new PrismaClient(); bare.assessments.findMany();',
+          },
         ],
         models,
         appliedFunctions: new Set(),

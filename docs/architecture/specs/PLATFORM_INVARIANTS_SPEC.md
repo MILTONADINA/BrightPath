@@ -1784,7 +1784,7 @@ protection for every other role. A table added without it is readable and
 writable through PostgREST by any authenticated user across tenants, and nothing
 else in the chain notices.
 
-**Enforced by:** `scripts/check-migration-rls.mjs` (gate `[59]`), with its
+**Enforced by:** `scripts/check-migration-rls.mjs` (gate `[62]`), with its
 catalogue in `scripts/migration-rls-control-plane-allowlist.json` and its
 shrink-only baseline in `scripts/migration-rls-baseline.json`. The
 `--selftest` carries positive and negative cases for every replayed DDL form.
@@ -3527,7 +3527,7 @@ the field keeps calling the old contract. Freshness (the openapi-freshness expor
 check) only proves the file matches the code; it says nothing about whether the
 code still honours what installed clients were built against.
 
-**Enforced by:** gate `[60]`, `scripts/check-openapi-breaking.mjs`, which
+**Enforced by:** gate `[63]`, `scripts/check-openapi-breaking.mjs`, which
 compares `backend/openapi.json` with `backend/openapi.released.json`, applies
 the reviewed exceptions in `scripts/openapi-breaking-exceptions.json`, enforces
 snapshot corpus floors, and carries a fixture-driven `--selftest` with a refused
@@ -8807,10 +8807,32 @@ allowlist entry with no reason or no matching file.
 reads (Markdown, JSON-with-comments, shell, YAML). Nothing else in the gate suite
 inspects those files for this specific corruption.
 
-**Enforced by:** gate `[61]`, `scripts/check-conflict-markers.mjs`, a content scan
+**Enforced by:** gate `[64]`, `scripts/check-conflict-markers.mjs`, a content scan
 with a text-file floor plus the `git diff --check HEAD` layer, with a
 `--selftest` whose fixtures are built by string repetition so the gate source
 never contains a marker.
+
+### INV-VERIFY-061 — Every gate banner label MUST be unique and a gate citation MUST name exactly one gate
+
+**Applies to:** every gate banner in `scripts/ci-local-gates.sh` and every clause
+that cites a gate as `[N]`
+
+**Normative:** Each gate banner (an `echo` whose first token is `[N]`) MUST carry a
+label `[N]` that no other banner in `scripts/ci-local-gates.sh` carries. A
+clause's "gate `[N]`" citation MUST therefore name exactly one gate; a label
+declared by two banners MUST fail the traceability check rather than be
+silently treated as covered by one clause.
+
+**Falsified by:** two banners in `scripts/ci-local-gates.sh` sharing one `[N]`
+label while `node scripts/check-spec-traceability.mjs` exits zero.
+
+**Why:** Two branches each added a gate labelled `[58]` and `[59]` while `[58]`
+already existed; nothing refused it, so every clause citing gate `[58]` became
+ambiguous about which gate protected it.
+
+**Enforced by:** gate `[41]`, `scripts/check-spec-traceability.mjs`
+(`duplicateGateProblems`, with a `--selftest` case for duplicates refused and
+unique labels accepted).
 
 ## Enforcement debt
 

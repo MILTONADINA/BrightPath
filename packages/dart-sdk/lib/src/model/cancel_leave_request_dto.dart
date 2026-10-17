@@ -17,7 +17,7 @@ abstract class CancelLeaveRequestDto
     implements Built<CancelLeaveRequestDto, CancelLeaveRequestDtoBuilder> {
   /// Client intent id: a retry of the same intent returns the committed cancellation
   @BuiltValueField(wireName: r'intent_id')
-  String? get intentId;
+  String get intentId;
 
   CancelLeaveRequestDto._();
 
@@ -49,13 +49,11 @@ class _$CancelLeaveRequestDtoSerializer
     CancelLeaveRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.intentId != null) {
-      yield r'intent_id';
-      yield serializers.serialize(
-        object.intentId,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override

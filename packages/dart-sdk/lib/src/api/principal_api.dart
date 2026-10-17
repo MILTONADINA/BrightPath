@@ -9,6 +9,8 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/principal_approvals_list_controller_pending_assessments200_response.dart';
+import 'package:brightpath_api/src/model/principal_approvals_list_controller_pending_leave_requests200_response.dart';
 import 'package:brightpath_api/src/model/principal_assign_hod_dto.dart';
 
 class PrincipalApi {
@@ -22,6 +24,8 @@ class PrincipalApi {
   ///
   ///
   /// Parameters:
+  /// * [limit]
+  /// * [after] - Opaque cursor: the nextCursor of the previous page
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -29,9 +33,14 @@ class PrincipalApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalApprovalsListControllerPendingAssessments200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalApprovalsListControllerPendingAssessments({
+  Future<
+    Response<PrincipalApprovalsListControllerPendingAssessments200Response>
+  >
+  principalApprovalsListControllerPendingAssessments({
+    num? limit = 25,
+    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -52,21 +61,73 @@ class PrincipalApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalApprovalsListControllerPendingAssessments200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalApprovalsListControllerPendingAssessments200Response,
+              ),
+            ) as PrincipalApprovalsListControllerPendingAssessments200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      PrincipalApprovalsListControllerPendingAssessments200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Staff leave requests awaiting approval
   ///
   ///
   /// Parameters:
+  /// * [limit]
+  /// * [after] - Opaque cursor: the nextCursor of the previous page
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -74,9 +135,14 @@ class PrincipalApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalApprovalsListControllerPendingLeaveRequests200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalApprovalsListControllerPendingLeaveRequests({
+  Future<
+    Response<PrincipalApprovalsListControllerPendingLeaveRequests200Response>
+  >
+  principalApprovalsListControllerPendingLeaveRequests({
+    num? limit = 25,
+    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -97,15 +163,65 @@ class PrincipalApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalApprovalsListControllerPendingLeaveRequests200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalApprovalsListControllerPendingLeaveRequests200Response,
+              ),
+            ) as PrincipalApprovalsListControllerPendingLeaveRequests200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      PrincipalApprovalsListControllerPendingLeaveRequests200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Recent tenant communications

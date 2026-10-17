@@ -48,6 +48,7 @@ import 'package:brightpath_api/src/model/api_key_view_dto.dart';
 import 'package:brightpath_api/src/model/app_version_controller_version_check200_response.dart';
 import 'package:brightpath_api/src/model/apply_credit_note_dto.dart';
 import 'package:brightpath_api/src/model/appoint_prefect_dto.dart';
+import 'package:brightpath_api/src/model/approvals_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/approve_grade_dto.dart';
 import 'package:brightpath_api/src/model/approve_refund_dto.dart';
 import 'package:brightpath_api/src/model/assessment_appeal_dto.dart';
@@ -636,6 +637,13 @@ import 'package:brightpath_api/src/model/payment_plan_summary_response_dto.dart'
 import 'package:brightpath_api/src/model/payments_gateway_controller_by_reference200_response.dart';
 import 'package:brightpath_api/src/model/payroll_time_input_dto.dart';
 import 'package:brightpath_api/src/model/payroll_time_input_response_dto.dart';
+import 'package:brightpath_api/src/model/pending_assessment_dto.dart';
+import 'package:brightpath_api/src/model/pending_assessment_dto_terms.dart';
+import 'package:brightpath_api/src/model/pending_assessment_page_dto.dart';
+import 'package:brightpath_api/src/model/pending_leave_request_dto.dart';
+import 'package:brightpath_api/src/model/pending_leave_request_dto_staff.dart';
+import 'package:brightpath_api/src/model/pending_leave_request_dto_staff_profiles.dart';
+import 'package:brightpath_api/src/model/pending_leave_request_page_dto.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_revenue200_response.dart';
@@ -678,6 +686,8 @@ import 'package:brightpath_api/src/model/platform_top_tenant_response_dto.dart';
 import 'package:brightpath_api/src/model/portal_daily_report_dto.dart';
 import 'package:brightpath_api/src/model/portal_milestone_progress_dto.dart';
 import 'package:brightpath_api/src/model/portal_reading_assessment_dto.dart';
+import 'package:brightpath_api/src/model/principal_approvals_list_controller_pending_assessments200_response.dart';
+import 'package:brightpath_api/src/model/principal_approvals_list_controller_pending_leave_requests200_response.dart';
 import 'package:brightpath_api/src/model/principal_assign_hod_dto.dart';
 import 'package:brightpath_api/src/model/principal_transfer_request_dto.dart';
 import 'package:brightpath_api/src/model/process_gate_pass_dto.dart';
@@ -1084,6 +1094,7 @@ part 'serializers.g.dart';
   AppVersionControllerVersionCheck200Response,
   ApplyCreditNoteDto,
   AppointPrefectDto,
+  ApprovalsPageMetaDto,
   ApproveGradeDto,
   ApproveRefundDto,
   AssessmentAppealDto,
@@ -1672,6 +1683,13 @@ part 'serializers.g.dart';
   PaymentsGatewayControllerByReference200Response,
   PayrollTimeInputDto,
   PayrollTimeInputResponseDto,
+  PendingAssessmentDto,
+  PendingAssessmentDtoTerms,
+  PendingAssessmentPageDto,
+  PendingLeaveRequestDto,
+  PendingLeaveRequestDtoStaff,
+  PendingLeaveRequestDtoStaffProfiles,
+  PendingLeaveRequestPageDto,
   PlatformControllerGetPaymentIssues200Response,
   PlatformControllerGetPlatformMetrics200Response,
   PlatformControllerGetPlatformRevenue200Response,
@@ -1714,6 +1732,8 @@ part 'serializers.g.dart';
   PortalDailyReportDto,
   PortalMilestoneProgressDto,
   PortalReadingAssessmentDto,
+  PrincipalApprovalsListControllerPendingAssessments200Response,
+  PrincipalApprovalsListControllerPendingLeaveRequests200Response,
   PrincipalAssignHodDto,
   PrincipalTransferRequestDto,
   ProcessGatePassDto,

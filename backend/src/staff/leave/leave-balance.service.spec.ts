@@ -120,8 +120,19 @@ describe('LeaveBalanceService', () => {
       intent_id: intent(),
     })) as { id: string };
 
-    const first = await w.balance.reconcileEmergency(T, record.id, ADMIN);
-    const second = await w.balance.reconcileEmergency(T, record.id, ADMIN);
+    const reconcileIntent = intent();
+    const first = await w.balance.reconcileEmergency(
+      T,
+      record.id,
+      ADMIN,
+      reconcileIntent,
+    );
+    const second = await w.balance.reconcileEmergency(
+      T,
+      record.id,
+      ADMIN,
+      reconcileIntent,
+    );
 
     expect(second).toEqual({ request_id: first.request_id, replayed: true });
   });
@@ -154,6 +165,7 @@ describe('LeaveBalanceService', () => {
           end_date: '2026-06-0' + days.charAt(0),
           total_days: Number(days),
           reason: 'Trip',
+          intent_id: intent(),
         } as never,
         actor(U1),
       );
@@ -343,6 +355,7 @@ describe('r124 LeaveBalanceService regressions on the ledger', () => {
         end_date: '2026-06-03',
         total_days: 3,
         reason: 'Trip',
+        intent_id: intent(),
       },
       actor(U1),
     );
@@ -412,10 +425,11 @@ describe('r124 LeaveBalanceService regressions on the ledger', () => {
         end_date: '2027-06-03',
         total_days: 3,
         reason: 'Trip',
+        intent_id: intent(),
       },
       actor(U1),
     );
-    await w.leaveService.approve(actor(ADMIN), String(head.id));
+    await w.leaveService.approve(actor(ADMIN), String(head.id), intent());
     await w.leaveService.cancel(actor(U1), String(head.id));
     expect(w.rows('leave_balance_ledger')[0]).toMatchObject({
       tenant_id: T,
@@ -516,7 +530,7 @@ describe('r124 LeaveBalanceService regressions on the ledger', () => {
     await policy(w);
     await w.balance.postEntry(T, S1, ADMIN, entry());
     const head = await request(w);
-    await w.leaveService.approve(actor(ADMIN), String(head.id));
+    await w.leaveService.approve(actor(ADMIN), String(head.id), intent());
     await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
       expect.objectContaining({
         total_days: '21.00',
@@ -536,7 +550,7 @@ describe('r124 LeaveBalanceService regressions on the ledger', () => {
     await policy(w);
     await w.balance.postEntry(T, S1, ADMIN, entry());
     const head = await request(w);
-    await w.leaveService.approve(actor(ADMIN), String(head.id));
+    await w.leaveService.approve(actor(ADMIN), String(head.id), intent());
     await w.leaveService.cancel(actor(U1), String(head.id));
     await expect(w.balance.getBalance(S1, T)).resolves.toEqual([
       expect.objectContaining({

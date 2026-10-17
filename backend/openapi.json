@@ -30236,6 +30236,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconcileDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "The operation succeeded (or replayed its committed result)",
@@ -81984,7 +81994,8 @@
           "start_date",
           "end_date",
           "total_days",
-          "reason"
+          "reason",
+          "intent_id"
         ]
       },
       "LeaveStaffRefDto": {
@@ -82178,26 +82189,53 @@
           "intent_id"
         ]
       },
+      "ReconcileDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
       "RejectLeaveRequestDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          },
           "reason": {
             "type": "string",
             "description": "Reason for rejecting the leave request"
           }
         },
         "required": [
+          "intent_id",
           "reason"
         ]
       },
       "DenyLeaveRequestDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
+            "format": "uuid"
+          },
           "reason": {
             "type": "string",
             "description": "Optional reason for denying the request"
           }
-        }
+        },
+        "required": [
+          "intent_id"
+        ]
       },
       "CancelLeaveRequestDto": {
         "type": "object",
@@ -82523,19 +82561,6 @@
         },
         "required": [
           "id"
-        ]
-      },
-      "ReconcileDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "description": "Client-generated intent id: a retry of the same intent returns the committed result",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "intent_id"
         ]
       },
       "EmergencyReconciledResponseDto": {

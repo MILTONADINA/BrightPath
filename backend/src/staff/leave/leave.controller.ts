@@ -48,8 +48,8 @@ export class LeaveController {
   }
 
   @Op('POST requests/:id/approve', 'Approve (deprecated)', 'MANAGER', true)
-  approve(@Id() id: string, @Wl() a: WlActor) {
-    return this.leaveService.approve(a, id);
+  approve(@Id() id: string, @Body() dto: D.ReconcileDto, @Wl() a: WlActor) {
+    return this.leaveService.approve(a, id, dto.intent_id);
   }
 
   @Op('POST requests/:id/reject', 'Reject (deprecated)', 'MANAGER', true)
@@ -58,12 +58,17 @@ export class LeaveController {
     @Body() dto: RejectLeaveRequestDto,
     @Wl() a: WlActor,
   ) {
-    return this.leaveService.reject(a, id, dto.reason);
+    return this.leaveService.reject(a, id, dto.reason, dto.intent_id);
   }
 
   @Op('POST requests/:id/deny', 'Deny (deprecated)', 'MANAGER', true)
   deny(@Id() id: string, @Body() dto: DenyLeaveRequestDto, @Wl() a: WlActor) {
-    return this.leaveService.reject(a, id, dto.reason ?? 'Denied by approver');
+    return this.leaveService.reject(
+      a,
+      id,
+      dto.reason ?? 'Denied by approver',
+      dto.intent_id,
+    );
   }
 
   @Op('POST requests/:id/cancel', 'Cancel (owner or decider)')
@@ -105,7 +110,7 @@ export class LeaveController {
   }
 
   @Op('POST emergency-records/:id/reconcile', 'Reconcile once', 'HR')
-  reconcile(@Id() id: string, @Body() _dto: D.ReconcileDto, @Wl() a: WlActor) {
-    return this.leaveService.reconcileEmergency(a, id);
+  reconcile(@Id() id: string, @Body() dto: D.ReconcileDto, @Wl() a: WlActor) {
+    return this.leaveService.reconcileEmergency(a, id, dto.intent_id);
   }
 }

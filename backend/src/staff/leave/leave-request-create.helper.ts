@@ -1,5 +1,4 @@
 import { BadRequestException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import {
   WL_CODES,
@@ -14,7 +13,6 @@ import {
   translateWorkLeaveError,
 } from '../dto/work-and-leave.dto';
 import { type LeaveDeps } from './leave-balance-tx.helper';
-import { findOpenLeaveRequest } from './leave-requests-query.helper';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { LeaveStatus } from './dto/create-leave-request.dto';
 
@@ -218,7 +216,7 @@ export async function createLeaveRequest(
   // Every client-supplied field that defines the request is bound to the
   // intent: a changed retry under the same intent is a conflict, never a
   // silent return of the original.
-  const intentId = createDto.intent_id ?? randomUUID();
+  const intentId = createDto.intent_id;
   const digest = requestDigest({
     op: 'leave.request',
     staffId,
@@ -234,23 +232,12 @@ export async function createLeaveRequest(
   // A retry returns the committed request BEFORE the balance is re-judged: the
   // balance may have moved since, and the original answer must not turn into a
   // refusal.
-  if (createDto.intent_id) {
-    const prior = await deps.prisma.staff_leave_requests.findFirst({
-      where: { tenant_id: tenantId, intent_id: createDto.intent_id },
-    });
-    if (prior) {
-      classifyReplay(prior.request_digest, digest);
-      return prior;
-    }
-  } else {
-    // R71-05: legacy idempotency — return any open request for the same span.
-    const open = await findOpenLeaveRequest(
-      deps.prisma,
-      tenantId,
-      staffId,
-      createDto,
-    );
-    if (open) return open;
+  const prior = await deps.prisma.staff_leave_requests.findFirst({
+    where: { tenant_id: tenantId, intent_id: intentId },
+  });
+  if (prior) {
+    classifyReplay(prior.request_digest, digest);
+    return prior;
   }
   const balance = await deps.ledger.balance(
     deps.prisma,

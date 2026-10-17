@@ -106,25 +106,41 @@ describe('LeaveController', () => {
     });
 
     it('the deprecated approve/reject/deny aliases use the same pipeline', async () => {
-      await controller.approve('lr-1', actor);
-      await controller.reject('lr-1', { reason: 'Short staffed' }, actor);
-      await controller.deny('lr-1', { reason: 'Policy' }, actor);
-      await controller.deny('lr-1', {}, actor);
+      await controller.approve('lr-1', { intent_id: 'i' }, actor);
+      await controller.reject(
+        'lr-1',
+        { reason: 'Short staffed', intent_id: 'i' },
+        actor,
+      );
+      await controller.deny(
+        'lr-1',
+        { reason: 'Policy', intent_id: 'i' },
+        actor,
+      );
+      await controller.deny('lr-1', { intent_id: 'i' }, actor);
 
-      expect(svc.approve).toHaveBeenCalledWith(actor, 'lr-1');
+      expect(svc.approve).toHaveBeenCalledWith(actor, 'lr-1', 'i');
       expect(svc.reject).toHaveBeenNthCalledWith(
         1,
         actor,
         'lr-1',
         'Short staffed',
+        'i',
       );
-      expect(svc.reject).toHaveBeenNthCalledWith(2, actor, 'lr-1', 'Policy');
-      // one-click deny without a body keeps its default reason
+      expect(svc.reject).toHaveBeenNthCalledWith(
+        2,
+        actor,
+        'lr-1',
+        'Policy',
+        'i',
+      );
+      // one-click deny with an intent keeps its default reason
       expect(svc.reject).toHaveBeenNthCalledWith(
         3,
         actor,
         'lr-1',
         'Denied by approver',
+        'i',
       );
     });
 
@@ -153,7 +169,7 @@ describe('LeaveController', () => {
       expect(svc.publishPolicy).toHaveBeenCalledWith(actor, policy);
       expect(svc.postEntry).toHaveBeenCalledWith(actor, 's1', entry);
       expect(svc.recordEmergency).toHaveBeenCalledWith(actor, emergency);
-      expect(svc.reconcileEmergency).toHaveBeenCalledWith(actor, 'rec-1');
+      expect(svc.reconcileEmergency).toHaveBeenCalledWith(actor, 'rec-1', 'i');
     });
   });
 
@@ -197,6 +213,7 @@ describe('graph-work-and-leave D3 contract', () => {
     end_date: '2026-06-03',
     total_days: 3,
     reason: 'Trip',
+    intent_id: randomUUID(),
   };
 
   it('BP-EMPLOYMENT-LEAVE-AC-001 Leave races reconcile to one state and exact balance with confidentiality', async () => {

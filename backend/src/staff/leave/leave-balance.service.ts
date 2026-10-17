@@ -79,7 +79,18 @@ export class LeaveBalanceService {
     return recordEmergencyLeave(this.deps, tenantId, actorUserId, dto);
   }
 
-  reconcileEmergency(tenantId: string, recordId: string, actorUserId: string) {
-    return reconcileEmergencyLeave(this.deps, tenantId, recordId, actorUserId);
+  reconcileEmergency(
+    tenantId: string,
+    recordId: string,
+    actorUserId: string,
+    intentId: string,
+  ) {
+    return reconcileEmergencyLeave(
+      this.deps,
+      tenantId,
+      recordId,
+      actorUserId,
+      intentId,
+    );
   }
 }

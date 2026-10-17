@@ -1,6 +1,6 @@
+import { readWorkLeaveSet } from '../work-and-leave-complete-read.helper';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
 import {
   WL_CODES,
   balanceFromSum,
@@ -164,21 +164,36 @@ export class LeaveBalanceTxHelper {
     tenantId: string,
     staffId: string,
   ): Promise<string[]> {
-    const decisions = await client.leave_decisions.findMany({
-      where: {
-        tenant_id: tenantId,
-        staff_id: staffId,
-        decision: { in: ['APPROVED', 'PARTIAL'] },
-      },
-      select: { leave_request_version_id: true, approved_days: true },
-      take: 500,
-    });
+    const decisions = await readWorkLeaveSet('leave decisions', 500, (take) =>
+      client.leave_decisions.findMany({
+        where: {
+          tenant_id: tenantId,
+          staff_id: staffId,
+          decision: { in: ['APPROVED', 'PARTIAL'] },
+        },
+        select: {
+          id: true,
+          leave_request_version_id: true,
+          approved_days: true,
+        },
+        orderBy: { id: 'asc' },
+        take,
+      }),
+    );
     if (decisions.length === 0) return [];
-    const debits = await client.leave_balance_ledger.findMany({
-      where: { tenant_id: tenantId, staff_id: staffId, entry_type: 'DEBIT' },
-      select: { leave_request_version_id: true, entry_type: true, days: true },
-      take: 1000,
-    });
+    const debits = await readWorkLeaveSet('leave debits', 1000, (take) =>
+      client.leave_balance_ledger.findMany({
+        where: { tenant_id: tenantId, staff_id: staffId, entry_type: 'DEBIT' },
+        select: {
+          id: true,
+          leave_request_version_id: true,
+          entry_type: true,
+          days: true,
+        },
+        orderBy: { id: 'asc' },
+        take,
+      }),
+    );
     return findLedgerMismatches(
       decisions.map((d) => ({
         leave_request_version_id: d.leave_request_version_id,
@@ -315,8 +330,8 @@ export async function publishLeavePolicy(
           version: plan.version,
           effective_from: toDbDate(plan.effective_from),
           rules: {
-            leave_types: dto.leave_types,
-          } as unknown as Prisma.InputJsonValue,
+            leave_types: dto.leave_types.map((rule) => ({ ...rule })),
+          },
           authority_ref: dto.authority_ref,
           created_by: actorUserId,
           intent_id: dto.intent_id,
@@ -541,6 +556,7 @@ export async function reconcileEmergencyLeave(
   tenantId: string,
   recordId: string,
   actorUserId: string,
+  intentId: string,
 ) {
   const record = await deps.prisma.manual_emergency_leave_records.findFirst({
     where: { id: recordId, tenant_id: tenantId },
@@ -573,7 +589,7 @@ export async function reconcileEmergencyLeave(
         requestedDays: formatDays(days * 100),
         totalDays: days,
         reason: `Reconciled from paper record ${record.paper_ref}`,
-        intentId: randomUUID(),
+        intentId,
         digest: requestDigest({ op: 'leave.emergency.reconcile', recordId }),
       });
       const claimed = await tx.manual_emergency_leave_records.updateMany({

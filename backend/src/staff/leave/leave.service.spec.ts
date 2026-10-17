@@ -77,6 +77,7 @@ const body = (extra: Partial<CreateLeaveRequestDto> = {}) =>
     end_date: '2026-06-03',
     total_days: 99,
     reason: 'Trip',
+    intent_id: intent(),
     ...extra,
   }) as CreateLeaveRequestDto;
 
@@ -214,8 +215,9 @@ describe('LeaveService', () => {
       const w = createWorld();
       await seed(w);
 
-      const first = await file(w);
-      const second = await file(w);
+      const dto = { intent_id: intent() };
+      const first = await file(w, U1, dto);
+      const second = await file(w, U1, dto);
 
       expect(second!.id).toBe(first!.id);
       expect(w.rows('staff_leave_requests')).toHaveLength(1);
@@ -879,7 +881,7 @@ describe('LeaveService', () => {
       const head = (await file(w)) as Row;
 
       await expect(
-        w.leaveService.approve(actor(HOD), String(head.id)),
+        w.leaveService.approve(actor(HOD), String(head.id), intent()),
       ).resolves.toMatchObject({ status: 'approved' });
       expect(ledger(w, 'DEBIT')).toHaveLength(1);
     });
@@ -890,7 +892,12 @@ describe('LeaveService', () => {
       const head = (await file(w)) as Row;
 
       await expect(
-        w.leaveService.reject(actor(HOD), String(head.id), 'Short staffed'),
+        w.leaveService.reject(
+          actor(HOD),
+          String(head.id),
+          'Short staffed',
+          intent(),
+        ),
       ).resolves.toMatchObject({ status: 'rejected' });
       expect(stored(w, head.id)).toMatchObject({
         rejection_reason: 'Short staffed',
@@ -1219,15 +1226,15 @@ describe('LeaveService', () => {
         () => w.leaveService.findAll(actor(HOD), {} as LeaveRequestQueryDto),
         () => w.leaveService.findByStaff(actor(HOD), S1, {} as never),
         () => w.leaveService.decide(actor(HOD), id, verdict()),
-        () => w.leaveService.approve(actor(HOD), id),
-        () => w.leaveService.reject(actor(HOD), id, 'no'),
+        () => w.leaveService.approve(actor(HOD), id, intent()),
+        () => w.leaveService.reject(actor(HOD), id, 'no', intent()),
         () => w.leaveService.cancel(actor(U1), id),
         () => w.leaveService.readEvidence(actor(U1), id),
         () => w.leaveService.getBalance(actor(U1), S1),
         () => w.leaveService.publishPolicy(actor(ADMIN), {} as never),
         () => w.leaveService.postEntry(actor(ADMIN), S1, {} as never),
         () => w.leaveService.recordEmergency(actor(ADMIN), {} as never),
-        () => w.leaveService.reconcileEmergency(actor(ADMIN), id),
+        () => w.leaveService.reconcileEmergency(actor(ADMIN), id, intent()),
       ];
 
       const bodies = new Set<string>();

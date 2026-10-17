@@ -1,3 +1,4 @@
+import { readTimesheetEntries } from './work-and-leave-json.helper';
 import {
   approvedMinutesTotal,
   classifyReplay,
@@ -5,7 +6,6 @@ import {
   requestDigest,
   WL_CODES,
   type PayrollSource,
-  type TimesheetEntry,
 } from '../common/graph-work-and-leave-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -194,7 +194,7 @@ export class PayrollTimeInputHelper {
         superseded:
           version.version < (head?.current_version ?? version.version),
         quantity: String(
-          approvedMinutesTotal(version.entries as unknown as TimesheetEntry[]),
+          approvedMinutesTotal(readTimesheetEntries(version.entries)),
         ),
         unit: 'MINUTES',
       };

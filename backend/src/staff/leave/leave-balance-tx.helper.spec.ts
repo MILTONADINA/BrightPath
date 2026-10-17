@@ -610,8 +610,20 @@ describe('manual emergency leave (outage procedure)', () => {
       record(),
     )) as { id: string };
 
-    const first = await reconcileEmergencyLeave(deps(w), T, id, ADMIN);
-    const second = await reconcileEmergencyLeave(deps(w), T, id, ADMIN);
+    const first = await reconcileEmergencyLeave(
+      deps(w),
+      T,
+      id,
+      ADMIN,
+      intent(),
+    );
+    const second = await reconcileEmergencyLeave(
+      deps(w),
+      T,
+      id,
+      ADMIN,
+      intent(),
+    );
 
     expect(second).toEqual({ request_id: first.request_id, replayed: true });
     const requests = w.rows('staff_leave_requests');
@@ -637,10 +649,10 @@ describe('manual emergency leave (outage procedure)', () => {
     )) as { id: string };
 
     await expect(
-      reconcileEmergencyLeave(deps(w), T, randomUUID(), ADMIN),
+      reconcileEmergencyLeave(deps(w), T, randomUUID(), ADMIN, intent()),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
-      reconcileEmergencyLeave(deps(w), T, id, ADMIN_X),
+      reconcileEmergencyLeave(deps(w), T, id, ADMIN_X, intent()),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -660,7 +672,7 @@ describe('manual emergency leave (outage procedure)', () => {
     });
 
     await expect(
-      reconcileEmergencyLeave(deps(w), T, id, ADMIN),
+      reconcileEmergencyLeave(deps(w), T, id, ADMIN, intent()),
     ).resolves.toEqual({ request_id: 'winner-request', replayed: true });
     // our own attempt rolled back: no second request exists
     expect(w.rows('staff_leave_requests')).toEqual([]);
@@ -684,7 +696,7 @@ describe('manual emergency leave (outage procedure)', () => {
     });
 
     await refused(
-      () => reconcileEmergencyLeave(deps(w), T, id, ADMIN),
+      () => reconcileEmergencyLeave(deps(w), T, id, ADMIN, intent()),
       409,
       WL_CODES.INTENT_CONFLICT,
     );
@@ -717,6 +729,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
         end_date: '2026-06-03',
         total_days: 3,
         reason: 'Trip',
+        intent_id: intent(),
       },
       actor(U1),
     );
@@ -769,6 +782,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
         end_date: '2026-07-03',
         total_days: 3,
         reason: 'Trip',
+        intent_id: intent(),
       },
       actor(U1),
     );
@@ -817,6 +831,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
         end_date: '2026-08-03',
         total_days: 1,
         reason: 'Visit',
+        intent_id: intent(),
       },
       actor(U1),
     );

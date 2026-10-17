@@ -1,3 +1,4 @@
+import { readShifts } from './work-and-leave-json.helper';
 import { Logger } from '@nestjs/common';
 import type { Prisma, work_schedule_versions } from '@prisma/client';
 import { type AppRole } from '../auth/app-roles';
@@ -56,7 +57,7 @@ export function scheduleView(row: work_schedule_versions): ScheduleVersionView {
     effective_from: fromDbDate(row.effective_from) as string,
     effective_to: fromDbDate(row.effective_to),
     status: row.status as 'DRAFT' | 'PUBLISHED',
-    shifts: row.shifts as unknown as ScheduleVersionView['shifts'],
+    shifts: readShifts(row.shifts),
   };
 }
 

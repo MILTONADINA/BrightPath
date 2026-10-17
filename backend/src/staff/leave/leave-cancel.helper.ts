@@ -423,7 +423,7 @@ export interface DecideRequest {
   approved_days?: string;
   reason?: string;
   expected_version?: number;
-  intent_id?: string;
+  intent_id: string;
 }
 
 /** One decision pipeline for decisions, approvals and rejections. */
@@ -492,7 +492,7 @@ export async function decideLeaveRequest(
         expectedVersion: dto.expected_version,
         halfDaysAllowed,
         fallbackFor,
-        intentId: dto.intent_id ?? randomUUID(),
+        intentId: dto.intent_id,
         digest,
       }),
     );

@@ -14,9 +14,9 @@ Object.assign(principalPortalService, {
     return data || [];
   },
 
-  async getPendingLeaveRequests(_tenantId: string): Promise<{ id: string; start_date: string; end_date: string; leave_type: string; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]> {
+  async getPendingLeaveRequests(_tenantId: string): Promise<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]> {
     // Propagate failures so the approvals page never presents them as an empty queue.
-    const { data } = await backendApi.get<{ id: string; start_date: string; end_date: string; leave_type: string; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]>('/principal/approvals/leave-requests');
+    const { data } = await backendApi.get<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]>('/principal/approvals/leave-requests');
     return data || [];
   },
 

@@ -1,3 +1,8 @@
+import { readWorkLeaveSet } from './work-and-leave-complete-read.helper';
+import {
+  readTimesheetEntries,
+  readTimesheetFlags,
+} from './work-and-leave-json.helper';
 import type { timesheet_versions, timesheets } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
@@ -18,7 +23,6 @@ import {
   type CaptureChannel,
   type DayEvidenceInput,
   type TimesheetEntry,
-  type TimesheetFlags,
 } from '../common/graph-work-and-leave-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -32,7 +36,6 @@ import {
   scheduleView,
   withoutIntent,
   WlKernel,
-  type Json,
 } from './work-and-leave-kernel.helper';
 
 /**
@@ -94,40 +97,48 @@ export class TimesheetApprovalHelper {
           actor.tenantId,
         );
         const [schedules, observations, leave] = await Promise.all([
-          this.prisma.work_schedule_versions.findMany({
-            where: { ...scope, staff_id: dto.staff_id, status: 'PUBLISHED' },
-            take: 100,
-          }),
-          this.prisma.time_observations.findMany({
-            where: {
-              ...scope,
-              staff_id: dto.staff_id,
-              observed_at: {
-                gte: new Date(`${addDays(dates[0], -1)}T00:00:00.000Z`),
-                lt: new Date(
-                  `${addDays(dates[dates.length - 1], 2)}T00:00:00.000Z`,
-                ),
+          readWorkLeaveSet('timesheet schedules', 100, (take) =>
+            this.prisma.work_schedule_versions.findMany({
+              where: { ...scope, staff_id: dto.staff_id, status: 'PUBLISHED' },
+              orderBy: { id: 'asc' },
+              take,
+            }),
+          ),
+          readWorkLeaveSet('timesheet observations', 500, (take) =>
+            this.prisma.time_observations.findMany({
+              where: {
+                ...scope,
+                staff_id: dto.staff_id,
+                observed_at: {
+                  gte: new Date(`${addDays(dates[0], -1)}T00:00:00.000Z`),
+                  lt: new Date(
+                    `${addDays(dates[dates.length - 1], 2)}T00:00:00.000Z`,
+                  ),
+                },
               },
-            },
-            orderBy: { observed_at: 'asc' },
-            take: 500,
-          }),
-          this.prisma.staff_leave_requests.findMany({
-            where: {
-              tenant_id: actor.tenantId,
-              staff_id: dto.staff_id,
-              status: { in: ['approved', 'partially_approved'] },
-              start_date: { lte: toDbDate(dates[dates.length - 1]) },
-              end_date: { gte: toDbDate(dates[0]) },
-            },
-            select: {
-              id: true,
-              status: true,
-              start_date: true,
-              end_date: true,
-            },
-            take: 100,
-          }),
+              orderBy: [{ observed_at: 'asc' }, { id: 'asc' }],
+              take,
+            }),
+          ),
+          readWorkLeaveSet('timesheet leave', 100, (take) =>
+            this.prisma.staff_leave_requests.findMany({
+              where: {
+                ...scope,
+                staff_id: dto.staff_id,
+                status: { in: ['approved', 'partially_approved'] },
+                start_date: { lte: toDbDate(dates[dates.length - 1]) },
+                end_date: { gte: toDbDate(dates[0]) },
+              },
+              select: {
+                id: true,
+                status: true,
+                start_date: true,
+                end_date: true,
+              },
+              orderBy: { id: 'asc' },
+              take,
+            }),
+          ),
         ]);
         const views = schedules.map((r) => scheduleView(r));
         const minutes: Record<string, number> = {};
@@ -196,8 +207,8 @@ export class TimesheetApprovalHelper {
               subject_user_id: subject.user_id,
               version: 1,
               state: draft.state,
-              entries: draft.entries as unknown as Json,
-              flags: draft.flags as unknown as Json,
+              entries: draft.entries.map((entry) => ({ ...entry })),
+              flags: { ...draft.flags },
               created_by: actor.userId,
               intent_id: randomUUID(),
               request_digest: digest,
@@ -248,31 +259,36 @@ export class TimesheetApprovalHelper {
         },
       });
       if (!version) throw this.k.notFound();
-      const observations = await this.prisma.time_observations.findMany({
-        where: {
-          ...scope,
-          staff_id: head.staff_id,
-          observed_at: {
-            gte: new Date(
-              `${addDays(fromDbDate(head.period_start) as string, -1)}T00:00:00.000Z`,
-            ),
-            lt: new Date(
-              `${addDays(fromDbDate(head.period_end) as string, 2)}T00:00:00.000Z`,
-            ),
-          },
-        },
-        orderBy: { observed_at: 'asc' },
-        select: {
-          id: true,
-          source: true,
-          observed_at: true,
-          uncertainty_seconds: true,
-          state: true,
-          corrects_id: true,
-          entered_by: true,
-        },
-        take: 500,
-      });
+      const observations = await readWorkLeaveSet(
+        'timesheet observations',
+        500,
+        (take) =>
+          this.prisma.time_observations.findMany({
+            where: {
+              ...scope,
+              staff_id: head.staff_id,
+              observed_at: {
+                gte: new Date(
+                  `${addDays(fromDbDate(head.period_start) as string, -1)}T00:00:00.000Z`,
+                ),
+                lt: new Date(
+                  `${addDays(fromDbDate(head.period_end) as string, 2)}T00:00:00.000Z`,
+                ),
+              },
+            },
+            orderBy: [{ observed_at: 'asc' }, { id: 'asc' }],
+            select: {
+              id: true,
+              source: true,
+              observed_at: true,
+              uncertainty_seconds: true,
+              state: true,
+              corrects_id: true,
+              entered_by: true,
+            },
+            take,
+          }),
+      );
       return { ...this.apiTimesheet(head, version), observations };
     });
   }
@@ -322,7 +338,7 @@ export class TimesheetApprovalHelper {
             {
               version: current.version,
               state: current.state as 'DRAFT' | 'CORRECTED' | 'APPROVED',
-              flags: current.flags as unknown as TimesheetFlags,
+              flags: readTimesheetFlags(current.flags),
               subject_user_id: current.subject_user_id,
             },
             {
@@ -333,7 +349,7 @@ export class TimesheetApprovalHelper {
             },
           );
           const entries = this.nextEntries(
-            current.entries as unknown as TimesheetEntry[],
+            readTimesheetEntries(current.entries),
             kind,
             'entries' in dto ? dto.entries : [],
           );
@@ -358,8 +374,8 @@ export class TimesheetApprovalHelper {
               subject_user_id: current.subject_user_id,
               version: plan.next_version,
               state: plan.next_state,
-              entries: entries as unknown as Json,
-              flags: current.flags as Json,
+              entries: entries.map((entry) => ({ ...entry })),
+              flags: { ...readTimesheetFlags(current.flags) },
               approved_by: plan.approved_by,
               approved_at: plan.approved_by ? now : null,
               prior_version_id: current.id,

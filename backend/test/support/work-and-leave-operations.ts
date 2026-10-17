@@ -154,6 +154,7 @@ export async function seedRecords(w: World, who: Who): Promise<Ids> {
       end_date: '2026-06-01',
       total_days: 1,
       reason: 'Trip',
+      intent_id: intent(),
     } as never,
     staff,
   )) as { id: string };
@@ -398,15 +399,17 @@ export const OPERATIONS: Array<[string, Call]> = [
   ],
   [
     'POST staff/leave/requests/:id/approve',
-    (w, a, i) => w.leave.approve(i.request, a),
+    (w, a, i) => w.leave.approve(i.request, { intent_id: intent() }, a),
   ],
   [
     'POST staff/leave/requests/:id/reject',
-    (w, a, i) => w.leave.reject(i.request, { reason: 'No' }, a),
+    (w, a, i) =>
+      w.leave.reject(i.request, { reason: 'No', intent_id: intent() }, a),
   ],
   [
     'POST staff/leave/requests/:id/deny',
-    (w, a, i) => w.leave.deny(i.request, { reason: 'No' }, a),
+    (w, a, i) =>
+      w.leave.deny(i.request, { reason: 'No', intent_id: intent() }, a),
   ],
   [
     'POST staff/leave/requests/:id/cancel',

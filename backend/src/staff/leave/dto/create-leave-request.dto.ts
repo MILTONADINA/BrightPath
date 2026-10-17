@@ -180,12 +180,11 @@ export class CreateLeaveRequestDto {
   @IsUUID()
   designated_decider_user_id?: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
       'Client intent id: a retry of the same intent returns the committed request',
     format: 'uuid',
   })
-  @IsOptional()
   @IsUUID()
-  intent_id?: string;
+  intent_id!: string;
 }

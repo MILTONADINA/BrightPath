@@ -14,6 +14,7 @@ const base = (overrides: Record<string, unknown> = {}) => ({
   end_date: '2025-06-10',
   total_days: 10,
   reason: 'Family vacation',
+  intent_id: 'cd1d578a-16f8-4b58-9fe8-7e80cc47919b',
   ...overrides,
 });
 

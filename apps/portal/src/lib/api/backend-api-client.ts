@@ -4,6 +4,7 @@
  * Uses Supabase JWT tokens for authentication with the NestJS backend.
  * All requests automatically include the current user's session token.
  */
+import { withLeaveIntent } from './leave-intent';
 import { createAuthenticatedApiClient } from '@brightpath/shared/api';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/auth/supabase-client';
@@ -115,6 +116,7 @@ const NETWORK_RETRYABLE_READ_METHODS = new Set(['get', 'head', 'options']);
 // caller instead of replaying a payment, message, or other side effect.
 backendApi.interceptors.request.use((requestConfig) => {
     const method = (requestConfig.method ?? 'get').toLowerCase();
+    requestConfig.data = withLeaveIntent(method, requestConfig.url, requestConfig.data);
     if (!NETWORK_RETRYABLE_READ_METHODS.has(method)) {
         requestConfig.__coldStartRetry = true;
     }

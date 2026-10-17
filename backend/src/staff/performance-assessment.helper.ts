@@ -1,4 +1,8 @@
 import {
+  readCriterionCodes,
+  readAssessmentSources,
+} from './work-and-leave-json.helper';
+import {
   assertNoEmploymentEffect,
   classifyReplay,
   employeeAssessmentView,
@@ -21,7 +25,6 @@ import {
 import {
   withoutIntent,
   WlKernel,
-  type Json,
   type Subject,
   type Tx,
 } from './work-and-leave-kernel.helper';
@@ -87,7 +90,7 @@ export class PerformanceAssessmentHelper {
               ...scope,
               version: current + 1,
               effective_from: toDbDate(dto.effective_from),
-              criteria: dto.criteria as unknown as Json,
+              criteria: dto.criteria.map((criterion) => ({ ...criterion })),
               permitted_sources: dto.permitted_sources,
               published_by: actor.userId,
               intent_id: dto.intent_id,
@@ -253,9 +256,7 @@ export class PerformanceAssessmentHelper {
                 version: requested.version,
                 current_version: latest.version,
                 permitted_sources: requested.permitted_sources,
-                codes: (
-                  requested.criteria as unknown as { code: string }[]
-                ).map((c) => c.code),
+                codes: readCriterionCodes(requested.criteria),
               },
               sources,
               ratings: dto.ratings,
@@ -389,17 +390,7 @@ export class PerformanceAssessmentHelper {
           version: version.version,
           criteria_id: criteria?.id ?? version.criteria_version_id,
           criteria_version: criteria?.version ?? 0,
-          source_versions: (
-            version.source_versions as unknown as {
-              kind: string;
-              id: string;
-              version: number;
-              verified?: boolean;
-            }[]
-          ).map((source) => ({
-            ...source,
-            verified: source.verified === true,
-          })),
+          source_versions: readAssessmentSources(version.source_versions),
           ratings: version.ratings as Record<string, number | string>,
           reasons: version.reasons,
           corrects_version: version.corrects_version,

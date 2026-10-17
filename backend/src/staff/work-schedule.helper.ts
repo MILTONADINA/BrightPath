@@ -21,7 +21,6 @@ import {
   scheduleView,
   withoutIntent,
   WlKernel,
-  type Json,
 } from './work-and-leave-kernel.helper';
 
 /**
@@ -108,7 +107,7 @@ export class WorkScheduleHelper {
                 version: plan.version,
                 effective_from: toDbDate(plan.effective_from),
                 status: 'DRAFT',
-                shifts: dto.shifts as unknown as Json,
+                shifts: dto.shifts.map((shift) => ({ ...shift })),
                 prior_version_id: plan.prior_version_id,
                 created_by: actor.userId,
                 intent_id: dto.intent_id,

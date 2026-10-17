@@ -114,13 +114,23 @@ export class LeaveRequestsService {
     return this.projected(id, tenantId, deciderUserId);
   }
 
-  approve(id: string, tenantId: string, approverId: string) {
-    return this.decide(id, tenantId, approverId, { decision: 'APPROVED' });
+  approve(id: string, tenantId: string, approverId: string, intentId: string) {
+    return this.decide(id, tenantId, approverId, {
+      decision: 'APPROVED',
+      intent_id: intentId,
+    });
   }
 
-  reject(id: string, tenantId: string, approverId: string, reason: string) {
+  reject(
+    id: string,
+    tenantId: string,
+    approverId: string,
+    reason: string,
+    intentId: string,
+  ) {
     return this.decide(id, tenantId, approverId, {
       decision: 'REJECTED',
+      intent_id: intentId,
       reason,
     });
   }

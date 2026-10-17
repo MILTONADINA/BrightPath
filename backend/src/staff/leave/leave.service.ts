@@ -80,15 +80,15 @@ export class LeaveService {
     );
   }
 
-  approve(a: WlActor, id: string) {
+  approve(a: WlActor, id: string, intentId: string) {
     return this.run(a, () =>
-      this.requestsService.approve(id, a.tenantId, a.userId),
+      this.requestsService.approve(id, a.tenantId, a.userId, intentId),
     );
   }
 
-  reject(a: WlActor, id: string, reason: string) {
+  reject(a: WlActor, id: string, reason: string, intentId: string) {
     return this.run(a, () =>
-      this.requestsService.reject(id, a.tenantId, a.userId, reason),
+      this.requestsService.reject(id, a.tenantId, a.userId, reason, intentId),
     );
   }
 
@@ -129,9 +129,14 @@ export class LeaveService {
     );
   }
 
-  reconcileEmergency(a: WlActor, recordId: string) {
+  reconcileEmergency(a: WlActor, recordId: string, intentId: string) {
     return this.run(a, () =>
-      this.balanceService.reconcileEmergency(a.tenantId, recordId, a.userId),
+      this.balanceService.reconcileEmergency(
+        a.tenantId,
+        recordId,
+        a.userId,
+        intentId,
+      ),
     );
   }
 }

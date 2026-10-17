@@ -2,8 +2,9 @@
 -- Migration: Staff work, time and leave (feature 43, BPA-WORK-AND-LEAVE)
 -- Date: 2026-10-09
 --
--- Expand + backfill ONLY (no legacy column or table is dropped or rewritten in
--- place; the contract step ships separately, behind its own mutation proof).
+-- Expands the schema and backfills legacy data without dropping legacy columns
+-- or tables. Replaces legacy leave RLS policies with backend-only access policies;
+-- the later column/table contract step ships separately with its own mutation proof.
 --
 --   * employment_term_versions / employment_notice_acknowledgements
 --       effective-dated terms, compare-and-swap by (staff, version), no overlap

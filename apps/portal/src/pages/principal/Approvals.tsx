@@ -253,9 +253,9 @@ const Approvals = () => {
                             {formatDbDate(request.start_date, "MMM d")} - {formatDbDate(request.end_date, "MMM d, yyyy")}
                           </span>
                         </Box>
-                        {request.reason && (
+                        {request.reason_category && (
                           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, maxWidth: 'md', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {request.reason}
+                            {request.reason_category}
                           </Box>
                         )}
                       </div>

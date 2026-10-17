@@ -22,7 +22,7 @@ abstract class LibraryCursorMetaDto
   num get total;
 
   @BuiltValueField(wireName: r'limit')
-  num get limit;
+  int get limit;
 
   @BuiltValueField(wireName: r'hasMore')
   bool get hasMore;
@@ -67,7 +67,7 @@ class _$LibraryCursorMetaDtoSerializer
     yield r'limit';
     yield serializers.serialize(
       object.limit,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     yield r'hasMore';
     yield serializers.serialize(
@@ -118,8 +118,8 @@ class _$LibraryCursorMetaDtoSerializer
         case r'limit':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.limit = valueDes;
           break;
         case r'hasMore':

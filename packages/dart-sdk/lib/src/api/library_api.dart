@@ -322,12 +322,12 @@ class LibraryApi {
   ///
   ///
   /// Parameters:
+  /// * [limit] - Number of items per page
+  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [borrowerId]
   /// * [bookId]
   /// * [borrowerType]
   /// * [status]
-  /// * [limit] - Number of items per page
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -339,12 +339,12 @@ class LibraryApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCirculationControllerFindBorrowings200Response>>
   libraryCirculationControllerFindBorrowings({
+    num? limit = 25,
+    num? page,
     String? borrowerId,
     String? bookId,
     String? borrowerType,
     String? status,
-    num? limit = 25,
-    num? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -366,6 +366,14 @@ class LibraryApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (borrowerId != null)
         r'borrowerId': encodeQueryParameter(
           _serializers,
@@ -390,14 +398,6 @@ class LibraryApi {
           status,
           const FullType(String),
         ),
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -951,11 +951,11 @@ class LibraryApi {
   ///
   ///
   /// Parameters:
+  /// * [limit] - Number of items per page
+  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [category]
   /// * [available]
   /// * [search]
-  /// * [limit] - Number of items per page
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -967,11 +967,11 @@ class LibraryApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryControllerFindAllBooks200Response>>
   libraryControllerFindAllBooks({
+    num? limit = 25,
+    num? page,
     String? category,
     String? available,
     String? search,
-    num? limit = 25,
-    num? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -993,6 +993,14 @@ class LibraryApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (category != null)
         r'category': encodeQueryParameter(
           _serializers,
@@ -1011,14 +1019,6 @@ class LibraryApi {
           search,
           const FullType(String),
         ),
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1883,10 +1883,10 @@ class LibraryApi {
   ///
   ///
   /// Parameters:
-  /// * [status]
   /// * [limit] - Number of items per page
   /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [studentId]
+  /// * [status]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1898,10 +1898,10 @@ class LibraryApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryFinesControllerFindFines200Response>>
   libraryFinesControllerFindFines({
-    String? status,
     num? limit = 25,
     num? page,
     String? studentId,
+    String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1923,12 +1923,6 @@ class LibraryApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
@@ -1941,6 +1935,12 @@ class LibraryApi {
         r'studentId': encodeQueryParameter(
           _serializers,
           studentId,
+          const FullType(String),
+        ),
+      if (status != null)
+        r'status': encodeQueryParameter(
+          _serializers,
+          status,
           const FullType(String),
         ),
     };
@@ -2340,7 +2340,7 @@ class LibraryApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> libraryResourcesControllerList({
     String? resourceType,
-    num? limit = 100,
+    int? limit = 100,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2372,7 +2372,7 @@ class LibraryApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
     };
 

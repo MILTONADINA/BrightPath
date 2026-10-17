@@ -1,6 +1,7 @@
 """Observer boundary tests; synthetic history never establishes real approval."""
 import hashlib
-from contextlib import redirect_stdout
+import copy
+from contextlib import contextmanager, redirect_stdout
 import io
 import json
 from pathlib import Path
@@ -397,6 +398,63 @@ class StorageModeTests(unittest.TestCase):
         with self.assertRaisesRegex(graph.GraphError, 'unsafe evidence file'):
             runtime.storage_state(self.directory)
 
+    def test_store_identity_survives_device_renumbering_but_not_recreation(self):
+        # A reboot may renumber the volume's device; the same file keeps its
+        # path and inode. A re-created or copied store gets a new inode.
+        self.transition()
+        intent, result = runtime.storage_records(self.directory)
+        real = runtime.storage_identity
+        renumbered = lambda directory: {**real(directory), 'device': real(directory)['device'] + 2}
+        with patch.object(runtime, 'storage_identity', side_effect=renumbered):
+            self.assertNotEqual(runtime.storage_identity(self.directory)['device'], intent['store']['device'])
+            self.assertEqual(runtime.storage_records(self.directory), (intent, result))
+            self.assertEqual(runtime.storage_state(self.directory)['state'], 'CURRENT_WAL')
+            with runtime.connect(self.directory, writable=True) as db:
+                db.execute('SELECT COUNT(*) FROM attempts').fetchone()
+            self.assertTrue(self.transition()['reused'])
+        moved = lambda directory: {**real(directory), 'inode': real(directory)['inode'] + 1}
+        with patch.object(runtime, 'storage_identity', side_effect=moved):
+            with self.assertRaisesRegex(graph.GraphError, 'changed store identity'):
+                runtime.storage_records(self.directory)
+        recorded = intent['store']
+        self.assertTrue(runtime.storage_same_store(self.directory, recorded))
+        for malformed in (None, [], {key: recorded[key] for key in ('path', 'inode')},
+                          {**recorded, 'extra': 1}, {**recorded, 'inode': True},
+                          {**recorded, 'device': str(recorded['device'])},
+                          {**recorded, 'path': recorded['path'] + '-other'}):
+            with self.subTest(malformed=malformed):
+                self.assertFalse(runtime.storage_same_store(self.directory, malformed))
+        store = self.directory / 'attempts.sqlite3'
+        copied = self.directory / 'attempts.sqlite3.copy'
+        copied.write_bytes(store.read_bytes())
+        copied.chmod(0o600)
+        os.replace(copied, store)
+        with self.assertRaisesRegex(graph.GraphError, 'changed store identity'):
+            runtime.storage_records(self.directory)
+
+    def test_interrupted_transition_reconciles_after_device_renumbering(self):
+        # Interruption, then a reboot that renumbers the device, then explicit
+        # reconciliation: the pre-switch path and the WAL acknowledgement path.
+        real = runtime.storage_identity
+        renumbered = lambda directory: {**real(directory), 'device': real(directory)['device'] + 2}
+        for phase in ('AFTER_INTENT', 'AFTER_SWITCH'):
+            with self.subTest(phase=phase), tempfile.TemporaryDirectory(prefix='brightpath-storage-reboot-') as folder:
+                original, self.directory = self.directory, Path(folder).resolve()
+                try:
+                    runtime.initialize(self.directory)
+                    with patch.object(runtime, 'storage_point', side_effect=lambda name:
+                                      (_ for _ in ()).throw(RuntimeError('interrupted')) if name == phase else None):
+                        with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+                            self.transition()
+                    raw = (self.directory / runtime.STORAGE_INTENT / 'record.json').read_bytes()
+                    with patch.object(runtime, 'storage_identity', side_effect=renumbered):
+                        result = self.transition(reconcile=True)
+                        self.assertFalse(result['reused'])
+                        self.assertEqual(runtime.storage_state(self.directory)['state'], 'CURRENT_WAL')
+                    self.assertEqual((self.directory / runtime.STORAGE_INTENT / 'record.json').read_bytes(), raw)
+                finally:
+                    self.directory = original
+
     def test_transition_preserves_logical_evidence_and_reuses_acknowledgement(self):
         before = runtime.storage_fingerprint(self.directory)
         first = self.transition()
@@ -751,6 +809,420 @@ class StorageModeTests(unittest.TestCase):
             self.assertEqual(checkpointed['state'], 'STORAGE_CHECKPOINTED')
         finally:
             fixture.doCleanups()
+
+
+class LegacyCompletionStorageTests(unittest.TestCase):
+    """Real storage/history; inherited graph/selection/native and check fixtures."""
+
+    def setUp(self):
+        from scripts.masterpiece import test_graph_execution as fixtures
+        from scripts.masterpiece import graph_admission as admission
+        from scripts.masterpiece import graph_completion as completion
+        from scripts.masterpiece import graph_bootstrap as bootstrap
+        import base64
+        self.completion, self.handoffs = completion, fixtures.handoffs
+        spec = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md'
+        spec_bytes = (runtime.ROOT / spec).read_bytes()
+        fixture = self.fixture = fixtures.ExecutionTests('runTest')
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        self.directory = fixture.directory
+        self.handoffs.append(self.directory, fixture.active['id'], 'codex-main', 0,
+                             'RELEASED', {'reason': 'construct disposable legacy D history'})
+        fixture.assign('GRAPH-DASHBOARD')
+        self.origin = fixture.active['id']
+        changes = {name: b'# Legacy dashboard correction; no storage transition declaration\n' for name in (
+            'scripts/masterpiece/engineering_graph_runtime.py', 'scripts/masterpiece/engineering_graph.py',
+            'docs/architecture/ENGINEERING_GRAPH.md')}
+        for name in changes:
+            (fixture.root / name).parent.mkdir(parents=True, exist_ok=True)
+        (fixture.root / spec).parent.mkdir(parents=True, exist_ok=True)
+        (fixture.root / spec).write_bytes(spec_bytes)
+        fixture.proposal = admission.prepare(self.directory, 'codex-main', self.origin, 0,
+            {'changes': [{'path': name, 'after_base64': base64.b64encode(raw).decode()}
+                         for name, raw in changes.items()]})
+        self.scope = fixture.request()
+        fixture.record(self.scope)
+        applied = fixture.apply(self.scope)
+        self.execution = applied['executions'][0]['id']
+        self.handoffs.append(self.directory, self.origin, 'codex-main', 0, 'CHECKPOINT',
+            {'summary': 'valid same-handoff checkpoint after application',
+             'next_action': 'close the applied legacy scope', 'findings': []})
+        fixture.close(self.scope, seq=1)
+        with runtime.connect(self.directory) as db:
+            closed = db.execute('SELECT closure FROM graph_scopes WHERE id=?',
+                                (self.scope['request']['id'],)).fetchone()[0]
+            self.assertNotEqual(graph.strict_json(closed)['handoff_head'], self.scope['request']['handoff_head'])
+        for change in self.scope['request']['proposal']['capsule']['changes']:
+            self.assertNotIn(b'GRAPH-WAL-TRANSITION-V1', base64.b64decode(change['after_base64']))
+        with self.assertRaisesRegex(graph.GraphError, 'not explicit'):
+            runtime.storage_declaration(self.scope['request'])
+        self.handoffs.append(self.directory, self.origin, 'codex-main', 1,
+                             'RELEASED', {'reason': 'legacy correction predates current D owner'})
+        fixture.assign('GRAPH-DASHBOARD')
+        self.active = fixture.active['id']
+        self.assertNotEqual(self.active, self.origin)
+        executed = sorted({'scripts.masterpiece.' + name
+                           for group in completion.HANDLERS['GRAPH-DASHBOARD'] for name in group})
+        self.current = (runtime.binding(fixture.value),
+                        {task: str(uuid.uuid4()) for task in ('GRAPH-PROJECTION', 'GRAPH-RUNTIME')}, executed)
+        # Retain typed attempt identities/epoch mappings; their report contents
+        # remain the explicit upstream context double, not executed suite proof.
+        with runtime.connect(self.directory, writable=True) as db:
+            for task, identifier in self.current[1].items():
+                db.execute("INSERT INTO attempts(id,task,binding,state) VALUES (?,?,?,'PASSED')",
+                           (identifier, task, self.current[0]))
+            repairs.ensure_attempt_epochs(db)
+        self.checks = self.enterContext(patch.object(completion, 'context', return_value=self.current))
+        self.enterContext(patch.object(bootstrap, 'observe', return_value={
+            'state': 'CURRENT_ENGINEERING_EVIDENCE', 'id': 'GRAPH-TASKS', 'review_sha256': 'fixture-bootstrap'}))
+        self.prepared = completion.prepare(self.directory, 'codex-main', 'independent-storage-reviewer',
+                                           self.active, 0, 'GRAPH-DASHBOARD')
+        request = self.prepared['request']
+        self.request_id = request['id']
+        self.assertEqual(completion.implementation_scopes(request['scopes']), [self.scope['request']['id']])
+        response = {'request_id': self.request_id, 'request_sha256': self.prepared['request_sha256'],
+            'reviewer': request['reviewer'], 'binding': request['binding'],
+            'criteria': [{'id': key, 'boundary': 'Disposable late-legacy storage boundary',
+                          'evidence': 'Real fixture scope/application/closure; synthetic upstream checks',
+                          'falsifier': 'Changed current or historical evidence must refuse',
+                          'tests': request['tests'][key], 'scopes': [self.scope['request']['id']]}
+                         for key in request['criteria']],
+            'findings': [], 'in_scope_limitations': [], 'exclusions': completion.EXCLUSIONS}
+        raw = json.dumps(response, indent=2).encode()
+        path = self.directory / 'legacy-completion-review.json'
+        path.write_bytes(raw)
+        path.chmod(0o600)
+        result = completion.record_review(self.directory, self.request_id, self.prepared['request_sha256'],
+                                          hashlib.sha256(raw).hexdigest(), path)
+        self.assertEqual(result['state'], 'CURRENT_ENGINEERING_COMPLETION')
+        self.assertFalse(result['implementation_authority'])
+        self.assertEqual(runtime.storage_state(self.directory)['state'], 'LEGACY_DELETE')
+
+    def transition(self, **kwargs):
+        return runtime.storage_wal(self.directory, 'codex-main', self.active, 0,
+                                   request_id=self.request_id, **kwargs)
+
+    @contextmanager
+    def changed_row(self, table, identifier, **changes):
+        # Deliberately corrupt only this disposable SQLite fixture, then restore
+        # the exact original bytes. Never a production state-repair mechanism.
+        with sqlite3.connect(self.directory / 'attempts.sqlite3') as db:
+            original = db.execute('SELECT ' + ','.join(changes) + ' FROM ' + table + ' WHERE id=?',
+                                  (identifier,)).fetchone()
+            statement = 'UPDATE ' + table + ' SET ' + ','.join(key + '=?' for key in changes) + ' WHERE id=?'
+            db.execute(statement, (*changes.values(), identifier))
+        db.close()
+        try:
+            yield
+        finally:
+            with sqlite3.connect(self.directory / 'attempts.sqlite3') as db:
+                db.execute(statement, (*original, identifier))
+            db.close()
+
+    def assert_unpublished(self):
+        self.assertFalse((self.directory / runtime.STORAGE_INTENT).exists())
+        self.assertFalse((self.directory / runtime.STORAGE_RESULT).exists())
+        with runtime.storage_connection(self.directory) as db:
+            self.assertEqual(db.execute('PRAGMA journal_mode').fetchone()[0], 'delete')
+
+    def test_legacy_completion_transition_reuses_and_coexists_with_canonical_writer(self):
+        before = runtime.storage_fingerprint(self.directory)
+        first = self.transition()
+        self.assertFalse(first['reused'])
+        self.assertEqual(runtime.storage_fingerprint(self.directory), before)
+        intent, result = runtime.storage_records(self.directory)
+        self.assertEqual(intent['protocol'], 'GRAPH-WAL-TRANSITION-V2')
+        self.assertEqual(runtime.storage_state(self.directory)['state'], 'CURRENT_WAL')
+        # The completion row stores a canonical parsed request digest, whereas
+        # the deliberately pretty-printed independent response binds raw bytes.
+        with runtime.connect(self.directory) as db:
+            row = db.execute('SELECT * FROM graph_completion WHERE id=?', (self.request_id,)).fetchone()
+            self.assertEqual(row['request_sha'], graph.digest(graph.strict_json(row['request'])))
+            self.assertNotEqual(row['request_sha'], hashlib.sha256(row['request'].encode()).hexdigest())
+            self.assertEqual(row['response_sha'], hashlib.sha256(row['response'].encode()).hexdigest())
+            self.assertNotEqual(row['response_sha'], graph.digest(graph.strict_json(row['response'])))
+        retained = (self.directory / runtime.STORAGE_INTENT / 'record.json').read_bytes()
+        with runtime.connect(self.directory) as reader:
+            self.assertEqual(reader.execute('SELECT seq FROM graph_handoffs WHERE id=?',
+                                            (self.active,)).fetchone()[0], 0)
+            self.handoffs.append(self.directory, self.active, 'codex-main', 0, 'CHECKPOINT',
+                {'summary': 'real concurrent canonical fixture write',
+                 'next_action': 'retain historical storage evidence only', 'findings': []})
+            self.assertEqual(reader.execute('SELECT seq FROM graph_handoffs WHERE id=?',
+                                            (self.active,)).fetchone()[0], 0)
+        with runtime.connect(self.directory) as reader:
+            self.assertEqual(reader.execute('SELECT seq FROM graph_handoffs WHERE id=?',
+                                            (self.active,)).fetchone()[0], 1)
+        # A completed migration is historical. Its original exact command
+        # identity reuses it despite the legitimate later checkpoint.
+        second = self.transition()
+        self.assertTrue(second['reused'])
+        self.assertEqual(first['result_sha256'], second['result_sha256'])
+        self.assertEqual(runtime.storage_records(self.directory), (intent, result))
+        self.assertEqual((self.directory / runtime.STORAGE_INTENT / 'record.json').read_bytes(), retained)
+
+    def test_legacy_completion_receipt_survives_device_renumbering(self):
+        first = self.transition()
+        real = runtime.storage_identity
+        renumbered = lambda directory: {**real(directory), 'device': real(directory)['device'] + 2}
+        with patch.object(runtime, 'storage_identity', side_effect=renumbered):
+            self.assertEqual(runtime.storage_state(self.directory)['state'], 'CURRENT_WAL')
+            second = self.transition()
+        self.assertTrue(second['reused'])
+        self.assertEqual(second['result_sha256'], first['result_sha256'])
+        moved = lambda directory: {**real(directory), 'inode': real(directory)['inode'] + 1}
+        with patch.object(runtime, 'storage_identity', side_effect=moved):
+            with self.assertRaisesRegex(graph.GraphError, 'changed store identity'):
+                runtime.storage_state(self.directory)
+
+    def test_legacy_completion_pending_intent_reconciles_after_device_renumbering(self):
+        def interrupt(phase):
+            if phase == 'AFTER_INTENT':
+                raise RuntimeError('fixture interruption before switch')
+        with patch.object(runtime, 'storage_point', side_effect=interrupt):
+            with self.assertRaisesRegex(RuntimeError, 'before switch'):
+                self.transition()
+        intent_raw = (self.directory / runtime.STORAGE_INTENT / 'record.json').read_bytes()
+        real = runtime.storage_identity
+        renumbered = lambda directory: {**real(directory), 'device': real(directory)['device'] + 2}
+        with patch.object(runtime, 'storage_identity', side_effect=renumbered):
+            result = self.transition(reconcile=True)
+            self.assertFalse(result['reused'])
+            self.assertEqual(runtime.storage_state(self.directory)['state'], 'CURRENT_WAL')
+        self.assertEqual((self.directory / runtime.STORAGE_INTENT / 'record.json').read_bytes(), intent_raw)
+
+    def test_legacy_completion_refusals_publish_no_intent(self):
+        for execution_id, request_id in ((None, None), (self.execution, self.request_id)):
+            with self.subTest(selectors=(execution_id, request_id)):
+                with self.assertRaises(graph.GraphError):
+                    runtime.storage_wal(self.directory, 'codex-main', self.active, 0,
+                                        execution_id, request_id=request_id)
+                for verb in ('storage-wal', 'storage-reconcile'):
+                    output = io.StringIO()
+                    args = [verb, '--evidence-dir', str(self.directory), '--owner', 'codex-main',
+                            '--handoff', self.active, '--expected-seq', '0']
+                    if execution_id:
+                        args += ['--execution-id', execution_id, '--request-id', request_id]
+                    with redirect_stdout(output):
+                        self.assertEqual(graph.main(args), 1)
+                    self.assertIn('exactly one', json.loads(output.getvalue())['error'])
+                self.assert_unpublished()
+        for owner, handoff, seq, key in (('wrong-owner', self.active, 0, self.request_id),
+                ('codex-main', self.origin, 0, self.request_id), ('codex-main', self.active, 1, self.request_id),
+                ('codex-main', self.active, 0, str(uuid.uuid4()))):
+            with self.subTest(owner=owner, handoff=handoff, seq=seq, request=key):
+                with self.assertRaises(graph.GraphError):
+                    runtime.storage_wal(self.directory, owner, handoff, seq, request_id=key)
+                self.assert_unpublished()
+        with runtime.connect(self.directory) as db:
+            row = dict(db.execute('SELECT * FROM graph_completion WHERE id=?', (self.request_id,)).fetchone())
+        variants = [('canonical-request-sha', {'request_sha': '0' * 64}),
+                    ('raw-response-sha', {'response_sha': graph.digest(graph.strict_json(row['response']))})]
+        for name in ('non-D', 'self-review', 'binding', 'missing-scope', 'missing-test', 'rejected', 'limitation'):
+            request, response = graph.strict_json(row['request']), graph.strict_json(row['response'])
+            if name == 'non-D':
+                request['task'] = 'GRAPH-COMPLETION'
+            elif name == 'self-review':
+                request['reviewer'] = request['owner']; response['reviewer'] = request['owner']
+            elif name == 'binding':
+                request['binding'] = response['binding'] = '0' * 64
+            elif name == 'missing-scope':
+                request['scopes'] = []
+            elif name == 'missing-test':
+                request['tests'][request['criteria'][0]].pop()
+                response['criteria'][0]['tests'] = request['tests'][request['criteria'][0]]
+            else:
+                response['findings' if name == 'rejected' else 'in_scope_limitations'] = ['fixture refusal']
+            sha = graph.digest(request)
+            response['request_sha256'] = sha
+            raw = json.dumps(response)
+            variants.append((name, {'task': request['task'], 'request': json.dumps(request), 'request_sha': sha,
+                                    'response': raw, 'response_sha': hashlib.sha256(raw.encode()).hexdigest()}))
+        for name, changes in variants:
+            with self.subTest(completion=name), self.changed_row('graph_completion', self.request_id, **changes):
+                with self.assertRaises(graph.GraphError):
+                    self.transition()
+                self.assert_unpublished()
+        replacement = copy.deepcopy(self.prepared['request'])
+        replacement['id'] = str(uuid.uuid4())
+        with sqlite3.connect(self.directory / 'attempts.sqlite3') as db:
+            db.execute('INSERT INTO graph_completion VALUES (?,?,?,?,NULL,NULL)',
+                       (replacement['id'], replacement['task'], json.dumps(replacement), graph.digest(replacement)))
+        db.close()
+        try:
+            with self.assertRaises(graph.GraphError):
+                self.transition()
+            self.assert_unpublished()
+        finally:
+            with sqlite3.connect(self.directory / 'attempts.sqlite3') as db:
+                db.execute('DELETE FROM graph_completion WHERE id=?', (replacement['id'],))
+            db.close()
+        with runtime.connect(self.directory) as db:
+            scope = dict(db.execute('SELECT * FROM graph_scopes WHERE id=?', (self.scope['request']['id'],)).fetchone())
+        unapplied = graph.strict_json(scope['closure'])
+        unapplied['application']['state'] = 'NOT_APPLIED'
+        raw = json.dumps(unapplied)
+        for changes in ({'closure': None, 'closure_sha': None},
+                        {'closure': raw, 'closure_sha': hashlib.sha256(raw.encode()).hexdigest()}):
+            with self.subTest(scope=changes), self.changed_row('graph_scopes', scope['id'], **changes):
+                with self.assertRaises(graph.GraphError):
+                    self.transition()
+                self.assert_unpublished()
+        self.checks.return_value = (self.current[0], {**self.current[1], 'GRAPH-RUNTIME': 'changed'}, self.current[2])
+        try:
+            with self.assertRaises(graph.GraphError):
+                self.transition()
+            self.assert_unpublished()
+        finally:
+            self.checks.return_value = self.current
+        history = runtime.storage_completion_history
+        changed_binding = patch.object(runtime, 'binding', return_value='0' * 64)
+        changed = False
+        def drift_inside_history(*args, **kwargs):
+            nonlocal changed
+            proof = history(*args, **kwargs)
+            if not changed:
+                changed_binding.start()
+                changed = True
+            return proof
+        try:
+            with patch.object(runtime, 'storage_completion_history', side_effect=drift_inside_history):
+                # Exercise the authorization leaf itself: a later caller replay
+                # must not conceal a stale authorization returned by this one.
+                with self.assertRaises(graph.GraphError):
+                    runtime.storage_completion_authorization(
+                        self.directory, 'codex-main', self.active, 0, self.request_id)
+            self.assertTrue(changed)
+            self.assert_unpublished()
+        finally:
+            if changed:
+                changed_binding.stop()
+        with patch.object(runtime, 'binding', return_value='0' * 64):
+            with self.assertRaises(graph.GraphError):
+                self.transition()
+            self.assert_unpublished()
+        with patch.object(repairs, 'attempt_epoch', return_value='0' * 64):
+            with self.assertRaises(graph.GraphError):
+                self.transition()
+            self.assert_unpublished()
+        with self.changed_row('attempts', self.current[1]['GRAPH-RUNTIME'], process_group=912345), \
+                patch.object(runtime, 'group_alive', side_effect=lambda group: group == 912345):
+            with self.assertRaisesRegex(graph.GraphError, 'RUNNING'):
+                self.transition()
+            self.assert_unpublished()
+        self.handoffs.append(self.directory, self.active, 'codex-main', 0, 'CHECKPOINT',
+            {'summary': 'completion owner head changed', 'next_action': 'renew independently', 'findings': []})
+        with self.assertRaises(graph.GraphError):
+            runtime.storage_wal(self.directory, 'codex-main', self.active, 1, request_id=self.request_id)
+        self.handoffs.append(self.directory, self.active, 'codex-main', 1,
+                             'RELEASED', {'reason': 'released ownership cannot authorize migration'})
+        with self.assertRaises(graph.GraphError):
+            self.transition()
+        self.assert_unpublished()
+
+    def test_legacy_pending_delete_needs_current_but_wal_replays_supplied_history(self):
+        def interrupt(phase):
+            if phase == 'AFTER_INTENT':
+                raise RuntimeError('fixture interruption before switch')
+        with patch.object(runtime, 'storage_point', side_effect=interrupt):
+            with self.assertRaisesRegex(RuntimeError, 'before switch'):
+                self.transition()
+        intent_raw = (self.directory / runtime.STORAGE_INTENT / 'record.json').read_bytes()
+        with self.assertRaises(graph.GraphError):
+            self.transition()
+        self.checks.return_value = ('0' * 64, self.current[1], self.current[2])
+        try:
+            with self.assertRaises(graph.GraphError):
+                self.transition(reconcile=True)
+            self.assertEqual(runtime.storage_state(self.directory)['mode'], 'delete')
+        finally:
+            self.checks.return_value = self.current
+        with patch.object(repairs, 'attempt_epoch', return_value='0' * 64):
+            with self.assertRaises(graph.GraphError):
+                self.transition(reconcile=True)
+            self.assertEqual(runtime.storage_state(self.directory)['mode'], 'delete')
+        artifact_dir = self.directory / str(uuid.uuid4())
+        artifact_dir.mkdir(mode=0o700)
+        artifact = artifact_dir / 'retained.log'
+        artifact.write_bytes(b'late unapproved artifact')
+        artifact.chmod(0o600)
+        with self.assertRaises(graph.GraphError):
+            self.transition(reconcile=True)
+        artifact.unlink(); artifact_dir.rmdir()
+        # Normal execution still needs current authorization after the switch.
+        # Only a later explicit already-WAL reconcile may use frozen history.
+        def revoke(phase):
+            if phase == 'AFTER_SWITCH':
+                self.checks.return_value = ('0' * 64, self.current[1], self.current[2])
+        with patch.object(runtime, 'storage_point', side_effect=revoke):
+            with self.assertRaises(graph.GraphError):
+                self.transition(reconcile=True)
+        self.assertEqual(runtime.storage_state(self.directory)['mode'], 'wal')
+        self.assertFalse((self.directory / runtime.STORAGE_RESULT).exists())
+        with patch.object(self.completion, 'observe', side_effect=AssertionError('historical replay recursed')), \
+                patch.object(graph, 'build', side_effect=AssertionError('current graph replay')):
+            # Storage observation/reconcile must use its supplied historical
+            # rows, even when current completion/graph admission is unavailable.
+            result = self.transition(reconcile=True)
+            self.assertEqual(result['authority'], 'HISTORICAL_STORAGE_ONLY')
+            self.assertFalse(result['reused'])
+            self.assertEqual((self.directory / runtime.STORAGE_INTENT / 'record.json').read_bytes(), intent_raw)
+            with runtime.storage_connection(self.directory) as reader:
+                row = dict(reader.execute('SELECT * FROM graph_completion WHERE id=?', (self.request_id,)).fetchone())
+                with self.changed_row('graph_completion', self.request_id,
+                                      response=row['response'] + ' ',
+                                      response_sha=hashlib.sha256((row['response'] + ' ').encode()).hexdigest()):
+                    self.assertEqual(runtime.storage_state(self.directory, reader)['state'], 'CURRENT_WAL')
+                    with self.assertRaises(graph.GraphError):
+                        runtime.storage_state(self.directory)
+            self.assertEqual(runtime.storage_state(self.directory)['state'], 'CURRENT_WAL')
+
+
+    def test_legacy_completion_artifact_fences_follow_each_semantic_replay(self):
+        retained = self.directory / str(uuid.uuid4())
+        retained.mkdir(mode=0o700)
+        artifact = retained / 'retained.log'
+        original = b'original retained evidence\n'
+        artifact.write_bytes(original)
+        artifact.chmod(0o600)
+        authorize = runtime.storage_completion_authorization
+        # Count actual current replays, without substituting their results.
+        # Pre-intent -> pre-switch -> post-switch failures leave each next
+        # immutable recovery phase available for the following assertion.
+        for boundary, call, reconcile, expected_mode in (
+                ('pre-intent', 2, False, 'delete'), ('pre-switch', 3, False, 'delete'),
+                ('post-switch', 3, True, 'wal')):
+            calls = 0
+            def mutate_after_authorization(*args):
+                nonlocal calls
+                result = authorize(*args)
+                calls += 1
+                if calls == call:
+                    artifact.write_bytes(b'changed during current semantic replay\n')
+                return result
+            with self.subTest(boundary=boundary), \
+                    patch.object(runtime, 'storage_completion_authorization', side_effect=mutate_after_authorization):
+                with self.assertRaisesRegex(graph.GraphError, 'storage evidence'):
+                    self.transition(reconcile=reconcile)
+            self.assertEqual(calls, call)
+            self.assertEqual(runtime.storage_state(self.directory)['mode'], expected_mode)
+            self.assertFalse((self.directory / runtime.STORAGE_RESULT).exists())
+            if boundary == 'pre-intent':
+                self.assertFalse((self.directory / runtime.STORAGE_INTENT).exists())
+            artifact.write_bytes(original)
+        owner_record = self.handoffs.current_record
+        def mutate_after_owner(db):
+            record = owner_record(db)
+            artifact.write_bytes(b'changed inside historical owner replay\n')
+            return record
+        with patch.object(self.completion, 'observe', side_effect=AssertionError('historical replay recursed')), \
+                patch.object(self.handoffs, 'current_record', side_effect=mutate_after_owner):
+            with self.assertRaisesRegex(graph.GraphError, 'storage evidence'):
+                self.transition(reconcile=True)
+        self.assertFalse((self.directory / runtime.STORAGE_RESULT).exists())
+        artifact.write_bytes(original)
+        self.assertEqual(self.transition(reconcile=True)['state'], 'WAL_ENABLED')
 
 
 class DashboardTests(unittest.TestCase):

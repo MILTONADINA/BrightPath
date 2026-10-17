@@ -131,50 +131,38 @@ class _$UpdateTenantDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.name = valueDes;
           break;
         case r'domain':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.domain = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(UpdateTenantDtoStatusEnum),
-                  )
-                  as UpdateTenantDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UpdateTenantDtoStatusEnum),
+          ) as UpdateTenantDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'subscription_tier':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UpdateTenantDtoSubscriptionTierEnum,
-                    ),
-                  )
-                  as UpdateTenantDtoSubscriptionTierEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UpdateTenantDtoSubscriptionTierEnum),
+          ) as UpdateTenantDtoSubscriptionTierEnum;
           result.subscriptionTier = valueDes;
           break;
         case r'country_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.countryCode = valueDes;
           break;
         default:

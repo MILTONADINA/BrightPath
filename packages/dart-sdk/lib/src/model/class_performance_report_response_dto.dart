@@ -165,81 +165,68 @@ class _$ClassPerformanceReportResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'totalStudents':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.totalStudents = valueDes;
           break;
         case r'avgScore':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.avgScore = valueDes;
           break;
         case r'passRate':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.passRate = valueDes;
           break;
         case r'highestScore':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.highestScore = valueDes;
           break;
         case r'lowestScore':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.lowestScore = valueDes;
           break;
         case r'grades':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ClassPerformanceGradeDto),
-                    ]),
-                  )
-                  as BuiltList<ClassPerformanceGradeDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ClassPerformanceGradeDto),
+            ]),
+          ) as BuiltList<ClassPerformanceGradeDto>;
           result.grades.replace(valueDes);
           break;
         case r'students':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ClassPerformanceEnrollmentDto),
-                    ]),
-                  )
-                  as BuiltList<ClassPerformanceEnrollmentDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ClassPerformanceEnrollmentDto),
+            ]),
+          ) as BuiltList<ClassPerformanceEnrollmentDto>;
           result.students.replace(valueDes);
           break;
         case r'profileMap':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltMap<String, String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType(String),
+            ]),
+          ) as BuiltMap<String, String>;
           result.profileMap.replace(valueDes);
           break;
         default:

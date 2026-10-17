@@ -79,14 +79,10 @@ class _$DeleteSessionsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'sessionIds':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.sessionIds.replace(valueDes);
           break;
         default:

@@ -32,6 +32,7 @@ const FLAG_MODES = Object.freeze([
   '--propose',
 ]);
 const INVENTORY_IGNORES = new Set([
+  '.agents',
   '.dart_tool',
   '.git',
   '.next',
@@ -39,6 +40,7 @@ const INVENTORY_IGNORES = new Set([
   '.symlinks',
   '.turbo',
   'Pods',
+  'ephemeral',
   'build',
   'coverage',
   'dist',

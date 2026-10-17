@@ -98,21 +98,24 @@ class _$RateLimitConfigDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'maxInvitesPerHour':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.maxInvitesPerHour = valueDes;
           break;
         case r'maxInvitesPerDay':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.maxInvitesPerDay = valueDes;
           break;
         case r'maxBulkInviteSize':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.maxBulkInviteSize = valueDes;
           break;
         default:

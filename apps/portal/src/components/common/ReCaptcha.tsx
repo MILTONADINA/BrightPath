@@ -17,9 +17,8 @@ declare global {
   }
 }
 
-const SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
-
 export function useRecaptcha() {
+  const SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
   useEffect(() => {
     if (!SITE_KEY) return;
 
@@ -31,7 +30,7 @@ export function useRecaptcha() {
     return () => {
       document.head.removeChild(script);
     };
-  }, []);
+  }, []); /* eslint-disable-line react-hooks/exhaustive-deps */
 
   const executeRecaptcha = async (action: string): Promise<string | null> => {
     if (!SITE_KEY) {

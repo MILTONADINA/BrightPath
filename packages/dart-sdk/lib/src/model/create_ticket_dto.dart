@@ -112,39 +112,31 @@ class _$CreateTicketDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'title':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.title = valueDes;
           break;
         case r'description':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.description = valueDes;
           break;
         case r'category':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.category = valueDes;
           break;
         case r'priority':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(CreateTicketDtoPriorityEnum),
-                  )
-                  as CreateTicketDtoPriorityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateTicketDtoPriorityEnum),
+          ) as CreateTicketDtoPriorityEnum;
           result.priority = valueDes;
           break;
         default:

@@ -85,14 +85,12 @@ class _$ParentConsentBatchDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'decisions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ParentConsentDecisionDto),
-                    ]),
-                  )
-                  as BuiltList<ParentConsentDecisionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ParentConsentDecisionDto),
+            ]),
+          ) as BuiltList<ParentConsentDecisionDto>;
           result.decisions.replace(valueDes);
           break;
         default:

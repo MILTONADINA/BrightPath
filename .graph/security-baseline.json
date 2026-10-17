@@ -1,0 +1,3497 @@
+{
+  "version": 1,
+  "findings": [
+    {
+      "fingerprint": "007a8f8e751b74dea757e2301129b02c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": ".claude/hooks/guard-dangerous-bash.mjs"
+    },
+    {
+      "fingerprint": "38c4e6ebc9d433c0607d2ea4f76aa7e2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.spawn-shell-true",
+      "path": ".claude/hooks/lint-on-edit.mjs"
+    },
+    {
+      "fingerprint": "3f9519d0eb7fae0a8a6deeb1a8636bf1",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".env.vercel.example"
+    },
+    {
+      "fingerprint": "b8bafb145f3c7e4264e117d7ced2795c",
+      "tool": "gitleaks",
+      "rule": "stripe-access-token",
+      "path": ".env.vercel.example"
+    },
+    {
+      "fingerprint": "820a806c9c5d34a3f6712114db5c79ff",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/branch-governance-root.json"
+    },
+    {
+      "fingerprint": "f7d316f73ea55a96af0b1bcf5197fc0d",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/accessibility.yml"
+    },
+    {
+      "fingerprint": "f7d316f73ea55a96af0b1bcf5197fc0d#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/accessibility.yml"
+    },
+    {
+      "fingerprint": "fb450b35ad04e12f49ac3108528a55a5",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/android-build.yml"
+    },
+    {
+      "fingerprint": "3d69e9fabc739baba20f12a4800f6b7f",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/backend-deploy.yml"
+    },
+    {
+      "fingerprint": "3d69e9fabc739baba20f12a4800f6b7f#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/backend-deploy.yml"
+    },
+    {
+      "fingerprint": "cee30e7e338a4c3f2675eb7c9a89a691",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/backend-deploy.yml"
+    },
+    {
+      "fingerprint": "cee30e7e338a4c3f2675eb7c9a89a691#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/backend-deploy.yml"
+    },
+    {
+      "fingerprint": "45095463f047a9292ba033c5138dce80",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/ci-comprehensive.yml"
+    },
+    {
+      "fingerprint": "45095463f047a9292ba033c5138dce80#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/ci-comprehensive.yml"
+    },
+    {
+      "fingerprint": "85041c49dc6827c7b506d7b7d5ce1148",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/ci-comprehensive.yml"
+    },
+    {
+      "fingerprint": "85041c49dc6827c7b506d7b7d5ce1148#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/ci-comprehensive.yml"
+    },
+    {
+      "fingerprint": "c899b070370bce42f8e004394f583a4b",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/ci-comprehensive.yml"
+    },
+    {
+      "fingerprint": "c899b070370bce42f8e004394f583a4b#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/ci-comprehensive.yml"
+    },
+    {
+      "fingerprint": "01c09cc0011b3dd799d93de1461b3f7b",
+      "tool": "gitleaks",
+      "rule": "jwt",
+      "path": ".github/workflows/ci-comprehensive.yml"
+    },
+    {
+      "fingerprint": "71fcef442425bf12c511d3bf4f0f650f",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/ios-build.yml"
+    },
+    {
+      "fingerprint": "a64f0ece8c10a04af8e948c21846dbdc",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/performance.yml"
+    },
+    {
+      "fingerprint": "a64f0ece8c10a04af8e948c21846dbdc#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/performance.yml"
+    },
+    {
+      "fingerprint": "ad834ffe5684ea6848a39b0cc588808e",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/security-scan.yml"
+    },
+    {
+      "fingerprint": "ad834ffe5684ea6848a39b0cc588808e#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": ".github/workflows/security-scan.yml"
+    },
+    {
+      "fingerprint": "b951993b142cf68bbb3e3bd5c9ee11cb",
+      "tool": "gitleaks",
+      "rule": "gcp-api-key",
+      "path": "apps/flutter/android/app/google-services.json"
+    },
+    {
+      "fingerprint": "4e8d83788d37f04c8c4b1d7007c6cc4b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.detect-insecure-websocket",
+      "path": "apps/flutter/test/core/api/api_endpoint_test.dart"
+    },
+    {
+      "fingerprint": "b4966752f0d250b5fe372629d22223db",
+      "tool": "hadolint",
+      "rule": "DL3003",
+      "path": "apps/portal/Dockerfile.e2e"
+    },
+    {
+      "fingerprint": "2f7b439ef2bd61257d94028a8f627afe",
+      "tool": "hadolint",
+      "rule": "DL3016",
+      "path": "apps/portal/Dockerfile"
+    },
+    {
+      "fingerprint": "63250ca38d277a25ac322e6955c4730e",
+      "tool": "hadolint",
+      "rule": "DL3016",
+      "path": "apps/portal/Dockerfile"
+    },
+    {
+      "fingerprint": "a7c7b9e233343f4a20f43bfbfb5ba31c",
+      "tool": "hadolint",
+      "rule": "DL3018",
+      "path": "apps/portal/Dockerfile"
+    },
+    {
+      "fingerprint": "4c6959bde9662337c3f906d056628739",
+      "tool": "hadolint",
+      "rule": "DL3025",
+      "path": "apps/portal/Dockerfile"
+    },
+    {
+      "fingerprint": "2eb49571009ca09f9aacefb4690fe0d9",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "2eb49571009ca09f9aacefb4690fe0d9#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "591440b24d4e21e2fc6f9e86cb5365f6",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "7bfa069cf21241ab268f3e32e5b7a77e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "993b37b5ea74238ea5d16463a5ea43fd",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "9ecee9a581b6e7c11cf9b6a82c30a0bc",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "a946555688e57074ddcb249ae4fc3443",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "ba008a1d7f1544925c8136166d1560ff",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "d00072414a6a3e14a84105e766ca7c0a",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "02da8af82f1e32245335a35d80da2964",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "1147de2f8882f622c853d067f21da363",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "12d547cb25bef8b9b3d4238812b0f42d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "3576ac77e2baaa9a10ee33b8b37f6a8c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "c268648556f42afe01ad5218523be100",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "03bfeac5102a7991a2f4543ed1daed02",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "03bfeac5102a7991a2f4543ed1daed02#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "0ac7fee8a1c6f7712a1bcfbfa3a7393d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "2d16db45571df9c147793f5cca1da018",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "2d16db45571df9c147793f5cca1da018#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "8297216631babd3fd5514c5240a4c0be",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "8297216631babd3fd5514c5240a4c0be#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "d88863e4fa2f42714308eb40d7d61436",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "3d330db9a89c235a14cd89bd2e9c4181",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "6c17db0f6ab931ba015de74996b40d4c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "c1fa1aaa3ea74de5dbfcbba687231b12",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "fa85c7b40d73dc6949d30fc735ba52f0",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/generate-component-tests.cjs"
+    },
+    {
+      "fingerprint": "138541b07a6961b04a903c3f7274ac43",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "138541b07a6961b04a903c3f7274ac43#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "13a537c1d237049967a1b423ca16dc99",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "57dcb795284d0be5ec0c7d9b6c4d77dd",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "5c95e654d0891394fb460b68d34b649f",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "7320e4f16e9ba038eeda731595c6f185",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "bd31079f780633fabc662caa3e138697",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "dcc30853b44caa7d716f8eba480bc98f",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "ec4607cf2b91a05346eaf63e038a1cca",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "2289de6aaa2af712145889e17602b2cf",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "23e88b626aca9758c2db0fb3c4c29e67",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "6906050d51641472178d8932652205ed",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "700bacfdbfc25a4e2275070803c14e8a",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "f752cc1c5c4a044d8249b31f485d4c8b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "1697d73b8773d0b607ca9009e851e94f",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "1697d73b8773d0b607ca9009e851e94f#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "6ec8291980712a5e23493a2b0f0982cf",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "7b4b080c94d92deed11607233ab4c6df",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "83320303907fa649b337fc35b74b1477",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "83320303907fa649b337fc35b74b1477#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "fe1067c8221a92ad2d5bd9f1e8ff3710",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "fe1067c8221a92ad2d5bd9f1e8ff3710#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "394fcb0489b861a14d61ff90f0d6afc8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "443a6a6644c835082378641a12bfffc2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "7cf67b54ce27012b0bb101ef6cf47dca",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "ca89ea92b44b6e3bddbb0d0cb22b72e6",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/generate-page-tests.cjs"
+    },
+    {
+      "fingerprint": "7333dc7ff73b031b6f4e6db6cb4d7687",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-redos",
+      "path": "apps/portal/scripts/i18nscan.mjs"
+    },
+    {
+      "fingerprint": "0649d736e46c6d699612e81d5d7d1531",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop",
+      "path": "apps/portal/scripts/i18nscan.mjs"
+    },
+    {
+      "fingerprint": "4272ab275bc1a87eb20bb05b9167c873",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/hooks/useFinanceExport/buildStatementHTML.ts"
+    },
+    {
+      "fingerprint": "4571c35776f5a037f41772329839eae8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/hooks/useFinanceExport/buildStatementHTML.ts"
+    },
+    {
+      "fingerprint": "a2e26e57e8a1ab809985f3fe332dcf41",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/hooks/useFinanceExport/buildStatementHTML.ts"
+    },
+    {
+      "fingerprint": "c781b6728825cdd0ec02e4ebe4655159",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/hooks/usePdf.ts"
+    },
+    {
+      "fingerprint": "c781b6728825cdd0ec02e4ebe4655159#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/hooks/usePdf.ts"
+    },
+    {
+      "fingerprint": "c781b6728825cdd0ec02e4ebe4655159#3",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/hooks/usePdf.ts"
+    },
+    {
+      "fingerprint": "9ad351721a9473646cc09ec2bda55550",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "apps/portal/src/hooks/useRealtimeEvents.ts"
+    },
+    {
+      "fingerprint": "0de0225561ec030eaf28c7f8ff45537d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.incomplete-sanitization",
+      "path": "apps/portal/src/lib/accessibility/contrast-validator/color-parse.ts"
+    },
+    {
+      "fingerprint": "29c1570a44daa972f8ca04b89ce3468b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.incomplete-sanitization",
+      "path": "apps/portal/src/lib/accessibility/contrast-validator/color-parse.ts"
+    },
+    {
+      "fingerprint": "758e20b5803e53820e0d44a5e267cbfe",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/lib/communications/email/templates.ts"
+    },
+    {
+      "fingerprint": "862666a9d493fb8b682ff989a25f3f54",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/lib/communications/email/templates.ts"
+    },
+    {
+      "fingerprint": "d1e32de4f633bc6d7fd56f70beeef921",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/lib/communications/email/templates.ts"
+    },
+    {
+      "fingerprint": "e4a104e6b4dbcb1e9b61c365c66dd797",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/lib/communications/email/templates.ts"
+    },
+    {
+      "fingerprint": "81b3928ecf544e4b7b17bfe0e6e1a1fa",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop",
+      "path": "apps/portal/src/lib/constants/copy.ts"
+    },
+    {
+      "fingerprint": "688af363eca254111e3c55dc33d97b27",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/lib/timetable-export/print.ts"
+    },
+    {
+      "fingerprint": "8c57261b58b88f2d3e5ed6f7c0fce2d7",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/lib/timetable-export/print.ts"
+    },
+    {
+      "fingerprint": "f4e2b3094e625dfde345f565e55db8b1",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "apps/portal/src/lib/timetable-export/print.ts"
+    },
+    {
+      "fingerprint": "e7663899bc6f910b293956a9a2f1fed2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "apps/portal/src/lib/validation.ts"
+    },
+    {
+      "fingerprint": "65a9ca36cc8cb3fb3e95a2bd25f2f412",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "apps/portal/src/tests/components/onboarding/steps/user/IdentityStep.test.tsx"
+    },
+    {
+      "fingerprint": "9b4d6a838062faff40722ea443ee68a7",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "apps/portal/src/tests/components/onboarding/steps/user/IdentityStep.test.tsx"
+    },
+    {
+      "fingerprint": "b1b6822b651d4b407c4992efbc997979",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "apps/portal/src/tests/contexts/AuthContext.test.tsx"
+    },
+    {
+      "fingerprint": "c65e7f76385c0cf4657fbe6bf2c15cc8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "apps/portal/src/tests/contexts/AuthContext.test.tsx"
+    },
+    {
+      "fingerprint": "d5781e90ccb2031400abf43ad27befd8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "apps/portal/src/tests/contexts/AuthContext.test.tsx"
+    },
+    {
+      "fingerprint": "f14f859ac52289b0c2068f7de62c3b41",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "apps/portal/src/tests/contexts/AuthContext.test.tsx"
+    },
+    {
+      "fingerprint": "9b4241ceb9da7146188bb9c151565247",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "apps/portal/src/tests/lib/env.test.ts"
+    },
+    {
+      "fingerprint": "a95eec3e25024d616d624086a8b41acd",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "apps/portal/src/tests/lib/env.test.ts"
+    },
+    {
+      "fingerprint": "c2f324bd686d6e57a55e858cad2d9f69",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "apps/portal/src/tests/lib/integration-validation.test.ts"
+    },
+    {
+      "fingerprint": "d6dc80a293326421b23b5de7ebbf3ded",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "apps/portal/src/tests/setup/setup-tests.ts"
+    },
+    {
+      "fingerprint": "ba330a81a59307a8c70fddd16b704849",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "apps/portal/src/tests/setup/setup-tests.ts"
+    },
+    {
+      "fingerprint": "1233bd76c461062129c0f27fcb4a50d2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/vite.config.ts"
+    },
+    {
+      "fingerprint": "f6acfd05e0d48c559e707b2b068a092e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "apps/portal/vite.config.ts"
+    },
+    {
+      "fingerprint": "a273615cfe00c905f06d83cb8d302a32",
+      "tool": "gitleaks",
+      "rule": "stripe-access-token",
+      "path": "backend/.env.production.example"
+    },
+    {
+      "fingerprint": "1878849a2bcb9cd1270132b88dae3b03",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "3fed420869c0d9ea6e134b1f61724bfb",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "53e1fbc7887ed4e8fb23083e13e7751e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "53e1fbc7887ed4e8fb23083e13e7751e#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "be6282565d3e27af8b0cc3763770d95d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "c41bcbcae696374ecf7f631986a8740d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "c41bcbcae696374ecf7f631986a8740d#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "c4a93786339a397eb34dd75d95963bbc",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "d9a94acfb9fe9dbd891dcdca708b4e69",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "d9a94acfb9fe9dbd891dcdca708b4e69#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "028dea492e1df6e3edc436f06675e9b8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "028dea492e1df6e3edc436f06675e9b8#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "backend/append-coverage-tests.js"
+    },
+    {
+      "fingerprint": "c3233694e6e32bee569a9ed9df535f2a",
+      "tool": "hadolint",
+      "rule": "DL3025",
+      "path": "backend/Dockerfile"
+    },
+    {
+      "fingerprint": "acb8b3574c0c849ffa2868fdc03fb967",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "backend/README.md"
+    },
+    {
+      "fingerprint": "f2134474c0c5314bf23460efa229bb04",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/scripts/list-uncovered.js"
+    },
+    {
+      "fingerprint": "299eeff5fbfb0f600a2a08a0488c3e3a",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "backend/scripts/list-uncovered.js"
+    },
+    {
+      "fingerprint": "61e385d110855afdd53a890da9b368bf",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "backend/scripts/list-uncovered.js"
+    },
+    {
+      "fingerprint": "61e385d110855afdd53a890da9b368bf#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "backend/scripts/list-uncovered.js"
+    },
+    {
+      "fingerprint": "cdd7aa3c826041de0ba58269331c7af1",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "backend/scripts/list-uncovered.js"
+    },
+    {
+      "fingerprint": "eef6e12d1ace2b7ef19adc4d94c8c664",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "backend/scripts/test_frontend_key.ts"
+    },
+    {
+      "fingerprint": "48693311221f7a5228ce9aa57405fd04",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/academic/academic-delete-guard-course.spec.ts"
+    },
+    {
+      "fingerprint": "eca94f7ae44f9f2cf7f27dd0e2ebcb65",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/src/academic/live-cascade-children.helper.spec.ts"
+    },
+    {
+      "fingerprint": "18606d64629bd71db4f2a6e38e166d5f",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "backend/src/academic/live-cascade-children.helper.spec.ts"
+    },
+    {
+      "fingerprint": "3bdb8d411bce65c726a3fef7c258845b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/academic/programs.service.spec.ts"
+    },
+    {
+      "fingerprint": "71d696eb0b3f53b2e8082ec2603a73c8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/src/academic/subject-delete-guard.helper.spec.ts"
+    },
+    {
+      "fingerprint": "804b26700fa80bd229483d4d92a5d3b4",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/src/academic/subject-delete-guard.helper.spec.ts"
+    },
+    {
+      "fingerprint": "bc32b938206365121f2b20f127992ad2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/src/academic/subject-delete-guard.helper.spec.ts"
+    },
+    {
+      "fingerprint": "10eb9c81d3b6fc2df4eba5eac9baea41",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "backend/src/auth/applied-schema-fallback.spec.ts"
+    },
+    {
+      "fingerprint": "5e89d20d872d835fb3741338ce273627",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "backend/src/auth/auth-verification-challenge.helper.ts"
+    },
+    {
+      "fingerprint": "5160572b0cdc89f50c7ccf1d7c8b4b59",
+      "tool": "semgrep",
+      "rule": "javascript.jsonwebtoken.security.hardcoded-jwt-secret",
+      "path": "backend/src/auth/auth.integration.spec.ts"
+    },
+    {
+      "fingerprint": "f8b13a916ab2d48311aadb03d1e14772",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "backend/src/auth/mfa-policy.guard.spec.ts"
+    },
+    {
+      "fingerprint": "ac39645ef40f449300a7d9c3ac51cfcd",
+      "tool": "semgrep",
+      "rule": "javascript.jsonwebtoken.security.hardcoded-jwt-secret",
+      "path": "backend/src/auth/mfa-policy.guard.spec.ts"
+    },
+    {
+      "fingerprint": "d3500e2f3c87203ab21244485d40f8fa",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "backend/src/auth/signup-intents.service.ts"
+    },
+    {
+      "fingerprint": "3ed41d5d8d5eea03275890cbab16218b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/backup/backup-restore.service.spec.ts"
+    },
+    {
+      "fingerprint": "40ab44153714283b974e47a06cfe6c07",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/common/applied-schema-selects.spec.ts"
+    },
+    {
+      "fingerprint": "b1bdbd9187b5b105ea00b1a01faca35b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/common/applied-schema-selects.spec.ts"
+    },
+    {
+      "fingerprint": "dda49710defcb15807de120144bcf591",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/common/applied-schema-selects.spec.ts"
+    },
+    {
+      "fingerprint": "30dcef18589ecc987a93ce57efb9f764",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/src/common/controller-contract-invariants.spec.ts"
+    },
+    {
+      "fingerprint": "7529aca5177912036c982481d1bda2aa",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "backend/src/common/controller-contract-invariants.spec.ts"
+    },
+    {
+      "fingerprint": "7d526cb058f1d6906aabdbfe3fcbd16b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "backend/src/common/controller-contract-invariants.spec.ts"
+    },
+    {
+      "fingerprint": "7d526cb058f1d6906aabdbfe3fcbd16b#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "backend/src/common/controller-contract-invariants.spec.ts"
+    },
+    {
+      "fingerprint": "79d57f9bc03b90957522fc5fe9568fca",
+      "tool": "semgrep",
+      "rule": "javascript.jsonwebtoken.security.hardcoded-jwt-secret",
+      "path": "backend/src/common/guards/app-throttler.guard.spec.ts"
+    },
+    {
+      "fingerprint": "874432cd65c0636ca0224243035a67ab",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "backend/src/common/response-format.spec.ts"
+    },
+    {
+      "fingerprint": "a3dc795d9e0e0b4df4af95994069be25",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "backend/src/common/response-format.spec.ts"
+    },
+    {
+      "fingerprint": "0fedfa61716652425796bb5b2dc80484",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "backend/src/consents/consents.controller.spec.ts"
+    },
+    {
+      "fingerprint": "785b794b9eca011f324bad2f066959e1",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "backend/src/consents/consents.controller.spec.ts"
+    },
+    {
+      "fingerprint": "20f4e41dd0f19dbc51af963589967bf2",
+      "tool": "semgrep",
+      "rule": "javascript.node-crypto.security.gcm-no-tag-length",
+      "path": "backend/src/events/event-feed-cursor.service.spec.ts"
+    },
+    {
+      "fingerprint": "c229c7ac185850ba558a3d2c7e476fb2",
+      "tool": "semgrep",
+      "rule": "javascript.node-crypto.security.gcm-no-tag-length",
+      "path": "backend/src/events/event-feed-cursor.service.ts"
+    },
+    {
+      "fingerprint": "08ae5ecf3796e8fb3269f88ccd6a4f4b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/finance/finance-response-schema-generation.spec.ts"
+    },
+    {
+      "fingerprint": "08ae5ecf3796e8fb3269f88ccd6a4f4b#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/finance/finance-response-schema-generation.spec.ts"
+    },
+    {
+      "fingerprint": "87b9632300565ee9515cc638517d1117",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/finance/finance-response-schema-generation.spec.ts"
+    },
+    {
+      "fingerprint": "87b9632300565ee9515cc638517d1117#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/finance/finance-response-schema-generation.spec.ts"
+    },
+    {
+      "fingerprint": "45ca3f8bfce293255c034713cac5fb8a",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/finance/platform-stripe-configuration.helper.ts"
+    },
+    {
+      "fingerprint": "0ef7e29f446c0a4a12bd33c6e29ab48c",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "backend/src/finance/refund-create.helper.coverage-r124.spec.ts"
+    },
+    {
+      "fingerprint": "f5950ce862c4a8573f51816babe49755",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "backend/src/finance/refund-create.helper.coverage-r124.spec.ts"
+    },
+    {
+      "fingerprint": "099aeacac0233718d80bef4d3951f115",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.insecure-object-assign",
+      "path": "backend/src/finance/stripe-settlement.queries.ts"
+    },
+    {
+      "fingerprint": "ccd7f09a33eda8c1d87fb9df35ddc3f8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "backend/src/import/bulk-import-job.service.spec.ts"
+    },
+    {
+      "fingerprint": "01c15d110b991f7be91f0554b61ed998",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "backend/src/medical-records/medical-records-encrypted-columns.spec.ts"
+    },
+    {
+      "fingerprint": "d7087e1730d675d01c33d81caea4f13d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "backend/src/misc/misc-guardian-otp-delivery.service.ts"
+    },
+    {
+      "fingerprint": "5702918376f184aa3278ba3df431abeb",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "backend/src/notifications/report-card-email.service.ts"
+    },
+    {
+      "fingerprint": "465c6e4ac4a9b29146ba6e4d0a642b00",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "backend/src/onboarding/invitation-email.template.ts"
+    },
+    {
+      "fingerprint": "193195061ce809f6227ae15b5e98a057",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "backend/src/onboarding/invitations-management.service.ts"
+    },
+    {
+      "fingerprint": "5092b2ea40e066a744b29378e7f59b90",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "backend/src/onboarding/onboarding-otp.service.ts"
+    },
+    {
+      "fingerprint": "1326f13d1fb7cc99720054c3e66aa6ce",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "backend/src/owner/owner.controller.spec.ts"
+    },
+    {
+      "fingerprint": "ae21ee7477fe2f56a79906a2475b9989",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "backend/src/security/security-mfa-mutation-path.spec.ts"
+    },
+    {
+      "fingerprint": "4929777c5999de78fd478068963cf2ed",
+      "tool": "semgrep",
+      "rule": "javascript.jsonwebtoken.security.hardcoded-jwt-secret",
+      "path": "backend/src/security/security-mfa-mutation-path.spec.ts"
+    },
+    {
+      "fingerprint": "69702b5efe05f204542dadc67c0153a1",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.cors-misconfiguration",
+      "path": "backend/src/serverless.ts"
+    },
+    {
+      "fingerprint": "276cf5c92342cd59b49db4f558c9cb12",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "backend/src/students/students-transcript.service.spec.ts"
+    },
+    {
+      "fingerprint": "8ea2ea3a2a6161e0594d10a4b40457fc",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "backend/src/sync/sync-upsert.service.spec.ts"
+    },
+    {
+      "fingerprint": "6938dee14f85d5d15c36f950a802d8c0",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "backend/src/timetable/timetable-options.controller.spec.ts"
+    },
+    {
+      "fingerprint": "78f1865e390a358d024b3fc5d6fa53c7",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "backend/src/timetable/timetable-options.controller.spec.ts"
+    },
+    {
+      "fingerprint": "b23e202d54dbde87936dbc7d4442b948",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "backend/src/tvet/tvet-instructor-access.spec.ts"
+    },
+    {
+      "fingerprint": "1b7589756a1ec81b647d05159a9fc2f6",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "BLUEPRINT.md"
+    },
+    {
+      "fingerprint": "0b3465d643005790ef7aee27309f25ff",
+      "tool": "hadolint",
+      "rule": "DL3025",
+      "path": "Dockerfile"
+    },
+    {
+      "fingerprint": "9c9658e62006c2647d69e669b4e64d83",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json"
+    },
+    {
+      "fingerprint": "9c9658e62006c2647d69e669b4e64d83#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json"
+    },
+    {
+      "fingerprint": "12761533e3fa5182cc38025d165b4561",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/architecture/BLUEPRINT_TRACEABILITY_WORKING.json"
+    },
+    {
+      "fingerprint": "ab1527f7506b95ecb9fb92af5d2e3120",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/architecture/BLUEPRINT_TRACEABILITY_WORKING.json"
+    },
+    {
+      "fingerprint": "02e823e9b5c4dfa64702ea7391d0d814",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/a-independent.json"
+    },
+    {
+      "fingerprint": "69a73fade57cbd68f2d646e07165a036",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/a-independent.json"
+    },
+    {
+      "fingerprint": "ece95735d6eeaa33e72be1ba58871a7d",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/b-baseline.json"
+    },
+    {
+      "fingerprint": "0cefab00fc61d15384182d83af74a551",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/c-baseline.json"
+    },
+    {
+      "fingerprint": "a9d9cb0730e1de3b9e064371f7ac772c",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/architecture/blueprint-reviews/2026-09-13/final-amendments.json"
+    },
+    {
+      "fingerprint": "593bf04ec14aa76018c2b21bfbb2f1ef",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/architecture/bp-trace/04.md"
+    },
+    {
+      "fingerprint": "8356df2c5c6e1bb3bc5a0eedafc80f1f",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/product/DELIVERY_PLAN.md"
+    },
+    {
+      "fingerprint": "f1c650609bbb6fbab118313cb62db18d",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/product/PRODUCT_DEVELOPMENT_PLAN.md"
+    },
+    {
+      "fingerprint": "d13dae633cd50349e9ab9fdd48e3033f",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "docs/product/PRODUCT_SPEC.md"
+    },
+    {
+      "fingerprint": "3a4c24a40affb0b87b2ac49b0a02d92e",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "k6/README.md"
+    },
+    {
+      "fingerprint": "605d7b5af62d85f8c63a13b20ac70c64",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states-v2.mjs"
+    },
+    {
+      "fingerprint": "6ec02d7b6f58b5171e4f04d7a5c59a3c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states-v2.mjs"
+    },
+    {
+      "fingerprint": "7a5a9b1e09a4a794bd1388f50e9b1004",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states-v2.mjs"
+    },
+    {
+      "fingerprint": "e926675fa82f9daa97ea23b36090d2d3",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states-v2.mjs"
+    },
+    {
+      "fingerprint": "849021e96f29525dffede09ff92997c7",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/add-error-states-v2.mjs"
+    },
+    {
+      "fingerprint": "849021e96f29525dffede09ff92997c7#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/add-error-states-v2.mjs"
+    },
+    {
+      "fingerprint": "7ddbd91b0e24b2f66312237b1d33b365",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/add-error-states-v2.mjs"
+    },
+    {
+      "fingerprint": "442bac049b59d4d96f60de87b72764c9",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states-v3.mjs"
+    },
+    {
+      "fingerprint": "5327710384391c0195e4f7cf2c8ab2c7",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states-v3.mjs"
+    },
+    {
+      "fingerprint": "639f81b3d7e3f6546735cc33bb1b27e2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states-v3.mjs"
+    },
+    {
+      "fingerprint": "f889d89a8bd25163da4d5d48686de84e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states-v3.mjs"
+    },
+    {
+      "fingerprint": "341c542ca96494c4abe0088ed16d5ba5",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/add-error-states-v3.mjs"
+    },
+    {
+      "fingerprint": "341c542ca96494c4abe0088ed16d5ba5#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/add-error-states-v3.mjs"
+    },
+    {
+      "fingerprint": "cc7ddb9cffea9750835fcafc81a94c1d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/add-error-states-v3.mjs"
+    },
+    {
+      "fingerprint": "4d2f33604e58661b94c5aab9a801a6b7",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states.mjs"
+    },
+    {
+      "fingerprint": "bc8482c6d7b5f396176c193b1e8fa6e8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states.mjs"
+    },
+    {
+      "fingerprint": "c72a39765115b74a9d4a1c0fe270a0ed",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states.mjs"
+    },
+    {
+      "fingerprint": "e58de61d439a4721f32554d3ef013d0e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/add-error-states.mjs"
+    },
+    {
+      "fingerprint": "2745efd9cb1e59b5657de7cc281b1528",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/add-error-states.mjs"
+    },
+    {
+      "fingerprint": "2745efd9cb1e59b5657de7cc281b1528#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/add-error-states.mjs"
+    },
+    {
+      "fingerprint": "d50ddce6eca0748f2fbde584308ecabb",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/add-error-states.mjs"
+    },
+    {
+      "fingerprint": "3eba5d4a50b5569651c47670ac14c5ae",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/canonical-backend-verification.mjs"
+    },
+    {
+      "fingerprint": "023eb1b1828016dad807370a9cd88045",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-applied-schema-deps.mjs"
+    },
+    {
+      "fingerprint": "06f5c509591147c0731c33173133927d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-applied-schema-deps.mjs"
+    },
+    {
+      "fingerprint": "28783ca989783188d45d62e7d27912f2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-applied-schema-deps.mjs"
+    },
+    {
+      "fingerprint": "28783ca989783188d45d62e7d27912f2#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-applied-schema-deps.mjs"
+    },
+    {
+      "fingerprint": "3c46d29a9b920a19b96b30e67a1a1b39",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-applied-schema-deps.mjs"
+    },
+    {
+      "fingerprint": "c340fc78eaa030b41d4995522d05f986",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-applied-schema-deps.mjs"
+    },
+    {
+      "fingerprint": "c340fc78eaa030b41d4995522d05f986#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-applied-schema-deps.mjs"
+    },
+    {
+      "fingerprint": "c93a3e5bfbf0ee980561101562e0c1c1",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-applied-schema-deps.mjs"
+    },
+    {
+      "fingerprint": "aa42a8f5d63cf0bf2bc6775f2b0abbe4",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-direct-db-calls.mjs"
+    },
+    {
+      "fingerprint": "0c85c880286ea76ab5f78003d7292821",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-dto-column-bounds.mjs"
+    },
+    {
+      "fingerprint": "d7cc2904024be3d6d5b715aed1854c75",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-dto-column-bounds.mjs"
+    },
+    {
+      "fingerprint": "bdb2d3a9911d3bb16f3bf5ab0d524bad",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-flutter-async-test-waits.mjs"
+    },
+    {
+      "fingerprint": "c061290699f978944adf1941eec96bb7",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-flutter-async-test-waits.mjs"
+    },
+    {
+      "fingerprint": "8398fdc1034fa047b54ea471324ec0da",
+      "tool": "semgrep",
+      "rule": "javascript.browser.security.raw-html-join",
+      "path": "scripts/check-openapi-freshness.mjs"
+    },
+    {
+      "fingerprint": "147196e73852510a5c25b9bd21a1d8a9",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "scripts/check-portal-self-mocks.test.mjs"
+    },
+    {
+      "fingerprint": "81d8dbfe112268ea5bd91783a0d50209",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "scripts/check-portal-self-mocks.test.mjs"
+    },
+    {
+      "fingerprint": "9f99c2252caf02894d09feb79fa0dc16",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-redos",
+      "path": "scripts/check-pr-spec-contract.mjs"
+    },
+    {
+      "fingerprint": "9f99c2252caf02894d09feb79fa0dc16#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-redos",
+      "path": "scripts/check-pr-spec-contract.mjs"
+    },
+    {
+      "fingerprint": "42cdaa913e809233ea0f6d3e9c565c13",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-redos",
+      "path": "scripts/check-production-licenses.mjs"
+    },
+    {
+      "fingerprint": "b7f7c56bda914c5daeb3e960198ac756",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-redos",
+      "path": "scripts/check-production-licenses.mjs"
+    },
+    {
+      "fingerprint": "04be890f9403f836336b06a2fda9909a",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "scripts/check-ratchet-maintenance-policy.mjs"
+    },
+    {
+      "fingerprint": "4e544d3bd44db0bcd767a55e7af14336",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "scripts/check-ratchet-maintenance-policy.mjs"
+    },
+    {
+      "fingerprint": "4e544d3bd44db0bcd767a55e7af14336#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "scripts/check-ratchet-maintenance-policy.mjs"
+    },
+    {
+      "fingerprint": "d00f16317275c35b9d913e9b799be92c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "scripts/check-ratchet-maintenance-policy.mjs"
+    },
+    {
+      "fingerprint": "6438d0ac11038a4abd77dc3bc766d705",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/check-runtime-errors.js"
+    },
+    {
+      "fingerprint": "82c144803446d8a064828d149bef116c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/check-runtime-errors.js"
+    },
+    {
+      "fingerprint": "b9052f20c9c9258987372c7f10c5aeb2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/check-runtime-errors.js"
+    },
+    {
+      "fingerprint": "b9052f20c9c9258987372c7f10c5aeb2#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/check-runtime-errors.js"
+    },
+    {
+      "fingerprint": "e8f0d865300a7d96ac508bd118fb24d1",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-semgrep-money-patterns.mjs"
+    },
+    {
+      "fingerprint": "ce31deb6fa1e07be1c3b29f39d6251b6",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/check-spec-traceability.mjs"
+    },
+    {
+      "fingerprint": "3131c9bc675d168f4efbe876c595b65b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "scripts/check-spec-traceability.mjs"
+    },
+    {
+      "fingerprint": "ba4aa359c4a192cc40cc055858b58482",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-redos",
+      "path": "scripts/check-vendored-baseline-freshness.mjs"
+    },
+    {
+      "fingerprint": "98ff4978f7e7eb3ecb7e221e64cc8bb2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-redos",
+      "path": "scripts/check-web-mui-only.mjs"
+    },
+    {
+      "fingerprint": "0bc5eb3bf479b09d3767d9053facdbe9",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/ci-local-gates.sh"
+    },
+    {
+      "fingerprint": "0bc5eb3bf479b09d3767d9053facdbe9#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/ci-local-gates.sh"
+    },
+    {
+      "fingerprint": "0bc5eb3bf479b09d3767d9053facdbe9#3",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/ci-local-gates.sh"
+    },
+    {
+      "fingerprint": "0bc5eb3bf479b09d3767d9053facdbe9#4",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/ci-local-gates.sh"
+    },
+    {
+      "fingerprint": "5cd1b0139eb4aefc44a3fe3aff32fafe",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/ci-local-gates.sh"
+    },
+    {
+      "fingerprint": "5cd1b0139eb4aefc44a3fe3aff32fafe#2",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/ci-local-gates.sh"
+    },
+    {
+      "fingerprint": "21c92fe6c7da19770671495cfeac0129",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/comprehensive-system-audit.ts"
+    },
+    {
+      "fingerprint": "71f31490554ab8f25a44fd6299db347c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/comprehensive-system-audit.ts"
+    },
+    {
+      "fingerprint": "9d9704d47b0a31f4e496265400ff70bf",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/comprehensive-system-audit.ts"
+    },
+    {
+      "fingerprint": "f43888a2bb65ce35208b6404aec5c02b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/comprehensive-system-audit.ts"
+    },
+    {
+      "fingerprint": "448c6bd9caa1d6d743d6d127fc2b659e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/comprehensive-system-audit.ts"
+    },
+    {
+      "fingerprint": "448c6bd9caa1d6d743d6d127fc2b659e#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/comprehensive-system-audit.ts"
+    },
+    {
+      "fingerprint": "4627a906c4431e901222a65d189f89f9",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/comprehensive-system-audit.ts"
+    },
+    {
+      "fingerprint": "ffb50003f3557ca4d2bd3102ab831794",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/convert-inline-styles.cjs"
+    },
+    {
+      "fingerprint": "b88bf6d1696b92ef8e6c7fca7b834af8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/convert-inline-styles.cjs"
+    },
+    {
+      "fingerprint": "b88bf6d1696b92ef8e6c7fca7b834af8#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/convert-inline-styles.cjs"
+    },
+    {
+      "fingerprint": "169a5347bc97a7ba95b1efffb1fcf77e",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.regex_dos",
+      "path": "scripts/count-assertion-free-specs.py"
+    },
+    {
+      "fingerprint": "5e07067acc0f71a5a6703f650361aa4a",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users-correct.ts"
+    },
+    {
+      "fingerprint": "1d95aa121046053332fbe7da85347a19",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "3aa4e511dc3ff749637d55e5df07bd56",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "3e5968839570c8e55287b4c145eb7c9d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "6b4684ba459c320ebc7252daa2394c7c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "750a6d1460bc9ddee59848fa4df10d4c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "754034c57b56af7ca0827f70983c5457",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "88699467a0725b200a5c04c2ad1bce33",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "9fd9fd64ccf0401eb87b2f007bb2b97b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "c54c6118e5354f9f401d084ce9aa768f",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "c73b129e2c6c082dd8f492d5b045d375",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "c743c2b72d02ce6f875738fbe348ad97",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "d12faf4ef4aa235d5f21913db201dfb8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/create-test-users.ts"
+    },
+    {
+      "fingerprint": "085638843d95e5f46ce955ebe816e23d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "13289ffd9428d335934aee843297eecf",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "13289ffd9428d335934aee843297eecf#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "24ff242f19715325c35a9d701cae855c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "5dfff9317fb3a69cc26fe2701d495b32",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "80c2393d66096e16599ef5ba9bad0b30",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "f5703620b24edae9153a3760991bf85a",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "2d9ed5b8d2de4a4d651910f41e4d3ce9",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "722af178ed3f2ff60961b628b6f7d232",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "781c8b93b947ed47ff66859051dc3a32",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "9919b62132c1bc57613a66c33e0882cd",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "9919b62132c1bc57613a66c33e0882cd#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "f7de2d1e8fc8e323220f8b7a3ea8cc36",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/cto-production-readiness-scan-fast.js"
+    },
+    {
+      "fingerprint": "58ac2d0699c2a680456b9a9e1f707bbe",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/cto-production-readiness-scan.js"
+    },
+    {
+      "fingerprint": "7fb660101b3c294b1ea1f95e936e3d0a",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/cto-production-readiness-scan.js"
+    },
+    {
+      "fingerprint": "bb6673e78873a0c199264af8f72067d0",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/cto-production-readiness-scan.js"
+    },
+    {
+      "fingerprint": "b27071392a10584ee98537f65551f184",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/cto-production-readiness-scan.js"
+    },
+    {
+      "fingerprint": "b64894010dbe8937b3a5a38a4feb3038",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/cto-production-readiness-scan.js"
+    },
+    {
+      "fingerprint": "fd3e80044456934b879ab20ea8e89f90",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/cto-production-readiness-scan.js"
+    },
+    {
+      "fingerprint": "519d49c89ca8524871195fdeb3d4134c",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/central_verification.py"
+    },
+    {
+      "fingerprint": "b2ae823188b802bed8ef9a4b4701e5a3",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/masterpiece/control_plane.py"
+    },
+    {
+      "fingerprint": "f6477a51e44e19ff62a9fc9abcbf1a62",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/detector_profiles.py"
+    },
+    {
+      "fingerprint": "184b15252d5b29dbcb021d68b44ba7f2",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/engineering_graph_runtime.py"
+    },
+    {
+      "fingerprint": "6d9203a711f57aee752080d63ae81f56",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-os-exec-audit",
+      "path": "scripts/masterpiece/graph_blueprint_capture.py"
+    },
+    {
+      "fingerprint": "c3fc56af7a44947bc0ffd9eba1ba1318",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-os-exec-tainted-env-args",
+      "path": "scripts/masterpiece/graph_blueprint_capture.py"
+    },
+    {
+      "fingerprint": "a682ba870f3df3fb32c6cbe5e8018135",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_check_worker.py"
+    },
+    {
+      "fingerprint": "bacdf326b739f5f85eb4223a13527ae0",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_check_worker.py"
+    },
+    {
+      "fingerprint": "297432312a1e0fe850376f7a89517eaa",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/graph_controller.py"
+    },
+    {
+      "fingerprint": "74d792da8d5a0d11ba0c02c59f5fce5b",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_controller.py"
+    },
+    {
+      "fingerprint": "b188ec26bb52d0a4909afefc24734107",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_dashboard.py"
+    },
+    {
+      "fingerprint": "358cd35cbcbf63db01e255c3858a6edf",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_dashboard.py"
+    },
+    {
+      "fingerprint": "3a72d36778aa9792d0e67dee2260087f",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_execution.py"
+    },
+    {
+      "fingerprint": "52593665c3cd440f071d6f704ceb9e24",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/graph_execution.py"
+    },
+    {
+      "fingerprint": "38275e29e851e0482ce153fb928a6632",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_execution.py"
+    },
+    {
+      "fingerprint": "4647bfd4e7107dc974d18ff0ae2d93c9",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_execution.py"
+    },
+    {
+      "fingerprint": "038b11891332fdd8339e873191dc11db",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_ge_bridge.py"
+    },
+    {
+      "fingerprint": "3679fefa7896839bf8557cae10fe5fcd",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_ge_bridge.py"
+    },
+    {
+      "fingerprint": "8b568fe8111a11ed1a1023f67d8175a1",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_ge_bridge.py"
+    },
+    {
+      "fingerprint": "f40ac623202a4d8f6968b5c2e76f31a8",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_ge_bridge.py"
+    },
+    {
+      "fingerprint": "0c8f898f5efcd9d0bf770658b655e1dd",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_generated.py"
+    },
+    {
+      "fingerprint": "b42014e4300181960f04c2412d716b43",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_generated.py"
+    },
+    {
+      "fingerprint": "db0fcedc741480ed2ce71cab78712e8f",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_git_publication.py"
+    },
+    {
+      "fingerprint": "26d7d320d2453176e2945e2b11e48e88",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "a0e6343329800a7fa6a3804ca5233934",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "d9751e156fe8f460889aa82736d60543",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "fc64507833b8233dcb8263076d21436d",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "260f4f0d07678fc668fe76de8123d8db",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "30d323a4d2a6aa950416320adc6c9dde",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "3f0c64d11c75ec1c0bdbe5f7671f6c0f",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "954508c4d56c7bd56eb3943532e2fa4a",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "a4ada642106f77eecf529dbc14eaf378",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "cdc3f41e492e02e89acfd89c6906e101",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "d4f03b759bde4147842f5a69d0422814",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "d833924b7c5731031bab85140102b311",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "ef523ee5bfcf554a6692491fdf3a0aca",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_lifecycle.py"
+    },
+    {
+      "fingerprint": "036d55c1b3411d8a47f1177fa1f5aaff",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_product_execution.py"
+    },
+    {
+      "fingerprint": "437bdb166aba2b5bd9754c65f011d3bf",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_product_execution.py"
+    },
+    {
+      "fingerprint": "8a6ddc4d822615e8ad5d092f8320b25b",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_product_execution.py"
+    },
+    {
+      "fingerprint": "c647658198e2b480cd8c51833b46e702",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_product_execution.py"
+    },
+    {
+      "fingerprint": "c800b2c6239fd551a8db5503eced3e4c",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_product_execution.py"
+    },
+    {
+      "fingerprint": "cc2ce94038c4ed7d4052cc66478112f0",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_product_execution.py"
+    },
+    {
+      "fingerprint": "d817ba2cce71c6d723746fbb9bb44a3c",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_product_execution.py"
+    },
+    {
+      "fingerprint": "e2468ab888bdb53a4f03ceed4e7b0d9d",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_product_execution.py"
+    },
+    {
+      "fingerprint": "f3fa3803f2221b48b455164f746a8007",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/graph_product_execution.py"
+    },
+    {
+      "fingerprint": "66dc58c1ae0ef857aace65375cb00d91",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/graph_repairs.py"
+    },
+    {
+      "fingerprint": "e61a312d1b55d755e6082915ba2948e2",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/graph_repairs.py"
+    },
+    {
+      "fingerprint": "1bbf4e2ecbe31e667d82b29e9243d79b",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_repairs.py"
+    },
+    {
+      "fingerprint": "8024e43bcb259d89cc3154dd97ebfb14",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_repairs.py"
+    },
+    {
+      "fingerprint": "8ea535775c05af55961103f005bda29e",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/graph_repairs.py"
+    },
+    {
+      "fingerprint": "e71fbc4aea7ca8818cf5e6063eb7373b",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/loop.py"
+    },
+    {
+      "fingerprint": "354273b6d339c8815d97b352bca4d128",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.subprocess-shell-true",
+      "path": "scripts/masterpiece/loop.py"
+    },
+    {
+      "fingerprint": "fc430bda26efd533306e6a5e64a5f607",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/masterpiece/run-clause-recovery.mjs"
+    },
+    {
+      "fingerprint": "4e22f9350225b8c8beda1a99e8e1a29e",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/masterpiece/state.json.bak"
+    },
+    {
+      "fingerprint": "70afa2db0827a5fa0d5aa7f9f2cd6c85",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/masterpiece/state.json"
+    },
+    {
+      "fingerprint": "a5d9f8c516fde8557868b239a294d60a",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_control_plane.py"
+    },
+    {
+      "fingerprint": "aa6901128f59c2290970bd3aadb78019",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_control_plane.py"
+    },
+    {
+      "fingerprint": "d987f333c881ab07f005afd4bc7e21c5",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_control_plane.py"
+    },
+    {
+      "fingerprint": "05b0d03e1a00133b17dc7685be1f53c0",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_coverage_contract.py"
+    },
+    {
+      "fingerprint": "022088ab68c5eac25255726d06c97220",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_engineering_graph_runtime.py"
+    },
+    {
+      "fingerprint": "a2849a485d2418b3aef79fe20d7b3ba8",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_engineering_graph_runtime.py"
+    },
+    {
+      "fingerprint": "b1d7af152847cdb031d1d431b92d2027",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_engineering_graph_runtime.py"
+    },
+    {
+      "fingerprint": "ef4469d1afe586de98dcf984c24c8d46",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_engineering_graph_runtime.py"
+    },
+    {
+      "fingerprint": "f0ecb15b32413c880fe126533cd57c92",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_engineering_graph_runtime.py"
+    },
+    {
+      "fingerprint": "f19bd6905f07e0d0ad0790a71bd9ee80",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_engineering_graph_runtime.py"
+    },
+    {
+      "fingerprint": "b20a2edf4cd2464324757fcff76964ee",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_engineering_graph.py"
+    },
+    {
+      "fingerprint": "1f6880e6a9789dc662cb2ffe76065916",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_authorities.py"
+    },
+    {
+      "fingerprint": "6b270a6ccb1ab30d386ef081d5428cd0",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_authorities.py"
+    },
+    {
+      "fingerprint": "e08fb799f3ce42ec5614c19d9fda7d70",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_authorities.py"
+    },
+    {
+      "fingerprint": "89238b714aa8ad6b19c53c2738b83b58",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.exec-detected",
+      "path": "scripts/masterpiece/test_graph_authorities.py"
+    },
+    {
+      "fingerprint": "1f0b0087260ac7e4452b662731e238fd",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_authorities.py"
+    },
+    {
+      "fingerprint": "49ee52207c263b0bb6b6177d7e6a16a1",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_controller.py"
+    },
+    {
+      "fingerprint": "b9483d0f0fc7f38129f9213da500d053",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_controller.py"
+    },
+    {
+      "fingerprint": "ca49339e4a26ba7f873f0a6da1065d74",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_controller.py"
+    },
+    {
+      "fingerprint": "17705ca4b56988dc4bba59757e3e6ebf",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_controller.py"
+    },
+    {
+      "fingerprint": "0d64d726cf754a48f68642f00b028256",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_dashboard.py"
+    },
+    {
+      "fingerprint": "1bb2a3caa202976f225aeee3514e4df4",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_dashboard.py"
+    },
+    {
+      "fingerprint": "a01c8878c377bfdb6cfb78c4391c7a2b",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_dashboard.py"
+    },
+    {
+      "fingerprint": "a18fa494b0960ba9f843fa9fe4eb857d",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_dashboard.py"
+    },
+    {
+      "fingerprint": "aea745c78603c0666d8de4d181f61904",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_dashboard.py"
+    },
+    {
+      "fingerprint": "b3d38c5a5cd54d786351170c631f104d",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_dashboard.py"
+    },
+    {
+      "fingerprint": "bf06c5ead6b7665ff1e2de2be9021971",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_dashboard.py"
+    },
+    {
+      "fingerprint": "c506d86ad59eeb90a5561d7e44caaf6a",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_dashboard.py"
+    },
+    {
+      "fingerprint": "c747626ab3ba04b5fa5661f879fac2c3",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_dashboard.py"
+    },
+    {
+      "fingerprint": "50c03499e9bc6bef8c4550f3df6a3b64",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "9c839a00b75defc5d5fe99cf05ae1960",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "e121c46be94396732b8a8970cde5e639",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "e670d421fcb024cc9b8b3e05bb90d352",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "f2f3c54cfcb0c76688b8069ac05ea9b6",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "05a04e765d441c75530441989dfe0dfa",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "18f3e0275c97aa3669eb59f46f0e59ca",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "1cab2de80624ff27171fe545bffd50eb",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "5a0bbb726e40f9694b80a54313520628",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "6fcb849babcd10961c9c5daa7fd4dc05",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "9d327f48e07ff1a75b71f426d8d1e661",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_execution.py"
+    },
+    {
+      "fingerprint": "61a6fe54bb8e74cb5cf986f69a9f1e22",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.insecure-file-permissions",
+      "path": "scripts/masterpiece/test_graph_ge_bridge.py"
+    },
+    {
+      "fingerprint": "abba314157c5b642e30325edddef0e69",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.insecure-file-permissions",
+      "path": "scripts/masterpiece/test_graph_ge_bridge.py"
+    },
+    {
+      "fingerprint": "d12519d59ae36f85c36e56603cff36ae",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.insecure-file-permissions",
+      "path": "scripts/masterpiece/test_graph_ge_bridge.py"
+    },
+    {
+      "fingerprint": "d12519d59ae36f85c36e56603cff36ae#2",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.insecure-file-permissions",
+      "path": "scripts/masterpiece/test_graph_ge_bridge.py"
+    },
+    {
+      "fingerprint": "662c681a9380ed0b9136acb8f74a2cfd",
+      "tool": "semgrep",
+      "rule": "python.lang.security.insecure-hash-algorithm-sha1",
+      "path": "scripts/masterpiece/test_graph_git_publication.py"
+    },
+    {
+      "fingerprint": "86576cfaade79569a756abb381da3eb2",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_handoffs.py"
+    },
+    {
+      "fingerprint": "e4857f7d95b2ff500a7ed2f007a54f43",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/test_graph_handoffs.py"
+    },
+    {
+      "fingerprint": "433f86f9d3e391d6bbd11d5cc8fa99b3",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_handoffs.py"
+    },
+    {
+      "fingerprint": "0d7859e2a59ef6d34f625976ac2262ee",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_integration.py"
+    },
+    {
+      "fingerprint": "3fc435589d14e8302e22797efb0c2188",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_integration.py"
+    },
+    {
+      "fingerprint": "ac8fedf222e6738b22098eeacdb11085",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_integration.py"
+    },
+    {
+      "fingerprint": "2dbb9bec37b75449879a97f7b2545abd",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.exec-detected",
+      "path": "scripts/masterpiece/test_graph_integration.py"
+    },
+    {
+      "fingerprint": "e0ca1935c632204f6e162b462c42d99c",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_product_compact.py"
+    },
+    {
+      "fingerprint": "4932b968ae46fad7e64f54698394542e",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_product_execution.py"
+    },
+    {
+      "fingerprint": "6a34ede58e985c56d061799d772baf03",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.non-literal-import",
+      "path": "scripts/masterpiece/test_graph_product_execution.py"
+    },
+    {
+      "fingerprint": "bfe8920aff73d58ff4b06e387c7e27b3",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_product_tasks.py"
+    },
+    {
+      "fingerprint": "af99b2a5a92b335ed15c4825b59d19a1",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "1e1e21556104f8ae3f8a39f747712e6a",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "69e444cee0743ff91aadd01af1105b55",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "a2fc25008a58e1c26a7a61a939ba610a",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "daaa96aeb22dae5cc8d58ce7cee8d8c4",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "f10dac3cb548e8c9eb9d9beb950e1e25",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.formatted-sql-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "01f87888e30113eedce286c044d1b64b",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "15c13af074c097b9eebb56f249baa7d4",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "1a4b30a590dfaf8b065d589900c2c6fe",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "3499301613378f1b19d297f70980ee1d",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "3c317ad39f6afc9e4603dfa98d19d5ff",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "80f9cd118ceaf923f3113fe041d578e8",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "ab9cb09e5c4437aaf6f191625a449472",
+      "tool": "semgrep",
+      "rule": "python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+      "path": "scripts/masterpiece/test_graph_scopes.py"
+    },
+    {
+      "fingerprint": "1f2e7786566688898c6e38f7f7ea8a30",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_loop_learning.py"
+    },
+    {
+      "fingerprint": "233c498a853f2f6bb3e84b02fb3f573c",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+      "path": "scripts/masterpiece/test_loop_learning.py"
+    },
+    {
+      "fingerprint": "0b34af614c70951b3bb21a0dde8bc37d",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_reachability.py"
+    },
+    {
+      "fingerprint": "0b34af614c70951b3bb21a0dde8bc37d#2",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_reachability.py"
+    },
+    {
+      "fingerprint": "0b34af614c70951b3bb21a0dde8bc37d#3",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_reachability.py"
+    },
+    {
+      "fingerprint": "0b34af614c70951b3bb21a0dde8bc37d#4",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_reachability.py"
+    },
+    {
+      "fingerprint": "160974c593e09a27d9076465bfa99104",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_reachability.py"
+    },
+    {
+      "fingerprint": "5b51f2344cad3fb1e2997350950dbad4",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_reachability.py"
+    },
+    {
+      "fingerprint": "73f061bac7cec28532a0fd52d255563c",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_reachability.py"
+    },
+    {
+      "fingerprint": "bbe9f3d2d33d35b94a6a904f3083178f",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_reachability.py"
+    },
+    {
+      "fingerprint": "f10c86e4ce98aef3328b4d88aa9fc6ce",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_reachability.py"
+    },
+    {
+      "fingerprint": "f4920fcc7da1e19718989fb1df445aff",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/masterpiece/test_reachability.py"
+    },
+    {
+      "fingerprint": "bcf0731de85884618ec6f0cfdafdfc18",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/migration-credential-scan.mjs"
+    },
+    {
+      "fingerprint": "d27ab0d07a1760f463e6cc97c65fdc1f",
+      "tool": "gitleaks",
+      "rule": "stripe-access-token",
+      "path": "scripts/migration-credential-scan.mjs"
+    },
+    {
+      "fingerprint": "036bf0ec4b10903d875bfc6b9d2d3f39",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "0f79df00a7fef53b0a519cbf4a6c2a3f",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "308c79532c3a2bed65b772fec9e00cf2",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "31d0d3e000e4bae6b7f58f83da6caf4e",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "448cd5afc56cf96bd892d6c46062c8e8",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "4d0e4b1339c93deb0dc7956e1f4f8bce",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "62ec4bbb4e38814dc0aea8ffcde7f2cb",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "7d24047a27666090240810d9a6312c6c",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "80a7066c59857a2c2fcdb3e783052f72",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "81871289f0941d6c7de0f6077b139721",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "bc3abe814398285511df27441d7d69c1",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "f1d57c4cbfd646c3a874ab33e6fa2875",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.audit.xss.mustache.template-explicit-unescape",
+      "path": "scripts/mobile-dart-sdk/templates/model.mustache"
+    },
+    {
+      "fingerprint": "1d593056447092dd64fa95a3c7dcf73b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/performance-baseline.js"
+    },
+    {
+      "fingerprint": "61a2aa7b1b54b7be6d2f2ae44640e0b1",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/performance-baseline.js"
+    },
+    {
+      "fingerprint": "12dc9b0322eb22c3229b8445561383c2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/performance-baseline.js"
+    },
+    {
+      "fingerprint": "3556e66d87d8d97f3b7e931a0cd48211",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/portal-shard-runner.test.mjs"
+    },
+    {
+      "fingerprint": "fa3fd4f06e40c5db417c98bf066639b9",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "scripts/portal-typecheck-diagnostics.mjs"
+    },
+    {
+      "fingerprint": "0a05d995c0de7f7f29d8a9d9ec402409",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/production-verification.mjs"
+    },
+    {
+      "fingerprint": "d44810c4ed14d14a0efe3ed64ebbe705",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/production-verification.mjs"
+    },
+    {
+      "fingerprint": "0b246212e236141c5c87d7bfcb2057e8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/quick-verification.js"
+    },
+    {
+      "fingerprint": "a6096e9fa05672b8873589768ecf3ae1",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/quick-verification.js"
+    },
+    {
+      "fingerprint": "ac6e127b7d6c55e43812e7f85b1d7227",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/quick-verification.js"
+    },
+    {
+      "fingerprint": "55c3791e2bb3f517928471b58545fe0b",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/quick-verification.js"
+    },
+    {
+      "fingerprint": "595cc3762f25500a636eeccfd2d19f91",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/quick-verification.js"
+    },
+    {
+      "fingerprint": "9971baca0150b4690b547424866e9375",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/quick-verification.js"
+    },
+    {
+      "fingerprint": "2151063d938b621ecb481efbfe12a5a9",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/refactor_public_users.mjs"
+    },
+    {
+      "fingerprint": "4c19a6ef2a536fd7217a393ac4d6cb8f",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/refactor_public_users.mjs"
+    },
+    {
+      "fingerprint": "f3d9952b1dbc37f84fea82df42c0536f",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/refactor_public_users.mjs"
+    },
+    {
+      "fingerprint": "227636e691984069462133e6b780df90",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/refactor_public_users.mjs"
+    },
+    {
+      "fingerprint": "087c136ffd5413366b7e28821fc18383",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "2c3ebce83950c5d0fa9e32b5c80197d1",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "54f62b9704772683701b0266bb6bf6f2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "583d58fe1040297ce9459bb24be3f602",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "8940dcf525cc718a8e02cf0342166450",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "925c6723d7d68a34df808dc878a2bf0d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "a7501be68d216e51f8845d7770391f1e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "adb604f800e4c6ff0a029ed62d7c7708",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "b018e9290431bb539c53920e62218738",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "c92ad1938af8781a787c22de5cb0910f",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "ed1c6488cf70341a981de92ce13946dc",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "fbe6d26ba78c82d236a2f078fe321801",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-edge-unchecked-writes.mjs"
+    },
+    {
+      "fingerprint": "0610a8f67520610ab23155e4c1b56528",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-unbounded-materialization.mjs"
+    },
+    {
+      "fingerprint": "5bbf028999d9fa55ea03d5854dffc0e3",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-unbounded-materialization.mjs"
+    },
+    {
+      "fingerprint": "b00ee47b8cb2868d66b2868c977a11d1",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/scan-unbounded-materialization.mjs"
+    },
+    {
+      "fingerprint": "0eaf5086d3735f01c58b78058a0e4a55",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/security-audit.js"
+    },
+    {
+      "fingerprint": "29fa6f47754c892594d718f168bee0b9",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/security-audit.js"
+    },
+    {
+      "fingerprint": "b113d0573c80e2e3799952dae00949fe",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/security-audit.js"
+    },
+    {
+      "fingerprint": "b113d0573c80e2e3799952dae00949fe#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/security-audit.js"
+    },
+    {
+      "fingerprint": "74be8b419c6fa33c4c162418e83a0686",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/security-audit.js"
+    },
+    {
+      "fingerprint": "74be8b419c6fa33c4c162418e83a0686#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/security-audit.js"
+    },
+    {
+      "fingerprint": "a8aa2ed342af7f6c1363917cfc36a651",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/setup-local-supabase.sh"
+    },
+    {
+      "fingerprint": "8655ced84af2c4c11e913d2f34bd09ff",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/sprint2_test.py"
+    },
+    {
+      "fingerprint": "33b98600905960240188b5dc440de330",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+      "path": "scripts/sprint2_test.py"
+    },
+    {
+      "fingerprint": "2654f51373cb309223c1440d55fcd82b",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/sprint4_test.py"
+    },
+    {
+      "fingerprint": "1619aad89e3d62093afd9d1433decb8c",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+      "path": "scripts/sprint4_test.py"
+    },
+    {
+      "fingerprint": "aa99aa42d533efc0b9ec878aff0002bc",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-deploy-smoke-workflows.py"
+    },
+    {
+      "fingerprint": "fcde2a73e6c4942d4e258aa7e127905a",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-deploy-smoke-workflows.py"
+    },
+    {
+      "fingerprint": "55841793740beb0f4bea0e2cfbfe0d70",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-schema-validation-guards.py"
+    },
+    {
+      "fingerprint": "b310441c60b67833a69bbca0ef658eeb",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-schema-validation-guards.py"
+    },
+    {
+      "fingerprint": "e141085c22945988bd241135ee59b451",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-schema-validation-guards.py"
+    },
+    {
+      "fingerprint": "1381400995adf60ad84b87f5e31a5782",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-security-workflow-guards.py"
+    },
+    {
+      "fingerprint": "6f97cb7e677dfe66661bb27123deeee6",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-security-workflow-guards.py"
+    },
+    {
+      "fingerprint": "718049d8556be5b300b524011597dacb",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-security-workflow-guards.py"
+    },
+    {
+      "fingerprint": "0ac56586303e0a4fa45c74282e0c32dd",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+      "path": "scripts/test-security-workflow-guards.py"
+    },
+    {
+      "fingerprint": "283e15d14dfbd329186acdc2e09e5d5b",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+      "path": "scripts/test-security-workflow-guards.py"
+    },
+    {
+      "fingerprint": "44855299f50f5e1702fd2c6663d967d9",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+      "path": "scripts/test-security-workflow-guards.py"
+    },
+    {
+      "fingerprint": "471cc446d4b6eaf36213620a7e24215d",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/test-verification-workflow-guards.py"
+    },
+    {
+      "fingerprint": "70fb42f63b35fdb3be6e749579287539",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/test-verification-workflow-guards.py"
+    },
+    {
+      "fingerprint": "af5ca74abd2a2dca0e0042b445bcaa6f",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/test-verification-workflow-guards.py"
+    },
+    {
+      "fingerprint": "d82b68897c0a60ed75ced1aba3b53ebf",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "scripts/test-verification-workflow-guards.py"
+    },
+    {
+      "fingerprint": "05b1de14a0a70c446b4ffa06cd9bba8c",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-verification-workflow-guards.py"
+    },
+    {
+      "fingerprint": "13a9a97691b6a870152f48c68c4e4f3c",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-verification-workflow-guards.py"
+    },
+    {
+      "fingerprint": "72ddf64928cb7a21b0f9dd8fec741ce4",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-verification-workflow-guards.py"
+    },
+    {
+      "fingerprint": "a80c84670b70ddb29fb744bcf3287324",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-verification-workflow-guards.py"
+    },
+    {
+      "fingerprint": "aeac1e4a40a67d871611a0fd018b01be",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-verification-workflow-guards.py"
+    },
+    {
+      "fingerprint": "c802ad98d4b8e4b0aef1ca57144f38a5",
+      "tool": "semgrep",
+      "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+      "path": "scripts/test-verification-workflow-guards.py"
+    },
+    {
+      "fingerprint": "668c572d2c41fdbcceb1c4595b7ca38e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/tw-to-mui-codemod.mjs"
+    },
+    {
+      "fingerprint": "830abfd5a59347c2c5c04e4be39ed1f4",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/tw-to-mui-codemod.mjs"
+    },
+    {
+      "fingerprint": "a18497aeed3cf946919b9194aff84d79",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.incomplete-sanitization",
+      "path": "scripts/tw-to-mui-codemod.mjs"
+    },
+    {
+      "fingerprint": "3f6c1f60a734ecb8f32df3d5d38f3dc3",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "6eb38623bdf502bbc2388012dc541b47",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "94196ab3a0d67b7fca964993245f8c60",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "b525e99cc8895a3f1f34368c9abe03d3",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "bcdc1c28261986cb0808bef1e66ab721",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "fb0b221da469e073c3c7bcf01cd60feb",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "1edc7d1dcf512cf6803319be026350e0",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "29842b508ddd0be37b717e1dfd4ab4ae",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "6367280fe4deab10ec27a28f14b36382",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "b0771ceadbf2322c682ad4c547b10f7e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "e00441a47f0cfe0e5de9018179715049",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "e00441a47f0cfe0e5de9018179715049#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/validate-deployment-checklist.cjs"
+    },
+    {
+      "fingerprint": "0161e2ba0503504545e3df0625fff5f9",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "scripts/validate-schema.js"
+    },
+    {
+      "fingerprint": "80f68a85ebecadb3e5add51714ae7a21",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/validate-schema.ts"
+    },
+    {
+      "fingerprint": "7e51a06c9764a5a8e74b4815d034b912",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/validate-schema.ts"
+    },
+    {
+      "fingerprint": "7e51a06c9764a5a8e74b4815d034b912#2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal",
+      "path": "scripts/validate-schema.ts"
+    },
+    {
+      "fingerprint": "acc399c3089db584e4a86a569dec2dc7",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-fs-filename",
+      "path": "scripts/verify-production-readiness.cjs"
+    },
+    {
+      "fingerprint": "cb5226c831114b9550886572c55d307e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "supabase/functions/_shared/report-pagination-wiring_test.ts"
+    },
+    {
+      "fingerprint": "86c4f5c0d4cd11f385758d0d651fc206",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.injection.tainted-sql-string",
+      "path": "supabase/functions/bulk-create-users/index.ts"
+    },
+    {
+      "fingerprint": "25325fb27e919c752cbd66efb5661fb2",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "supabase/functions/bulk-create-users/index.ts"
+    },
+    {
+      "fingerprint": "536be03d79b01c0f137221fe41eb347d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "supabase/functions/bulk-create-users/index.ts"
+    },
+    {
+      "fingerprint": "c7c1f50beb76e080607b867181f901f8",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "supabase/functions/bulk-create-users/index.ts"
+    },
+    {
+      "fingerprint": "ed6dfc22d7900b312f24d3e960442d06",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "supabase/functions/bulk-create-users/index.ts"
+    },
+    {
+      "fingerprint": "9ea2efb30a45f69766e60cb7ae2a363c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "supabase/functions/bulk-import-execute/index.ts"
+    },
+    {
+      "fingerprint": "fbd055f1cc43a945db2b01705c51fbbf",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "supabase/functions/cleanup-test-users/authorization-scope_test.ts"
+    },
+    {
+      "fingerprint": "659102ab63f5b3188b3486f8034a3012",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "supabase/functions/compute-usage-snapshot/lifecycle-filter_test.ts"
+    },
+    {
+      "fingerprint": "4a3a533e070775ab5497a000b5f0595a",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "supabase/functions/create-stripe-payment-intent/pending-cooldown_test.ts"
+    },
+    {
+      "fingerprint": "570cf9650621e4ddf1b0a490879b6651",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "supabase/functions/create-stripe-payment-intent/subscription-collection-lifecycle_test.ts"
+    },
+    {
+      "fingerprint": "19c548516e7dc458abfe1d62b2d72af5",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "supabase/functions/download-submissions/index_test.ts"
+    },
+    {
+      "fingerprint": "0b572b887ca7d742cfc3d7d9065b828e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-pdf-report/index.ts"
+    },
+    {
+      "fingerprint": "45f66d9d04273523486c84de99f2b671",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-pdf-report/index.ts"
+    },
+    {
+      "fingerprint": "6ee0a1014f77c08eab4a6182612a1bd0",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-pdf-report/index.ts"
+    },
+    {
+      "fingerprint": "81f36b3e0cbc7b5cd35de7c1fc1f5b14",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-pdf-report/index.ts"
+    },
+    {
+      "fingerprint": "8964eac80c1e707449a22ea4813d9b33",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-pdf-report/index.ts"
+    },
+    {
+      "fingerprint": "b27caaceb19a91f56a3fb4f0c16efcfa",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-pdf-report/index.ts"
+    },
+    {
+      "fingerprint": "d5406c6f5ff73b602de4446c5469bcbf",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-receipt-pdf/index.ts"
+    },
+    {
+      "fingerprint": "02f1c5feda5aaf78f6b5173ce5001b5d",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-report-card/index.ts"
+    },
+    {
+      "fingerprint": "953beb9614934d13b5b0bfac8de5e486",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-report-card/index.ts"
+    },
+    {
+      "fingerprint": "e0003911ff2aa9e0ee67cc6a81abba30",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-report-card/index.ts"
+    },
+    {
+      "fingerprint": "121a09621ce668387b1971666d9c4971",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-subscription-invoice-pdf/invoice-rendering.ts"
+    },
+    {
+      "fingerprint": "51c37c1ba4d2b915f070f218c975ce86",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-subscription-invoice-pdf/invoice-rendering.ts"
+    },
+    {
+      "fingerprint": "de305f0b23fef43ed0d97bba53f9f57c",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/generate-subscription-invoice-pdf/invoice-rendering.ts"
+    },
+    {
+      "fingerprint": "07255c3608841cb0f75f09e892af9d09",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "supabase/functions/get-integration-credentials/credential-view_test.ts"
+    },
+    {
+      "fingerprint": "1c3d6598bd33bbfe008ca5dff4f7dc72",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "supabase/functions/get-integration-credentials/credential-view_test.ts"
+    },
+    {
+      "fingerprint": "fca36a04a2091d91e1879804e8dad28b",
+      "tool": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "supabase/functions/get-integration-credentials/credential-view_test.ts"
+    },
+    {
+      "fingerprint": "d4493216eca1eafd36f902b132a594cc",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "supabase/functions/get-platform-stripe-settings/settings-contract.ts"
+    },
+    {
+      "fingerprint": "374dcf4e8d138ee1aefa9103ac096420",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.injection.tainted-sql-string",
+      "path": "supabase/functions/onboarding-group/index.ts"
+    },
+    {
+      "fingerprint": "18a60b2aa7e31387c14d5546f8284083",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "supabase/functions/onboarding-group/index.ts"
+    },
+    {
+      "fingerprint": "9990b730ae3785e674b6b21eced385df",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "supabase/functions/onboarding-group/index.ts"
+    },
+    {
+      "fingerprint": "c9588998ab0bd77f6aecc42a1d9cba24",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/send-email-otp/index.ts"
+    },
+    {
+      "fingerprint": "99a9c78ba157ae6ab078559be351aa02",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/send-invitation-email/email-template.ts"
+    },
+    {
+      "fingerprint": "97c7d93fba621a67e805960262e623c1",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unknown-value-with-script-tag",
+      "path": "supabase/functions/send-invitation-email/index_test.ts"
+    },
+    {
+      "fingerprint": "b3e33ce6ca0ac20499fa575a9cc414cb",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unknown-value-with-script-tag",
+      "path": "supabase/functions/send-invitation-email/index_test.ts"
+    },
+    {
+      "fingerprint": "7b3991b539734277669271ccdb19b81e",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "supabase/functions/send-resume-email/index.ts"
+    },
+    {
+      "fingerprint": "dc1ef22a64c9a3f9d1073d591b2f34d3",
+      "tool": "semgrep",
+      "rule": "javascript.express.security.injection.tainted-sql-string",
+      "path": "supabase/functions/stripe-webhook/index.ts"
+    },
+    {
+      "fingerprint": "5aba40afd6e033ea946fae6b73e623ff",
+      "tool": "semgrep",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring",
+      "path": "supabase/functions/stripe-webhook/index.ts"
+    }
+  ]
+}

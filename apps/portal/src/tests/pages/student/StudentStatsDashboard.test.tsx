@@ -91,3 +91,18 @@ describe('StudentStatsDashboard', () => {
     expect(queryByText('Assessments')).toBeNull();
   });
 });
+
+it('renders backend subject average and count without losing the measured values', () => {
+  h.statsResult.error = null;
+  h.statsResult.isLoading = false;
+  h.statsResult.data = {
+    totalAssessments: 7, averagePercentage: 81.25, passRate: 100,
+    trend: 'stable', trendPercentage: 0,
+    subjectStats: [{ code: 'MTH', name: 'Mathematics', average: 81.25, count: 7, grade: 'A' }],
+  };
+  const { getByTestId, getByText, getAllByText } = wrap(<StudentStatsDashboard />);
+  fireEvent.change(getByTestId('input'), { target: { value: 'student-1' } });
+  expect(getByText('Mathematics')).toBeTruthy();
+  expect(getAllByText('81.3%')).toHaveLength(2);
+  expect(getAllByText('7')).toHaveLength(2);
+});

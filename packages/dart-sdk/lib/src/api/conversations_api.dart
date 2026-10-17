@@ -814,12 +814,11 @@ class ConversationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    NotificationControllerGetUnreadCount200Response,
-                  ),
-                )
-                as NotificationControllerGetUnreadCount200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                NotificationControllerGetUnreadCount200Response,
+              ),
+            ) as NotificationControllerGetUnreadCount200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

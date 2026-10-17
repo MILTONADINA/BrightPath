@@ -91,21 +91,17 @@ class _$ReviewApprovalDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ReviewApprovalDtoStatusEnum),
-                  )
-                  as ReviewApprovalDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ReviewApprovalDtoStatusEnum),
+          ) as ReviewApprovalDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'rejectionReason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.rejectionReason = valueDes;
           break;
         default:

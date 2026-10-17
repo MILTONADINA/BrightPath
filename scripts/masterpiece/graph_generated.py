@@ -34,6 +34,7 @@ METADATA = frozenset({'packages/dart-sdk/mobile/.openapi-generator/FILES',
 MOBILE_FILES = frozenset({'analysis_options.yaml', 'pubspec.yaml', 'pubspec.lock'})
 EXCLUSIONS = ['implementation-authority', 'semantic-approval', 'task-completion',
               'release-activation', 'authenticated-generator-identity']
+FLOOR_TREE_MIN = 1
 
 
 def generated_path(path):
@@ -179,6 +180,8 @@ def context_current(directory, context, attempt_id):
         raise graph.GraphError('generation original control witnesses changed')
     with runtime.connect(directory) as db:
         witness = scopes.witness(db)
+    if 'task_start' in context['proposal']:
+        admission.proposal_task_start(directory, context['proposal'], current=False)
     admission.replay_product(directory, {'proposal': {**context['proposal'], 'capsule': {}},
         'product_authority': context['authority'], 'handoff_head': context['handoff_head'],
         'authority_witness': witness}, current=True)
@@ -224,7 +227,10 @@ def fixed_worker(root, run, request):
     names.update(p.decode() for p in workspace.git(work, 'ls-files', '--others', '--exclude-standard', '-z').split(b'\0') if p)
     for relative in ('packages/dart-sdk/lib', 'packages/dart-sdk/mobile/lib'):
         if (work / relative).exists():
-            names.update(str(p.relative_to(work)) for p in (work / relative).rglob('*') if not p.is_dir() or p.is_symlink())
+            results = list(p for p in (work / relative).rglob('*') if not p.is_dir() or p.is_symlink())
+            if len(results) < FLOOR_TREE_MIN:
+                raise graph.GraphError(f"tree walk over {relative} must find at least one file")
+            names.update(str(p.relative_to(work)) for p in results)
     names.update(METADATA)
     names.update('packages/dart-sdk/mobile/' + name for name in MOBILE_FILES)
     delta, total = [], 0
@@ -346,16 +352,19 @@ def validate_capsule(baseline, capsule):
     return frozenset(path for path in actual if generated_path(path))
 
 
-def proposal(directory, owner, identifier, seq, change_input=None, *, retry=False):
+def proposal(directory, owner, identifier, seq, change_input=None, *, retry=False, task_start=None):
     from scripts.masterpiece import graph_admission as admission
     from scripts.masterpiece import graph_repairs as repairs
     directory = runtime.safe_directory(directory)
-    human = admission.prepare(directory, owner, identifier, seq, change_input)['capsule'] if change_input is not None else None
+    human = admission.prepare(directory, owner, identifier, seq, change_input, task_start=task_start)['capsule'] if change_input is not None else None
     with runtime.lease(directory) as lease:
         handoffs.assert_no_processes(directory)
         with runtime.connect(directory, writable=True) as db:
             repairs.ensure_attempt_epochs(db)
         context = request_context(directory, owner, identifier, seq)
+        if task_start is not None:
+            context['proposal']['task_start'] = admission.task_start_reference(task_start)
+        admission.proposal_task_start(directory, context['proposal'], current=True, fresh=True)
         # Ordinary changes are captured by the original 2 MiB/protected-denial
         # adapter. Only the fixed worker can supply generated after-images.
         if human is not None and human['baseline_sha256'] != graph.digest(context['proposal']['baseline']):
@@ -454,7 +463,7 @@ def launch_records(directory, identifier, attempt, *, successful=False):
     intent=graph.strict_json(read(run/'intent.json'))
     if (set(intent)!={'protocol','attempt','request_sha256','parent','lease'}
             or intent['protocol']!='OWNED_GENERATION_V1' or intent['attempt']!=identifier
-            or intent['lease']!=capture.lease_identity(directory)):
+            or not capture.lease_same_lock(directory,intent['lease'])):
         raise graph.GraphError('generation launch intent or lease changed')
     request_path=run/('worker-request.json' if (run/'worker-request.json').exists() else 'request.json')
     if hashlib.sha256(read(request_path)).hexdigest()!=intent['request_sha256']:

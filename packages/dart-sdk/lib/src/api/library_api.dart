@@ -409,12 +409,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryCirculationControllerReturnBook201Response,
-                  ),
-                )
-                as LibraryCirculationControllerReturnBook201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryCirculationControllerReturnBook201Response,
+              ),
+            ) as LibraryCirculationControllerReturnBook201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -727,12 +726,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryControllerGetStats200Response,
-                  ),
-                )
-                as LibraryControllerGetStats200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryControllerGetStats200Response,
+              ),
+            ) as LibraryControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -895,12 +893,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryFinesControllerFindFines200Response,
-                  ),
-                )
-                as LibraryFinesControllerFindFines200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryFinesControllerFindFines200Response,
+              ),
+            ) as LibraryFinesControllerFindFines200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -980,12 +977,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryFinesControllerPayFine201Response,
-                  ),
-                )
-                as LibraryFinesControllerPayFine201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryFinesControllerPayFine201Response,
+              ),
+            ) as LibraryFinesControllerPayFine201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1083,12 +1079,11 @@ class LibraryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LibraryFinesControllerPayFine201Response,
-                  ),
-                )
-                as LibraryFinesControllerPayFine201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryFinesControllerPayFine201Response,
+              ),
+            ) as LibraryFinesControllerPayFine201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+// PreToolUse guard mirroring .github/workflows/code-quality-gates.yml (god-files job).
+// Blocks Edit/Write that would push a covered file past its line limit, or that
+// would grow an already-over-limit file. Lets shrinks through unconditionally.
+
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { resolve, sep, posix } from 'node:path';
+
+// The repo-relative path is ANCHORED on a known top-level directory, never
+// derived from process.cwd().
+//
+// Two defects this replaces, both of them the same house-style assumption —
+// "the checkout root is where the session happens to be" (INV-VERIFY-011):
+//
+//  (1) `relative(process.cwd(), abs)` made the guard silently inert whenever a
+//      session ran from a subdirectory: an identical 399-line portal Write got
+//      exit 2 from the repo root and exit 0 from apps/flutter, because the path
+//      relativised to `../../portal/...` and hit the `startsWith('..')` bail.
+//  (2) Even from the root, a checkout under .claude/worktrees/<name>/ or a
+//      sibling clone (BrightPath-edge) relativised to something matching no
+//      prefix, so a 900-line backend service in a worktree was admitted.
+//
+// guard-invariants.mjs already carries this fix and records the same two bugs;
+// this hook was never swept (INV-VERIFY-013 — fix the class, not the instance).
+const CHECKOUT_ANCHOR =
+  /(?:^|\/)((?:backend|apps|packages|supabase|scripts|docs)\/.*)$/;
+
+function toPosix(p) {
+  return p.split(sep).join(posix.sep);
+}
+
+function repoRelative(absPath) {
+  const anchored = toPosix(absPath).match(CHECKOUT_ANCHOR);
+  return anchored ? anchored[1] : null;
+}
+
+function codeOnly(source) {
+  const out = [...source];
+  let state = 'code';
+  let quote = '';
+  let regexClass = false;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    const next = source[index + 1] ?? '';
+    if (state === 'code') {
+      if (char === '/' && next === '/') {
+        out[index] = out[index + 1] = ' ';
+        index += 1;
+        state = 'line-comment';
+      } else if (char === '/' && next === '*') {
+        out[index] = out[index + 1] = ' ';
+        index += 1;
+        state = 'block-comment';
+      } else if (char === '/' && /(?:^|[=(:,[!&|?{};]|=>|\b(?:return|case|throw|yield))\s*$/.test(source.slice(0, index))) {
+        out[index] = ' ';
+        state = 'regex';
+        regexClass = false;
+      } else if (char === "'" || char === '"' || char === '`') {
+        quote = char;
+        out[index] = ' ';
+        state = 'string';
+      }
+    } else if (state === 'line-comment') {
+      if (char === '\n') state = 'code';
+      else out[index] = ' ';
+    } else if (state === 'block-comment') {
+      if (char === '*' && next === '/') {
+        out[index] = out[index + 1] = ' ';
+        index += 1;
+        state = 'code';
+      } else if (char !== '\n') out[index] = ' ';
+    } else if (state === 'regex') {
+      if (char === '\\') {
+        out[index] = ' ';
+        if (index + 1 < source.length) out[++index] = ' ';
+      } else if (char === '[') {
+        regexClass = true;
+        out[index] = ' ';
+      } else if (char === ']') {
+        regexClass = false;
+        out[index] = ' ';
+      } else if (char === '/' && !regexClass) {
+        out[index] = ' ';
+        state = 'code';
+      } else if (char !== '\n') out[index] = ' ';
+    } else if (char === '\\') {
+      out[index] = ' ';
+      if (index + 1 < source.length) out[++index] = ' ';
+    } else if (char === quote) {
+      out[index] = ' ';
+      state = 'code';
+    } else if (char !== '\n') out[index] = ' ';
+  }
+  return out.join('');
+}
+
+function hasControllerDecorator(source) {
+  return /@\s*Controller\s*\(/.test(codeOnly(source));
+}
+
+function classify(absPath, source = '') {
+  const rel = repoRelative(absPath);
+  if (!rel) return null;
+
+  if (rel.startsWith('backend/src/')) {
+    if (rel.endsWith('.spec.ts') || rel.endsWith('.test.ts') || rel.endsWith('.d.ts')) return null;
+    if (rel.endsWith('.service.ts')) return { surface: 'backend service', limit: 200 };
+    if (hasControllerDecorator(source)) return { surface: 'backend controller', limit: 150 };
+    return null;
+  }
+
+  if (rel.startsWith('apps/portal/src/')) {
+    if (/\.(test|spec)\./.test(rel) || rel.includes('/tests/')) return null;
+    const subpath = rel.slice('apps/portal/src/'.length);
+    const skip = [
+      'types/database.types.ts',
+      'integrations/supabase/types.ts',
+    ];
+    if (skip.includes(subpath)) return null;
+    return { surface: 'portal file', limit: 300 };
+  }
+
+  if (rel.startsWith('apps/flutter/lib/')) {
+    if (rel.endsWith('.g.dart')) return null;
+    if (rel.startsWith('apps/flutter/lib/l10n/app_localizations')) return null;
+    return { surface: 'Flutter lib', limit: 200 };
+  }
+
+  return null;
+}
+
+function countLines(text) {
+  if (!text) return 0;
+  // Mirror `wc -l`: lines are counted by newline terminators.
+  let n = 0;
+  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) n++;
+  return n;
+}
+
+function block(message) {
+  process.stderr.write(`\n[god-files-guard] ${message}\n\n`);
+  process.stderr.write(
+    'See docs/CTO_QUALITY_STATE.md §Q-10. To split this file, invoke the ' +
+      '`god-file-splitter` subagent or the `/split-god-file` skill.\n',
+  );
+  process.exit(2);
+}
+
+function readInput() {
+  return new Promise((res, rej) => {
+    let buf = '';
+    process.stdin.setEncoding('utf8');
+    process.stdin.on('data', (c) => (buf += c));
+    process.stdin.on('end', () => {
+      try {
+        res(JSON.parse(buf || '{}'));
+      } catch (e) {
+        rej(e);
+      }
+    });
+    process.stdin.on('error', rej);
+  });
+}
+
+const event = await readInput();
+const toolName = event.tool_name;
+const input = event.tool_input || {};
+const filePath = input.file_path || input.path;
+if (!filePath) process.exit(0);
+
+const abs = resolve(filePath);
+const exists = existsSync(abs) && statSync(abs).isFile();
+const current = exists ? readFileSync(abs, 'utf8') : '';
+const currentLines = countLines(current);
+
+let proposed = current;
+if (toolName === 'Write') {
+  proposed = input.content ?? '';
+} else if (toolName === 'Edit') {
+  const oldString = input.old_string ?? '';
+  const newString = input.new_string ?? '';
+  proposed = input.replace_all
+    ? current.split(oldString).join(newString)
+    : current.replace(oldString, newString);
+}
+const currentClass = classify(abs, current);
+const cls = classify(abs, proposed);
+if (!cls) process.exit(0);
+
+if (toolName === 'Write') {
+  const newLines = countLines(input.content ?? '');
+  if (newLines > cls.limit) {
+    block(
+      `Refusing Write: ${repoRelative(abs) ?? abs} would be ${newLines} lines ` +
+        `(${cls.surface} limit ${cls.limit}).`,
+    );
+  }
+  process.exit(0);
+}
+
+if (toolName === 'Edit') {
+  const oldLines = countLines(input.old_string ?? '');
+  const newLines = countLines(input.new_string ?? '');
+  const occurrences = input.replace_all
+    ? (current.split(input.old_string ?? '\0').length - 1) || 1
+    : 1;
+  const delta = (newLines - oldLines) * occurrences;
+  const projected = currentLines + delta;
+
+  if (currentClass && currentLines > cls.limit && delta > 0) {
+    block(
+      `Refusing Edit: ${repoRelative(abs) ?? abs} is already ${currentLines} lines ` +
+        `(${cls.surface} limit ${cls.limit}) and the edit would grow it to ${projected}. ` +
+        `Shrinking edits are allowed.`,
+    );
+  }
+  if (projected > cls.limit && (!currentClass || currentLines <= cls.limit)) {
+    block(
+      `Refusing Edit: ${repoRelative(abs) ?? abs} is currently ${currentLines} lines; ` +
+        `the edit would push it to ${projected} (${cls.surface} limit ${cls.limit}).`,
+    );
+  }
+}
+
+process.exit(0);

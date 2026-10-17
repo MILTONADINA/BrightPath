@@ -998,7 +998,8 @@ class ReadOnlyChapterTests(unittest.TestCase):
         cases = sorted({'scripts.masterpiece.' + case for group in completion.product_tasks.CASE_GROUPS for case in group})
         current = (binding, {'GRAPH-PROJECTION': 'synthetic-projection', 'GRAPH-RUNTIME': 'synthetic-runtime'}, cases)
         available = {key: graph.digest(node) for key, node in self.nodes.items() if node['kind'] == 'artifact'}
-        available['GRAPH-SETUP'] = 'synthetic-setup'
+        available.update({key: 'synthetic-prerequisite'
+                          for key in graph.validate(self.value)[1][self.task]})
         self.enterContext(patch.object(completion, 'context', return_value=current))
         self.enterContext(patch.object(bootstrap, 'observe', return_value={'state': 'NOT_ADMITTED'}))
         self.enterContext(patch.object(completion, 'base_available', side_effect=lambda *args: dict(available)))
@@ -1084,6 +1085,19 @@ class ReconciliationTargetsTests(unittest.TestCase):
                     targets = completion.completion_targets(self.value, include_reconciliation=True)
                 self.assertEqual(set(targets), set(partial))
                 self.assertFalse(self.expected & set(targets))
+
+    def test_projection_uses_actual_core_dependencies_without_global_approval(self):
+        self.assertTrue(completion.reconciliation_projection_ready(self.value, {'GRAPH-TOOL-PARITY'}))
+        self.assertFalse(completion.reconciliation_projection_ready(self.value, set()))
+        self.assertFalse(completion.reconciliation_projection_ready(self.value, {'GRAPH-SETUP'}))
+        changed = copy.deepcopy(self.value)
+        changed['edges'].extend({'from': key, 'to': 'GRAPH-DASHBOARD', 'type': 'requires'}
+                                for key in sorted(self.expected))
+        self.assertFalse(completion.reconciliation_projection_ready(changed, {'GRAPH-TOOL-PARITY'}))
+        self.assertTrue(completion.reconciliation_projection_ready(
+            changed, {'GRAPH-TOOL-PARITY', 'GRAPH-DASHBOARD'}))
+        available = graph.completed_packages(self.value, {'GRAPH-TOOL-PARITY'})
+        self.assertFalse({'GRAPH-SETUP', 'BLUEPRINT-SEMANTICS', 'D1', 'CENTRAL', 'ZERO', 'R1'} & set(available))
 
     def test_setup_only_observation_does_not_open_reconciliation(self):
         self.assertEqual(completion.completion_targets(self.value), list(completion.HANDLERS))

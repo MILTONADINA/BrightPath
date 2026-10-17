@@ -87,14 +87,12 @@ class _$CreateBulkNotificationsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'notifications':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(BulkNotificationItemDto),
-                    ]),
-                  )
-                  as BuiltList<BulkNotificationItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(BulkNotificationItemDto),
+            ]),
+          ) as BuiltList<BulkNotificationItemDto>;
           result.notifications.replace(valueDes);
           break;
         default:

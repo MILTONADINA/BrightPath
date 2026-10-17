@@ -135,6 +135,8 @@ HANDLERS['GRAPH-TOOL-PARITY'][3].extend(
     'test_graph_integration.CiGraphContractTests.' + name for name in (
         'test_recipe_uses_primary_fixed_checks_and_requires_current_receipts',
         'test_recipe_rejects_skips_partial_viewer_stale_and_missing_evidence',
+        'test_checked_in_gate_invocation_lists_exactly_the_registered_worker_modules',
+        'test_checked_in_gate_floor_equals_the_registered_planned_count',
     ))
 HANDLERS['GRAPH-COMPLETION'][3].extend('test_graph_authorities.BlueprintEvidenceDigestTests.' + name for name in (
     'test_real_matrix_authorizes_evidence_not_receipt_envelope',
@@ -276,6 +278,22 @@ HANDLERS['GRAPH-DASHBOARD'][2].extend('test_graph_dashboard.StorageModeTests.' +
 ))
 HANDLERS['GRAPH-DASHBOARD'][3].append(
     'test_graph_dashboard.StorageModeTests.test_real_closed_scope_transition_and_concurrent_canonical_checkpoint')
+HANDLERS['GRAPH-DASHBOARD'][1].append(
+    'test_graph_dashboard.LegacyCompletionStorageTests.test_legacy_completion_refusals_publish_no_intent')
+HANDLERS['GRAPH-DASHBOARD'][2].extend('test_graph_dashboard.LegacyCompletionStorageTests.' + name for name in (
+    'test_legacy_pending_delete_needs_current_but_wal_replays_supplied_history',
+    'test_legacy_completion_artifact_fences_follow_each_semantic_replay',
+))
+# INV-VERIFY-052 store identity across reboots (installed 2026-10-06 operator repair).
+HANDLERS['GRAPH-DASHBOARD'][2].extend([
+    'test_graph_dashboard.StorageModeTests.test_store_identity_survives_device_renumbering_but_not_recreation',
+    'test_graph_dashboard.StorageModeTests.test_interrupted_transition_reconciles_after_device_renumbering',
+    'test_graph_dashboard.LegacyCompletionStorageTests.test_legacy_completion_receipt_survives_device_renumbering',
+    'test_graph_dashboard.LegacyCompletionStorageTests.test_legacy_completion_pending_intent_reconciles_after_device_renumbering',
+])
+HANDLERS['GRAPH-DASHBOARD'][3].append(
+    'test_graph_dashboard.LegacyCompletionStorageTests.test_legacy_completion_transition_reuses_and_coexists_with_canonical_writer')
+
 HANDLERS['GRAPH-DASHBOARD'][2].extend('test_graph_dashboard.RecoverySnapshotBoundaryTests.' + name for name in (
     'test_initial_and_terminal_generation_validation',
     'test_standalone_admission_validates_once',
@@ -325,6 +343,7 @@ HANDLERS['GRAPH-COMPLETION'][3].extend('test_graph_completion.ReconciliationTarg
     'test_complete_registry_includes_reconciliation_with_separate_bootstrap',
     'test_incomplete_registry_never_opens_reconciliation',
     'test_setup_only_observation_does_not_open_reconciliation',
+    'test_projection_uses_actual_core_dependencies_without_global_approval',
     'test_target_visibility_does_not_approve_candidates_or_setup',
 ))
 HANDLERS['GRAPH-ADMISSION'][0].extend('test_graph_product_execution.SpecificationLifecycle.' + name for name in (
@@ -370,6 +389,111 @@ for group, names in enumerate((
      'test_pipeline_registry_and_criteria_cover_every_canonical_case'),
 )):
     HANDLERS['GRAPH-ADMISSION'][group].extend('test_graph_product_execution.SurfaceRecipes.' + name for name in names)
+
+# Feature semantics and isolated reservations retain separate authority boundaries.
+HANDLERS['GRAPH-ADMISSION'][0].extend([
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_actual_selected_request_captures_complete_material_input_closure',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_legacy_global_and_presemantic_d1_routes_are_not_relabelled',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_success_is_feature_only_and_exact_task_bound',
+    'test_graph_reservations.ReservationBoundaryTests.test_wrong_expected_graph_refused',
+    'test_graph_reservations.ReservationBoundaryTests.test_workspace_starting_source_must_match_canonical',
+    'test_graph_reservations.ReservationBoundaryTests.test_shared_canonical_git_administration_refused',
+    'test_graph_reservations.ReservationBoundaryTests.test_unknown_worker_state_cannot_capture',
+    'test_graph_reservations.ReservationBoundaryTests.test_second_workstream_cannot_share_reserved_workspace',
+    'test_graph_reservations.ReservationBoundaryTests.test_one_separate_slot_per_workstream_preserves_integration_cursor',
+    'test_graph_controller.FeatureConsumerSelectionTests.test_primary_feature_review_to_reservation_and_supersession_refusal',
+    'test_graph_controller.FeatureConsumerSelectionTests.test_presemantic_document_task_still_uses_explicit_document_route',
+    'test_graph_controller.FeatureConsumerSelectionTests.test_review_handoff_bootstraps_feature_approval_then_requires_explicit_rebind',
+])
+HANDLERS['GRAPH-ADMISSION'][1].extend([
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_self_review_wrong_owner_and_caller_task_cannot_select_authority',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_every_actual_prerequisite_and_real_selection_remain_mandatory',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_conflicts_require_exact_scoped_source_resolution',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_every_ac_needs_independent_supported_assessment_without_findings',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_missing_mismatched_or_mutated_process_evidence_never_approves',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_process_context_cannot_be_reused_for_another_response_body',
+    'test_graph_reservations.ReservationBoundaryTests.test_reserve_records_actual_primary_selection_and_creation_without_authority',
+    'test_graph_reservations.ReservationBoundaryTests.test_self_review_refused_before_storage',
+    'test_graph_reservations.ReservationBoundaryTests.test_primary_blocked_cannot_be_overridden_by_caller',
+    'test_graph_reservations.ReservationBoundaryTests.test_missing_actual_prerequisite_refused',
+    'test_graph_reservations.ReservationBoundaryTests.test_duplicate_workstream_refused_even_before_review',
+    'test_graph_reservations.ReservationBoundaryTests.test_scope_review_activates_only_isolated_permission',
+    'test_graph_reservations.ReservationBoundaryTests.test_missing_review_process_refused',
+    'test_graph_reservations.ReservationBoundaryTests.test_review_cannot_hide_unresolved_criterion',
+    'test_graph_reservations.ReservationBoundaryTests.test_review_invocation_cannot_bind_different_subject',
+    'test_graph_reservations.ReservationBoundaryTests.test_review_bytes_digest_is_replayed',
+    'test_graph_controller.FeatureConsumerSelectionTests.test_feature_receipt_cannot_supply_missing_local_or_global_prerequisites',
+])
+HANDLERS['GRAPH-ADMISSION'][2].extend([
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_source_refs_reject_ambiguous_changed_missing_and_unbounded_inputs',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_pending_supersession_and_later_rejection_never_fall_back',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_declaration_change_invalidates_current_receipt',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_prepare_control_or_source_race_retains_no_request',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_record_control_or_source_race_preserves_pending_request',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_changed_prerequisite_or_handoff_refuses_record',
+    'test_graph_reservations.ReservationBoundaryTests.test_evidence_overlap_refused',
+    'test_graph_reservations.ReservationBoundaryTests.test_overlap_is_case_and_unicode_normalized',
+    'test_graph_reservations.ReservationBoundaryTests.test_symlink_workspace_root_refused',
+    'test_graph_reservations.ReservationBoundaryTests.test_pre_review_workspace_change_refused',
+    'test_graph_reservations.ReservationBoundaryTests.test_current_integration_cursor_change_stales_reservation',
+    'test_graph_reservations.ReservationBoundaryTests.test_candidate_missing_real_producer_fails_closed',
+    'test_graph_reservations.ReservationBoundaryTests.test_not_started_cannot_attest_changed_candidate',
+    'test_graph_reservations.ReservationBoundaryTests.test_exact_candidate_is_retained_without_canonical_mutation',
+    'test_graph_reservations.ReservationBoundaryTests.test_candidate_extra_file_and_index_changes_refused',
+    'test_graph_reservations.ReservationBoundaryTests.test_index_authority_change_refused',
+    'test_graph_reservations.ReservationBoundaryTests.test_candidate_worker_race_refuses_retention',
+    'test_graph_reservations.ReservationBoundaryTests.test_terminal_selector_race_does_not_retain_reservation',
+    'test_graph_reservations.ReservationBoundaryTests.test_candidate_cannot_be_replaced_or_silently_reused',
+    'test_graph_controller.FeatureConsumerSelectionTests.test_aggregate_binding_changes_with_child_receipt_without_node_change',
+])
+HANDLERS['GRAPH-ADMISSION'][3].extend([
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_pending_retry_is_idempotent_but_answered_request_needs_explicit_retry',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_current_material_change_is_stale_but_explicit_historical_effect_replays',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_historical_replay_requires_original_exact_reference',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_captured_history_replays_refs_without_reading_current_repository',
+    'test_graph_feature_semantics.FeatureSemanticReceiptTests.test_schema_tampering_and_unsafe_artifact_aliases_fail_closed',
+    'test_graph_reservations.ReservationBoundaryTests.test_untouched_no_dispatch_release_preserves_no_completion',
+    'test_graph_reservations.ReservationBoundaryTests.test_changed_no_dispatch_release_refused',
+    'test_graph_reservations.ReservationBoundaryTests.test_terminal_unretained_changes_cannot_release',
+    'test_graph_reservations.ReservationBoundaryTests.test_writer_substitution_cannot_release',
+    'test_graph_reservations.ReservationBoundaryTests.test_deleted_creation_event_refuses_replay',
+    'test_graph_reservations.ReservationBoundaryTests.test_partial_schema_refuses_replay',
+    'test_graph_reservations.ReservationBoundaryTests.test_altered_event_hash_refuses_replay',
+    'test_graph_reservations.ReservationBoundaryTests.test_actual_candidate_release_preserves_retained_bytes',
+    'test_graph_controller.FeatureConsumerSelectionTests.test_isolated_worker_allows_read_only_check_observation_but_no_canonical_writer',
+])
+
+# Owner decisions D1 and D8 product admissibility and reachability
+# (INV-VERIFY-052): ordering only; selection never supplies receipts, gates or
+# ownership, and never offers a declaration that admission would refuse.
+HANDLERS['GRAPH-ADMISSION'][0].extend('test_graph_controller.' + name for name in (
+    'FeatureConsumerSelectionTests.test_released_owner_next_assign_and_product_lane_reach_low_priority_product',
+    'ProductReachabilityTests.test_admissible_product_precedes_every_node_outside_its_prerequisite_closure',
+    'ProductReachabilityTests.test_recipe_invalid_declaration_is_reported_and_never_selected',
+    'ProductReachabilityTests.test_disposition_refused_declaration_is_reported_and_never_selected',
+    'ProductReachabilityTests.test_admitted_dispositions_and_specification_tasks_remain_selectable',
+    'ProductReachabilityTests.test_selection_and_feature_admission_apply_one_disposition_predicate',
+    'ProductReachabilityTests.test_without_admissible_product_global_order_is_unchanged',
+    'ProductReachabilityTests.test_lifecycle_owner_gate_never_preempts_admissible_product',
+    'ProductReachabilityTests.test_reservation_lanes_and_retained_closure_keep_their_order',
+    'ProductReachabilityTests.test_feature_receipt_never_supplies_global_semantics',
+    'ProductReachabilityTests.test_recipe_derivation_failure_other_than_refusal_propagates',
+    'ProductReachabilityTests.test_canonical_route_declaration_is_not_disposition_filtered',
+    'ProductReachabilityTests.test_non_product_task_does_not_suppress_the_matrix_branch',
+    'ProductReachabilityTests.test_reachability_does_not_depend_on_where_an_eligible_non_product_task_sits',
+    'ProductReachabilityTests.test_task_with_several_refused_requirements_is_reported_once_in_sorted_order',
+    'ProductReachabilityTests.test_missing_disposition_is_reported_under_a_string_key',
+    'ProductReachabilityTests.test_recipe_blockers_are_grouped_by_message_and_listed_in_sorted_order',
+    'ProductReachabilityTests.test_every_referenced_requirement_must_be_admitted_not_only_the_first_or_last',
+    'ProductReachabilityTests.test_two_distinct_refused_dispositions_of_one_declaration_are_both_reported',
+    'ProductReachabilityTests.test_every_refused_group_is_excluded_from_selection',
+    'ProductReachabilityTests.test_declaration_failing_both_tests_is_reported_under_both_fields',
+    'ProductReachabilityTests.test_disposition_reasons_are_listed_in_sorted_order_whatever_the_visit_order',
+    'ProductReachabilityTests.test_admissible_products_keep_priority_then_identifier_order',
+    'ProductReachabilityTests.test_ineligible_declarations_are_not_reported',
+    'FeatureConsumerSelectionTests.test_revalidation_nests_the_reports_of_a_retained_declaration_that_now_fails_both_tests',
+))
+
 REQUEST_FIELDS = {"id", "task", "reviewer", "owner", "handoff", "seq", "head_sha",
                   "graph_sha256", "binding", "attempts", "criteria", "tests", "trace",
                   "prerequisites", "scopes", "findings", "exclusions"}
@@ -407,6 +531,9 @@ HANDLERS['GRAPH-ADMISSION'][0].extend([
     'test_graph_generated.GeneratedLifecycle.test_fresh_parent_death_before_and_after_ack_has_no_generation_effect',
     'test_graph_generated.GeneratedReaderTests.test_fifo_symlink_hardlink_and_size_substitution_refuse_without_blocking',
 ])
+# INV-VERIFY-052 execution-lease identity across reboots.
+HANDLERS['GRAPH-ADMISSION'][0].append(
+    'test_graph_generated.GeneratedLifecycle.test_reboot_renumbered_origin_and_interrupted_attempt_recover_but_replaced_lock_refuses')
 
 HANDLERS['GRAPH-ADMISSION'][2].append('test_graph_product_execution.ProductIntegration.test_product_timeout_uses_owned_cleanup_and_cannot_complete')
 
@@ -474,74 +601,194 @@ HANDLERS[DETECTOR_TASK] = [
      'test_graph_completion.DetectorCompletionEvidenceTests.test_review_binds_exact_detector_evidence',
      'test_graph_completion.DetectorCompletionEvidenceTests.test_declared_tests_cannot_authorize_without_live_receipt'],
 ]
-HANDLERS['GRAPH-AGENT-LAUNCH'] = [
-    ['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_selected_task_and_exact_paths_are_frozen',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_out_of_scope_isolated_patch_never_becomes_brightpath_proposal',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_capture_reads_materialized_links_as_their_git_entry',
-     'test_graph_ge_bridge.GeWorkspaceCaptureTests.test_links_git_writes_as_files_are_not_worker_changes',
-     'test_graph_ge_bridge.GeWorkspaceCaptureTests.test_materialized_link_equivalence_is_exact'],
-    ['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_dual_request_exports_only_bounded_operational_state',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_two_distinct_real_typed_observations_are_required',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_dual_preflight_binds_exact_scope_without_exporting_paths',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_private_worker_brief_binds_selection_and_stays_out_of_jev',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_worker_instruction_bound_admits_a_specified_task_and_its_brief',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_prepared_launch_review_requires_distinct_exact_approval',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_prepare_binds_and_exposes_the_installed_worker_export_scope',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_refuses_export_beyond_reviewed_paths_before_any_model_call',
-     'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_policy_accepts_only_a_closed_egress_set_that_keeps_jev',
-     'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_policy_exports_only_exact_repository_files',
-     'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_launch_review_context_shows_exactly_what_may_leave_this_machine',
-     'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_non_local_worker_export_stays_inside_the_reviewed_task_paths'],
-    ['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_reviewed_launcher_identity_is_required',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_plan_cannot_expand_worker_or_publication_scope',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_sends_private_brief_to_worker_plan_only',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_without_review_refuses_before_any_model_call',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_stage_keeps_process_evidence_and_does_not_relaunch_same_log',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_worker_availability_drift_after_planning_prevents_run',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_candidate_state_drift_with_same_worker_prevents_run',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_oversized_selection_packet_refuses_before_review_request',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_each_single_available_worker_is_selected_alone',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_owner_order_skips_unavailable_workers_and_stops_at_first_eligible',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_first_available_local_worker_spawns_no_client_probe',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_cost_cap_excludes_clients_without_a_hard_ceiling_before_probing',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_no_available_authorized_worker_refuses_with_every_state',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_configured_but_unauthorized_worker_is_never_selected',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_unknown_capabilities_and_unsupported_settings_are_refused',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_pinned_effort_and_worker_reach_export_plan_and_dual_packet',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_plan_must_name_the_selected_worker',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_review_is_stale_when_any_candidate_state_changes',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_local_probe_is_loopback_bounded_proxy_free_and_refuses_redirects',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_installed_probe_failures_are_unknown_not_available',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_private_profiles_refuse_symlinked_oversized_or_malformed_lists',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_installed_probe_revalidates_the_reviewed_runtime_before_spawning',
-     'test_graph_ge_bridge.BridgeFenceRecoveryTests.test_post_planning_selection_replay_holds_its_own_operation_authority',
-     'test_graph_ge_bridge.BridgeFenceRecoveryTests.test_foreign_stage_logs_refuse_without_fencing_a_stage_that_never_ran',
-     'test_graph_ge_bridge.WorkerSelectionTests.test_policy_excluded_dirty_paths_refuse_before_review_or_spend',
-     'test_graph_ge_bridge.GeWorkspaceCaptureTests.test_symlinks_are_refused_unless_excluded_and_head_identical',
-     'test_graph_ge_bridge.GeWorkspaceCaptureTests.test_this_repository_needs_its_agent_symlinks_excluded',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_refuses_a_run_that_escalated_to_an_unreviewed_worker',
-     'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_only_the_reviewed_worker_may_produce_a_candidate'],
-    ['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_completion_proof_requires_store_and_recovery',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_terminal_failure_disposition_requires_no_publication',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_learning_requires_real_review_and_archive_preserves_history',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_interrupted_feedback_archive_replays_exact_manifest',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_review_artifacts_survive_partial_archive',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_recorded_decisions_are_retained_before_explicit_fresh_retry',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_retry_retires_brief_only_and_stale_pending_request',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_retry_refuses_unrecorded_response',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_feedback_intent_without_pid_recovers_through_idempotent_event',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_feedback_intent_without_pid_and_with_logs_retains_fence',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_pidless_stage_logs_retain_uncertain_child_fence',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_pidless_stage_without_logs_can_abort_before_spawn',
-     'test_graph_ge_bridge.BridgeFenceRecoveryTests.test_bridge_authority_admits_only_the_fenced_ledgers_own_controller',
-     'test_graph_ge_bridge.BridgeFenceRecoveryTests.test_each_dispatch_archives_its_stage_logs_under_its_own_namespace',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_run_recovery_selection_replay_holds_recovery_authority',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_run_without_admissible_candidate_is_disposed_not_stranded',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_generic_capture_error_keeps_the_recovery_fence',
-     'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_failed_run_reconciliation_hands_the_dispatch_head_to_disposition',
-     'test_graph_ge_bridge.GeWorkspaceCaptureTests.test_unreported_worktree_is_disposed_only_when_provably_untouched',
-     'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_escalated_worker_run_is_disposed_without_capturing_bytes'],
-]
+HANDLERS['GRAPH-AGENT-LAUNCH'] = [['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_selected_task_and_exact_paths_are_frozen',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_out_of_scope_isolated_patch_never_becomes_brightpath_proposal',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_capture_reads_materialized_links_as_their_git_entry',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_capture_retains_brightpath_workspace_snapshot_not_a_ge_fingerprint',
+  'test_graph_ge_bridge.GeWorkspaceCaptureTests.test_links_git_writes_as_files_are_not_worker_changes',
+  'test_graph_ge_bridge.GeWorkspaceCaptureTests.test_materialized_link_equivalence_is_exact',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_absence_only_permitted_for_selected_write_target',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_candidate_capsule_uses_reserved_baseline_and_never_claims_ge_receipt',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_candidate_mode_change_or_link_is_refused',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_envelope_is_acyclic_and_never_grants_authority',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_existing_generation_is_never_reused',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_foreign_branch_or_changed_index_is_refused',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_foreign_git_alternates_or_extra_refs_are_refused',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_hardlink_and_symlink_cannot_be_transport_source',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_ignored_extra_file_is_not_hidden_by_git_or_ge_inventory',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_missing_declared_or_verification_input_is_refused',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_parent_symlink_or_source_overlap_refuses',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_real_seed_copies_exact_source_with_distinct_git_administration',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_required_private_or_secret_path_refuses_instead_of_copying',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_review_references_cannot_switch_subject_or_shape',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_seed_and_candidate_locations_cannot_alias_reserved_repository',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_seed_controls_or_projection_binding_cannot_be_rewritten',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_source_copy_keeps_dot_and_extensionless_inputs_without_relaxing_writes',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_source_copy_refuses_linked_parent_before_creating_directories',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_source_drift_between_capture_and_seed_refuses_before_copy',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_source_subject_binds_actual_claim_and_distinct_generation_without_review_results',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_terminal_seed_read_precedes_final_source_replay',
+  'test_graph_agent_execution.ReservationTransportBytesTests.test_wrong_owner_or_changed_admission_cannot_create_seed'],
+ ['test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_checked_in_policy_is_the_reviewed_dev_ge_contract',
+  'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_policy_accepts_only_the_dev_schema_with_one_worker_and_a_closed_egress_set',
+  'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_export_allowlist_uses_a_closed_grammar_and_required_exclusions',
+  'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_reviewed_paths_must_be_exportable_for_a_non_local_worker',
+  'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_launch_review_context_shows_exactly_what_may_leave_this_machine',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_private_worker_brief_binds_selection',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_worker_instruction_bound_admits_a_specified_task_and_its_brief',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_prepared_launch_review_requires_distinct_exact_approval',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_prepare_binds_and_exposes_the_installed_worker_export_scope',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_refuses_unexportable_paths_before_any_model_call',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_engine_refuses_a_decisions_profile',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_decisions_profile_refuses_selection_before_any_probe',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_dual_command_refuses_path_substitution_and_arbitrary_argv',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_dual_replay_requires_status_accounting_even_with_unchanged_terminal',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_dual_request_excludes_source_paths_private_acceptance_and_brief',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_dual_status_is_fixed_read_only_and_replays_runtime_after_refusal',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_dual_terminal_binds_generation_subject_envelope_and_no_authority',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_exact_dual_result_requires_two_calls_and_six_records',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_legacy_fresh_dispatch_is_refused_before_runtime_or_scope',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_regular_transport_environment_has_no_decision_secrets_or_git_config',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_service_receipt_endpoint_port_and_model_match_pinned_profile',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_service_replay_compares_exact_reviewed_receipt_and_process',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_full_original_records_are_required_without_synthetic_metadata',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_node_fractional_result_uses_original_bytes_and_refuses_whitespace_rewrite'],
+ ['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_reviewed_launcher_identity_is_required',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_identity_inventory_never_executes_unreviewed_inputs',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_reviewed_runtime_refuses_replaced_inputs_before_any_probe',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_full_plan_hash_refuses_untrusted_or_replaced_node_without_execution',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_node_replacement_during_probe_or_hash_is_detected_without_reexecution',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_plan_cannot_expand_worker_or_publication_scope',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_plans_captures_plan_text_and_stops_for_the_owner',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_binds_exact_implementation_steps_excluding_tester_files',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_refuses_widened_implementation_step_before_approval',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_without_review_refuses_before_any_model_call',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_owner_approval_records_existing_status_without_second_approval',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_requires_tester_with_exact_new_reviewed_paths',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_run_is_refused_without_an_owner_record_and_spends_nothing',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_display_formatting_does_not_replace_stored_plan_identity',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_owner_record_requires_existing_ge_approval_and_never_approves',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_receipt_requires_the_recorded_approval_used_by_the_run',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_approval_used_malformed_evidence_refuses_cleanly',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_approval_consumption_tracks_each_actual_start',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_success_receipt_requires_latest_start_evidence',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_policy_requires_generic_approval_even_without_publication',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_full_plan_hash_uses_reviewed_node_json_semantics',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_refuses_display_hash_of_a_different_full_plan',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_run_is_refused_when_the_stored_plan_or_approval_changed',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_run_is_refused_when_the_owner_record_binds_another_plan',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_run_is_refused_without_the_dedicated_data_dir',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_run_with_a_matching_owner_record_captures_the_candidate_and_never_consults',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_run_disposes_a_run_that_escalated_to_an_unreviewed_worker',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_a_decision_consult_in_the_receipt_refuses_the_run',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_stage_keeps_process_evidence_and_does_not_relaunch_same_log',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_worker_availability_drift_after_planning_prevents_run',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_live_dispatch_refuses_unpinned_runtime_before_creating_a_record',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_reviewed_manifest_pin_rejects_profile_drift',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_strict_policy_and_native_profile_identity_are_required',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_provider_specific_capability_and_same_version_binary_drift',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_plan_rejects_missing_duplicate_or_changed_installed_binding',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_identity_receipt_accepts_released_dag_and_serial_event_shapes',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_identity_receipt_refuses_stale_reordered_foreign_or_reused_identity',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_reviewed_node_hashes_exact_provider_and_catalogue_semantics',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_selection_requires_known_unique_ids_all_mandatory_and_task_checks',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_selection_preserves_requested_ids_and_resolves_catalogue_order',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_launch_binds_selection_and_rejects_post_review_subset_before_planning',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_installed_run_requires_identity_before_candidate_capture',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_run_refuses_unselected_catalogue_or_worker_pin_drift',
+  'test_graph_ge_bridge.InstalledIdentityAndCheckSelectionTests.test_successful_checks_must_match_frozen_descriptors_and_order',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_oversized_selection_packet_refuses_before_review_request',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_each_single_available_worker_is_selected_alone',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_owner_order_skips_unavailable_workers_and_stops_at_first_eligible',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_first_available_local_worker_spawns_no_client_probe',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_cost_cap_excludes_clients_without_a_hard_ceiling_before_probing',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_no_available_authorized_worker_refuses_with_every_state',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_configured_but_unauthorized_worker_is_never_selected',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_unknown_capabilities_and_unsupported_settings_are_refused',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_pinned_effort_and_worker_reach_the_review_packet',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_plan_must_name_the_selected_worker',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_review_is_stale_when_any_candidate_state_changes',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_local_probe_is_loopback_bounded_proxy_free_and_refuses_redirects',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_installed_probe_failures_are_unknown_not_available',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_private_profiles_refuse_symlinked_oversized_or_malformed_lists',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_installed_probe_revalidates_the_reviewed_runtime_before_spawning',
+  'test_graph_ge_bridge.WorkerSelectionTests.test_policy_excluded_dirty_paths_refuse_before_review_or_spend',
+  'test_graph_ge_bridge.BridgeFenceRecoveryTests.test_run_selection_replay_holds_its_own_operation_authority',
+  'test_graph_ge_bridge.BridgeFenceRecoveryTests.test_owner_and_run_phases_adopt_only_a_dead_launch_controller',
+  'test_graph_ge_bridge.BridgeFenceRecoveryTests.test_foreign_stage_logs_refuse_without_fencing_a_stage_that_never_ran',
+  'test_graph_ge_bridge.GeWorkspaceCaptureTests.test_symlinks_are_refused_unless_excluded_and_head_identical',
+  'test_graph_ge_bridge.GeWorkspaceCaptureTests.test_this_repository_needs_its_agent_symlinks_excluded',
+  'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_only_the_reviewed_worker_may_produce_a_candidate',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_104_capability_refuses_even_explicit_nulls',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_future_capability_requires_both_explicit_null_fields',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_ge_command_uses_fixed_reviewed_runtime_and_seed_only',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_run_identity_refusal_precedes_any_candidate_capture',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_run_refuses_missing_actual_owner_record_before_managed_command',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_transport_mutation_uses_only_reservation_control_lease',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_unsupported_launch_cannot_consult_or_plan',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_verified_workspace_hash_mismatch_refuses_candidate_capture'],
+ ['test_graph_ge_bridge.GraphEngineeringBridgeTests.test_completion_proof_replays_the_owner_approved_dev_ge_run',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_completion_proof_binds_the_raw_receipt_stdout_to_its_process',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_completion_proof_refuses_a_run_whose_text_differs_from_the_owner_approval',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_completion_proof_skips_retired_schema_one_ledgers',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_completion_proof_requires_retained_evidence',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_store_receipt_binds_run_plan_branch_and_events',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_terminal_failure_disposition_requires_no_publication',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_launch_review_artifacts_survive_partial_archive',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_recorded_decisions_are_retained_before_explicit_fresh_retry',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_retry_retires_brief_only_and_stale_pending_request',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_retry_refuses_unrecorded_response',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_cooperative_cancel_is_retained_and_prevents_stage_spawn',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_owned_live_child_is_stopped_on_cancel_without_retry',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_run_start_id_is_retained_before_terminal_acknowledgement',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_retained_bridge_fences_graph_writer_and_selects_recovery',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_readonly_store_discovery_is_project_and_plan_bound',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_reconcile_archives_only_a_dispatch_without_managed_run',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_parked_dispatch_survives_reconcile_until_the_owner_cancels',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_schema_one_ledger_is_never_reconciled_by_the_dev_bridge',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_pidless_stage_logs_retain_uncertain_child_fence',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_pidless_stage_without_logs_can_abort_before_spawn',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_failed_run_reconciliation_archives_exact_disposition',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_failed_run_reconciliation_needs_the_owner_gate_to_have_run',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_success_recovery_captures_without_rerunning_ge',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_run_without_admissible_candidate_is_disposed_not_stranded',
+  'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_generic_capture_error_keeps_the_recovery_fence',
+  'test_graph_ge_bridge.WorkerExportAndProvenanceTests.test_escalated_worker_run_is_disposed_without_capturing_bytes',
+  'test_graph_ge_bridge.BridgeFenceRecoveryTests.test_bridge_authority_admits_only_the_fenced_ledgers_own_controller',
+  'test_graph_ge_bridge.BridgeFenceRecoveryTests.test_each_dispatch_archives_its_stage_logs_under_its_own_namespace',
+  'test_graph_ge_bridge.GeWorkspaceCaptureTests.test_unreported_worktree_is_disposed_only_when_provably_untouched',
+  'test_graph_ge_bridge.RegistryTests.test_every_registered_agent_launch_case_loads',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_absent_transport_observer_is_read_only',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_bound_artifact_rejects_raw_byte_drift_even_equal_json',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_namespace_keeps_global_runtime_manifest_and_reservation_control_separate',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_namespace_rejects_altered_generation_or_alias',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_observer_binds_actual_ledger_bytes_without_opening_runtime',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_partial_preparation_never_becomes_a_fresh_dispatch',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_provider_pause_blocks_even_structurally_valid_terminal_result',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_takeover_cannot_replace_an_owned_live_controller',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_terminal_reconcile_refuses_tampered_registered_log',
+  'test_graph_ge_bridge.ReservationManagedTransportTests.test_unknown_process_reconciliation_does_not_infer_terminal_or_retry',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_actual_check_envelope_replays_report_and_log_bytes',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_canonical_extra_path_preimage_mode_or_unreviewed_scope_refuses',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_changed_materializer_capsule_cannot_borrow_ge_candidate',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_exact_terminal_and_capture_survive_disposed_reserved_workspace',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_failed_partial_or_live_materializer_has_no_completion_proof',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_fresh_canonical_handoff_can_apply_the_exact_reserved_bytes',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_generic_product_and_agent_outcomes_preserve_actual_review_kind',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_history_change_during_retained_run_replay_refuses',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_new_completion_shape_never_grants_authority_or_accepts_missing_link',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_outcome_requires_current_review_exact_proof_and_terminal_source_fence',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_primary_review_source_or_original_event_head_drift_refuses',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_tampered_terminal_log_and_captured_worker_identity_refuse',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_unmaterialized_or_uncaptured_ge_bytes_do_not_prove_completion',
+  'test_graph_ge_bridge.ReservationCompletionJoinTests.test_final_check_artifact_read_cannot_stale_the_returned_current_source',
+  'test_graph_ge_bridge.ReservationLearningCallerTests.test_learning_command_is_fixed_and_has_no_provider_or_node_injection_environment',
+  'test_graph_ge_bridge.ReservationLearningCallerTests.test_learning_event_preserves_original_records_without_label_authority',
+  'test_graph_ge_bridge.ReservationLearningCallerTests.test_learning_request_retains_original_sql_bytes_and_actual_check_envelope',
+  'test_graph_ge_bridge.ReservationLearningCallerTests.test_missing_current_independent_outcome_refuses_before_exporter_or_artifacts',
+  'test_graph_ge_bridge.ReservationLearningCallerTests.test_read_only_exporter_keeps_actual_child_and_log_receipts',
+  'test_graph_ge_bridge.ReservationLearningCallerTests.test_terminal_feedback_replays_without_another_export_or_canonical_authority',
+  'test_graph_ge_bridge.ReservationLearningCallerTests.test_unknown_registered_learning_process_cannot_launch_again']]
 PENDING_DECLARATION_ONLY_HANDLERS = frozenset()
 if not PENDING_DECLARATION_ONLY_HANDLERS <= SETUP_TASKS or PENDING_DECLARATION_ONLY_HANDLERS & HANDLERS.keys():
     raise graph.GraphError('declaration-only completion registry is inconsistent')
@@ -646,6 +893,8 @@ def history(db, value, task, *, installation=None):
 def _history_inputs(db):
     # All setup tasks share the same control/source closure. No submitter may
     # relabel a successor's contrary finding as unrelated to its predecessors.
+    from scripts.masterpiece import graph_execution
+    revalidated = graph_execution.revalidation_history(db)
     findings = bootstrap.finding_inventory(db)
     links = repairs.recovery_links(db)
     reconciled = {}
@@ -660,6 +909,8 @@ def _history_inputs(db):
         task = proposal.get('task') if isinstance(proposal, dict) else None
         if not isinstance(task, str) or not task:
             raise graph.GraphError('scope inventory contains invalid task routing')
+        if row['id'] in revalidated:
+            row['check_revalidation'] = revalidated[row['id']]
         by_task.setdefault(task, []).append(row)
     return findings, reconciled, by_task
 
@@ -687,7 +938,8 @@ def _history_from_inputs(value, task, inputs, *, installation=None):
                              "review_sha256": row["response_sha"], "closure_sha256": row["closure_sha"],
                              "handoff": request["proposal"]["handoff"], "application": applied,
                              "purpose": "RESTORE_TO_REVIEW" if inverse else "IMPLEMENTATION",
-                             "reconciliations": reconciliation})
+                             "reconciliations": reconciliation,
+                             **({"check_revalidation": row["check_revalidation"]} if "check_revalidation" in row else {})})
     if (installation is not None and installation.get('state') == 'ACCEPTED_INSTALLATION_HISTORY'
             and task in installation['members']):
         retained.append({'id': installation['request_id'] + ':' + task,
@@ -755,10 +1007,12 @@ def validate_request(request):
     if agent:
         evidence = request['agent_evidence']
         if (request['task'] != 'GRAPH-AGENT-LAUNCH' or not isinstance(evidence, dict)
-                or evidence.get('kind') != 'GRAPH_GE_MANAGED_CANDIDATE_V1'
+                or evidence.get('kind') not in {'GRAPH_GE_MANAGED_CANDIDATE_V1', 'GRAPH_GE_MANAGED_CANDIDATE_V2', 'GRAPH_GE_RESERVATION_MANAGED_CANDIDATE_V1'}
                 or evidence.get('task') != request['task']
                 or evidence.get('completion_authority') is not False):
             raise graph.GraphError('agent completion requires real bound managed candidate evidence')
+        if evidence['kind'] == 'GRAPH_GE_RESERVATION_MANAGED_CANDIDATE_V1':
+            _bridge().validate_reservation_completion_proof(evidence, request['task'])
     if str(uuid.UUID(request["id"])) != request["id"]:
         raise graph.GraphError("invalid completion nonce")
     if request["criteria"] != criteria(request["task"]) or request["exclusions"] != EXCLUSIONS:
@@ -844,8 +1098,24 @@ def validate_response(response, request, sha, *, current=False):
             handoffs.text(item, "completion " + field)
 
 
+# Finite metadata-revalidation acceptance remains independently reviewed execution evidence.
+HANDLERS['GRAPH-EXECUTION'][2].extend('test_graph_execution.MetadataRevalidationTests.' + name for name in (
+    'test_revalidation_preserves_history_and_requires_fresh_ordered_joined_pair',
+    'test_revalidation_refuses_source_epoch_authority_and_review_substitution',
+    'test_revalidation_refuses_partial_install_outside_or_metadata_drift',
+    'test_revalidation_refuses_live_process_and_changed_ownership',
+    'test_revalidation_terminal_drift_and_standalone_completion_refuse',
+    'test_revalidation_rejects_second_event_and_preserves_shared_owner_identity',
+    'test_revalidation_retained_envelope_refuses_identical_byte_replacement',
+    'test_revalidation_shared_primary_cli_records_and_reuses_exact_owner',
+    'test_revalidation_real_coordinator_never_persists_pass_after_workspace_drift',
+))
+
+
 def context(directory, value):
     binding, attempts = bootstrap.checks(directory, value)
+    from scripts.masterpiece import graph_execution
+    graph_execution.revalidation_completion(directory, binding, attempts)
     successful = []
     retained = {row["id"]: row for row in runtime.rows(directory)}
     for identifier in attempts.values():
@@ -982,6 +1252,14 @@ def snapshot(directory, value, *, include_reconciliation=False, installation=Non
     return retained, histories, heads
 
 
+def reconciliation_projection_ready(value, available):
+    """Eligibility from actual declared prerequisites, never semantic authority."""
+    nodes, prerequisites, _ = graph.validate(value)
+    return any(product_tasks.is_reconciliation_task(node)
+               and prerequisites[key] <= set(available)
+               for key, node in nodes.items())
+
+
 def _observe_local(directory, value=None, *, include_product=False):
     directory = runtime.safe_directory(directory)
     with runtime.connect(directory) as db:
@@ -996,7 +1274,7 @@ def _observe_local(directory, value=None, *, include_product=False):
         current = context(directory, value)
         fixed = bootstrap.observe(directory, value)
         result = project(directory, value, current, before[0], before[1], fixed)
-        include_reconciliation = "GRAPH-SETUP" in result["available"]
+        include_reconciliation = reconciliation_projection_ready(value, result["available"])
         if include_reconciliation:
             before = snapshot(directory, value, include_reconciliation=True, installation=installation)
             result = project(directory, value, current, before[0], before[1], fixed,
@@ -1176,7 +1454,10 @@ def product_context(directory, value, task, available):
         raise graph.GraphError('product completion lacks eligible applied implementation/case evidence')
     prerequisites = {key: available[key] for key in sorted(requires[task] - {'BLUEPRINT-SEMANTICS'})}
     if original['kind'] != 'SPECIFICATION_SCOPE_V1':
-        prerequisites['BLUEPRINT-SEMANTICS'] = {'kind': 'HISTORICAL_EXACT_EFFECT_ONLY',
+        semantic_key = ('FEATURE-SEMANTICS:' + task
+            if original['product_authority']['kind'] == 'FEATURE_PRODUCT_S0_AUTHORITY_V1'
+            else 'BLUEPRINT-SEMANTICS')
+        prerequisites[semantic_key] = {'kind': 'HISTORICAL_EXACT_EFFECT_ONLY',
             'scope': row['id'], 'authority_sha256': graph.digest(original['product_authority'])}
     result = {'execution': item['base']['id'], 'execution_head': current['head'], 'plan': plan,
               'scope': row['id'], 'request_sha256': row['request_sha'], 'review_sha256': row['response_sha'],
@@ -1286,3 +1567,239 @@ HANDLERS['GRAPH-COMPLETION'][3].extend('test_graph_authorities.LocalControlLinea
 HANDLERS['H1-HARNESS'][0].append('test_graph_completion.HarnessAggregateTests.test_full_dynamic_inventory_keeps_each_adverse_outcome')
 
 HANDLERS['H1-HARNESS'][1].append('test_graph_completion.HarnessNativeBindingTests.test_native_receipt_cannot_move_between_cases_recipes_or_adversaries')
+
+
+# Pending register rows require exact current independent feature authority.
+HANDLERS['GRAPH-ADMISSION'][0].extend('test_graph_admission.FeatureAdmissionDispositionTests.' + name for name in (
+    'test_pending_register_row_uses_exact_current_review_with_selected_rebound_handoff',
+    'test_legacy_global_path_keeps_accepted_implemented_guard_and_canonical_replay',
+))
+HANDLERS['GRAPH-ADMISSION'][1].extend('test_graph_admission.FeatureAdmissionDispositionTests.' + name for name in (
+    'test_pending_register_row_without_or_pending_review_refuses_without_global_fallback',
+    'test_rejected_independent_feature_review_never_falls_back_to_global_authority',
+    'test_changed_material_input_makes_accepted_feature_authority_stale',
+    'test_feature_receipt_cannot_override_owner_pending_roadmap_or_unknown_disposition',
+    'test_every_referenced_requirement_is_judged_by_the_one_disposition_predicate',
+))
+HANDLERS['GRAPH-ADMISSION'][2].extend('test_graph_admission.FeatureAdmissionDispositionTests.' + name for name in (
+    'test_current_feature_proof_still_requires_selected_owner_and_all_declared_prerequisites',
+    'test_feature_material_change_during_selection_refuses_terminal_admission',
+))
+
+HANDLERS['GRAPH-EXECUTION'][0].extend([
+    'test_graph_execution.ReservationMaterializerProcessTests.test_creation_event_distinguishes_no_dispatch_from_changed_untracked_work',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_actual_child_exact_writes_preserve_modes_git_and_outside_then_capture',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_outside_scope_and_missing_owner_refuse_before_worker_registration',
+])
+
+HANDLERS['GRAPH-EXECUTION'][1].extend([
+    'test_graph_execution.ReservationMaterializerProcessTests.test_post_intent_crash_is_terminal_no_effect_and_never_automatic_retry',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_foreign_target_after_intent_is_preserved_and_stays_recovery',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_crash_after_first_replace_retains_partial_effect_and_fence',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_canonical_source_drift_after_intent_prevents_any_target_write',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_review_artifact_drift_after_intent_prevents_any_target_write',
+])
+
+HANDLERS['GRAPH-EXECUTION'][2].extend([
+    'test_graph_execution.ReservationMaterializerProcessTests.test_wrong_handshake_never_reaches_intent_or_changes_workspace',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_plan_without_group_requires_exact_dead_unchanged_reconciliation',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_unknown_registered_work_with_foreign_change_cannot_reconcile_unchanged',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_group_record_failure_closes_handshake_without_child_writes',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_terminal_log_tamper_refuses_state_candidate_and_release',
+])
+
+HANDLERS['GRAPH-EXECUTION'][3].extend([
+    'test_graph_execution.ReservationMaterializerProcessTests.test_two_real_workers_overlap_only_in_distinct_reserved_workspaces',
+    'test_graph_execution.ReservationMaterializerProcessTests.test_released_worker_history_does_not_reopen_a_disposed_clone',
+])
+
+
+# Finite ordered setup installation retains ordinary execution authority.
+HANDLERS['GRAPH-EXECUTION'][0].extend([
+    'test_graph_execution.OrderedSetupContinuationTests.test_three_stages_chain_exact_bytes_without_mutating_originals',
+    'test_graph_execution.OrderedSetupContinuationTests.test_stage_order_membership_and_closed_shapes_are_mandatory',
+    'test_graph_execution.OrderedSetupContinuationTests.test_stage_declarations_cannot_be_reparented_or_escalated',
+    'test_graph_execution.OrderedSetupContinuationTests.test_product_protected_and_unowned_paths_refuse_even_with_supplied_bytes',
+    'test_graph_execution.OrderedSetupContinuationTests.test_tasks_support_leaf_does_not_transfer_to_admission',
+    'test_graph_execution.OrderedSetupContinuationTests.test_unsafe_symlink_and_ignored_paths_refuse_before_capture',
+    'test_graph_execution.OrderedSetupContinuationTests.test_duplicate_noop_and_noncanonical_bytes_refuse',
+    'test_graph_execution.OrderedSetupContinuationTests.test_original_byte_identity_and_regular_file_kind_are_checked',
+    'test_graph_execution.OrderedSetupContinuationTests.test_creates_chain_and_explicit_deletion_is_not_admitted',
+    'test_graph_execution.OrderedSetupContinuationTests.test_expected_snapshot_preserves_all_outside_and_git_controls',
+    'test_graph_execution.OrderedSetupContinuationTests.test_invalid_cursor_and_broken_interstage_preimage_refuse',
+    'test_graph_execution.OrderedSetupContinuationTests.test_workspace_match_ignores_only_derived_dirty_paths',
+    'test_graph_execution.OrderedSetupContinuationTests.test_fresh_worker_replays_persisted_reference_without_parent_context',
+    'test_graph_execution.OrderedSetupContinuationTests.test_worker_reserved_effect_does_not_reassert_original_workspace',
+    'test_graph_execution.OrderedSetupContinuationTests.test_bind_propose_and_request_use_real_nonreentrant_leases_sequentially',
+    'test_graph_execution.OrderedSetupContinuationTests.test_advance_retains_exact_closed_stage_once_without_intermediate_checks',
+    'test_graph_execution.OrderedSetupFreshObserverTests.test_published_projection_self_update_uses_same_execution_fresh_source',
+])
+HANDLERS['GRAPH-EXECUTION'][1].extend([
+    'test_graph_execution.OrderedSetupContinuationTests.test_worker_refuses_wrong_transaction_cursor_and_stage_hash',
+    'test_graph_execution.OrderedSetupContinuationTests.test_worker_refuses_missing_or_revoked_independent_acceptance',
+    'test_graph_execution.OrderedSetupContinuationTests.test_worker_refuses_selected_owner_head_or_witness_substitution',
+    'test_graph_execution.OrderedSetupContinuationTests.test_worker_first_publication_requires_exact_current_source_and_baseline',
+    'test_graph_execution.OrderedSetupContinuationTests.test_worker_capsule_and_full_baseline_cannot_drift_from_reviewed_stage',
+    'test_graph_execution.OrderedSetupContinuationTests.test_worker_history_replay_failure_cannot_be_replaced_by_matching_scope',
+    'test_graph_execution.OrderedSetupContinuationTests.test_closed_stage_replay_refuses_partial_failed_or_unquiescent_publication',
+])
+HANDLERS['GRAPH-EXECUTION'][2].extend([
+    'test_graph_execution.OrderedSetupContinuationTests.test_reference_is_closed_and_does_not_accept_truthy_ordinal',
+    'test_graph_execution.OrderedSetupContinuationTests.test_independent_review_binds_each_exact_stage_and_exclusions',
+    'test_graph_execution.OrderedSetupContinuationTests.test_rejection_is_retained_without_granting_acceptance',
+    'test_graph_execution.OrderedSetupContinuationTests.test_acceptance_with_missing_assessments_or_open_findings_refuses',
+    'test_graph_execution.OrderedSetupContinuationTests.test_persisted_row_replays_exact_hashes_and_cas',
+    'test_graph_execution.OrderedSetupContinuationTests.test_missing_review_cannot_have_progress',
+    'test_graph_execution.OrderedSetupContinuationTests.test_storage_refuses_schema_change_and_second_transaction',
+    'test_graph_execution.OrderedSetupContinuationTests.test_finished_history_replays_exact_stages_and_pair_without_freezing_future_work',
+    'test_graph_execution.OrderedSetupContinuationTests.test_finished_history_refuses_changed_stage_scope_and_lost_origin_proof',
+])
+HANDLERS['GRAPH-EXECUTION'][3].extend([
+    'test_graph_execution.OrderedSetupContinuationTests.test_pending_transaction_fences_ordinary_publication_without_ref',
+    'test_graph_execution.OrderedSetupContinuationTests.test_selection_without_capability_does_not_offer_scope_authority',
+    'test_graph_execution.OrderedSetupContinuationTests.test_persisted_open_scope_replays_only_its_exact_current_stage',
+    'test_graph_execution.OrderedSetupContinuationTests.test_finished_fence_cannot_lift_for_missing_or_changed_final_plan_pair',
+    'test_graph_execution.OrderedSetupContinuationTests.test_finish_requires_complete_current_joined_pair_and_exact_terminal_workspace',
+    'test_graph_execution.OrderedSetupContinuationTests.test_finish_cannot_skip_remaining_stage',
+    'test_graph_execution.OrderedSetupContinuationTests.test_primary_terminal_fence_rejects_source_drift_after_ordered_selection',
+])
+
+
+# One-use correction preserves original authority and exact final check obligations.
+HANDLERS['GRAPH-EXECUTION'][0].extend([
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_actual_prepare_review_publication_and_effective_plan_preserve_originals',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_prepare_refuses_changed_original_identity_owner_and_nonzero_progress',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_prepare_refuses_changed_source_outside_git_and_second_request',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_prepare_refuses_widened_capsule_and_changed_frozen_stage_membership',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_missing_rejected_or_changed_review_cannot_publish',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_pending_correction_fences_ordinary_bind_and_effective_overlay',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_apply_refuses_owner_control_and_prepublication_source_drift',
+])
+HANDLERS['GRAPH-EXECUTION'][1].extend([
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_intent_and_replace_crash_prefixes_require_explicit_quiescent_reconcile',
+])
+HANDLERS['GRAPH-EXECUTION'][2].extend([
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_append_only_request_event_and_original_review_tampering_refuse',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_preparation_terminal_source_race_cannot_persist_request',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_publication_boundary_outside_race_retains_intent_without_write',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_fresh_observer_failure_cannot_grant_effective_overlay',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_terminal_artifact_tamper_revokes_effective_plan_replay',
+])
+HANDLERS['GRAPH-EXECUTION'][3].extend([
+    'test_graph_execution.OrderedSetupCorrectionSelectionTests.test_real_bind_ignores_only_superseded_dead_running_attempts',
+    'test_graph_execution.OrderedSetupCorrectionSelectionTests.test_latest_dead_running_attempt_still_blocks_real_bind',
+    'test_graph_execution.OrderedSetupCorrectionSelectionTests.test_any_live_old_or_latest_group_still_blocks_real_bind',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_reconcile_refuses_live_unknown_producer_and_torn_or_outside_bytes',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_missing_producer_birth_refuses_before_publication',
+    'test_graph_execution.OrderedSetupCorrectionJournalTests.test_actual_fresh_observer_inherits_lease_and_owned_session_handshake',
+])
+
+
+# Task-local managed configuration, exact native dual replay and reviewed advisory reuse.
+HANDLERS['GRAPH-AGENT-LAUNCH'][0].extend([
+    'test_graph_ge_bridge.TaskProjectVariantTests.test_task_review_context_and_historical_replay_bind_full_variant',
+    'test_graph_agent_execution.TaskProjectTransportTests.test_v2_seed_subject_and_candidate_bind_exact_effective_project',
+    'test_graph_agent_execution.TaskProjectTransportTests.test_binding_refuses_raw_template_variant_or_shape_substitution_before_seed',
+    'test_graph_agent_execution.TaskProjectTransportTests.test_historical_derivation_uses_retained_raw_template_without_current_reads',
+    'test_graph_agent_execution.TaskProjectTransportTests.test_derived_control_pin_and_inventory_cannot_be_relabelled',
+    'test_graph_agent_execution.TaskProjectTransportTests.test_v1_replay_and_explicit_version_boundaries_remain_distinct',
+    'test_graph_agent_execution.TaskProjectTransportTests.test_v2_worktree_cannot_change_task_project_control',
+    'test_graph_agent_execution.TaskProjectTransportTests.test_v2_terminal_reads_still_precede_current_source_replay',
+    'test_graph_ge_bridge.ManagedCandidateAuthorizationTests.test_managed_materializer_authenticates_exact_actual_candidate_not_route_flag',
+    'test_graph_ge_bridge.ManagedCandidateAuthorizationTests.test_managed_materializer_rejects_terminal_control_drift',
+])
+HANDLERS['GRAPH-AGENT-LAUNCH'][1].extend([
+    'test_graph_ge_bridge.NativeDualReplayTests.test_native_replay_uses_only_fixed_status_and_original_result_bytes',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_native_request_or_intent_substitution_refuses_before_status',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_native_status_pins_and_private_attempt_custody_refuse_drift',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_native_status_failure_uncertainty_or_incomplete_both_refuses',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_native_original_result_hash_and_post_status_input_are_rechecked',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_native_status_executable_is_rechecked_after_process_returns',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_shared_result_validation_preserves_managed_ledger_task_binding',
+    'test_graph_ge_bridge.ReviewedLocalHistoryTests.test_laya_history_and_worker_guidance_are_bound_but_jev_and_null_stay_unchanged',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_advisory_replay_retains_complete_pause_and_refuses_incomplete_evidence',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_advisory_replay_refuses_a_proceed_result_under_the_pause_exit',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_advisory_replay_retains_a_laya_pause_and_refuses_it_claimed_as_proceed',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_advisory_replay_requires_the_retained_verdict_to_be_a_real_boolean',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_advisory_replay_requires_exactly_the_closed_result_fields_including_the_verdict',
+    'test_graph_ge_bridge.NativeDualReplayTests.test_non_advisory_replay_still_refuses_a_complete_pause',
+    'test_graph_ge_bridge.GraphEngineeringBridgeTests.test_installed_dependency_tree_identity_refuses_an_empty_tree',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_transport_prepare_refuses_supplied_laya_service_before_any_effect',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_fresh_review_context_binds_history_and_shows_no_consultation',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_retired_consultation_transport_cannot_progress_fresh_stages',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_current_replay_of_a_fresh_transport_reads_no_decision_runtime_or_service',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_prepare_binds_reviewed_history_and_plans_no_consultation',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_prepare_cli_requires_exact_pins_but_no_service_inputs',
+])
+HANDLERS['GRAPH-AGENT-LAUNCH'][2].extend([
+    'test_graph_ge_bridge.TaskProjectVariantTests.test_task_variant_preserves_invariant_policy_and_legacy_template',
+    'test_graph_ge_bridge.TaskProjectVariantTests.test_task_variant_rejects_authority_path_and_check_expansion',
+    'test_graph_ge_bridge.TaskProjectVariantTests.test_private_variant_hash_and_single_selection_are_enforced',
+    'test_graph_ge_bridge.TaskProjectVariantTests.test_task_variant_flags_are_prepare_only_and_preserve_required_plan_checks',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_capability_without_decision_runtime_checks_only_verification',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_launch_plans_with_no_consultation_stage_or_provider_runtime',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_owner_approval_and_run_never_replay_a_consultation',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_transport_request_derives_product_acceptance_from_exact_case_map',
+    'test_graph_ge_bridge.ReservationManagedTransportTests.test_run_retains_a_candidate_that_binds_no_advice_and_replays_no_consultation',
+])
+HANDLERS['GRAPH-AGENT-LAUNCH'][3].extend([
+    'test_graph_ge_bridge.ReviewedLocalHistoryTests.test_terminal_observation_preserves_failure_and_refuses_unknown_live_or_mutated_logs',
+    'test_graph_ge_bridge.ReviewedLocalHistoryTests.test_independent_action_and_lost_ack_reuse_do_not_repeat_or_grant_authority',
+    'test_graph_ge_bridge.ReviewedLocalHistoryTests.test_review_requires_exact_independent_binding_and_unchanged_outcome',
+    'test_graph_ge_bridge.ReviewedLocalHistoryTests.test_supersession_revocation_and_rejection_preserve_historical_snapshots',
+    'test_graph_ge_bridge.ReviewedLocalHistoryTests.test_applicability_chain_and_selected_reference_cannot_be_substituted',
+    'test_graph_ge_bridge.ReviewedLocalHistoryTests.test_canonical_observation_reuses_actual_feedback_and_preserves_rejected_label',
+    'test_graph_ge_bridge.ReviewedLocalHistoryTests.test_learning_flags_are_closed_and_cannot_replace_task_runtime_or_approval',
+    'test_graph_ge_bridge.ReviewedLocalHistoryTests.test_current_history_and_dispatch_intent_share_one_lease_before_any_child',
+    'test_graph_ge_bridge.ReservationCompletionJoinTests.test_completion_proof_accepts_absent_advice_but_not_a_malformed_digest',
+    'test_graph_ge_bridge.ReservationCompletionJoinTests.test_advisory_free_retained_run_refuses_smuggled_consultation_evidence',
+    'test_graph_ge_bridge.ReservationLearningCallerTests.test_feedback_without_retained_advice_refuses_before_any_artifact',
+    'test_graph_ge_bridge.ReservationCompletionJoinTests.test_outcome_reports_advice_evidence_only_when_the_ledger_retained_it',
+    'test_graph_ge_bridge.ReservationCompletionJoinTests.test_completion_proof_binds_the_advice_digest_only_when_the_ledger_retained_it',
+    'test_graph_ge_bridge.RetainedRunConsultationTests.test_advisory_free_ledger_replays_neither_a_decision_runtime_nor_a_consultation',
+    'test_graph_ge_bridge.RetainedRunConsultationTests.test_advisory_free_candidate_must_bind_an_absent_advice_digest',
+    'test_graph_ge_bridge.RetainedRunConsultationTests.test_retired_consultation_ledger_replays_its_decision_runtime_and_binds_its_advice_digest',
+    'test_graph_ge_bridge.RetainedRunConsultationTests.test_retired_consultation_ledger_bound_to_another_decision_profile_is_refused',
+])
+
+
+# Native task-start authority and its distinct existing failure-repair boundary.
+HANDLERS['GRAPH-ADMISSION'][0].extend([
+    'test_graph_admission.NativeTaskStartTests.test_actual_start_and_scope_consume_exact_reference_without_model_launch',
+    'test_graph_admission.NativeTaskStartTests.test_review_identity_rejection_and_terminal_both_refusal_never_grant',
+    'test_graph_admission.NativeTaskStartTests.test_lost_ack_reuses_one_grant_and_never_calls_consult',
+    'test_graph_admission.NativeTaskStartTests.test_primary_guidance_requires_start_but_preserves_readiness_action',
+    'test_graph_admission.NativeTaskStartTests.test_reservation_start_and_fresh_different_owner_integration_keep_distinct_authority',
+    'test_graph_admission.NativeTaskStartTests.test_owned_generator_continuation_replays_grant_without_selecting_over_its_running_attempt',
+    'test_graph_admission.NativeTaskStartTests.test_start_without_advice_grants_and_scope_admits_without_any_provider',
+    'test_graph_admission.NativeTaskStartTests.test_pause_advice_is_retained_and_never_withholds_start',
+    'test_graph_admission.NativeTaskStartTests.test_historical_v1_grant_keeps_its_original_replay',
+    'test_graph_admission.NativeTaskStartTests.test_planned_consultation_start_never_waits_for_advice',
+    'test_graph_admission.NativeTaskStartTests.test_advice_custody_ends_at_intake_and_resume_reuses_the_retained_advice',
+])
+HANDLERS['GRAPH-ADMISSION'][1].extend([
+    'test_graph_admission.NativeTaskStartTests.test_unconsulted_or_dropped_reference_refuses_before_scope_retention',
+    'test_graph_admission.NativeTaskStartTests.test_source_owner_selection_and_runtime_drift_refuse_same_generation',
+    'test_graph_admission.NativeTaskStartTests.test_terminal_source_race_rolls_back_grant',
+    'test_graph_admission.NativeTaskStartTests.test_native_reference_cannot_authorize_another_task_or_reservation',
+    'test_graph_admission.NativeTaskStartTests.test_real_lease_protects_native_producer_without_read_side_effects',
+    'test_graph_admission.NativeTaskStartTests.test_changed_retained_review_or_accounting_refuses_existing_grant',
+    'test_graph_admission.NativeTaskStartTests.test_native_materializer_reference_must_name_the_actual_reserved_task',
+    'test_graph_admission.NativeTaskStartTests.test_supplied_advice_is_validated_and_refusal_never_grants',
+    'test_graph_admission.NativeTaskStartTests.test_v2_grant_cannot_claim_advice_authority_or_change_shape',
+    'test_graph_admission.NativeTaskStartTests.test_other_start_gates_still_refuse_without_advice',
+    'test_graph_admission.NativeTaskStartTests.test_advice_tree_is_held_in_custody_during_intake',
+    'test_graph_admission.NativeTaskStartTests.test_retired_attempt_tree_is_held_in_custody_on_lost_ack_replay',
+    'test_graph_admission.NativeTaskStartTests.test_v2_advice_readback_is_bound_to_the_request_and_a_digest',
+    'test_graph_admission.NativeTaskStartTests.test_retained_grants_are_re_bound_to_request_authority_and_digests_on_every_read',
+    'test_graph_admission.NativeTaskStartTests.test_replay_and_resume_refuse_a_request_that_was_never_started',
+    'test_graph_admission.NativeTaskStartTests.test_historical_replay_refuses_a_review_changed_during_the_replay',
+    'test_graph_admission.NativeTaskStartTests.test_advice_is_revalidated_at_the_retention_fence_and_a_change_refuses',
+    'test_graph_admission.NativeTaskStartTests.test_planned_consultation_is_validated_at_preparation_and_a_failure_refuses_it',
+])
+HANDLERS['GRAPH-ADMISSION'][2].extend([
+    'test_graph_scopes.NativeRepairPreparationTests.test_selected_failure_repair_public_preparation_requires_exact_existing_authority',
+])
+HANDLERS['GRAPH-ADMISSION'][3].extend([
+    'test_graph_admission.NativeTaskStartTests.test_legacy_proposal_readable_but_cannot_be_fresh_admission',
+])

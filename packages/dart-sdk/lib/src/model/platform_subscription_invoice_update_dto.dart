@@ -104,23 +104,19 @@ class _$PlatformSubscriptionInvoiceUpdateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PlatformSubscriptionInvoiceUpdateDtoStatusEnum,
-                    ),
-                  )
-                  as PlatformSubscriptionInvoiceUpdateDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PlatformSubscriptionInvoiceUpdateDtoStatusEnum,
+            ),
+          ) as PlatformSubscriptionInvoiceUpdateDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'due_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.dueDate = valueDes;
           break;
         default:

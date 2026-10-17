@@ -4830,6 +4830,35 @@ service-worker-enabled build at gate `[21]`.
 
 ---
 
+### INV-STRUCT-010 — Every workspace MUST declare each package its source imports
+
+**Applies to:** every package-owned manifest in the pnpm workspace, including a
+manifest that also carries its own npm lockfile (`backend/package.json` with
+`backend/package-lock.json`)
+
+**Normative:** Each module a workspace's source imports, including the `@types/*`
+declaration package the compiler resolves for an untyped runtime import, MUST be
+declared in that workspace's own manifest and recorded for that importer in every
+lockfile the workspace is installed from. A build MUST NOT depend on a transitive
+copy that one install layout happens to hoist: the workspace MUST compile under
+pnpm's isolated layout and npm's flat layout alike.
+
+**Falsified by:** `backend/src/prisma/prisma.service.ts` importing `pg` while
+`@types/pg` reached the backend only transitively through `@prisma/adapter-pg`, so
+the pnpm workspace build failed with TS7016 (taking backend lint and OpenAPI
+freshness down with it) while the npm-installed canonical test run, which only
+transpiles, stayed green; or a manifest dependency missing from either lockfile's
+importer or root entry.
+
+**Why:** a lockfile refresh during r124's dependency hardening left `@types/pg`
+reachable only by hoisting, and the one verification that installs with npm
+cannot see type errors.
+
+**Enforced by:** gate `[6]`, which builds the backend under the pnpm workspace's
+isolated layout, and the in-container `npm ci` of
+`scripts/canonical-backend-verification.mjs`, which rejects a manifest dependency
+that its lockfile does not record.
+
 ## INV-SEC — secrets, headers, guards
 
 ### INV-SEC-001 — Migrations MUST NOT carry credentials or seed auth
@@ -7246,25 +7275,13 @@ evidence from that tool lineage.
 and every release promotion
 
 **Normative:** The canonical remote MUST retain `main` as the production branch
-and `dev` as the integration branch. Every human change, including an urgent
-production fix, MUST use a short-lived `feature/*` branch created from `dev` and
-return through a pull request to `dev`; production promotion MUST use a `dev`
-to `main` pull request, and no other head MAY target `main`. The retired
-`fix/*`, `chore/*`, `release/*`, and `hotfix/*` prefixes, and every other
-prefix, MUST be rejected on every base. Every main advance MUST then be
-reconciled through a canonical `main` to `dev` pull request.
+and `dev` as the integration branch. Ordinary work MUST use a short-lived
+`feature/*`, `fix/*`, or `chore/*` branch created from `dev` and return through a
+pull request to `dev`; production promotion MUST use a `dev` to `main` pull
+request. An urgent `hotfix/*` MAY branch from and return to `main`, but the exact
+result MUST then be reconciled through a canonical `main` to `dev` pull request.
 Automated dependency updates MAY use `dependabot/*` targeting `dev` only through
-the authenticated route below. Every Dependabot ecosystem entry MUST target
-`dev`, use a `monthly` interval, and set `open-pull-requests-limit: 2`.
-
-Security and scanning workflows (`security.yml`, `security-scan.yml`,
-`gitleaks.yml`, `nuclei-scan.yml`, `zap-scan.yml`, `portal-coverage.yml`, and
-the privileged `branch-protection-check.yml`) MUST trigger only on a push to
-`main` plus a manual trigger: `workflow_dispatch` for ordinary scans and the
-default-branch `branch_governance_verify` repository dispatch for the
-privileged verifier. They MUST NOT have `pull_request`, `pull_request_target`,
-`schedule`, or non-`main` push triggers, and therefore none of their jobs MAY
-be a required status context. Every ordinary PR head MUST descend from its
+the authenticated route below. Every ordinary PR head MUST descend from its
 current base SHA; `main` to `dev` reconciliation MAY be diverged but MUST contain
 a current `main` commit absent from `dev`. There MUST NOT be a permanent branch
 named `feature`.
@@ -7293,10 +7310,10 @@ every required workflow, and branch-graph reconciliation. That credential MUST
 exist only as `BRANCH_GOVERNANCE_TOKEN` in a `branch-governance` environment
 whose one custom deployment branch policy is exactly `main`; the same secret
 MUST NOT exist at repository scope. The privileged verifier MUST have only
-push-to-`main` and default-branch `branch_governance_verify` repository-dispatch
+schedule and default-branch `branch_governance_verify` repository-dispatch
 triggers, MUST NOT expose selectable-ref or pull-request execution, and MUST
 match the reviewed normalized workflow digest. Every merged
-canonical `dev` main advance MUST have exactly one subsequent
+canonical `dev` or `hotfix/*` main advance MUST have exactly one subsequent
 canonical `main` to `dev` reconciliation whose head contains the main-advance
 merge result before another main advance may merge. For the newest advance this
 MAY be an open PR bound to both current branch-head SHAs; every earlier advance
@@ -7327,17 +7344,40 @@ permission, step, write, head reference, `eval`, `Function`, dynamic import, or
 API-loaded executable code MAY be accepted. Per-PR cancellation and a final
 live PR/default-root/manifest re-read, including the exact PR `updated_at`, MUST
 reject same-head edit and push interleavings. Every
-required status MUST be source-bound to GitHub Actions App ID `15368`. Static
+ordinary workflow status MUST be source-bound to GitHub Actions App ID `15368`.
+The required custom `PR specification contract` status MUST instead be source-bound
+to the dedicated attestation App ID, distinct from `15368`, authenticated by the
+default-root workflow. Static
 GitHub Actions job display names MUST be globally unique so another job cannot
 impersonate a required context. Reachability MUST be parsed from a real YAML
 AST; quoted job IDs, comments, and flow mappings MUST NOT evade it. Required
 job semantics MUST be exactly allowlisted (normalizing only an existing
 external action's version) so `||`, `set +e`, pipeline, unpropagated-status, or
 unreviewed `if !` masks cannot be introduced.
+Those two jobs MUST reject job or step conditionals and `continue-on-error`
+masks.
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
-broader enforcement source. Root-of-trust changes MUST instead use the
+broader enforcement source. The sole `scripts/` exception is an ordinary v3 PR
+whose canonical changed path is under `scripts/masterpiece/`; only graph
+implementation bytes MAY change between RED and GREEN. Graph proof tests,
+including `test_*.py`, MUST remain unchanged between those trees. The v3
+validator MUST still bind every exact mutation byte, clause lifecycle path,
+unchanged proof-test blob, command/input closure, and hosted RED/GREEN run.
+For graph proof, the unchanged test MUST be one changed pre-RED
+`scripts/masterpiece/test_*.py` with one exact in-file unittest ID marker.
+The canonical Local gates job MUST select that case from the exact PR base/head
+tree difference, execute it once at RED and GREEN, and emit one receipt binding
+path, test ID, blob, base, head and failing/passing result. The v3 validator
+MUST require those exact receipts in the authenticated RED/GREEN logs and bind
+them to the manifest; a general graph suite is not a substitute.
+This receipt does not sandbox arbitrary Python test code or replace independent
+review of the immutable pre-RED proof test.
+This path exception MUST NOT admit another `scripts/` path, Actions workflow,
+Semgrep policy, or default-owned governance source, and MUST NOT itself claim
+graph task, independent scope, completion, or publication approval.
+Root-of-trust changes MUST instead use the
 documented executable, issue-recorded governance maintenance transaction. Its
 manifest MUST be content-addressed and bind a pinned authenticated actor, exact
 GitHub-signed approved content commit and parent, attestation branch, branch CAS
@@ -7365,7 +7405,7 @@ resolved conversations, count contributor approvals, and disable code-owner
 review, last-push approval, extra approval for unattributed changes,
 review-dismissal actor restrictions, and required reviewers. Required status
 checks MUST be strict, apply on ref creation, and contain only the declared
-context and GitHub Actions integration identifier. A stale, filtered, unbound,
+context and its expected integration identifier. A stale, filtered, unbound,
 ambiguous, or solo-deadlocking context or rule MUST NOT be accepted.
 
 Every human-authored change pull request MUST follow the allowed head/base
@@ -7400,7 +7440,8 @@ manifest MUST bind the canonical repository name/ID, active
 workflow ID/path/blob, exact job ID/name, step and command digest; the complete
 unchanged tracked-tree closure derived from the recursive RED/GREEN Git trees,
 with known workflow/script/config/baseline/lock/test inputs classified as
-immutable; every mutation path/status and before/after Git
+immutable except the exact `scripts/masterpiece/` graph implementation
+mutation above; every mutation path/status and before/after Git
 blob and byte SHA-256; and an aggregate mutation digest. Each run and check
 suite MUST be uniquely associated through GitHub's API with the current PR
 number, canonical base/head repositories and IDs, exact refs/base/head SHAs,
@@ -7422,7 +7463,7 @@ They MUST instead bind the exact live source-branch SHA, current base SHA,
 canonical repository, allowed event, and pinned governance actor as both PR
 author and event sender; all ordinary required checks MUST still run. The
 change-level lifecycle evidence MUST remain attributable to the source
-`feature/*` PR. A source-branch movement or actor/SHA mismatch MUST fail.
+work/hotfix PR. A source-branch movement or actor/SHA mismatch MUST fail.
 
 The only dependency-update machine route is an untouched Dependabot PR. It MUST be
 authored by GitHub account `dependabot[bot]` ID `49699333`, use a canonical
@@ -7465,12 +7506,7 @@ on a feature/pull-request ref;
 a self-authorizing base/head checkout or mutable privileged action under
 `pull_request_target`; an API read error
 reported as green; an enabled but non-executable fork route; a feature-to-main
-or arbitrary-to-dev pull request; an accepted `fix/*`, `chore/*`,
-`release/*`, `hotfix/*`, or other non-`feature/*` human head; any non-`dev`
-head accepted to `main`; a scan workflow triggered by a pull request,
-schedule, or non-`main` push, or required as a PR status context; a Dependabot
-ecosystem that is not monthly, allows more than two open PRs, or does not
-target `dev`; an untracked main-advance reconciliation; a release
+or arbitrary-to-dev pull request; an untracked hotfix reconciliation; a release
 merged locally around required checks; a human impersonating a Dependabot branch;
 or an implementation merged with a heading-only clause, body-only receipt,
 unrelated/contradictory RED/GREEN claims, wrong PR/check-suite association,
@@ -7485,13 +7521,6 @@ perform the documented integration flow nor prove that pre-production changes
 passed the same specification gates. Requiring linear history plus squash or
 rebase on both permanent branches also made a second promotion/reconciliation
 cycle impossible because the first promotion discarded shared commit identity.
-On 2026-09-29 the owner narrowed the topology to `main`, `dev`, and short-lived
-`feature/*` (plus bot `dependabot/*`): five human prefixes and a second route
-into production multiplied the states the contract and verifier had to prove
-without adding a capability `feature/*` → `dev` → `main` lacks. The owner also
-moved every scan to pushes on `main` and slowed Dependabot to a monthly,
-two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
-Actions budget while production-bound code is still scanned.
 
 **Enforced by:** `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
@@ -7505,8 +7534,16 @@ issue-upsert scenarios in
 `scripts/spec-clause-grammar.mjs`; the sanitized REST contract fixture in
 `scripts/fixtures/github-ruleset-response.json`; and the signed CAS maintenance
 transaction hostile scenarios executed by
-`scripts/test-verification-workflow-guards.py`, which also enforces the exact
-scan-workflow trigger set and the Dependabot cadence with hostile mutations.
+`scripts/test-verification-workflow-guards.py`.
+The signed CAS transaction is implemented by `scripts/branch-governance-maintenance.mjs`.
+The bootstrap additionally enforces the source contract through
+`scripts/check-governance-bootstrap-source.mjs`, with hostile cases in
+`scripts/check-governance-bootstrap-source.test.mjs`, and the two-cycle graph
+behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
+`scripts/run-governance-bootstrap-proof.mjs` in the unfiltered
+`.github/workflows/gate-integrity.yml`. Live owner-controlled App, secret,
+ruleset and branch transitions require separate observation; source checks
+do not grant approval or establish production readiness.
 
 ### INV-VERIFY-051 — Semantic detector output MUST come from a sensitive, pinned execution
 
@@ -7692,6 +7729,9 @@ completion. The separately reviewed GRAPH-WAL-TRANSITION-V1 storage operation in
 ENGINEERING_GRAPH.md must preserve historical evidence, current scoped authority,
 transaction isolation and FULL durability while permitting reader/writer
 coexistence. Ordinary connections cannot silently change or adopt journal mode.
+Store identity is the attempt database's canonical path and inode. A recorded
+device number is history only, because macOS renumbers devices at mount time
+and the store must survive reboots; a copied or re-created store still refuses.
 Immutable publication and same-intent reconciliation must survive interruption;
 known source/control/evidence revocation must refuse before the mode switch,
 not merely after it. At initial intent, mode switch, normal result and historical-only
@@ -7763,6 +7803,58 @@ inventory includes interruption during TERM grace and broken cleanup logging;
 neither may bypass escalation/retention or replace the primary failure. The
 inventory in `graph_completion.py`, registered runtime tests and gate [41]
 enforce this boundary. This grants no retry, completion or semantic authority.
+
+The owner-authorized two-team feature-delivery transition MUST preserve the
+ENGINEERING_GRAPH.md contract. Its initial supporting-path declaration MUST NOT
+be treated as an implemented feature-semantic producer, a workspace reservation,
+or permission to remove current global semantic and single-owner guards. The
+later coherent implementation MUST bind feature specification source and
+anchors, exhaustive requirement/AC coverage, policy/owner authority, dependencies,
+reviewer independence and contrary findings to independently replayable receipts.
+Partial, stale, substituted, unrelated or negatively reviewed feature evidence
+MUST refuse without falling back to legacy global approval. Feature authority
+MUST NOT satisfy global Blueprint reconciliation, D1 parent completion, zero
+anchors, exact repeats, release or deployment. Historical exact-effect S0/S1
+continuation MUST remain source- and review-bound without upgrading old evidence.
+
+The primary scheduler alone MUST issue at most two isolated implementation
+reservations, at most one graph and one product, from current eligible task/source/
+prerequisite observations. Each workspace MUST have one exact-scope writer,
+distinct independent review and retained source-bound evidence. Reservation
+output MUST remain a candidate until serialized canonical integration admits
+and verifies its exact capsule. Caller task overrides, cloned receipts,
+overlapping workspaces, stale source, changed ownership, duplicate execution
+and unknown surviving workers MUST NOT grant authority. Retain failures and
+explicit reconciliation; declarations and reported agent activity are not
+execution evidence. GRAPH-SETUP MUST still require every setup child even after
+the reviewed core-prerequisite transition is implemented. The existing complete
+checks, publication, settlement and global Masterpiece gates remain mandatory.
+
+The staged transition MUST retain TASKS-only product catalogue publication.
+TASKS first publishes the coherent prerequisite/catalogue/projection transition.
+Missing ADMISSION producers and current core evidence remain blocking throughout.
+ADMISSION then installs the complete closed feature/reservation producers and
+consumers; AGENT finally installs its exact reviewed private integration. TASKS
+supporting graph_completion.py ownership remains limited to the reconciliation
+projection predicate and direct tests, never semantic producer/replay or
+completion-authority changes. The finite independently reviewed setup continuation
+MUST preserve actual per-stage scope approvals, exact original/after-image and
+outside/Git/index custody, one writer, terminal sealed stage evidence and final
+combined current verification. It MUST NOT relabel historical origin passes as
+current checks or authorize any product effect through setup ownership. The final source binding MUST have current joined
+checks and independent TASKS, ADMISSION and core-capability evidence before new
+dispatch. Absent or incompatible producers, partial installation, stale receipts
+or declaration-only activation MUST refuse. The portal compatibility repair
+MUST acquire its own exact product task/requirement/AC/path authority; related
+family labels and setup ownership MUST NOT grant those writes. TASKS may
+prospectively own the exact PORTAL_SENTRY_SDK_COMPAT_SPEC.md supporting
+specification and PRODUCT_REQUIREMENT_REGISTER.csv for the reviewed new
+requirement/AC rows, together with BLUEPRINT_RECONCILIATION.json for consequent
+catalogue/register byte-pin and manifest_id refresh only. Atomic publication
+MUST retain canonical generated companions and every existing candidate
+disposition, approved outcome, Blueprint byte, independent review and owner
+decision. Neighbouring paths and ADMISSION catalogue publication remain
+refused, and a declaring capsule cannot author its newly reserved leaves.
 
 A named Astra/Luna agent topology is a declared coordination projection, not
 proof that a model, human or worker is active. Astra may select and challenge
@@ -7872,7 +7964,19 @@ requiring already-renewed pre-change approval. Each explicitly named fixed check
 attempt and execution link MUST commit atomically before launch. Lost acknowledgement
 MUST NOT reapply files, launch the next check or turn a report without durable
 admission into PASS. Ordinary/repair generation must remain unchanged; inverse
-checks bind only the generation derived from validated restoration. Local execution
+checks bind only the generation derived from validated restoration. The finite,
+independently reviewed agent-launch metadata revalidation in ENGINEERING_GRAPH.md
+MAY append one CHECK_REVALIDATED successor check segment after an explicitly
+authorized seven-file operator installation. It MUST preserve original scope,
+application/check events and attempt meanings, require a different current source
+binding, keep the inverse epoch unchanged, bind exact old/new metadata and all
+source images, and explicitly retain the missing-original-index limitation.
+Only the reviewed raw index and semantically redundant exclude rule may differ;
+ordinary admission/inverse restrictions remain unchanged. Fresh same-segment
+joined Projection/Runtime evidence is mandatory; old-segment or standalone checks
+MUST NOT supply completion. Full current workspace/control/source replay MUST
+precede recovered check reservation, reuse and successful admission. The shared
+Python command retains existing logical ownership across coding-client handoffs. Local execution
 and recovery MUST NOT grant task completion or sweep authority. Real Git/SQLite/
 process boundaries and the four fixed GE-EXECUTION cases enforce this under gate [41].
 Execution replay MUST reject malformed table constraints, payloads, impossible

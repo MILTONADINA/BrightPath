@@ -53,7 +53,10 @@ jobs:
           # ratchet can distinguish findings (1) from a scan that never
           # completed (2+). `|| true` erased exactly that distinction.
           set +e
-          semgrep scan --timeout=30 --timeout-threshold=0 --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --json > semgrep-report.json
+          # Match the custom scan's existing generated-type exclusions. These
+          # two maps trigger rule-independent PartialParsing at `abstract` keys;
+          # keep all other parser errors blocking against the zero baseline.
+          semgrep scan --timeout=30 --timeout-threshold=0 --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --exclude apps/portal/src/integrations/supabase/types.ts --exclude apps/portal/src/types/database.types.ts --json > semgrep-report.json
           SEMGREP_STATUS=$?
           set -e
           printf '%s\n' "$SEMGREP_STATUS" > semgrep-status.txt

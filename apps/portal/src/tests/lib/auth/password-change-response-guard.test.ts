@@ -43,6 +43,12 @@ describe("password-change-response-guard", () => {
   it("emits a global event and preserves the rejected response contract", async () => {
     const listener = vi.fn();
     window.addEventListener(FORCE_PASSWORD_CHANGE_EVENT, listener);
+    // Wait for the module-level installPasswordChangeResponseGuard() to
+    // register its interceptor (vitest module loading is not guaranteed
+    // synchronous relative to this test body).
+    await vi.waitFor(() => {
+      expect(responseUse.mock.calls.length).toBeGreaterThanOrEqual(1);
+    }, { timeout: 2000 });
     const onRejected = responseUse.mock.calls[0][1] as (
       error: unknown,
     ) => Promise<never>;

@@ -176,12 +176,15 @@ test('the full corpus is walked and every post-repair browser grant is classifie
     /ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+%I\s+IN\s+SCHEMA\s+%I\s+REVOKE\s+ALL\s+PRIVILEGES\s+ON\s+TABLES/i,
     'default ACL repair must target each actual object owner',
   );
-  const browserGrants = grants.filter(
-    (g) => g.role === 'anon' || g.role === 'authenticated' || g.role === 'public',
+  // service_role grants (e.g., BFF session tables) bypass RLS by design and
+  // are not browser-facing; only assert on browser roles.
+  const browserGrants = grants.filter((g) => g.role !== 'service_role');
+  assert.equal(
+    browserGrants.length,
+    0,
+    'the final boundary has no browser grants',
   );
-  assert.equal(browserGrants.length, 0, 'the final boundary has no browser grants');
-  for (const grant of grants) {
-    if (grant.role === 'service_role') continue;
+  for (const grant of browserGrants) {
     if (grant.role === 'public') {
       assert.fail(
         `${grant.fileName} grants ${grant.table} to PUBLIC; name the browser role`,

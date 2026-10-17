@@ -100,12 +100,11 @@ class FilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FilesControllerConfirmUpload201Response,
-                  ),
-                )
-                as FilesControllerConfirmUpload201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FilesControllerConfirmUpload201Response,
+              ),
+            ) as FilesControllerConfirmUpload201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -207,12 +206,11 @@ class FilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FilesControllerRequestUploadUrl200Response,
-                  ),
-                )
-                as FilesControllerRequestUploadUrl200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FilesControllerRequestUploadUrl200Response,
+              ),
+            ) as FilesControllerRequestUploadUrl200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -352,12 +350,11 @@ class FilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FilesControllerConfirmUpload201Response,
-                  ),
-                )
-                as FilesControllerConfirmUpload201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FilesControllerConfirmUpload201Response,
+              ),
+            ) as FilesControllerConfirmUpload201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

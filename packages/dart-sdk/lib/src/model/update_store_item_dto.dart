@@ -78,9 +78,10 @@ class _$UpdateStoreItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'current_quantity':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.currentQuantity = valueDes;
           break;
         default:

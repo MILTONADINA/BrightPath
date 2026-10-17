@@ -88,23 +88,19 @@ class _$AddRecipientsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'communicationId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.communicationId = valueDes;
           break;
         case r'recipients':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(RecipientItemDto),
-                    ]),
-                  )
-                  as BuiltList<RecipientItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(RecipientItemDto),
+            ]),
+          ) as BuiltList<RecipientItemDto>;
           result.recipients.replace(valueDes);
           break;
         default:

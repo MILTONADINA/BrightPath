@@ -10,6 +10,7 @@ import { SaveScaleSettingsDto } from './dto/save-scale-settings.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from './grades-require-tenant.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 /**
@@ -40,7 +41,7 @@ export class GradesScaleController {
     // tenant_id from the caller's JWT — never the request body.
     return this.grading.saveScaleSettings(
       dto.settings,
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
     );
   }
 }

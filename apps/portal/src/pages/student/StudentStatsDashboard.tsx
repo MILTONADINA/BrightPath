@@ -22,7 +22,7 @@ import { useStudentStats } from "@/hooks/useStudentStats";
 
 import Box from "@mui/material/Box";
 
-interface SubjectStat { code: string; name: string; averageScore: number; assessmentCount: number; }
+interface SubjectStat { code: string; name: string; average: number; count: number; }
 
 export default function StudentStatsDashboard() {
   const [studentId, setStudentId] = useState("");
@@ -112,8 +112,8 @@ export default function StudentStatsDashboard() {
                       <TableRow key={subj.code}>
                         <TableCell sx={{ fontWeight: 500 }}>{subj.name}</TableCell>
                         <TableCell><Badge variant="outline">{subj.code}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{subj.assessmentCount}</TableCell>
-                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{subj.averageScore?.toFixed(1)}%</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{subj.count}</TableCell>
+                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{subj.average?.toFixed(1)}%</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

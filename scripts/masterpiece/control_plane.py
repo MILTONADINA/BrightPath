@@ -43,6 +43,13 @@ try:  # package import in unittest; direct import when invoked as a script
     from . import corpus_contract as corpus
     from . import detector_profiles
 except ImportError:  # pragma: no cover - exercised by CLI subprocess tests
+    # Ensure the masterpiece directory is on sys.path so absolute imports work
+    # (e.g. when invoked via runpy.run_path() by subprocess tests).
+    import runpy
+    import sys as _sys
+    _this_file = __file__
+    if _this_file is not None:
+        _sys.path.insert(0, str(Path(_this_file).parent))
     import blueprint_reconciliation as blueprint
     import blueprint_review
     import corpus_contract as corpus
@@ -2610,15 +2617,12 @@ class SealedDetectorProcess:
         return self.executable_capture.path
 
     def binding(self) -> dict[str, Any]:
-        if None in (
-            self.executable_capture,
-            self.home_capture,
-            self.codex_home_capture,
+        if (
+            self.executable_capture is None
+            or self.home_capture is None
+            or self.codex_home_capture is None
         ):
             raise ContractError("sealed detector process is incomplete")
-        assert self.executable_capture is not None
-        assert self.home_capture is not None
-        assert self.codex_home_capture is not None
         return {
             "policy": DETECTOR_PRIVATE_EXECUTION_POLICY,
             "same_uid_tcb": DETECTOR_SAME_UID_TCB,
@@ -2633,15 +2637,12 @@ class SealedDetectorProcess:
         }
 
     def assert_unchanged(self) -> dict[str, Any]:
-        if None in (
-            self.executable_capture,
-            self.home_capture,
-            self.codex_home_capture,
+        if (
+            self.executable_capture is None
+            or self.home_capture is None
+            or self.codex_home_capture is None
         ):
             raise ContractError("sealed detector process is incomplete")
-        assert self.executable_capture is not None
-        assert self.home_capture is not None
-        assert self.codex_home_capture is not None
         self.executable_capture.assert_unchanged(allow_parent_metadata_changes=True)
         self.home_capture.assert_unchanged(allow_parent_metadata_changes=True)
         self.codex_home_capture.assert_unchanged(allow_parent_metadata_changes=True)

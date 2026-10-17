@@ -84,14 +84,10 @@ class _$UpdateStudentStatusDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UpdateStudentStatusDtoStatusEnum,
-                    ),
-                  )
-                  as UpdateStudentStatusDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UpdateStudentStatusDtoStatusEnum),
+          ) as UpdateStudentStatusDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

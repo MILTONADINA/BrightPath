@@ -215,19 +215,22 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "917bd342d513dc047514f22e5e2ba7f17383e07a74f70df36fb30dfff225e10e",
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "23efbae1ae29605174d3ec1705d3064c3424b0572ce1385ba4eb09315bb36959",
     "Edge functions (Deno)": "c1c8fa16fc4601a4c4c9e0770ae2e93d1110f1f11d65e341c254a543a38434a5",
-    "OpenAPI spec freshness": "31a8384350e47e2cf8603b1352b2e69ec8211d4f1d96b7b9604b5442a7380e31",
+    "OpenAPI spec freshness": "fdf67a6aedc25448951de1f2f80fa766ab4f78be727a58f9b4645e2f89a2d8ba",
     "God-file line limits": "2d19ce5f794f9891ff84e2e5835d0b454bd10aa4c6a1d01a5c4991df97b67863",
     "No unbounded Prisma queries": "eb29e73a547c98a902d9de7770987b6714ec682dc5a8eb9863819f908e9a8993",
-    "Enforcement machinery": "7a8604826145ecdf04b0e146336781dbba0bafba116de0b54cc6a2d14b527a3e",
+    "sast-semgrep": "a16bd6df7d17de804e81801ba61c7a62495bb321800470012dfe4db9ec95938e",
+    "Secret & Credential Scanning": "e3d7ce0c2e4d5caaeb92b46d95b5bc700c7109ff872069fe40fc2e81de299380",
+    "Scan for secrets": "3c85d3947c5721350d8383b4b09599db97cf8c92755492b9527df2f5c718cb22",
+    "Enforcement machinery": "72dd9c537f7dc6503a5e197bbcd197d7d0a4dbc556978ad6db4c8edba2d634ab",
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (
     "e366cd48345607e4dddf3979c445ab1efc8c848ba2094155f05489d3c568c261"
 )
 TRUSTED_BRANCH_WORKFLOW_DIGEST = (
-    "1653030a879c861266a73bc7aab1f0103cdd1390a5804cdc2f344dfae38eac9f"
+    "f28ae967ba9434aae01fd2c60eff71f9d686b360a8dd83def777f32bf062ee1e"
 )
 APPROVED_PRIVILEGED_ACTIONS = {
     "actions/checkout": "11d5960a326750d5838078e36cf38b85af677262",
@@ -888,6 +891,10 @@ def required_check_reachability_errors(
             event_name == "pull_request_target"
             and step.get("name") == "Publish head attestation result"
             and step.get("if") == "always()"
+        ) or (
+            step.get("name") == "Retain registered graph check receipts and logs"
+            and step.get("if") == "always()"
+            and str(step.get("uses", "")).startswith("actions/upload-artifact@")
         )
         if "if" in step and not allowed_finalizer:
             errors.append(
@@ -1406,15 +1413,34 @@ def dependabot_cadence_errors(dependabot: str) -> list[str]:
     blocks = re.split(r"(?m)^  - package-ecosystem:", dependabot)[1:]
     if not blocks:
         return ["no version-update blocks"]
+    expected_limits = {
+        ("npm", "/"): "1",
+        ("github-actions", "/"): "0",
+        ("pub", "/apps/flutter"): "1",
+        ("pub", "/packages/dart-sdk"): "0",
+    }
+    seen: set[tuple[str, str]] = set()
     for index, block in enumerate(blocks, start=1):
+        ecosystem = re.match(r'\s*["\']?([a-z-]+)["\']?\s*$', block.splitlines()[0])
+        directory = re.findall(r'^    directory:\s*["\']([^"\']+)["\']\s*$', block, re.MULTILINE)
+        key = (ecosystem.group(1) if ecosystem else "", directory[0] if len(directory) == 1 else "")
+        if key not in expected_limits or key in seen:
+            errors.append(f"update block {index} has an unknown or duplicate ecosystem/directory {key}")
+        seen.add(key)
         intervals = re.findall(r'^      interval:\s*["\']?([a-z]+)["\']?\s*$', block, re.MULTILINE)
         if intervals != ["monthly"]:
             errors.append(f"update block {index} is not exactly monthly ({intervals})")
         limits = re.findall(r"^    open-pull-requests-limit:\s*(\S+)\s*$", block, re.MULTILINE)
-        if limits != ["2"]:
+        expected_limit = expected_limits.get(key)
+        if limits != [expected_limit]:
             errors.append(
-                f"update block {index} must set open-pull-requests-limit: 2 ({limits})"
+                f"update block {index} must set open-pull-requests-limit: {expected_limit} ({limits})"
             )
+        days = re.findall(r'^      day:\s*["\']?([a-z]+)["\']?\s*$', block, re.MULTILINE)
+        if days != ["monday"]:
+            errors.append(f"update block {index} must retain day: monday ({days})")
+    if seen != set(expected_limits):
+        errors.append("version updates must retain all four reviewed ecosystem/directory pairs")
     return errors
 
 
@@ -1493,11 +1519,15 @@ def check_branch_topology_wiring() -> None:
     for label, mutation in {
         "weekly cadence": dependabot.replace('interval: "monthly"', 'interval: "weekly"', 1),
         "raised PR limit": dependabot.replace(
-            "open-pull-requests-limit: 2", "open-pull-requests-limit: 10", 1
+            "open-pull-requests-limit: 1", "open-pull-requests-limit: 10", 1
         ),
         "missing PR limit": dependabot.replace(
-            "    open-pull-requests-limit: 2\n", "", 1
+            "    open-pull-requests-limit: 1\n", "", 1
         ),
+        "raised disabled-ecosystem PR limit": dependabot.replace(
+            "open-pull-requests-limit: 0", "open-pull-requests-limit: 1", 1
+        ),
+        "missing schedule day": dependabot.replace('      day: "monday"\n', "", 1),
     }.items():
         if not dependabot_cadence_errors(mutation):
             failures.append(f"dependabot.yml: hostile {label} mutation passed")
@@ -1735,9 +1765,9 @@ def check_branch_topology_wiring() -> None:
         capture_output=True,
         text=True,
     )
-    if contract_test.returncode != 0 or "# tests 99" not in contract_test.stdout:
+    if contract_test.returncode != 0 or "# tests 105" not in contract_test.stdout:
         failures.append(
-            "pr-spec-contract.yml: behavioral contract suite is not 99/99 green"
+            "pr-spec-contract.yml: behavioral contract suite is not 105/105 green"
         )
 
     maintenance_test = subprocess.run(
@@ -3448,7 +3478,7 @@ def main() -> int:
         print(
             "PASS: branch-protection verifier selftest "
             f"(table-driven governance scenarios, real-YAML hostile "
-            f"reachability mutations, 99 PR-contract cases, and 25 "
+            f"reachability mutations, 105 PR-contract cases, and 25 "
             f"maintenance-transaction cases over "
             f"{len(scanned_files)} files)"
         )

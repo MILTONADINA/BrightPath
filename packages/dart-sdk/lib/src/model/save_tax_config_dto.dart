@@ -132,54 +132,45 @@ class _$SaveTaxConfigDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'enabled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.enabled = valueDes;
           break;
         case r'type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(SaveTaxConfigDtoTypeEnum),
-                  )
-                  as SaveTaxConfigDtoTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SaveTaxConfigDtoTypeEnum),
+          ) as SaveTaxConfigDtoTypeEnum;
           result.type = valueDes;
           break;
         case r'rate':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.rate = valueDes;
           break;
         case r'includedInPrice':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.includedInPrice = valueDes;
           break;
         case r'taxNumber':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.taxNumber = valueDes;
           break;
         case r'displayOnInvoice':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.displayOnInvoice = valueDes;
           break;
         default:

@@ -81,12 +81,10 @@ class _$ToggleFeatureFlagDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'isEnabled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.isEnabled = valueDes;
           break;
         default:

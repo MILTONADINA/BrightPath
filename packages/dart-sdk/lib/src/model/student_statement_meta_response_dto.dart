@@ -103,24 +103,24 @@ class _$StudentStatementMetaResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'invoiceCount':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.invoiceCount = valueDes;
           break;
         case r'paymentCount':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.paymentCount = valueDes;
           break;
         case r'complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.complete = valueDes;
           break;
         default:

@@ -161,12 +161,11 @@ class FinancialApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancialControllerFindAllPayments200Response,
-                  ),
-                )
-                as FinancialControllerFindAllPayments200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancialControllerFindAllPayments200Response,
+              ),
+            ) as FinancialControllerFindAllPayments200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -239,12 +238,11 @@ class FinancialApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinanceInvoicesControllerGetStats200Response,
-                  ),
-                )
-                as FinanceInvoicesControllerGetStats200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceInvoicesControllerGetStats200Response,
+              ),
+            ) as FinanceInvoicesControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -839,12 +837,11 @@ class FinancialApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancialInvoicesControllerFindAllInvoices200Response,
-                  ),
-                )
-                as FinancialInvoicesControllerFindAllInvoices200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancialInvoicesControllerFindAllInvoices200Response,
+              ),
+            ) as FinancialInvoicesControllerFindAllInvoices200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

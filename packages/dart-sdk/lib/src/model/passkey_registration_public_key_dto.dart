@@ -167,80 +167,65 @@ class _$PasskeyRegistrationPublicKeyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'challenge':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.challenge = valueDes;
           break;
         case r'rp':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PasskeyRelyingPartyDto),
-                  )
-                  as PasskeyRelyingPartyDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PasskeyRelyingPartyDto),
+          ) as PasskeyRelyingPartyDto;
           result.rp.replace(valueDes);
           break;
         case r'user':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PasskeyUserEntityDto),
-                  )
-                  as PasskeyUserEntityDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PasskeyUserEntityDto),
+          ) as PasskeyUserEntityDto;
           result.user.replace(valueDes);
           break;
         case r'pubKeyCredParams':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PasskeyAlgorithmDto),
-                    ]),
-                  )
-                  as BuiltList<PasskeyAlgorithmDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PasskeyAlgorithmDto),
+            ]),
+          ) as BuiltList<PasskeyAlgorithmDto>;
           result.pubKeyCredParams.replace(valueDes);
           break;
         case r'excludeCredentials':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PasskeyCredentialDescriptorDto),
-                    ]),
-                  )
-                  as BuiltList<PasskeyCredentialDescriptorDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PasskeyCredentialDescriptorDto),
+            ]),
+          ) as BuiltList<PasskeyCredentialDescriptorDto>;
           result.excludeCredentials.replace(valueDes);
           break;
         case r'authenticatorSelection':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PasskeyAuthenticatorSelectionDto,
-                    ),
-                  )
-                  as PasskeyAuthenticatorSelectionDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PasskeyAuthenticatorSelectionDto),
+          ) as PasskeyAuthenticatorSelectionDto;
           result.authenticatorSelection.replace(valueDes);
           break;
         case r'timeout':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.timeout = valueDes;
           break;
         case r'attestation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PasskeyRegistrationPublicKeyDtoAttestationEnum,
-                    ),
-                  )
-                  as PasskeyRegistrationPublicKeyDtoAttestationEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PasskeyRegistrationPublicKeyDtoAttestationEnum,
+            ),
+          ) as PasskeyRegistrationPublicKeyDtoAttestationEnum;
           result.attestation = valueDes;
           break;
         default:

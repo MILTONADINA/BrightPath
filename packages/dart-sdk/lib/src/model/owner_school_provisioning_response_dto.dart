@@ -100,23 +100,19 @@ class _$OwnerSchoolProvisioningResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      OwnerSchoolProvisioningResponseDtoStatusEnum,
-                    ),
-                  )
-                  as OwnerSchoolProvisioningResponseDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              OwnerSchoolProvisioningResponseDtoStatusEnum,
+            ),
+          ) as OwnerSchoolProvisioningResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'school_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.schoolId = valueDes;
           break;

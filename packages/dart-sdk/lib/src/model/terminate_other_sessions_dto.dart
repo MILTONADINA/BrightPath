@@ -83,12 +83,10 @@ class _$TerminateOtherSessionsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'currentSessionId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.currentSessionId = valueDes;
           break;
         default:

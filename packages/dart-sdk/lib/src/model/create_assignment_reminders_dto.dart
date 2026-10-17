@@ -89,14 +89,12 @@ class _$CreateAssignmentRemindersDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reminders':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CreateAssignmentReminderDto),
-                    ]),
-                  )
-                  as BuiltList<CreateAssignmentReminderDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CreateAssignmentReminderDto),
+            ]),
+          ) as BuiltList<CreateAssignmentReminderDto>;
           result.reminders.replace(valueDes);
           break;
         default:

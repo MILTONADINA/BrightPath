@@ -94,12 +94,11 @@ class ReportDatasetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReportDatasetsControllerAttendance200Response,
-                  ),
-                )
-                as ReportDatasetsControllerAttendance200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReportDatasetsControllerAttendance200Response,
+              ),
+            ) as ReportDatasetsControllerAttendance200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -190,12 +189,11 @@ class ReportDatasetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReportDatasetsControllerClassPerformance200Response,
-                  ),
-                )
-                as ReportDatasetsControllerClassPerformance200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReportDatasetsControllerClassPerformance200Response,
+              ),
+            ) as ReportDatasetsControllerClassPerformance200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -82,12 +82,10 @@ class _$CheckTrustedDeviceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'fingerprint':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.fingerprint = valueDes;
           break;
         default:

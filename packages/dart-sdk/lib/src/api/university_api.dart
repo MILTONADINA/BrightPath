@@ -577,12 +577,11 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UniversityCoursesReadControllerListCourseOfferings200Response,
-                  ),
-                )
-                as UniversityCoursesReadControllerListCourseOfferings200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityCoursesReadControllerListCourseOfferings200Response,
+              ),
+            ) as UniversityCoursesReadControllerListCourseOfferings200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

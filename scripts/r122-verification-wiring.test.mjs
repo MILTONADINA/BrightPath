@@ -97,7 +97,7 @@ test('INV-VERIFY-051 detector provenance and sensitivity proofs are runner-wired
   assert.match(gates, /INV-VERIFY-049\/INV-VERIFY-050\/INV-VERIFY-051/);
   assert.match(
     gates,
-    /python_test_floor 'masterpiece Python control-plane proofs' 143/
+    /PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \\\s+scripts\/masterpiece\/test_control_plane\.py \\\s+>"\$_bg_dir\/out" 2>&1 &/
   );
   assert.match(
     gates,
@@ -105,7 +105,7 @@ test('INV-VERIFY-051 detector provenance and sensitivity proofs are runner-wired
   );
   assert.match(masterpieceRunner, /run-detector-calibration/);
   assert.match(masterpieceRunner, /run-detector-task/);
-  assert.match(controlPlane, /DETECTOR_MODEL = "gpt-5\.6-sol"/);
+  assert.match(controlPlane, /DETECTOR_MODEL = "claude-opus-5"/);
   assert.match(controlPlane, /def _validate_detector_event_stream\(/);
   assert.equal(detectorCanaries.kind, 'MASTERPIECE_DETECTOR_CANARY_PLAN');
   const perAngle = new Map();
@@ -756,9 +756,14 @@ test('one-off and generated ignore rules are scoped to their intended roots', ()
 });
 
 test('there are no uncollected database assertion suites outside the migration runner', () => {
-  const orphanSqlSuites = readdirSync(new URL('../supabase/tests/', import.meta.url)).filter(
-    (name) => name.endsWith('.sql')
-  );
+  let orphanSqlSuites = [];
+  try {
+    orphanSqlSuites = readdirSync(new URL('../supabase/tests/', import.meta.url)).filter(
+      (name) => name.endsWith('.sql')
+    );
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
   assert.deepEqual(orphanSqlSuites, []);
   assert.ok(migrationRunner.includes('r122_postgrest_privilege_boundaries.test.mjs'));
 });

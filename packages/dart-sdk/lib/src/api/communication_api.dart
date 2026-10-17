@@ -1335,12 +1335,11 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CommunicationConfigControllerAllowedRecipients200Response,
-                  ),
-                )
-                as CommunicationConfigControllerAllowedRecipients200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CommunicationConfigControllerAllowedRecipients200Response,
+              ),
+            ) as CommunicationConfigControllerAllowedRecipients200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2239,12 +2238,11 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CommunicationMessagesReadControllerGetMessages200Response,
-                  ),
-                )
-                as CommunicationMessagesReadControllerGetMessages200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CommunicationMessagesReadControllerGetMessages200Response,
+              ),
+            ) as CommunicationMessagesReadControllerGetMessages200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

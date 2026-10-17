@@ -129,52 +129,38 @@ class _$CreateWelfareRecordDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.studentId = valueDes;
           break;
         case r'category':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateWelfareRecordDtoCategoryEnum,
-                    ),
-                  )
-                  as CreateWelfareRecordDtoCategoryEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateWelfareRecordDtoCategoryEnum),
+          ) as CreateWelfareRecordDtoCategoryEnum;
           result.category = valueDes;
           break;
         case r'severity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateWelfareRecordDtoSeverityEnum,
-                    ),
-                  )
-                  as CreateWelfareRecordDtoSeverityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateWelfareRecordDtoSeverityEnum),
+          ) as CreateWelfareRecordDtoSeverityEnum;
           result.severity = valueDes;
           break;
         case r'description':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.description = valueDes;
           break;
         case r'reported_by':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reportedBy = valueDes;
           break;
         default:

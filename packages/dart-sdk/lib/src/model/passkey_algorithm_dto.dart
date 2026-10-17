@@ -92,21 +92,17 @@ class _$PasskeyAlgorithmDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PasskeyAlgorithmDtoTypeEnum),
-                  )
-                  as PasskeyAlgorithmDtoTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PasskeyAlgorithmDtoTypeEnum),
+          ) as PasskeyAlgorithmDtoTypeEnum;
           result.type = valueDes;
           break;
         case r'alg':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PasskeyAlgorithmDtoAlgEnum),
-                  )
-                  as PasskeyAlgorithmDtoAlgEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PasskeyAlgorithmDtoAlgEnum),
+          ) as PasskeyAlgorithmDtoAlgEnum;
           result.alg = valueDes;
           break;
         default:

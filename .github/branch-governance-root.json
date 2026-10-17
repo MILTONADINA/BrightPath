@@ -11,6 +11,8 @@
     ".github/branch-governance-root.json",
     ".github/pull_request_template.md",
     ".github/workflows/",
+    ".gitleaks.toml",
+    ".gitleaksignore",
     ".cursor/rules/brightpath-masterpiece.mdc",
     "AGENTS.md",
     "CLAUDE.md",

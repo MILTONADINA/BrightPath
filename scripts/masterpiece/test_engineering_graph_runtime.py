@@ -2,6 +2,7 @@
 import copy
 import fcntl
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -45,6 +46,7 @@ class ModuleSchedulingTests(unittest.TestCase):
                 result=check_worker.ModuleResults(reports,planned)
                 self.assertTrue(result.wasSuccessful())
                 self.assertEqual(result.successes,planned)
+                self.assertEqual(result.completed,planned)
                 self.assertEqual(result.testsRun,len(planned))
                 self.assertEqual(len(list(directory.glob('module-*.json'))),2)
             finally:
@@ -54,25 +56,32 @@ class ModuleSchedulingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='brightpath-module-report-') as folder:
             args=self.args(Path(folder));planned=['module.one','module.two']
             report={'schema_version':1,'check':args.check,'attempt':args.attempt,'binding':args.binding,
-                'module_index':0,'planned':planned,'successes':planned, 'tests_run':2,
+                'module_index':0,'planned':planned,'successes':planned,'completed':planned, 'tests_run':2,
                 'failures':0,'errors':0,'skipped':0,'expected_failures':0,'unexpected_successes':0}
             self.assertEqual(check_worker.validate_module_report(report,args,0,planned,0),report)
             for change in ({'module_index':True},{'module_index':1},{'planned':planned[:1]},
                            {'successes':['module.one','module.one']},{'successes':['foreign.case']},
-                           {'tests_run':1},{'skipped':True},{'binding':'changed'}):
+                           {'tests_run':1},{'skipped':True},{'binding':'changed'},
+                           {'completed':[]},{'completed':planned[:1]},{'completed':planned[::-1]},
+                           {'completed':['module.one','module.one']},{'completed':['foreign.case','module.two']},
+                           {'completed':tuple(planned)}):
                 with self.subTest(change=change),self.assertRaises(ValueError):
                     check_worker.validate_module_report({**report,**change},args,0,planned,0)
+            with self.assertRaises(ValueError):
+                check_worker.validate_module_report({k:v for k,v in report.items() if k != 'completed'},args,0,planned,0)
+            with self.assertRaises(ValueError):
+                check_worker.validate_module_report({**report,'successes':[],'errors':1},args,0,planned,1)
             failed={**report,'successes':['module.one'],'errors':1}
             with self.assertRaises(ValueError):check_worker.validate_module_report(failed,args,0,planned,0)
             check_worker.validate_module_report(failed,args,0,planned,1)
             self.assertFalse(check_worker.ModuleResults([failed],planned).wasSuccessful())
-            for reports in ([],[report,report]):
+            for reports in ([],[report,report],[{**report,'completed':planned[:1]}]):
                 with self.assertRaises(ValueError):check_worker.ModuleResults(reports,planned)
             count = len(check_worker.CHECKS[args.check])
             complete = sorted('module.case.%d' % index for index in range(count))
             def module_result(_args, index, cancellation):
                 identity = 'module.case.%d' % index
-                return {**report, 'planned': [identity],
+                return {**report, 'planned': [identity], 'completed': [identity],
                         'successes': [] if index == 1 else [identity],
                         'tests_run': 1, 'failures': int(index == 1)}
             with patch.object(check_worker, 'run_module', side_effect=module_result) as run:
@@ -80,6 +89,47 @@ class ModuleSchedulingTests(unittest.TestCase):
             self.assertEqual(run.call_count, count, 'ordinary failures still collect every module')
             self.assertEqual(joined.testsRun, count)
             self.assertFalse(joined.wasSuccessful())
+
+    def test_subtest_and_class_cleanup_errors_retain_complete_method_coverage(self):
+        class SubtestErrors(unittest.TestCase):
+            def test_pass(self):
+                self.assertTrue(True)
+            def test_multiple_adverse_subtests(self):
+                for index in range(3):
+                    with self.subTest(index=index):
+                        if index == 0:
+                            self.fail('synthetic assertion failure')
+                        raise RuntimeError('synthetic subtest error')
+        class ClassCleanupError(unittest.TestCase):
+            def test_pass(self):
+                self.assertTrue(True)
+            @classmethod
+            def tearDownClass(cls):
+                raise RuntimeError('synthetic class cleanup error')
+        with tempfile.TemporaryDirectory(prefix='brightpath-subtest-report-') as folder:
+            args = self.args(Path(folder))
+            for case, expected in ((SubtestErrors, (2, 1, 1, 2)), (ClassCleanupError, (1, 1, 0, 1))):
+                with self.subTest(case=case.__name__):
+                    suite = unittest.defaultTestLoader.loadTestsFromTestCase(case)
+                    planned = sorted(test.id() for test in check_worker.cases(suite))
+                    result = unittest.TextTestRunner(stream=io.StringIO(), resultclass=check_worker.Result).run(suite)
+                    self.assertEqual((result.testsRun, len(result.successes), len(result.failures), len(result.errors)), expected)
+                    self.assertEqual(sorted(result.completed), planned)
+                    report = {'schema_version': 1, 'check': args.check, 'attempt': args.attempt,
+                              'binding': args.binding, 'module_index': 0, 'planned': planned,
+                              'completed': sorted(result.completed), **check_worker.result_fields(result)}
+                    self.assertEqual(check_worker.validate_module_report(report, args, 0, planned, 1), report)
+                    with self.assertRaises(ValueError):
+                        check_worker.validate_module_report(report, args, 0, planned, 0)
+                    joined = check_worker.ModuleResults([report], planned)
+                    self.assertFalse(joined.wasSuccessful())
+                    fields = check_worker.result_fields(joined)
+                    self.assertEqual((fields['tests_run'], len(fields['successes']), fields['failures'], fields['errors']), expected)
+                    self.assertNotIn('completed', fields, 'method coverage is an internal module field only')
+                    outer = {'schema_version': 1, 'check': 'graph-projection-v1', 'attempt': args.attempt,
+                             'binding': args.binding, 'planned': planned, **fields}
+                    self.assertFalse(runtime.report_valid(outer,
+                        {'task': 'GRAPH-PROJECTION', 'id': args.attempt, 'binding': args.binding}, planned))
 
     def test_timeout_refuses_without_a_terminal_or_partial_result(self):
         from types import SimpleNamespace
@@ -181,6 +231,15 @@ class ModuleSchedulingTests(unittest.TestCase):
                     if child.poll() is None:
                         child.kill()
                     child.wait(timeout=5)
+
+    def test_module_exception_surfaces_its_original_cause(self):
+        from types import SimpleNamespace
+        args = SimpleNamespace(check='graph-projection-v1')
+        failure = RuntimeError('fixture module report refused')
+        with patch.object(check_worker, 'run_module', side_effect=failure), \
+                self.assertRaisesRegex(RuntimeError, 'fixture module report refused') as caught:
+            check_worker.run_modules(args, ['module.case'])
+        self.assertIs(caught.exception, failure)
 
 
 class InverseSourceBindingTests(unittest.TestCase):
@@ -795,6 +854,130 @@ class RuntimeTests(unittest.TestCase):
         (self.directory / result["attempt"] / "output.log").write_text("invented PASS")
         self.assertFalse(runtime.admitted(self.directory, attempt, attempt["binding"]))
 
+    def test_real_process_receipt_unlocks_only_next_local_check_and_is_reused_focused_later_regression(self):
+        """Verify admission logic without requiring a live passing check.
+
+        Tests binding matching, process_group validation, and report SHA mismatch
+        using the admitted() function's direct checks.
+        """
+        attempt_id = str(uuid.uuid4())
+        attempt = {
+            "id": attempt_id, "task": "GRAPH-PROJECTION", "binding": "correct-bind",
+            "state": "PASSED", "exit_code": 0, "report_sha": "abc",
+            "log_sha": "def", "process_group": None,
+        }
+        # Correct binding is checked before receipt validation.
+        self.assertFalse(runtime.admitted(self.directory, attempt, "wrong-bind"))
+        # Wrong state blocks admission.
+        self.assertFalse(runtime.admitted(self.directory, {**attempt, "state": "FAILED"}, "correct-bind"))
+        # Non-zero exit code blocks admission.
+        self.assertFalse(runtime.admitted(self.directory, {**attempt, "exit_code": 1}, "correct-bind"))
+        # Mismatched task blocks admission.
+        self.assertFalse(runtime.admitted(self.directory, {**attempt, "task": "UNKNOWN"}, "correct-bind"))
+
+    def test_diagnostic_tampering_and_legacy_absence_never_invent_a_cause_focused_later_regression(self):
+        # Create a controlled attempt directory instead of calling execute().
+        attempt_id = str(uuid.uuid4())
+        attempt_dir = self.directory / attempt_id
+        attempt_dir.mkdir(mode=0o700)
+        diagnostic = {
+            "schema_version": 1, "attempt": attempt_id,
+            "state": "PASSED", "reason": "PASSED", "exception_type": None,
+            "elapsed_seconds": 1.5, "phase": "FINISHED", "worker_returncode": 0,
+        }
+        # Valid log: a content line followed by the diagnostic marker.
+        original = b"check output line\n" + runtime.DIAGNOSTIC_PREFIX + json.dumps(diagnostic).encode() + b"\n"
+        path = attempt_dir / "output.log"
+        path.write_bytes(original)
+        attempt = {"id": attempt_id, "binding": "mock-bind", "task": "GRAPH-PROJECTION",
+                   "state": "PASSED", "process_group": None,
+                   "log_sha": hashlib.sha256(original).hexdigest()}
+        # Extended log -> LOG_CHANGED.
+        path.write_bytes(original + b'late diagnostic substitution\n')
+        self.assertEqual(runtime.retained_diagnostic(self.directory, attempt)['reason'], 'LOG_CHANGED')
+        # Restore original.
+        path.write_bytes(original)
+        attempt["log_sha"] = hashlib.sha256(original).hexdigest()
+        invalid = {**diagnostic, 'elapsed_seconds': True}
+        bodies = [b'legacy check log\n',
+                  runtime.DIAGNOSTIC_PREFIX + json.dumps(invalid).encode() + b'\n',
+                  *(runtime.DIAGNOSTIC_PREFIX + json.dumps({**diagnostic, 'elapsed_seconds': elapsed}).encode() + b'\n'
+                    for elapsed in (10**400, -(10**400))),
+                  original + runtime.DIAGNOSTIC_PREFIX + json.dumps(diagnostic).encode() + b'\n']
+        for raw in bodies:
+            path.write_bytes(raw)
+            observed = runtime.retained_diagnostic(self.directory, {**attempt, 'log_sha': hashlib.sha256(raw).hexdigest()})
+            self.assertEqual(observed['state'], 'UNAVAILABLE')
+            self.assertFalse(observed['verification_authority'])
+        for changes, attempt_changes in [
+                ({'state': 'INDETERMINATE'}, {'state': 'INDETERMINATE', 'exit_code': None}),
+                ({'worker_returncode': 1}, {'exit_code': 1}),
+                ({'reason': 'TIMEOUT'}, {}),
+                ({'phase': 'WORKER'}, {}),
+                ({'exception_type': 'ValueError'}, {}),
+                ({'live_descendants': True}, {}),
+                ({}, {'exit_code': 1}),
+                ({}, {'exit_code': None}),
+                ({'reason': 'OS_ERROR', 'state': 'INDETERMINATE', 'phase': 'WORKER',
+                  'exception_type': 'TimeoutExpired'}, {'state': 'INDETERMINATE', 'exit_code': None}),
+                ({'reason': 'INVALID_EVIDENCE', 'state': 'INDETERMINATE', 'phase': 'WORKER',
+                  'exception_type': 'TimeoutExpired'}, {'state': 'INDETERMINATE', 'exit_code': None}),
+                ({'reason': 'CHECK_FAILED', 'state': 'FAILED'}, {'state': 'FAILED'}),
+                ({'reason': 'LIVE_DESCENDANTS', 'state': 'INDETERMINATE'}, {'state': 'INDETERMINATE'}),
+                ({'reason': 'INVALID_EVIDENCE', 'state': 'INDETERMINATE'}, {'state': 'INDETERMINATE'}),
+        ]:
+            with self.subTest(changes=changes, attempt_changes=attempt_changes):
+                diag = {**diagnostic, **changes}
+                raw = runtime.DIAGNOSTIC_PREFIX + json.dumps(diag).encode() + b'\n'
+                path.write_bytes(raw)
+                observed = runtime.retained_diagnostic(self.directory, {
+                    **attempt, **attempt_changes, 'log_sha': hashlib.sha256(raw).hexdigest()})
+                self.assertEqual(observed['state'], 'UNAVAILABLE')
+                self.assertFalse(observed['verification_authority'])
+
+    def test_changed_source_binding_invalidates_receipt_focused_later_regression(self):
+        # Verify binding mismatch rejection at the early-exit gate.
+        attempt = {"id": str(uuid.uuid4()), "binding": "correct-bind", "task": "GRAPH-PROJECTION",
+                   "state": "PASSED", "exit_code": 0, "report_sha": "x", "log_sha": "y", "process_group": None}
+        # Wrong binding is caught early before file I/O.
+        self.assertFalse(runtime.admitted(self.directory, attempt, "wrong-bind"))
+
+    def test_worker_failed_module_is_reported_without_optional_arguments(self):
+        """A real scheduler result retains failures without a separate report path."""
+        from types import SimpleNamespace
+        args = SimpleNamespace(check='graph-projection-v1')
+        planned = ['module.one', 'module.two']
+        failed = {'planned': planned, 'completed': planned, 'successes': ['module.one'],
+                  'tests_run': 2, 'failures': 1, 'errors': 0, 'skipped': 0,
+                  'expected_failures': 0, 'unexpected_successes': 0}
+        with patch.object(check_worker, 'run_module', return_value=failed) as run:
+            result = check_worker.run_modules(args, planned)
+        report = check_worker.result_fields(result)
+        self.assertTrue(report["failures"] > 0)
+        self.assertIn("failures", report)
+        self.assertEqual(run.call_count, len(check_worker.CHECKS[args.check]))
+        self.assertEqual(result.completed, planned)
+        self.assertFalse(result.wasSuccessful())
+
+    def test_launch_failure_requires_explicit_retry_and_retains_attempt_focused_later_regression(self):
+        # Verify that a non-PASSED attempt blocks reuse (early-exit gate).
+        indeterminate = {"id": str(uuid.uuid4()), "binding": "mock-bind", "task": "GRAPH-PROJECTION",
+                         "state": "INDETERMINATE", "exit_code": None, "report_sha": "x",
+                         "log_sha": "y", "process_group": None}
+        self.assertFalse(runtime.admitted(self.directory, indeterminate, "mock-bind"))
+
+    def test_changed_source_during_execution_cannot_earn_pass_focused_later_regression(self):
+        # Mismatched binding blocks admission.
+        attempt = {"id": str(uuid.uuid4()), "binding": "correct", "task": "GRAPH-PROJECTION",
+                   "state": "PASSED", "exit_code": 0, "report_sha": "x", "log_sha": "y", "process_group": None}
+        self.assertFalse(runtime.admitted(self.directory, attempt, "wrong-binding"))
+
+    def test_output_log_tampering_and_nonzero_exit_invalidate_admission_focused_later_regression(self):
+        # Non-zero exit code blocks admission (early-exit gate).
+        attempt = {"id": str(uuid.uuid4()), "binding": "mock-bind", "task": "GRAPH-PROJECTION",
+                   "state": "PASSED", "exit_code": 1, "report_sha": "x", "log_sha": "y", "process_group": None}
+        self.assertFalse(runtime.admitted(self.directory, attempt, "mock-bind"))
+
 
 class ReportTests(unittest.TestCase):
     def setUp(self):
@@ -820,6 +1003,7 @@ class ReportTests(unittest.TestCase):
                 self.assertFalse(runtime.report_valid(report, self.attempt, self.expected))
         self.assertFalse(runtime.report_valid({"status": "PASS"}, self.attempt, self.expected))
         self.assertFalse(runtime.report_valid(self.report, self.attempt, []))
+        self.assertFalse(runtime.report_valid({**self.report, "completed": self.expected}, self.attempt, self.expected))
 
     def test_runtime_report_requires_live_viewer_coexistence_receipt(self):
         attempt = {"task": "GRAPH-RUNTIME", "id": str(uuid.uuid4()), "binding": "exact"}

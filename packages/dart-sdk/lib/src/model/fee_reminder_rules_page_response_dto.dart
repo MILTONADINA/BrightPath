@@ -99,23 +99,19 @@ class _$FeeReminderRulesPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(FeeReminderRuleResponseDto),
-                    ]),
-                  )
-                  as BuiltList<FeeReminderRuleResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(FeeReminderRuleResponseDto),
+            ]),
+          ) as BuiltList<FeeReminderRuleResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FeeReminderRulesPageMetaDto),
-                  )
-                  as FeeReminderRulesPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FeeReminderRulesPageMetaDto),
+          ) as FeeReminderRulesPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

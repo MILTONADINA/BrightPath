@@ -97,7 +97,7 @@ describe('TransportTripsService', () => {
         tenant_id: 'tenant-1',
         vehicle_id: { in: ['v1'] },
       });
-      expect(arg.take).toBe(200);
+      expect(arg.take).toBe(100);
       expect(arg.orderBy).toEqual({ trip_date: 'desc' });
     });
   });

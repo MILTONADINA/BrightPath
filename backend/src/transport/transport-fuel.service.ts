@@ -4,7 +4,10 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateFuelLogDto } from './dto/transport-trips.dto';
+import {
+  CreateFuelLogDto,
+  TRANSPORT_LIST_MAX_LIMIT,
+} from './dto/transport-trips.dto';
 import { fuel_logs } from '@prisma/client';
 import {
   TRANSPORT_OPERATION_ROLES,
@@ -36,7 +39,7 @@ export interface FuelLogView {
  */
 @Injectable()
 export class TransportFuelService {
-  private static readonly MAX_TAKE = 200;
+  private static readonly MAX_TAKE = TRANSPORT_LIST_MAX_LIMIT;
 
   constructor(private readonly prisma: PrismaService) {}
 

@@ -4,7 +4,11 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateTripDto, UpdateTripDto } from './dto/transport-trips.dto';
+import {
+  CreateTripDto,
+  TRANSPORT_LIST_MAX_LIMIT,
+  UpdateTripDto,
+} from './dto/transport-trips.dto';
 import {
   assertRouteInTenant,
   assertDriverInTenant,
@@ -33,7 +37,7 @@ import {
  */
 @Injectable()
 export class TransportTripsService extends TransportCustodyOperations {
-  private static readonly MAX_TAKE = 200;
+  private static readonly MAX_TAKE = TRANSPORT_LIST_MAX_LIMIT;
 
   constructor(prisma: PrismaService) {
     super(prisma);

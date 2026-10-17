@@ -78,7 +78,7 @@ describe('TransportFuelService', () => {
         tenant_id: 'tenant-1',
         vehicle_id: { in: ['v1'] },
       });
-      expect(arg.take).toBe(200);
+      expect(arg.take).toBe(100);
       expect(typeof res[0].liters).toBe('number');
       expect(res[0].liters).toBe(45.5);
       expect(res[0].cost).toBe('6800.00');

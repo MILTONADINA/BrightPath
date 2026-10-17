@@ -206,13 +206,16 @@ export class CreateFuelLogDto {
   notes?: string;
 }
 
+/** Page-size ceiling for transport list endpoints (AGENTS.md: max 100). */
+export const TRANSPORT_LIST_MAX_LIMIT = 100;
+
 export class ListLimitQueryDto {
-  @ApiPropertyOptional({ default: 20, maximum: 100 })
+  @ApiPropertyOptional({ default: 20, maximum: TRANSPORT_LIST_MAX_LIMIT })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(TRANSPORT_LIST_MAX_LIMIT)
   limit?: number;
 }
 

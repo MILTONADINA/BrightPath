@@ -1,6 +1,4 @@
 import PersonIcon from "@mui/icons-material/Person";
-import TrendingDownIcon from "@mui/icons-material/TrendingDown";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
@@ -13,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import type { StudentRiskScore } from "@/lib/api/analytics";
 
 const riskBadgeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   critical: "destructive",
@@ -21,22 +20,8 @@ const riskBadgeColors: Record<string, "default" | "secondary" | "destructive" | 
   low: "success",
 };
 
-interface RiskScore {
-  id: string;
-  overall_risk: string;
-  attendance_risk: number;
-  grade_risk: number;
-  assignment_risk: number;
-  updated_at?: string;
-  students?: {
-    first_name?: string;
-    last_name?: string;
-    class?: { name?: string };
-  };
-}
-
 interface AtRiskStudentsTabProps {
-  riskScores: RiskScore[] | undefined;
+  riskScores: StudentRiskScore[] | undefined;
 }
 
 export function AtRiskStudentsTab({ riskScores }: AtRiskStudentsTabProps) {
@@ -47,7 +32,7 @@ export function AtRiskStudentsTab({ riskScores }: AtRiskStudentsTabProps) {
         <CardDescription>Students with high or critical risk scores</CardDescription>
       </CardHeader>
       <CardContent>
-        {riskScores && riskScores.filter((s) => ["critical", "high"].includes(s.overall_risk)).length > 0 ? (
+        {riskScores && riskScores.filter((s) => ["critical", "high"].includes(s.risk_level)).length > 0 ? (
           <Table>
             <TableHeader>
               <TableRow>
@@ -56,44 +41,37 @@ export function AtRiskStudentsTab({ riskScores }: AtRiskStudentsTabProps) {
                 <TableHead sx={{ textAlign: 'center' }}>Overall</TableHead>
                 <TableHead sx={{ textAlign: 'center' }}>Attendance</TableHead>
                 <TableHead sx={{ textAlign: 'center' }}>Grades</TableHead>
-                <TableHead sx={{ textAlign: 'center' }}>Assignments</TableHead>
                 <TableHead>Last Updated</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {riskScores
-                .filter((s) => ["critical", "high"].includes(s.overall_risk))
+                .filter((s) => ["critical", "high"].includes(s.risk_level))
                 .map((score) => (
-                  <TableRow key={score.id}>
+                  <TableRow key={score.student_id}>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                         <Box component="span" sx={{ fontWeight: 500 }}>
-                          {score.students?.first_name} {score.students?.last_name}
+                          {score.student_name ?? "—"}
                         </Box>
                       </Box>
                     </TableCell>
-                    <TableCell>{score.students?.class?.name || "-"}</TableCell>
+                    <TableCell>{"—"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge variant={riskBadgeColors[score.overall_risk]}>
-                        {score.overall_risk}
+                      <Badge variant={riskBadgeColors[score.risk_level]}>
+                        {score.risk_level}
                       </Badge>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-                        {score.attendance_risk > 60 ? (
-                          <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
-                        ) : (
-                          <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-                        )}
-                        <span>{score.attendance_risk}%</span>
-                      </Box>
+                      {score.factors.find((factor) => factor.factor === 'attendance')?.description ?? "—"}
                     </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{score.grade_risk}%</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{score.assignment_risk}%</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
+                      {score.factors.find((factor) => factor.factor === 'academic')?.description ?? "—"}
+                    </TableCell>
                     <TableCell>
-                      {score.updated_at
-                        ? format(new Date(score.updated_at), "MMM d, yyyy")
+                      {score.calculated_at
+                        ? format(new Date(score.calculated_at), "MMM d, yyyy")
                         : "-"}
                     </TableCell>
                   </TableRow>

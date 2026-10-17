@@ -190,6 +190,8 @@ describe('W011 assessment read policy', () => {
     });
     expect(result).toEqual({
       count: 0,
+      passed: 0,
+      failed: 0,
       average: 0,
       failRate: 0,
       passRate: 0,

@@ -218,7 +218,7 @@ const GradeEntry = () => {
           </Alert>
         )}
 
-        {/* Assessment Info & Stats */}
+        {/* Exact counts: assessment-statistics-response.dto.ts:16,22 (INV-CONTRACT-004). */}
         <GradeStats
           totalMarks={assessment.max_marks}
           passingMarks={assessment.passing_marks}

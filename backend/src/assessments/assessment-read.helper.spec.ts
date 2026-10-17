@@ -483,6 +483,8 @@ describe('assessment-read.helper — statistics', () => {
 
     expect(stats).toEqual({
       count: 4,
+      passed: 0,
+      failed: 4,
       average: 0,
       passRate: 0,
       failRate: 100,
@@ -562,5 +564,39 @@ describe('teaching-role read scope — the ONLY tenant isolation on this path', 
     const where = prisma.assessments.findMany.mock.calls[0][0].where;
     expect(where.tenant_id).toBe('tenant-alpha');
     expect(Object.keys(where).length).toBeGreaterThan(1);
+  });
+});
+
+
+describe('assessment statistics exact counts', () => {
+  it.each([
+    ['zero', 0, 0, 0, 0, 0],
+    ['all-pass', 7, 7, 0, 100, 0],
+    ['mixed', 203, 101, 102, 50, 50],
+    ['all-fail', 7, 0, 7, 0, 100],
+  ] as const)(
+    'returns exact passed/failed integers for %s without reversing rounded rates',
+    async (_label, count, passed, failed, passRate, failRate) => {
+      const prisma = prismaMock();
+      prisma.$queryRaw.mockResolvedValue([
+        { count: BigInt(count), passed: BigInt(passed), average: 50, highest: 100, lowest: 0 },
+      ]);
+      const result = await getReadableStatistics(prisma, 'a1', 'tenant-1');
+      expect(result).toMatchObject({ count, passed, failed, passRate, failRate });
+      expect(result.passed + result.failed).toBe(count);
+      expect(Number.isInteger(result.passed)).toBe(true);
+      expect(Number.isInteger(result.failed)).toBe(true);
+    },
+  );
+});
+
+describe('assessment statistics safe integer projection', () => {
+  it.each(['count', 'passed'] as const)('rejects unsafe %s instead of rounding it', async (field) => {
+    const prisma = prismaMock();
+    prisma.$queryRaw.mockResolvedValue([{
+      count: 7n, passed: 3n, average: 50, highest: 100, lowest: 0,
+      [field]: BigInt(Number.MAX_SAFE_INTEGER) + 1n,
+    }]);
+    await expect(getReadableStatistics(prisma, 'a1', 'tenant-1')).rejects.toThrow('safe response range');
   });
 });

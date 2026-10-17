@@ -207,12 +207,12 @@ export class CreateFuelLogDto {
 }
 
 export class ListLimitQueryDto {
-  @ApiPropertyOptional({ default: 20, maximum: 200 })
+  @ApiPropertyOptional({ default: 20, maximum: 100 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(200)
+  @Max(100)
   limit?: number;
 }
 

@@ -29680,7 +29680,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "maximum": 200,
+              "maximum": 100,
               "default": 20,
               "type": "number"
             }
@@ -30074,7 +30074,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "maximum": 200,
+              "maximum": 100,
               "default": 20,
               "type": "number"
             }

@@ -263,6 +263,15 @@ describe('graph-work-and-leave D4 behaviour', () => {
       tenant_id: 't-1',
       deleted_at: null,
       OR: [{ user_id: 'u-A' }, { profile_id: 'u-A' }],
+      users: { is: { tenant_id: 't-1' } },
+      AND: [
+        {
+          OR: [
+            { profile_id: null },
+            { profiles: { is: { tenant_id: 't-1' } } },
+          ],
+        },
+      ],
     });
     expect(flatKeys(query).filter((k) => CREDENTIAL.test(k))).toEqual([]);
     expect(

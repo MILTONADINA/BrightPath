@@ -369,6 +369,8 @@ describe('StaffHodService', () => {
 });
 
 describe('graph-work-and-leave D4 behaviour', () => {
+  /** The staff lookup fails closed without a scope; these actors are scoped to school O1. */
+  const schoolO1 = { tenantWide: false, organizationIds: [O1] };
   /** Staff are active, as the eligible-HOD read requires. */
   const school = (w: World) => {
     for (const row of w.rows('staff')) row.employment_status = 'active';
@@ -432,7 +434,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
     expect(JSON.stringify(w.rows('staff'))).toBe(before);
     expect(w.rows('payroll_time_inputs')).toEqual([]);
     // And the employee is still eligible and active: nothing derived a status from the rating
-    const eligible = await hod.eligibleHod(T, O1);
+    const eligible = await hod.eligibleHod(T, O1, schoolO1);
     expect(eligible.map((e) => e.id)).toContain(S1);
     // And the employee can inspect the evidence, respond and appeal
     const view = await w.wl.assessment(recorded.assessment_id, actor(U1));
@@ -463,7 +465,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
     const hod = school(w);
     await publishCriteria(w);
     // Given an authorized assessor chosen from the eligible heads of department
-    const assessor = (await hod.eligibleHod(T, O1)).find((c) =>
+    const assessor = (await hod.eligibleHod(T, O1, schoolO1)).find((c) =>
       c.user_roles.some((r) => r.role === 'hod'),
     );
     expect(assessor?.id).toBe(S3);
@@ -530,7 +532,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
         actor(user),
       );
     // Given the head of department and a teacher of the department each have a draft timesheet
-    expect((await hod.eligibleHod(T, O1)).map((e) => e.id)).toEqual(
+    expect((await hod.eligibleHod(T, O1, schoolO1)).map((e) => e.id)).toEqual(
       expect.arrayContaining([S1, S3]),
     );
     const teacher = await prepare(S1, HOD);

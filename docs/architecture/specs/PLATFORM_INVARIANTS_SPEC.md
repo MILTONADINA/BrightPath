@@ -7286,7 +7286,10 @@ permission, step, write, head reference, `eval`, `Function`, dynamic import, or
 API-loaded executable code MAY be accepted. Per-PR cancellation and a final
 live PR/default-root/manifest re-read, including the exact PR `updated_at`, MUST
 reject same-head edit and push interleavings. Every
-required status MUST be source-bound to GitHub Actions App ID `15368`. Static
+ordinary workflow status MUST be source-bound to GitHub Actions App ID `15368`.
+The required custom `PR specification contract` status MUST instead be source-bound
+to the dedicated attestation App ID, distinct from `15368`, authenticated by the
+default-root workflow. Static
 GitHub Actions job display names MUST be globally unique so another job cannot
 impersonate a required context. Reachability MUST be parsed from a real YAML
 AST; quoted job IDs, comments, and flow mappings MUST NOT evade it. Required
@@ -7296,7 +7299,25 @@ unreviewed `if !` masks cannot be introduced.
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
-broader enforcement source. Root-of-trust changes MUST instead use the
+broader enforcement source. The sole `scripts/` exception is an ordinary v3 PR
+whose canonical changed path is under `scripts/masterpiece/`; only graph
+implementation bytes MAY change between RED and GREEN. Graph proof tests,
+including `test_*.py`, MUST remain unchanged between those trees. The v3
+validator MUST still bind every exact mutation byte, clause lifecycle path,
+unchanged proof-test blob, command/input closure, and hosted RED/GREEN run.
+For graph proof, the unchanged test MUST be one changed pre-RED
+`scripts/masterpiece/test_*.py` with one exact in-file unittest ID marker.
+The canonical Local gates job MUST select that case from the exact PR base/head
+tree difference, execute it once at RED and GREEN, and emit one receipt binding
+path, test ID, blob, base, head and failing/passing result. The v3 validator
+MUST require those exact receipts in the authenticated RED/GREEN logs and bind
+them to the manifest; a general graph suite is not a substitute.
+This receipt does not sandbox arbitrary Python test code or replace independent
+review of the immutable pre-RED proof test.
+This path exception MUST NOT admit another `scripts/` path, Actions workflow,
+Semgrep policy, or default-owned governance source, and MUST NOT itself claim
+graph task, independent scope, completion, or publication approval.
+Root-of-trust changes MUST instead use the
 documented executable, issue-recorded governance maintenance transaction. Its
 manifest MUST be content-addressed and bind a pinned authenticated actor, exact
 GitHub-signed approved content commit and parent, attestation branch, branch CAS
@@ -7324,7 +7345,7 @@ resolved conversations, count contributor approvals, and disable code-owner
 review, last-push approval, extra approval for unattributed changes,
 review-dismissal actor restrictions, and required reviewers. Required status
 checks MUST be strict, apply on ref creation, and contain only the declared
-context and GitHub Actions integration identifier. A stale, filtered, unbound,
+context and its expected integration identifier. A stale, filtered, unbound,
 ambiguous, or solo-deadlocking context or rule MUST NOT be accepted.
 
 Every human-authored change pull request MUST follow the allowed head/base
@@ -7359,7 +7380,8 @@ manifest MUST bind the canonical repository name/ID, active
 workflow ID/path/blob, exact job ID/name, step and command digest; the complete
 unchanged tracked-tree closure derived from the recursive RED/GREEN Git trees,
 with known workflow/script/config/baseline/lock/test inputs classified as
-immutable; every mutation path/status and before/after Git
+immutable except the exact `scripts/masterpiece/` graph implementation
+mutation above; every mutation path/status and before/after Git
 blob and byte SHA-256; and an aggregate mutation digest. Each run and check
 suite MUST be uniquely associated through GitHub's API with the current PR
 number, canonical base/head repositories and IDs, exact refs/base/head SHAs,
@@ -7453,6 +7475,15 @@ issue-upsert scenarios in
 `scripts/fixtures/github-ruleset-response.json`; and the signed CAS maintenance
 transaction hostile scenarios executed by
 `scripts/test-verification-workflow-guards.py`.
+The signed CAS transaction is implemented by `scripts/branch-governance-maintenance.mjs`.
+The bootstrap additionally enforces the source contract through
+`scripts/check-governance-bootstrap-source.mjs`, with hostile cases in
+`scripts/check-governance-bootstrap-source.test.mjs`, and the two-cycle graph
+behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
+`scripts/run-governance-bootstrap-proof.mjs` in the unfiltered
+`.github/workflows/gate-integrity.yml`. Live owner-controlled App, secret,
+ruleset and branch transitions require separate observation; source checks
+do not grant approval or establish production readiness.
 
 ### INV-VERIFY-051 — Semantic detector output MUST come from a sensitive, pinned execution
 

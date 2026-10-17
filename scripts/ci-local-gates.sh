@@ -26,6 +26,179 @@ require_files() { # require_files <label> <count> <minimum>
   fi
   return 0
 }
+# The v3 manifest is committed only after GREEN, so RED cannot read it. Select
+# one immutable graph proof test from the exact PR base -> checked-out head
+# diff. The same entry point is used by hosted CI and the local mirror.
+if [ "$#" -gt 0 ] && [ "$1" != '--graph-proof-only' ]; then
+  echo "FAIL: unknown Local gates argument"; exit 1
+fi
+if [ "$#" -gt 1 ]; then echo "FAIL: too many Local gates arguments"; exit 1; fi
+hr; echo "[graph proof] One source-bound graph unittest case"
+python3 - <<'PY'
+import os
+import re
+import subprocess
+import sys
+
+RECEIPT = 'BRIGHTPATH-GRAPH-PROOF/v1'
+SHA = re.compile(r'[0-9a-f]{40}\Z')
+PROOF = re.compile(r'scripts/masterpiece/test_[A-Za-z0-9_]+\.py\Z')
+MARKER = '# BRIGHTPATH-GRAPH-PROOF-TEST: '
+MAX_OUTPUT = 2_000_000
+
+def fail(message):
+    print(f'FAIL: graph proof: {message}', flush=True)
+    raise SystemExit(1)
+
+def git(*args):
+    result = subprocess.run(['git', *args], stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, check=False)
+    if result.returncode:
+        fail(f'git {args[0]} failed: {result.stderr.decode(errors="replace").strip()}')
+    return result.stdout
+
+base = os.environ.get('GRAPH_PROOF_BASE_SHA', '')
+head = os.environ.get('GRAPH_PROOF_HEAD_SHA', '')
+if not base and not head:
+    if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request':
+        fail('pull_request source SHAs are absent')
+    print('SKIP: exact PR base/head SHAs not supplied; local graph proof unobserved')
+    raise SystemExit(0)
+if not SHA.fullmatch(base) or not SHA.fullmatch(head):
+    fail('base/head must be exact lowercase 40-hex commit SHAs')
+if git('rev-parse', 'HEAD').decode().strip() != head:
+    fail('checked-out HEAD differs from the event-bound PR head')
+git('cat-file', '-e', f'{base}^{{commit}}')
+git('cat-file', '-e', f'{head}^{{commit}}')
+
+changed = [os.fsdecode(item) for item in
+           git('diff', '--name-only', '-z', base, head, '--', 'scripts/masterpiece/').split(b'\0') if item]
+if not changed:
+    print('SKIP: no scripts/masterpiece/ change in exact PR diff')
+    raise SystemExit(0)
+tests = [item for item in changed if PROOF.fullmatch(item)]
+if len(tests) != 1:
+    fail(f'exactly one changed scripts/masterpiece/test_*.py is required; found {len(tests)}')
+path = tests[0]
+entry = git('ls-tree', '-z', head, '--', path).rstrip(b'\0')
+match = re.fullmatch(rb'(100644|100755) blob ([0-9a-f]{40})\t([^\0]+)', entry)
+if not match or os.fsdecode(match.group(3)) != path:
+    fail('selected proof is not one regular tracked Python test at PR head')
+blob = match.group(2).decode()
+if os.path.islink(path) or not os.path.isfile(path) or git('hash-object', '--', path).decode().strip() != blob:
+    fail('selected proof file differs from its exact head blob')
+with open(path, encoding='utf-8') as source:
+    markers = [line.rstrip('\n') for line in source if line.startswith(MARKER)]
+if len(markers) != 1:
+    fail('selected proof must declare exactly one graph proof test ID')
+test_id = markers[0][len(MARKER):]
+module = path[:-3].replace('/', '.')
+if not re.fullmatch(re.escape(module) + r'\.[A-Za-z_][A-Za-z0-9_]*\.test_[A-Za-z0-9_]+', test_id):
+    fail('declared test ID must name one unittest case in the selected proof file')
+
+# Ordinary test output does not decide the result: a fixed harness records
+# unittest fields and captures Python-level output separately. This is not a
+# sandbox for arbitrary Python; the immutable pre-RED test and independent
+# graph-owner review remain the trust boundary.
+HARNESS = r'''
+import contextlib
+import importlib
+import io
+import json
+import sys
+import unittest
+
+RUN = unittest.TestCase.run
+RESULT = unittest.TestResult
+module_name, class_name, method_name = sys.argv[1].rsplit('.', 2)
+
+class Capture(io.StringIO):
+    def write(self, value):
+        if self.tell() + len(value) > 500_000:
+            raise RuntimeError('graph proof output exceeds 500 KB')
+        return super().write(value)
+
+capture = Capture()
+invoked = [0]
+with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(capture):
+    module = importlib.import_module(module_name)
+    case_type = getattr(module, class_name)
+    if not isinstance(case_type, type) or not issubclass(case_type, unittest.TestCase):
+        raise TypeError('selected graph proof class is not a unittest.TestCase')
+    case = case_type(method_name)
+    original = getattr(case, method_name)
+    if not callable(original):
+        raise TypeError('selected graph proof method is not callable')
+    def selected_case(*args, **kwargs):
+        invoked[0] += 1
+        return original(*args, **kwargs)
+    for marker in ('__unittest_skip__', '__unittest_skip_why__', '__unittest_expecting_failure__'):
+        if hasattr(original, marker):
+            setattr(selected_case, marker, getattr(original, marker))
+    setattr(case, method_name, selected_case)
+    result = RESULT()
+    RUN(case, result)
+
+report = {
+    'protocol': 'BRIGHTPATH-GRAPH-RESULT/v1',
+    'test': sys.argv[1],
+    'run': result.testsRun,
+    'invoked': invoked[0],
+    'failures': len(result.failures),
+    'errors': len(result.errors),
+    'skipped': len(result.skipped),
+    'expected_failures': len(result.expectedFailures),
+    'unexpected_successes': len(result.unexpectedSuccesses),
+    'output': capture.getvalue(),
+}
+sys.stdout.write(json.dumps(report, separators=(',', ':')))
+'''
+child = subprocess.Popen([sys.executable, '-B', '-c', HARNESS, test_id],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+chunks = []
+size = 0
+while True:
+    chunk = child.stdout.read(65536)
+    if not chunk:
+        break
+    size += len(chunk)
+    if size > MAX_OUTPUT:
+        child.kill()
+        child.wait()
+        fail('selected test output exceeds the 2 MB bound')
+    chunks.append(chunk)
+status = child.wait()
+raw = b''.join(chunks).decode(errors='replace')
+if status:
+    fail(f'controlled unittest harness failed (exit {status})')
+try:
+    import json
+    report = json.loads(raw)
+except (ValueError, UnicodeError):
+    fail('controlled unittest harness did not emit one exact result')
+if not isinstance(report, dict) or set(report) != {'protocol', 'test', 'run', 'invoked', 'failures', 'errors',
+                   'skipped', 'expected_failures', 'unexpected_successes', 'output'} or \
+        report['protocol'] != 'BRIGHTPATH-GRAPH-RESULT/v1' or report['test'] != test_id or \
+        not all(type(report[key]) is int and report[key] >= 0 for key in
+                ('run', 'invoked', 'failures', 'errors', 'skipped',
+                 'expected_failures', 'unexpected_successes')) or \
+        type(report['output']) is not str:
+    fail('controlled unittest result has invalid shape or selected test')
+if RECEIPT in report['output']:
+    fail('selected test attempted to emit a reserved gate receipt')
+if report['run'] != 1 or report['invoked'] != 1 or report['errors'] or \
+        report['skipped'] or report['expected_failures'] or report['unexpected_successes'] or \
+        report['failures'] not in (0, 1):
+    fail('selected unittest did not execute exactly one ordinary unittest case')
+print(report['output'], end='' if report['output'].endswith('\n') else '\n', flush=True)
+result = 'PASS' if report['failures'] == 0 else 'FAIL'
+print(f'{RECEIPT} path={path} test={test_id} blob={blob} base={base} head={head} result={result}', flush=True)
+if result == 'FAIL':
+    raise SystemExit(1)
+PY
+[ $? -ne 0 ] && fail=1
+if [ "${1:-}" = '--graph-proof-only' ]; then exit "$fail"; fi
+
 
 # A `node --test` invocation on an EMPTIED file reports "# pass 1" and exits 0,
 # so a green exit status alone cannot prove that the named suite still exists.
@@ -593,7 +766,7 @@ else echo "PASS"; fi
 hr; echo "[15a] Backend lint (the exact lint:ci command used by deploy CI)"
 # A CI-only lint check is precisely how backend lint rot accumulated unnoticed.
 # Gate on the real exit status, never grepped output: failure to start must fail.
-LINT_OUT=$( cd backend && npm run lint:ci 2>&1 )
+LINT_OUT=$( cd backend && NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=4096" npm run lint:ci 2>&1 )
 LINT_STATUS=$?
 if [ "$LINT_STATUS" -ne 0 ]; then
   echo "FAIL: backend lint:ci (exit $LINT_STATUS):"

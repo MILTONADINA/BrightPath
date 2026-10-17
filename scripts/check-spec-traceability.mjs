@@ -436,7 +436,49 @@ function sourceExecutionRefs(path, source) {
   }
   collectVariables(ast);
 
+  // Literal proof registries can feed a destructured path into spawnSync.
+  // Follow that binding only when it is actually consumed by an execution call;
+  // an unexecuted list of test names is not mechanical reachability.
+  const registryBindings = new Map();
+  let registryChecker;
+  function lexicalSymbol(node) {
+    if (!registryChecker) {
+      const options = { noLib: true, noResolve: true, allowJs: true };
+      const host = ts.createCompilerHost(options);
+      host.getSourceFile = (fileName) =>
+        fileName === path || fileName.endsWith(`/${path}`) ? ast : undefined;
+      registryChecker = ts.createProgram([path], options, host).getTypeChecker();
+    }
+    return registryChecker.getSymbolAtLocation(node);
+  }
+  function collectRegistryBindings(node) {
+    if (ts.isForOfStatement(node) && ts.isIdentifier(node.expression) &&
+        ts.isVariableDeclarationList(node.initializer)) {
+      const declaration = lexicalSymbol(node.expression)?.valueDeclaration;
+      const registry = declaration && ts.isVariableDeclaration(declaration)
+        ? declaration.initializer : undefined;
+      const binding = node.initializer.declarations[0]?.name;
+      if (registry && ts.isArrayLiteralExpression(registry) &&
+          binding && ts.isArrayBindingPattern(binding)) {
+        binding.elements.forEach((element, index) => {
+          if (!ts.isBindingElement(element) || !ts.isIdentifier(element.name)) return;
+          const references = registry.elements.flatMap((row) => {
+            if (!ts.isArrayLiteralExpression(row)) return [];
+            const resolved = resolvedLiteral(row.elements[index]);
+            return resolved ? [resolved] : [];
+          });
+          registryBindings.set(lexicalSymbol(element.name), references);
+        });
+      }
+    }
+    ts.forEachChild(node, collectRegistryBindings);
+  }
+  collectRegistryBindings(ast);
+
   function collectArgumentRefs(node) {
+    if (ts.isIdentifier(node)) {
+      for (const ref of registryBindings.get(lexicalSymbol(node)) ?? []) refs.add(ref);
+    }
     const resolved = resolvedLiteral(node);
     if (resolved) refs.add(resolved);
     ts.forEachChild(node, collectArgumentRefs);
@@ -903,6 +945,26 @@ const SELFTEST = [
         result.state === null &&
         result.problems.some((p) => p.includes('no gate/workflow/hook'))
       );
+    },
+  },
+  {
+    name: 'only executed literal proof-registry bindings are reachable',
+    run: () => {
+      const source = "const PROOFS = [['scripts/check-pr-spec-contract.test.mjs', 99]]; " +
+        "for (const [path, floor] of PROOFS) { spawnSync(process.execPath, ['--test', path]); }";
+      const refs = sourceExecutionRefs('scripts/runner.mjs', source);
+      const idle = sourceExecutionRefs('scripts/runner.mjs', source.replace(
+        "spawnSync(process.execPath, ['--test', path])", "console.log(path)"));
+      const outside = sourceExecutionRefs('scripts/runner.mjs',
+        source.replace("spawnSync(process.execPath, ['--test', path])", "console.log(path)") +
+        " function other(path) { spawnSync(process.execPath, ['--test', path]); }");
+      const shadowed = sourceExecutionRefs('scripts/runner.mjs',
+        "const PROOFS = [['scripts/check-pr-spec-contract.test.mjs', 99]]; " +
+        "function other(PROOFS) { for (const [path] of PROOFS) { spawnSync('node', [path]); } }");
+      const nested = sourceExecutionRefs('scripts/runner.mjs', `function run() { ${source} }`);
+      return refs.includes('scripts/check-pr-spec-contract.test.mjs') && idle.length === 0 &&
+        outside.length === 0 && shadowed.length === 0 &&
+        nested.includes('scripts/check-pr-spec-contract.test.mjs');
     },
   },
   {

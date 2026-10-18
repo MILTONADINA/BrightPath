@@ -28355,6 +28355,9 @@
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
+          "409": {
+            "description": "a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)"
+          },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
           }
@@ -28745,6 +28748,9 @@
           },
           "404": {
             "description": "Vehicle not found in the authorized scope"
+          },
+          "409": {
+            "description": "a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)"
           },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
@@ -30032,7 +30038,7 @@
             "description": "Transport route is at full capacity (route path; the trip path answers 409 TRANSPORT.CAPACITY.EXCEEDED), or the request failed validation"
           },
           "403": {
-            "description": "TRANSPORT.CONSENT.REQUIRED: Guardian custody and consent are required for this assignment.; TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "TRANSPORT.CONSENT.REQUIRED: Guardian custody and consent are required for this assignment.; TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; Tenant context required: the caller carries no tenant, so nothing was read or written; Authenticated user required: the caller carries no subject, so nothing was written"
           },
           "404": {
             "description": "Student, trip or route not found in the authorized scope"
@@ -30216,7 +30222,7 @@
             "description": "Request validation failed (malformed id or body)"
           },
           "403": {
-            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+            "description": "Tenant context required: the caller carries no tenant, so nothing was read or written; Authenticated user required: the caller carries no subject, so nothing was written"
           },
           "404": {
             "description": "Assignment not found in the authorized scope"

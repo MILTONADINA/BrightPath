@@ -27,6 +27,7 @@ export function TransportVehicleCreateResponse(): MethodDecorator {
     }),
     ApiCreatedResponse({ type: TransportVehicleWithRecordsResponseDto }),
     TransportValidationResponse(),
+    TransportConflictResponse('vehicleDuplicate'),
     TransportUnavailableResponse(),
   );
 }
@@ -45,6 +46,7 @@ export function TransportVehicleUpdateResponse(): MethodDecorator {
       summary: 'Update a vehicle (and any evidence sent with it)',
     }),
     ApiOkResponse({ type: TransportVehicleWithRecordsResponseDto }),
+    TransportConflictResponse('vehicleDuplicate'),
     TransportUnavailableResponse(),
   );
 }

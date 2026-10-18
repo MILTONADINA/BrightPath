@@ -10,6 +10,11 @@ import { Transform, Type } from 'class-transformer';
 // The portal sends "" for an unselected optional UUID (e.g. no route/driver
 // picked). Map "" -> undefined so @IsOptional skips validation instead of
 // @IsUUID rejecting it with a 400.
+// The database CHECKs reject btrim(x) = '' on reference columns; a whitespace-only
+// string must answer 400 here, not a 500 from the CHECK.
+const NOT_BLANK = /\S/;
+const NOT_BLANK_MSG = '$property must not be blank';
+
 const emptyToUndefined = ({ value }: { value: unknown }) =>
   value === '' ? undefined : value;
 import {
@@ -323,6 +328,7 @@ export class RecordAlightingDto extends RecordBoardingDto {
   })
   @IsOptional()
   @IsString()
+  @Matches(NOT_BLANK, { message: NOT_BLANK_MSG })
   @MaxLength(100)
   recipient_ref?: string;
 
@@ -333,6 +339,7 @@ export class RecordAlightingDto extends RecordBoardingDto {
   })
   @IsOptional()
   @IsString()
+  @Matches(NOT_BLANK, { message: NOT_BLANK_MSG })
   @MaxLength(100)
   verification_ref?: string;
 
@@ -359,18 +366,21 @@ export class ResolveHandoverDto {
   @ApiProperty({ maxLength: 1000 })
   @IsString()
   @MinLength(1)
+  @Matches(NOT_BLANK, { message: NOT_BLANK_MSG })
   @MaxLength(1000)
   reason!: string;
 
   @ApiProperty({ maxLength: 100 })
   @IsString()
   @MinLength(1)
+  @Matches(NOT_BLANK, { message: NOT_BLANK_MSG })
   @MaxLength(100)
   verification_ref!: string;
 
   @ApiPropertyOptional({ maxLength: 100 })
   @IsOptional()
   @IsString()
+  @Matches(NOT_BLANK, { message: NOT_BLANK_MSG })
   @MaxLength(100)
   recipient_ref?: string;
 }
@@ -444,6 +454,7 @@ export class EscalateIncidentDto {
   @ApiProperty({ maxLength: 1000 })
   @IsString()
   @MinLength(1)
+  @Matches(NOT_BLANK, { message: NOT_BLANK_MSG })
   @MaxLength(1000)
   reason!: string;
 }

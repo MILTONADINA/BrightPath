@@ -69,7 +69,9 @@ export type TransportTripDraft = Omit<TransportTrip, 'id' | 'tenant_id' | 'creat
 /** `intent_id` makes the create durably idempotent: a retry of the same submission returns the committed trip. */
 export type CreateTransportTripInput = TransportTripDraft & { intent_id: string };
 export async function createTransportTrip(_tenantId: string, input: CreateTransportTripInput): Promise<TransportTrip> { const { data } = await backendApi.post<TransportTrip>('/transport/trips', input); return data; }
-export async function updateTransportTrip(tripId: string, updates: Partial<TransportTrip>): Promise<TransportTrip> { const { data } = await backendApi.patch<TransportTrip>(`/transport/trips/${tripId}`, updates); return data; }
+/** PATCH body: the backend rejects `route_id: null` (400), so the route can be changed but not cleared. */
+export type TransportTripUpdate = Partial<Omit<TransportTrip, 'route_id'>> & { route_id?: string };
+export async function updateTransportTrip(tripId: string, updates: TransportTripUpdate): Promise<TransportTrip> { const { data } = await backendApi.patch<TransportTrip>(`/transport/trips/${tripId}`, updates); return data; }
 export async function updateTripStatus(tripId: string, status: TransportTrip['status']): Promise<TransportTrip> { return updateTransportTrip(tripId, { status }); }
 
 // ============================================

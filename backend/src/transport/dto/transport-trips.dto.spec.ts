@@ -308,6 +308,33 @@ describe('BPA-TRANSPORT custody and incident DTOs', () => {
     ).toEqual(expect.arrayContaining(['authority_class', 'reason']));
   });
 
+  it('rejects whitespace-only text the database CHECKs would refuse', async () => {
+    expect(
+      await valid(EscalateIncidentDto, {
+        intent_id: UUID,
+        authority_class: 'emergency_services',
+        reason: '   ',
+      }),
+    ).toEqual(['reason']);
+    expect(
+      await valid(ResolveHandoverDto, {
+        resolution_id: UUID,
+        reason: ' \t ',
+        verification_ref: '  ',
+      }),
+    ).toEqual(['reason', 'verification_ref']);
+    expect(
+      await valid(RecordAlightingDto, {
+        event_id: UUID,
+        student_id: UUID,
+        captured_at: '2026-07-14T07:00:00.000Z',
+        outcome: 'confirmed',
+        recipient_ref: ' ',
+        verification_ref: ' ',
+      }),
+    ).toEqual(['recipient_ref', 'verification_ref']);
+  });
+
   it('bounds the list queries and requires a publish intent', async () => {
     expect(
       await valid(IncidentListQueryDto, { limit: '25', after: 'abc' }),

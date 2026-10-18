@@ -1,5 +1,6 @@
 import { TRANSPORT_REFUSALS } from '../common/graph-transport-policy-helper';
 import { TransportAssignmentsController } from './transport-assignments.controller';
+import { TransportCreationController } from './transport-creation.controller';
 import { TransportDriversController } from './transport-drivers.controller';
 import { TransportRouteStopsController } from './transport-route-stops.controller';
 import { TransportRoutesController } from './transport-routes.controller';
@@ -28,6 +29,17 @@ const responseOf = (
 const conflictOf = (controller: { prototype: object }, method: string) =>
   responseOf(controller, method, '409');
 
+describe('transport handlers document the 403 an absent actor gets', () => {
+  it.each([
+    ['assignStudent', TransportStudentAssignmentsController],
+    ['endTripAssignment', TransportStudentAssignmentsController],
+  ])('%s', (method, controller) => {
+    expect(responseOf(controller, method, '403')).toContain(
+      'Authenticated user required',
+    );
+  });
+});
+
 describe('transport handlers document every 409 they can answer', () => {
   const cases: Array<[string, { prototype: object }, string, string[]]> = [
     [
@@ -47,6 +59,18 @@ describe('transport handlers document every 409 they can answer', () => {
       TransportStudentAssignmentsController,
       'endTripAssignment',
       ['TRANSPORT.CUSTODY.OPEN'],
+    ],
+    [
+      'POST vehicles',
+      TransportCreationController,
+      'createVehicle',
+      ['already exists'],
+    ],
+    [
+      'PATCH vehicles/:id',
+      TransportController,
+      'updateVehicle',
+      ['already exists'],
     ],
     [
       'POST trips',

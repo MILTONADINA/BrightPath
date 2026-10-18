@@ -259,6 +259,12 @@ describe('BPA-TRANSPORT vehicle evidence and trip assignment DTOs', () => {
     expect(
       await props(CreateVehicleDto, {
         ...vehicle,
+        evidence: [{ kind: 'insurance', reference: '   ' }],
+      }),
+    ).toContain('evidence');
+    expect(
+      await props(CreateVehicleDto, {
+        ...vehicle,
         evidence: [{ kind: 'insurance', expires_at: 'soon', reference: 'x' }],
       }),
     ).toContain('evidence');
@@ -302,6 +308,14 @@ describe('BPA-TRANSPORT vehicle evidence and trip assignment DTOs', () => {
         intentId: UUID,
       }),
     ).toEqual([]);
+    expect(
+      await props(AssignStudentDto, {
+        studentId: UUID,
+        tripId: UUID,
+        consentRef: '  ',
+        intentId: UUID,
+      }),
+    ).toEqual(['consentRef']);
     expect(
       (await props(AssignStudentDto, { studentId: UUID, tripId: UUID })).sort(),
     ).toEqual(['consentRef', 'intentId']);

@@ -673,3 +673,9 @@ school in the tenant. Evidence rows themselves stay school-scoped. A per-school
 policy requires a schema change and an explicit product decision (LB-07 school
 policy) and is not implied by this clause; until that decision is recorded this
 scope is the specified behaviour, not an approved product ruling.
+
+`API-TRANSPORT-POLICY-AC-001` — Gate for `API-TRANSPORT-POLICY-001`:
+`backend/src/transport/transport-vehicle-records-policy.spec.ts` proves the
+policy read is keyed by `(tenant_id, setting_category)` only and fails if
+`tenant_settings` gains an `organization_id` column, so a per-school policy
+cannot land without the recorded product decision.

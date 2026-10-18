@@ -37,6 +37,8 @@ export const TRANSPORT_CONFLICTS = {
   tripChanged: 'the trip changed during this update; reload and retry',
   tripRoutePinned:
     'TRANSPORT.TRIP.ROUTE_VERSION_PINNED: the trip was scheduled on a published route version, so its route cannot change',
+  vehicleDuplicate:
+    'a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)',
   vehicleNotSchedulable: 'the vehicle status is not schedulable',
   vehicleHasHistory:
     'fuel logs or trips still reference the vehicle; retire it instead',
@@ -85,16 +87,24 @@ export function TransportDeleteResponse(
 export const TRANSPORT_TENANT_REQUIRED =
   'Tenant context required: the caller carries no tenant, so nothing was read or written';
 
+/** The 403 `requireActorId` throws when the caller's token carries no subject. */
+export const TRANSPORT_ACTOR_REQUIRED =
+  'Authenticated user required: the caller carries no subject, so nothing was written';
+
 /** 403 with one line per typed refusal code the handler can answer. */
 export function TransportForbiddenResponse(
-  ...reasons: Array<TransportForbiddenRefusal | 'tenant_required'>
+  ...reasons: Array<
+    TransportForbiddenRefusal | 'tenant_required' | 'actor_required'
+  >
 ): MethodDecorator {
   return ApiForbiddenResponse({
     description: reasons
       .map((r) =>
         r === 'tenant_required'
           ? TRANSPORT_TENANT_REQUIRED
-          : `${TRANSPORT_REFUSALS[r].code}: ${REFUSAL_MESSAGES[r]}`,
+          : r === 'actor_required'
+            ? TRANSPORT_ACTOR_REQUIRED
+            : `${TRANSPORT_REFUSALS[r].code}: ${REFUSAL_MESSAGES[r]}`,
       )
       .join('; '),
   });

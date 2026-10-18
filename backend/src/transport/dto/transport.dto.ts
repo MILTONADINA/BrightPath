@@ -54,6 +54,7 @@ export class VehicleEvidenceDto {
   })
   @IsString()
   @IsNotEmpty()
+  @Matches(/\S/, { message: '$property must not be blank' })
   @MaxLength(255)
   reference!: string;
 }
@@ -635,6 +636,7 @@ export class AssignStudentDto {
   @ValidateIf((o: AssignStudentDto) => o.tripId != null)
   @IsString()
   @MinLength(1)
+  @Matches(/\S/, { message: '$property must not be blank' })
   @MaxLength(100)
   consentRef?: string;
 

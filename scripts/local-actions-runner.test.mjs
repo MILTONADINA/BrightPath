@@ -75,10 +75,10 @@ test('stop survives docker ps failing (VM down) and still cleans up', () => {
 test('a TERM during token minting never starts a container', async () => {
   const sb = sandbox({
     docker: 'echo "$@" >>"$DOCKER_LOG"; exit 0',
-    gh: 'sleep 2; echo tok',
+    gh: 'touch "$DOCKER_LOG.gh-started"; sleep 2; echo tok',
   });
   const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
-  await new Promise((r) => setTimeout(r, 700));
+  await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.gh-started`), 'token mint to start');
   child.kill('SIGTERM');
   await new Promise((r) => child.on('exit', r));
   const log = existsSync(sb.env.DOCKER_LOG) ? readFileSync(sb.env.DOCKER_LOG, 'utf8') : '';
@@ -94,12 +94,23 @@ test('container output reaches the supervisor log, not /dev/null', async () => {
   let out = '';
   child.stdout.on('data', (d) => (out += d));
   child.stderr.on('data', (d) => (out += d));
-  await new Promise((r) => setTimeout(r, 1500));
+  await waitFor(() => /CRASH-MARKER-XYZ/.test(out), 'container output in the supervisor log');
   child.kill('SIGTERM');
   await new Promise((r) => child.on('exit', r));
   assert.match(out, /CRASH-MARKER-XYZ/);
   assert.doesNotMatch(out, /\btok\b/);
 });
+
+// Poll a condition instead of sleeping a fixed time: stays correct on a loaded host.
+async function waitFor(cond, what, timeoutMs = 15000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    if (cond()) return;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  assert.fail(`timed out waiting for ${what}`);
+}
+const fileHas = (f, re) => () => existsSync(f) && re.test(readFileSync(f, 'utf8'));
 
 const waitExit = (child) => new Promise((r) => child.on('exit', r));
 
@@ -110,7 +121,7 @@ test('registration token is in the docker environment, never in argv', async () 
     gh: 'echo SECRET-TOKEN-QRS',
   });
   const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
-  await new Promise((r) => setTimeout(r, 1500));
+  await waitFor(fileHas(`${sb.env.DOCKER_LOG}.env`, /ENV=SECRET-TOKEN-QRS/), 'docker run to be logged');
   child.kill('SIGTERM');
   await waitExit(child);
   const argv = readFileSync(sb.env.DOCKER_LOG, 'utf8');
@@ -126,7 +137,7 @@ test('the per-job workdir is removed after the job', async () => {
     gh: 'echo tok',
   });
   const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
-  await new Promise((r) => setTimeout(r, 1500));
+  await waitFor(fileHas(sb.env.DOCKER_LOG, /\S/), 'the job workdir to be logged');
   child.kill('SIGTERM');
   await waitExit(child);
   const dirs = readFileSync(sb.env.DOCKER_LOG, 'utf8').trim().split('\n');
@@ -145,7 +156,7 @@ test('a failing token mint backs off and leaves no workdir behind', async () => 
   const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
   let err = '';
   child.stderr.on('data', (d) => (err += d));
-  await new Promise((r) => setTimeout(r, 800));
+  await waitFor(() => /retry in 5s/.test(err), 'the backoff message');
   child.kill('SIGTERM');
   await waitExit(child);
   assert.match(err, /could not mint a registration token; retry in 5s/);
@@ -173,10 +184,10 @@ test('pid files live in the host state dir, outside the VM workdir root BASE', (
 });
 
 test('supervisor_pid accepts a real supervise process', async () => {
-  const sb = sandbox({ docker: 'exit 0', gh: 'sleep 20; echo tok' });
+  const sb = sandbox({ docker: 'exit 0', gh: 'touch "$DOCKER_LOG.gh-started"; sleep 20; echo tok' });
   const sup = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
   try {
-    await new Promise((r) => setTimeout(r, 500));
+    await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.gh-started`), 'token mint to start');
     writeFileSync(join(sb.state, 'supervisor-1.pid'), `${sup.pid}\n`);
     const r = bash('supervisor_pid 1 && echo ACCEPTED || echo REJECTED', sb.env);
     assert.match(r.stdout, /ACCEPTED/);
@@ -192,21 +203,23 @@ test('TERM between the stopping check and container creation leaves no docker ru
     gh: 'echo tok',
   });
   const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
-  await new Promise((r) => setTimeout(r, 1200));
+  await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.pid`) && /\d/.test(readFileSync(`${sb.env.DOCKER_LOG}.pid`, 'utf8')), 'docker run to start');
   const runPid = Number(readFileSync(`${sb.env.DOCKER_LOG}.pid`, 'utf8'));
   child.kill('SIGTERM');
   await waitExit(child);
-  await new Promise((r) => setTimeout(r, 300));
-  const alive = (() => {
+  const isAlive = () => {
     try {
       process.kill(runPid, 0);
       return true;
     } catch {
       return false;
     }
-  })();
-  if (alive) process.kill(runPid, 'SIGKILL');
-  assert.equal(alive, false, 'docker run client outlived the supervisor');
+  };
+  try {
+    await waitFor(() => !isAlive(), 'the docker run client to exit', 3000);
+  } finally {
+    if (isAlive()) process.kill(runPid, 'SIGKILL');
+  }
 });
 
 // Run supervise inside a sourced shell so the spec can shadow `kill` / `docker`.
@@ -217,11 +230,11 @@ function inShell(sb, prelude) {
 test('TERM during a later iteration never signals the previous job pid', async () => {
   const sb = sandbox({
     docker: 'if [ "$1" = run ]; then echo $$ >>"$DOCKER_LOG.pid"; fi; exit 0',
-    gh: 'n="$DOCKER_LOG.n"; if [ -e "$n" ]; then sleep 3; fi; touch "$n"; echo tok',
+    gh: 'n="$DOCKER_LOG.n"; if [ -e "$n" ]; then touch "$n.second"; sleep 3; fi; touch "$n"; echo tok',
   });
   const klog = `${sb.env.DOCKER_LOG}.kill`;
   const child = inShell(sb, `kill() { echo "$*" >>"${klog}"; builtin kill "$@"; }`);
-  await new Promise((r) => setTimeout(r, 2000));
+  await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.n.second`), 'the second token mint');
   child.kill('SIGTERM');
   await waitExit(child);
   const oldPid = readFileSync(`${sb.env.DOCKER_LOG}.pid`, 'utf8').trim().split('\n')[0];

@@ -282,9 +282,9 @@ running, the supervisors back off and retry through a VM or Docker restart.
 6. Optional: delete `~/.local/state/bp-runner`. Job workdirs vanish with the VM.
 
 The workflow edits can stay; with the variable unset they behave as before. That
-includes `gitleaks.yml`: it skips its SARIF artifact upload only when
-`BP_LINUX_RUNNER` is set (the upload needs the workspace under `$HOME`, which the
-runner VM disk is not), and uploads as before on GitHub-hosted runs. The
+includes `gitleaks.yml`: it skips its SARIF artifact upload whenever
+`BP_LINUX_RUNNER` is set to any non-empty value, even `ubuntu-latest` (the upload needs the workspace under `$HOME`, which the
+runner VM disk is not), and uploads as before when the variable is unset. The
 secret-bearing job pins are permanent and correct either way. The governance guard
 pins the required `Enforcement machinery` and `OpenAPI spec freshness` jobs to
 exactly the variable expression, as stated in `INV-VERIFY-050`.

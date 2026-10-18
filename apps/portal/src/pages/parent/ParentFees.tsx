@@ -210,7 +210,7 @@ export default function ParentFees() {
                             <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />Pay Now
                           </Button>
                         )}
-                        <Button variant="outline" onClick={() => handleDownloadReceipt(invoice.id)} sx={{ minHeight: '44px' }}>
+                        <Button variant="outline" onClick={() => { void handleDownloadReceipt(invoice.id); }} sx={{ minHeight: '44px' }}>
                           <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />Receipt
                         </Button>
                       </Box>
@@ -243,7 +243,7 @@ export default function ParentFees() {
         paymentMethod={paymentMethod}
         paymentMethodDialogOpen={paymentMethodDialogOpen}
         setPaymentMethodDialogOpen={setPaymentMethodDialogOpen}
-        handlePaymentMethodSelect={handlePaymentMethodSelect}
+        handlePaymentMethodSelect={(method) => { void handlePaymentMethodSelect(method); }}
         mpesaDialogOpen={mpesaDialogOpen}
         setMpesaDialogOpen={setMpesaDialogOpen}
         airtelDialogOpen={airtelDialogOpen}

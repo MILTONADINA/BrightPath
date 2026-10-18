@@ -67,7 +67,7 @@ export function InvoicesTab() {
   const { data: invoices, error, fetchNextPage, hasNextPage, isError, isFetchingNextPage, isLoading, loadMoreError, restartFromFirstPage, snapshotConflict } = useInvoices({
     status: statusFilter === "all" ? undefined : statusFilter
   });
-  
+
   const deleteMutation = useDeleteInvoice();
   const navigate = useNavigate();
 
@@ -183,17 +183,17 @@ export function InvoicesTab() {
               <TableBody>
                 {typedInvoices.map((invoice) => {
                   const balance = deriveStoredFeeBalance(invoice.total_amount, invoice.paid_amount);
-                  const studentName = invoice.students 
-                    ? `${invoice.students.first_name} ${invoice.students.last_name}`.trim() 
+                  const studentName = invoice.students
+                    ? `${invoice.students.first_name} ${invoice.students.last_name}`.trim()
                     : "Unknown Student";
-                    
+
                   return (
                     <TableRow key={invoice.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
                       <TableCell>
                         <Button
                           variant="ghost"
-                          onClick={() => navigate(`/students/${invoice.students?.id}/details`)}
+                          onClick={() => { void navigate(`/students/${invoice.students?.id}/details`); }}
                           sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                         >
                           {studentName}
@@ -237,7 +237,7 @@ export function InvoicesTab() {
                             variant="ghost"
                             size="icon"
                             aria-label={`View invoice ${invoice.invoice_number}`}
-                            onClick={() => navigate(`/invoice/${invoice.id}`)}
+                            onClick={() => { void navigate(`/invoice/${invoice.id}`); }}
                             sx={{ height: { md: 36 }, width: { md: 36 } }}
                           >
                             <VisibilityIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />

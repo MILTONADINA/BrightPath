@@ -272,7 +272,7 @@ export default function ParentHome() {
                 academicPerformance={academicPerformance}
                 attendanceSummary={attendanceSummary}
                 unreadCount={unreadMessagesLoaded}
-                onNavigate={navigate}
+                onNavigate={(path) => { void navigate(path); }}
               />
 
               <ParentHomeDetailSections
@@ -283,7 +283,7 @@ export default function ParentHome() {
                 recentCommunications={recentCommunications}
                 upcomingEvents={upcomingEvents}
                 effectiveChildId={effectiveChildId}
-                onNavigate={navigate}
+                onNavigate={(path) => { void navigate(path); }}
               />
             </>
           )}

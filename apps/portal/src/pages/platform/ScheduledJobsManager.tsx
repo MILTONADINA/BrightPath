@@ -104,7 +104,7 @@ export default function ScheduledJobsManager() {
               View and manage background tasks
             </Box>
           </div>
-          <Button variant="outline" onClick={() => refetch()}>
+          <Button variant="outline" onClick={() => { void refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}>
             <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Refresh
           </Button>

@@ -4,6 +4,7 @@ import {
   assertActorScopedToOrganization,
   assertScopeCoversOrganization,
   organizationRecordScopeWhere,
+  requiredOrganizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
   resolveActorOrganizationScope,
   resolveActorRoleRows,
@@ -155,6 +156,33 @@ describe('organization scope primitives', () => {
         },
       ],
     });
+  });
+
+  it('requiredOrganizationRecordScopeWhere never emits a NULL branch and an empty scope matches nothing', () => {
+    expect(
+      requiredOrganizationRecordScopeWhere({
+        tenantWide: true,
+        organizationIds: [],
+      }),
+    ).toEqual({});
+    expect(
+      requiredOrganizationRecordScopeWhere({
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      }),
+    ).toEqual({ organization_id: { in: ['school-a'] } });
+    expect(
+      requiredOrganizationRecordScopeWhere({
+        tenantWide: false,
+        organizationIds: [],
+      }),
+    ).toEqual({ organization_id: { in: [] } });
+    expect(
+      requiredOrganizationRecordScopeWhere(
+        { tenantWide: false, organizationIds: ['school-a'] },
+        'school_id',
+      ),
+    ).toEqual({ school_id: { in: ['school-a'] } });
   });
 
   it('assertActorScopedToOrganization resolves then refuses cross-school', async () => {

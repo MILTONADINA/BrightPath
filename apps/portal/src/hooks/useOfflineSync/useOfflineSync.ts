@@ -10,6 +10,8 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { offlineQueue, type QueuedOperation, type ConflictResolutionStrategy } from "@/lib/offline/offlineQueue";
 import { isOffline } from "@/lib/offlineMode";
+import { prodConsole } from "@/lib/production-logger";
+import { retryFailedOperations, clearQueuedOperations } from "./queueMaintenance";
 import { processSingleOperation, applyConflictChoice, recoverInterruptedOperations, runWithTenantSyncLock, loadVisibleQueuedOperations } from "./helpers";
 
 export interface QueueOperationOptions {
@@ -123,8 +125,7 @@ export function useOfflineSync() {
               failed.push(operation.id);
             }
 
-            const { prodConsole } = await import("@/lib/production-logger");
-            prodConsole.error(`Failed to sync operation ${operation.id}:`, error);
+                prodConsole.error(`Failed to sync operation ${operation.id}:`, error);
           }
         }
 
@@ -176,7 +177,6 @@ export function useOfflineSync() {
         await loadQueuedOperations();
         if (profile?.tenant_id && navigator.onLine && !isOffline()) await syncQueue();
       } catch (error) {
-        const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Failed to refresh offline sync queue:", error);
       }
     };
@@ -228,8 +228,15 @@ export function useOfflineSync() {
       ]);
       setCounts({ pending, failed, conflicted });
     };
-    updateCounts();
+    updateCounts().catch((error: unknown) => {
+      prodConsole.error("Failed to update offline queue counts:", error);
+    });
   }, [queuedOperations, profile?.tenant_id]);
+
+  const reportOfflineError = (error: unknown, title: string, description: string) => {
+    prodConsole.error(`${title}:`, error);
+    toast({ title, description, variant: "destructive" });
+  };
 
   const handleConflictResolution = async (choice: "client" | "server" | "merge") => {
     if (!conflictDialog) return;
@@ -252,19 +259,8 @@ export function useOfflineSync() {
     conflictDialog: conflictDialog,
     resolveConflict: handleConflictResolution,
     clearConflictDialog: () => setConflictDialog(null),
-    retryFailed: async () => {
-      const failedOps = await offlineQueue.getOperationsByStatus("failed", profile?.tenant_id);
-      for (const op of failedOps) {
-        await offlineQueue.updateOperationStatus(op.id, "pending");
-        op.retries = 0;
-      }
-      await loadQueuedOperations();
-      syncQueue();
-    },
-    clearQueue: async () => {
-      await offlineQueue.clearAll(profile?.tenant_id);
-      await loadQueuedOperations();
-    },
+    retryFailed: () => retryFailedOperations({ tenantId: profile?.tenant_id, reload: loadQueuedOperations, sync: syncQueue, report: reportOfflineError }),
+    clearQueue: () => clearQueuedOperations({ tenantId: profile?.tenant_id, reload: loadQueuedOperations, report: reportOfflineError }),
     resolveConflictManually: async (operationId: string, resolution: "server-wins" | "client-wins") => {
       try {
         const operation = queuedOperations.find(op => op.id === operationId);
@@ -286,7 +282,6 @@ export function useOfflineSync() {
           description: `Using ${resolution === "server-wins" ? "server" : "your"} version`,
         });
       } catch (error) {
-        const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Failed to resolve conflict:", error);
         toast({
           title: "Resolution failed",

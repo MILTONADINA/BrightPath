@@ -9,6 +9,8 @@ on:
       - 'scripts/check-production-licenses.test.mjs'
       - 'scripts/check-react-router-rsc-exposure.mjs'
       - 'scripts/check-react-router-rsc-exposure.test.mjs'
+      - 'scripts/workflow-concurrency-policy.test.mjs'
+      - 'scripts/workflow-exit-capture.test.mjs'
       - 'scripts/check-portal-csp.mjs'
       - 'scripts/generate-android-keystore.sh'
       - 'scripts/test-deploy-smoke-workflows.py'
@@ -36,6 +38,8 @@ on:
       - 'scripts/check-production-licenses.test.mjs'
       - 'scripts/check-react-router-rsc-exposure.mjs'
       - 'scripts/check-react-router-rsc-exposure.test.mjs'
+      - 'scripts/workflow-concurrency-policy.test.mjs'
+      - 'scripts/workflow-exit-capture.test.mjs'
       - 'scripts/check-portal-csp.mjs'
       - 'scripts/generate-android-keystore.sh'
       - 'scripts/test-deploy-smoke-workflows.py'
@@ -61,9 +65,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   workflow-guards:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -94,8 +104,8 @@ jobs:
           status=0
           run_proof() {
             file="$1"; floor="$2"
-            out=$(node --test --test-reporter=tap "$file" 2>&1)
-            rc=$?
+            rc=0
+            out=$(node --test --test-reporter=tap "$file" 2>&1) || rc=$?
             tests=$(printf '%s\n' "$out" | awk '/^# tests [0-9]+$/ { print $3 }' | tail -1)
             pass=$(printf '%s\n' "$out" | awk '/^# pass [0-9]+$/ { print $3 }' | tail -1)
             tests=${tests:-0}; pass=${pass:-0}
@@ -109,6 +119,8 @@ jobs:
           }
           run_proof scripts/check-production-licenses.test.mjs 6
           run_proof scripts/check-react-router-rsc-exposure.test.mjs 3
+          run_proof scripts/workflow-concurrency-policy.test.mjs 13
+          run_proof scripts/workflow-exit-capture.test.mjs 33
           exit "$status"
 
       - name: Semgrep ratchet regression tests

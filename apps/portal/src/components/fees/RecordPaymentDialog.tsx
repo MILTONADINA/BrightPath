@@ -238,7 +238,7 @@ export function RecordPaymentDialog({
             Record a payment for invoice {invoice.invoice_number}
           </DialogDescription>
         </DialogHeader>
-        <Box component="form" onSubmit={handleSubmit}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(e); }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             <RecordPaymentForm
               invoice={invoice}

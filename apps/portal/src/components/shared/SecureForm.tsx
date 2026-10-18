@@ -6,6 +6,7 @@ import { FormEvent, ReactNode } from 'react';
 import { sanitizeObject } from '@/lib/input-sanitization';
 import { addCSRFHeader } from '@/lib/csrf';
 import { useRateLimiter } from '@/hooks/useRateLimiter';
+import { reportActionError } from './guardAction';
 
 interface SecureFormProps {
   children: ReactNode;
@@ -41,44 +42,50 @@ export function SecureForm({
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // currentTarget is cleared once the event dispatch ends, so capture it before any await.
+    const form = e.currentTarget;
 
-    // Check rate limit
-    if (rateLimitKey && !checkLimit()) {
-      return;
-    }
-
-    // Get form data
-    const formData = new FormData(e.currentTarget);
-    const data: Record<string, unknown> = {};
-
-    formData.forEach((value, key) => {
-      // Handle multiple values (checkboxes, multi-select)
-      if (data[key]) {
-        if (Array.isArray(data[key])) {
-          data[key].push(value);
-        } else {
-          data[key] = [data[key], value];
-        }
-      } else {
-        data[key] = value;
+    try {
+      // Check rate limit
+      if (rateLimitKey && !(await checkLimit())) {
+        return;
       }
-    });
 
-    // Sanitize inputs
-    const sanitizedData = sanitize ? sanitizeObject(data) : data;
+      // Get form data
+      const formData = new FormData(form);
+      const data: Record<string, unknown> = {};
 
-    // Add CSRF token if enabled
-    if (csrfProtection) {
-      const headers = await addCSRFHeader();
-      sanitizedData._csrfToken = (headers as Record<string, string>)['X-CSRF-Token'];
+      formData.forEach((value, key) => {
+        // Handle multiple values (checkboxes, multi-select)
+        if (data[key]) {
+          if (Array.isArray(data[key])) {
+            data[key].push(value);
+          } else {
+            data[key] = [data[key], value];
+          }
+        } else {
+          data[key] = value;
+        }
+      });
+
+      // Sanitize inputs
+      const sanitizedData = sanitize ? sanitizeObject(data) : data;
+
+      // Add CSRF token if enabled
+      if (csrfProtection) {
+        const headers = await addCSRFHeader();
+        sanitizedData._csrfToken = (headers as Record<string, string>)['X-CSRF-Token'];
+      }
+
+      // Call onSubmit
+      await onSubmit(sanitizedData);
+    } catch (error) {
+      reportActionError(error, "Could not submit form");
     }
-
-    // Call onSubmit
-    await onSubmit(sanitizedData);
   };
 
   return (
-    <form onSubmit={handleSubmit} className={className}>
+    <form onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }} className={className}>
       {children}
     </form>
   );

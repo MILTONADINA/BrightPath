@@ -57,8 +57,10 @@ export default function TenantDetailPage() {
     mutationFn: () => platformSuspendTenant(id),
     onSuccess: () => {
       toast({ title: "Tenant suspended" });
-      queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] });
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] }),
+        queryClient.invalidateQueries({ queryKey: ["tenants"] }),
+      ]);
     },
     onError: () => toast({ title: "Failed to suspend tenant", variant: "destructive" }),
   });
@@ -67,8 +69,10 @@ export default function TenantDetailPage() {
     mutationFn: () => platformActivateTenant(id),
     onSuccess: () => {
       toast({ title: "Tenant reactivated" });
-      queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] });
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] }),
+        queryClient.invalidateQueries({ queryKey: ["tenants"] }),
+      ]);
     },
     onError: () => toast({ title: "Failed to reactivate tenant", variant: "destructive" }),
   });
@@ -117,7 +121,7 @@ export default function TenantDetailPage() {
       <Box sx={{ textAlign: "center", py: 8, color: "text.secondary" }}>
         <BusinessIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.3 }} />
         <Box component="p">Tenant not found</Box>
-        <Button variant="outline" sx={{ mt: 2 }} onClick={() => navigate("/platform-admin/tenants")}>
+        <Button variant="outline" sx={{ mt: 2 }} onClick={() => { void navigate("/platform-admin/tenants"); /* navigate result is handled by the router */ }}>
           Back to Tenants
         </Button>
       </Box>
@@ -130,7 +134,7 @@ export default function TenantDetailPage() {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <PageHeader title={tenant.name} description="Tenant details and platform actions" />
-        <Button variant="ghost" onClick={() => navigate("/platform-admin/tenants")}>
+        <Button variant="ghost" onClick={() => { void navigate("/platform-admin/tenants"); /* navigate result is handled by the router */ }}>
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} /> Back
         </Button>
       </Box>

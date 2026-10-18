@@ -1646,7 +1646,7 @@ echo "     INV-SEC-021: API and health endpoints require HTTPS; application"
 echo "     callbacks, custom trust/socket factories, cleartext/debug trust"
 echo "     exceptions, and pre-ADR pin activation remain mechanically absent."
 node_test_floor 'Flutter transport-trust mutation proof' \
-  scripts/check-flutter-transport-trust.test.mjs 19
+  scripts/check-flutter-transport-trust.test.mjs 21
 [ $? -ne 0 ] && fail=1
 node scripts/check-flutter-transport-trust.mjs --selftest \
   && node scripts/check-flutter-transport-trust.mjs
@@ -1801,7 +1801,7 @@ python_test_floor 'masterpiece coverage-contract proofs' 10 \
 python_test_floor 'masterpiece loop-learning proofs' 24 \
   scripts/masterpiece/test_loop_learning.py
 [ $? -ne 0 ] && fail=1
-python_test_floor 'masterpiece reachability proofs' 6 \
+python_test_floor 'masterpiece reachability proofs' 8 \
   scripts/masterpiece/test_reachability.py
 [ $? -ne 0 ] && fail=1
 python_test_floor 'masterpiece fix-waves proofs' 4 \
@@ -1901,6 +1901,14 @@ node_test_floor 'ratchet bootstrap proposal read-only proof' \
 [ $? -ne 0 ] && fail=1
 node scripts/check-ratchet-maintenance-policy.mjs --selftest \
   && node scripts/check-ratchet-maintenance-policy.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[59] Portal promises are awaited, handled, or voided."
+echo "     INV-TRUTH-027: an unhandled rejection in apps/portal is a silent UI"
+echo "     failure. no-floating-promises/no-misused-promises debt is a"
+echo "     shrink-only fingerprint multiset; a fixed site cannot pay for a new one."
+node scripts/portal-floating-promises-ratchet.mjs --selftest \
+  && node scripts/portal-floating-promises-ratchet.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

@@ -18,7 +18,7 @@ export type { Subject, SubjectWithUI, SubjectPage, OptionGroup, CreateSubjectInp
 
 export const useSubjects = () => {
     const { profile } = useAuth();
-    
+
     return useQuery({
         queryKey: ['subjects', profile?.tenant_id],
         queryFn: async () => {
@@ -62,7 +62,7 @@ export const useCreateSubject = () => {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['subjects'] });
+            void queryClient.invalidateQueries({ queryKey: ['subjects'] });
             toast.success('Subject created successfully');
         },
         onError: (error: Error) => {
@@ -95,7 +95,7 @@ export const useUpdateSubject = () => {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['subjects'] });
+            void queryClient.invalidateQueries({ queryKey: ['subjects'] });
             toast.success('Subject updated successfully');
         },
         onError: (error: Error) => {
@@ -128,7 +128,7 @@ export const useDeleteSubject = () => {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['subjects'] });
+            void queryClient.invalidateQueries({ queryKey: ['subjects'] });
             toast.success('Subject deleted successfully');
         },
         onError: (error: Error) => {
@@ -142,7 +142,7 @@ export const useDeleteSubject = () => {
 
 export const useOptionGroups = () => {
     const { profile } = useAuth();
-    
+
     return useQuery({
         queryKey: ['subject-categories', profile?.tenant_id],
         queryFn: async () => {

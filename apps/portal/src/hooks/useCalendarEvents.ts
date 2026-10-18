@@ -175,8 +175,8 @@ export function useSaveCalendarSettings() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['calendar_settings'] });
       toast.success('Calendar settings saved');
+      void queryClient.invalidateQueries({ queryKey: ['calendar_settings'] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to save settings: ${error.message}`);
@@ -233,8 +233,8 @@ export function useAddEventAttendees() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['event_attendees'] });
       toast.success('Attendees added successfully');
+      void queryClient.invalidateQueries({ queryKey: ['event_attendees'] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to add attendees: ${error.message}`);

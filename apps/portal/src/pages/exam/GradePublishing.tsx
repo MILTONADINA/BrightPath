@@ -158,7 +158,7 @@ export default function GradePublishing() {
       }
       setSelectedIds(new Set());
       setPublishDialogOpen(false);
-      refetch();
+      void refetch();
     } catch {
       toast.error("Failed to publish some assessments");
     } finally {
@@ -279,7 +279,7 @@ export default function GradePublishing() {
         selectedCount={selectedIds.size}
         isPublishing={isPublishing}
         publishProgress={publishProgress}
-        onPublish={handlePublish}
+        onPublish={() => { void handlePublish(); }}
       />
     </Box>
   );

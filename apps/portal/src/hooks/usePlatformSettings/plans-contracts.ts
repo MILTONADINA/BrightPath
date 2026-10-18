@@ -65,8 +65,8 @@ export function useCreateContractOverride() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["contract-overrides"] });
       toast.success("Override created successfully");
+      void queryClient.invalidateQueries({ queryKey: ["contract-overrides"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to create override: ${error.message}`);
@@ -122,8 +122,8 @@ export function useDeletePlanCatalogItem() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
       toast.success("Plan deleted");
+      void queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to delete: ${error.message}`);

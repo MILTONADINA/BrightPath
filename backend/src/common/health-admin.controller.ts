@@ -8,7 +8,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { requireHealthAdminTenant } from './health-admin-tenant.helper';
 import { inspectRlsControls } from './health-rls-diagnostic.helper';
-import { organizationRecordScopeWhere } from './organization-scope.helper';
+import {
+  organizationRecordScopeWhere,
+  requiredOrganizationRecordScopeWhere,
+} from './organization-scope.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 
 interface AuthenticatedRequest extends Request {
@@ -69,15 +72,19 @@ export class HealthAdminController {
   @Roles(UserRole.ADMIN)
   async checkDataIntegrity(@Request() req: RoleScopedRequest) {
     const tenantId = requireHealthAdminTenant(req);
-    const organizationWhere = organizationRecordScopeWhere(
-      req.organizationScope ?? { tenantWide: false, organizationIds: [] },
-    );
+    const scope = req.organizationScope ?? {
+      tenantWide: false,
+      organizationIds: [],
+    };
+    // students.organization_id is REQUIRED; invoices.organization_id is nullable.
+    const studentWhere = requiredOrganizationRecordScopeWhere(scope);
+    const organizationWhere = organizationRecordScopeWhere(scope);
 
     const orphanedStudents = await this.prisma.students.count({
       where: {
         profile_id: null,
         tenant_id: tenantId,
-        ...organizationWhere,
+        ...studentWhere,
       },
     });
 

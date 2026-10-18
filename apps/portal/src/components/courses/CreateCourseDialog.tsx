@@ -87,7 +87,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course created successfully");
       form.reset();
       onOpenChange(false);
@@ -130,7 +130,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
         </DialogHeader>
 
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <FormField
                 control={form.control}

@@ -11,10 +11,7 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
-import {
-  type ActorOrganizationScope,
-  organizationRecordScopeWhere,
-} from '../common/organization-scope.helper';
+import { type ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   hodDepartmentScopeWhere,
   NO_STAFF_ORGANIZATION_SCOPE,
@@ -166,7 +163,10 @@ export class StaffHodService {
     const org = await this.prisma.organizations.findFirst({
       where: {
         tenant_id: tenantId,
-        ...organizationRecordScopeWhere(organizationScope),
+        // `organizations` has no organization_id column: the school IS the row.
+        ...(organizationScope.tenantWide
+          ? {}
+          : { id: { in: organizationScope.organizationIds } }),
       },
       select: { type: true },
     });

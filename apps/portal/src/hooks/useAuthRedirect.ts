@@ -64,7 +64,7 @@ export function useAuthRedirect() {
         "[Auth] Role loading settled empty for a tenant user; opening account diagnosis"
       );
       setShowRedirectMessage(true);
-      navigate("/setup-required", { replace: true });
+      void navigate("/setup-required", { replace: true }); // void: router navigation does not reject unhandled
       return;
     }
 
@@ -90,12 +90,12 @@ export function useAuthRedirect() {
 
       // PLATFORM ADMIN
       if (hasRole && hasRole("platform_admin")) {
-        navigate("/platform-admin/dashboard", { replace: true });
+        void navigate("/platform-admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
       if (hasRole && hasRole("org_admin")) {
-        navigate("/org/dashboard", { replace: true });
+        void navigate("/org/dashboard", { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
@@ -121,20 +121,20 @@ export function useAuthRedirect() {
       // The SetupChecklist on the dashboard guides them through remaining steps.
       if (requiresOnboarding && !isComplete && !hasTenantId) {
         prodConsole.log("[Auth] Redirecting to setup-required (no tenant_id)");
-        navigate("/setup-required", { replace: true });
+        void navigate("/setup-required", { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
       // Owner redirect — users with tenant_id go to admin dashboard
       if (hasRole && (hasRole("school_owner") || hasRole("owner"))) {
-        navigate("/admin/dashboard", { replace: true });
+        void navigate("/admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
       // Handle "from" redirect
       const from = getRedirectPath();
       if (from && !from.includes("/auth") && !from.includes("/login")) {
-        navigate(from, { replace: true });
+        void navigate(from, { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
@@ -142,52 +142,52 @@ export function useAuthRedirect() {
       // (school_admin normalizes to admin upstream, so this branch is latent;
       // point it at the real admin dashboard so it is never a dead-end.)
       if (hasRole && hasRole("school_admin")) {
-        navigate("/admin/dashboard", { replace: true });
+        void navigate("/admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("admin")) {
-        navigate("/admin/dashboard", { replace: true });
+        void navigate("/admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("principal")) {
-        navigate("/principal/dashboard", { replace: true });
+        void navigate("/principal/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("university_bursar")) {
-        navigate("/finance/dashboard", { replace: true });
+        void navigate("/finance/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("bursar")) {
-        navigate("/bursar/dashboard", { replace: true });
+        void navigate("/bursar/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (
         hasRole &&
         (hasRole("finance_officer") || hasRole("finance"))
       ) {
-        navigate("/finance/dashboard", { replace: true });
+        void navigate("/finance/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (
         hasRole &&
         (hasRole("chief_instructor") ||
           hasRole("instructor") ||
           hasRole("tvet_instructor"))
       ) {
-        navigate("/tvet/instructor/dashboard", { replace: true });
+        void navigate("/tvet/instructor/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("teacher")) {
-        navigate("/teacher/home", { replace: true });
+        void navigate("/teacher/home", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("exam_officer")) {
-        navigate("/teacher/home", { replace: true });
+        void navigate("/teacher/home", { replace: true }); // void: router navigation does not reject unhandled
       } else if (
         hasRole &&
         (hasRole("head_of_department") || hasRole("hod"))
       ) {
-        navigate("/teacher/home", { replace: true });
+        void navigate("/teacher/home", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("student")) {
-        navigate("/student/home", { replace: true });
+        void navigate("/student/home", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("parent")) {
-        navigate("/parent/home", { replace: true });
+        void navigate("/parent/home", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasTenantId) {
         // User has a tenant_id but no recognized portal role — send to admin dashboard.
         // The dashboard's SetupChecklist will guide them through remaining setup.
         prodConsole.log(
           "[Auth] No roles matched but user has tenant_id, redirecting to admin dashboard"
         );
-        navigate("/admin/dashboard", { replace: true });
+        void navigate("/admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else {
         prodConsole.log(
           "[Auth] No roles matched and no tenant_id, defaulting to setup-required"
         );
-        navigate("/setup-required", { replace: true });
+        void navigate("/setup-required", { replace: true }); // void: router navigation does not reject unhandled
       }
     } catch (error) {
       prodConsole.error("[Auth] Navigation/Redirect error:", error);

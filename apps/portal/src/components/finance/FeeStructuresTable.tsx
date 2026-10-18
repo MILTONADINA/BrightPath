@@ -99,7 +99,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
         title="Couldn't load fee structures"
         description="Something went wrong while fetching fee structures. Please try again."
         actionLabel="Retry"
-        onAction={() => refetch()}
+        onAction={() => { void refetch(); }}
       />
     );
   }

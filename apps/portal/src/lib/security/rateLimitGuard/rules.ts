@@ -12,7 +12,7 @@ export const RATE_LIMIT_RULES: Record<string, RateLimitRule> = {
     keyGenerator: (ctx) => `login:${ctx.ip || 'unknown'}`,
     onLimitReached: (ctx) => {
       prodConsole.warn('Login rate limit exceeded', { ip: ctx.ip, userAgent: ctx.userAgent });
-      errorReporter.reportError(
+      void errorReporter.reportError( // reportError catches its own errors
         new Error('Suspicious login activity detected'),
         {
           severity: 'medium',
@@ -63,7 +63,7 @@ export const RATE_LIMIT_RULES: Record<string, RateLimitRule> = {
     keyGenerator: (ctx) => `payment:${ctx.userId || ctx.ip || 'unknown'}`,
     onLimitReached: (ctx) => {
       prodConsole.warn('Payment rate limit exceeded', { userId: ctx.userId, ip: ctx.ip });
-      errorReporter.reportError(
+      void errorReporter.reportError( // reportError catches its own errors
         new Error('Suspicious payment activity detected'),
         {
           severity: 'high',

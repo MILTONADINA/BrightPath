@@ -7,10 +7,17 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # CodeQL Analysis
   codeql:
     name: CodeQL Analysis
+    # Stays GitHub-hosted: CodeQL CLI bundle has no linux-arm64 build.
     runs-on: ubuntu-latest
     permissions:
       security-events: write
@@ -69,7 +76,7 @@ jobs:
   # Dependency Vulnerability Scanning
   dependency-scan:
     name: Dependency Vulnerability Scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -135,7 +142,7 @@ jobs:
   # Secret Scanning
   secret-scan:
     name: Secret & Credential Scanning
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -150,7 +157,7 @@ jobs:
   # License Compliance Check
   license-check:
     name: License Compliance
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
 

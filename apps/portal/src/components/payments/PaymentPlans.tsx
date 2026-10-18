@@ -106,7 +106,7 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                 <CardDescription>Set up installment payments for student fees</CardDescription>
             </CardHeader>
             <CardContent>
-                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         {/* Total Amount */}
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

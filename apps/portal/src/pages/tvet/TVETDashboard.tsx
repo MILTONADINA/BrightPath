@@ -52,8 +52,8 @@ export default function TVETDashboard() {
     pendingApproval: attachments?.filter(a => a.status === 'pending').length || 0,
   };
 
-  const competencyRate = stats.totalAssessments > 0 
-    ? Math.round((stats.competentCount / stats.totalAssessments) * 100) 
+  const competencyRate = stats.totalAssessments > 0
+    ? Math.round((stats.competentCount / stats.totalAssessments) * 100)
     : 0;
 
   if (isLoading) {
@@ -163,7 +163,7 @@ export default function TVETDashboard() {
                 <Button
                   sx={{ width: '100%', justifyContent: 'flex-start' }}
                   variant="outline"
-                  onClick={() => navigate("/tvet/units")}
+                  onClick={() => { void navigate("/tvet/units"); }}
                 >
                   <SchoolIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Manage Competency Units
@@ -171,7 +171,7 @@ export default function TVETDashboard() {
                 <Button
                   sx={{ width: '100%', justifyContent: 'flex-start' }}
                   variant="outline"
-                  onClick={() => navigate("/tvet/assessments")}
+                  onClick={() => { void navigate("/tvet/assessments"); }}
                 >
                   <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Record Assessment
@@ -179,7 +179,7 @@ export default function TVETDashboard() {
                 <Button
                   sx={{ width: '100%', justifyContent: 'flex-start' }}
                   variant="outline"
-                  onClick={() => navigate("/tvet/attachments")}
+                  onClick={() => { void navigate("/tvet/attachments"); }}
                 >
                   <BusinessIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Industry Attachments

@@ -43,7 +43,7 @@ interface CreateAssignmentFormProps {
   getInputProps: () => Record<string, unknown>;
   isDragActive: boolean;
   removeUploadedFile: (index: number) => void;
-  handleDeleteExistingFile: (fileId: string, storagePath: string) => Promise<void>;
+  handleDeleteExistingFile: (fileId: string, storagePath: string) => void;
 }
 
 export function CreateAssignmentForm({

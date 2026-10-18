@@ -17,7 +17,7 @@ on:
 jobs:
   coverage:
     name: Full instrumented vitest + ratchet floors
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 120
     defaults:
       run:

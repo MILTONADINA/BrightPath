@@ -144,7 +144,7 @@ export function CourseMaterialsTable({
                     variant="ghost"
                     size="sm"
                     aria-label={`View ${material.title}`}
-                    onClick={() => handleView(material.id, material.file_url ?? '')}
+                    onClick={() => { void handleView(material.id, material.file_url ?? ''); }}
                   >
                     <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>

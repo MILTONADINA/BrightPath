@@ -100,9 +100,9 @@ export function StudentsTable({
         </Box>
         <Button
           variant="outline"
-          onClick={() =>
-            queryClient.invalidateQueries({ queryKey: ["students"] })
-          }
+          onClick={() => {
+            void queryClient.invalidateQueries({ queryKey: ["students"] }); /* void: invalidateQueries does not reject by default */
+          }}
           sx={{ mt: 1 }}
         >
           Retry
@@ -260,8 +260,8 @@ export function StudentsTable({
                 <TableCell sx={{ textAlign: 'right' }}>
                   <StudentActionButtons
                     studentId={student.id}
-                    onView={(id) => navigate(`/students/${id}/details`)}
-                    onEdit={(id) => navigate(`/students/${id}/details`)}
+                    onView={(id) => { void navigate(`/students/${id}/details`); /* void: router navigation does not reject unhandled */ }}
+                    onEdit={(id) => { void navigate(`/students/${id}/details`); /* void: router navigation does not reject unhandled */ }}
                     onDelete={(id) => deleteStudent(id)}
                     isDeleting={isDeleting}
                   />

@@ -67,8 +67,8 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenant-subscription", tenantId] });
-      queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenant-subscription", tenantId] });
+      void queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
       toast({
         title: "Subscription updated",
         description: "The subscription plan has been updated successfully",

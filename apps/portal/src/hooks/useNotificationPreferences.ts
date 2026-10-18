@@ -38,7 +38,7 @@ export function useUpdateNotificationPreferences() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notification-preferences"] });
+      void queryClient.invalidateQueries({ queryKey: ["notification-preferences"] });
       toast.success("Notification preferences updated");
     },
     onError: (error: Error) => { toast.error(`Failed to update: ${error.message}`); },

@@ -63,7 +63,7 @@ export const useCreateAssetCategory = () => {
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['asset-categories'] });
+            void queryClient.invalidateQueries({ queryKey: ['asset-categories'] });
             toast.success('Asset category created');
         },
         onError: (error: Error) => {

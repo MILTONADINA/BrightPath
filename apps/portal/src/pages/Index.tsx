@@ -75,7 +75,7 @@ const Index = () => {
               borderWidth: 2,
             }}
           >
-            <CardActionArea onClick={() => navigate("/school-admin/signup")} aria-label="Set up my school — create your school account">
+            <CardActionArea onClick={() => { void navigate("/school-admin/signup"); /* void: router navigation does not reject unhandled */ }} aria-label="Set up my school — create your school account">
               <CardContent sx={{ p: 2.5 }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                   <Box
@@ -108,7 +108,7 @@ const Index = () => {
 
           {/* I Have an Invitation */}
           <Card variant="outlined">
-            <CardActionArea onClick={() => navigate("/accept-invitation")} aria-label="I have an invitation — join your school's team">
+            <CardActionArea onClick={() => { void navigate("/accept-invitation"); /* void: router navigation does not reject unhandled */ }} aria-label="I have an invitation — join your school's team">
               <CardContent sx={{ p: 2.5 }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                   <Box
@@ -144,7 +144,7 @@ const Index = () => {
         <Box sx={{ textAlign: "center", mb: 4 }}>
           <Button
             variant="text"
-            onClick={() => navigate("/auth")}
+            onClick={() => { void navigate("/auth"); /* void: router navigation does not reject unhandled */ }}
             sx={{ fontWeight: 600 }}
           >
             Already have an account? Sign In

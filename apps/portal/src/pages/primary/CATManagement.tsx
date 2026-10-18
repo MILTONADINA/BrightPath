@@ -125,7 +125,7 @@ const CATManagement: React.FC = () => {
         error={error}
         title="Failed to load CAT data"
         message="Please try again or contact support."
-        retry={() => queryClient.invalidateQueries({ queryKey: ['cats'] })}
+        retry={() => { void queryClient.invalidateQueries({ queryKey: ['cats'] });/* void: invalidateQueries does not reject by default */ }}
       />
     );
   }

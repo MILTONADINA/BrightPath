@@ -101,7 +101,7 @@ export default function IntegrationStatusMonitor() {
         error={error}
         title="Failed to probe integrations"
         message="Please try again or contact support."
-        retry={() => refetch()}
+        retry={() => { void refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}
       />
     );
   }
@@ -116,7 +116,7 @@ export default function IntegrationStatusMonitor() {
               Live health probe of third-party integrations
             </Box>
           </div>
-          <Button onClick={() => refetch()} disabled={isFetching}>
+          <Button onClick={() => { void refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }} disabled={isFetching}>
             {isFetching ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Check All
           </Button>

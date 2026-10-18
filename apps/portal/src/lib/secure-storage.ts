@@ -201,7 +201,7 @@ export const secureStorage = {
         try {
           const storageData: StorageData = JSON.parse(stored);
           if (storageData.expiry && Date.now() > storageData.expiry) {
-            this.removeItem(key);
+            await this.removeItem(key);
             return null;
           }
           return storageData.value as T;
@@ -217,7 +217,7 @@ export const secureStorage = {
 
       // Check expiry
       if (storageData.expiry && Date.now() > storageData.expiry) {
-        this.removeItem(key);
+        await this.removeItem(key);
         return null;
       }
 
@@ -230,7 +230,7 @@ export const secureStorage = {
           if (stored) {
             const storageData: StorageData = JSON.parse(stored);
             if (storageData.expiry && Date.now() > storageData.expiry) {
-              this.removeItem(key);
+              await this.removeItem(key);
               return null;
             }
             return storageData.value as T;

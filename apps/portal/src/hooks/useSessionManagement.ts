@@ -130,7 +130,7 @@ export function useUpdateSessionSettings() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["session-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["session-settings"] });
       toast.success("Session settings updated");
     },
     onError: (error: Error) => {
@@ -162,7 +162,7 @@ export function useRevokeSession() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
       toast.success("Session revoked");
     },
     onError: (error: Error) => {
@@ -211,7 +211,7 @@ export function useLogoutAllDevices() {
       }
     },
     onSuccess: (_, { keepCurrent }) => {
-      queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
       toast.success(
         keepCurrent ? "All other devices logged out" : "Logged out of all devices",
       );

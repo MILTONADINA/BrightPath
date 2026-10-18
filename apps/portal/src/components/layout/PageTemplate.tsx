@@ -30,9 +30,9 @@ export function PageTemplate({
 
   const handleBack = () => {
     if (backUrl) {
-      navigate(backUrl);
+      void navigate(backUrl); // void: navigate does not reject
     } else {
-      navigate(-1);
+      void navigate(-1); // void: navigate does not reject
     }
   };
 
@@ -47,7 +47,7 @@ export function PageTemplate({
               {crumb.url ? (
                 <Box
                   component="button"
-                  onClick={() => navigate(crumb.url!)}
+                  onClick={() => { void navigate(crumb.url!); }}
                   sx={{ '&:hover': { color: 'text.primary' }, transition: 'color 0.2s' }}
                 >
                   {crumb.label}

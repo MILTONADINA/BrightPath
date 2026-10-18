@@ -49,7 +49,7 @@ export function useSecuritySettings() {
     },
     onSuccess: () => {
       toast.success('Security settings updated successfully');
-      queryClient.invalidateQueries({ queryKey: ['security-settings'] });
+      void queryClient.invalidateQueries({ queryKey: ['security-settings'] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to update settings: ${error.message}`);

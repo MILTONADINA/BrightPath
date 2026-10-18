@@ -26,6 +26,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateConsentsDto } from './dto/update-consents.dto';
 import { MarkPasswordChangedDto } from './dto/mark-password-changed.dto';
 import { PasswordPolicy } from '../auth/password-policy';
+import { SelfIdentityRead } from './self-identity-read.decorator';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import { terminateOtherSessionsPreservingCaller } from '../security/session-termination.helper';
 
@@ -46,8 +47,7 @@ export class UsersController {
 
   @Get('me/profile')
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
-  @AllowPasswordChange() // reachable under forced password change (needed to render the change screen)
-  @AllowWithoutMfa() // reachable under a require_mfa block, to render the enrol prompt
+  @SelfIdentityRead() // skips subscription + reachable under password-change/MFA blocks, to render the gate screens
   @ApiOperation({ summary: 'Get current user profile' })
   @ApiResponse({ status: 200, description: 'User profile returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -95,8 +95,7 @@ export class UsersController {
 
   @Get('me/password-status')
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
-  @AllowPasswordChange() // reachable under forced password change
-  @AllowWithoutMfa() // ...and under an MFA block, or the two guards deadlock
+  @SelfIdentityRead() // skips subscription + reachable under password-change/MFA blocks (guards would deadlock)
   @ApiOperation({ summary: 'Check if user must change their password' })
   @ApiResponse({ status: 200, description: 'Password status returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

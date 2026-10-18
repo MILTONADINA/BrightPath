@@ -91,34 +91,33 @@ export function CreateAssessmentDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    const submitData = {
-      name: formData.name,
-      type: formData.assessment_type,
-      class_section_id: formData.class_id || undefined,
-      course_id: formData.course_id && formData.course_id !== "none"
-        ? formData.course_id
-        : undefined,
-      term_id: formData.term_id || undefined,
-      total_marks: formData.total_marks,
-      passing_marks: formData.passing_marks,
-      date: formData.date || undefined,
-      // Only stamp DRAFT on create. On edit, omit status so the backend leaves
-      // the current workflow state untouched — sending DRAFT would silently
-      // revert an already-published assessment back to draft (state regression).
-      status: assessment ? undefined : ASSESSMENT_STATUS.DRAFT,
-    } as unknown as Parameters<typeof createMutation.mutateAsync>[0];
-
-    if (assessment) {
-      await updateMutation.mutateAsync({
-        id: assessment.id,
-        data: submitData,
-      });
-    } else {
-      await createMutation.mutateAsync(submitData);
-    }
-
-    onOpenChange(false);
+    try {
+      const submitData = {
+        name: formData.name,
+        type: formData.assessment_type,
+        class_section_id: formData.class_id || undefined,
+        course_id: formData.course_id && formData.course_id !== "none"
+          ? formData.course_id
+          : undefined,
+        term_id: formData.term_id || undefined,
+        total_marks: formData.total_marks,
+        passing_marks: formData.passing_marks,
+        date: formData.date || undefined,
+        // Only stamp DRAFT on create. On edit, omit status so the backend leaves
+        // the current workflow state untouched — sending DRAFT would silently
+        // revert an already-published assessment back to draft (state regression).
+        status: assessment ? undefined : ASSESSMENT_STATUS.DRAFT,
+      } as unknown as Parameters<typeof createMutation.mutateAsync>[0];
+      if (assessment) {
+        await updateMutation.mutateAsync({
+          id: assessment.id,
+          data: submitData,
+        });
+      } else {
+        await createMutation.mutateAsync(submitData);
+      }
+      onOpenChange(false);
+    } catch { /* useCreateAssessment / useUpdateAssessment onError already toasts the failure; keep the dialog open */ }
   };
 
   const currentTerm = terms?.find((t) => t.is_current);
@@ -151,7 +150,7 @@ export function CreateAssessmentDialog({
             }}
           />
         )}
-        <Box component="form" onSubmit={handleSubmit}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

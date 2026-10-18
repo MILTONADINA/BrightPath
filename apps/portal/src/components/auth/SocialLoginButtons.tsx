@@ -88,7 +88,7 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
           <MuiButton
             key={p}
             variant="outlined"
-            onClick={() => handleSocialSignup(p)}
+            onClick={() => { void handleSocialSignup(p); }}
             disabled={socialLoginLoading !== null}
             aria-label={`Sign in with ${OAUTH_PROVIDER_META[p].label}`}
             sx={{ height: 44, textTransform: "none", fontWeight: 500 }}

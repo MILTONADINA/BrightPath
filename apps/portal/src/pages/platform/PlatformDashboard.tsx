@@ -99,18 +99,18 @@ export default function PlatformDashboard() {
       id: "actions", header: "Actions",
       cell: ({ row }: { row: { original: TenantRow } }) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}`)} aria-label={`View ${row.original.name}`}>
+          <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${row.original.id}`); /* navigate result is handled by the router */ }} aria-label={`View ${row.original.name}`}>
             <VisibilityIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=impersonate`)} aria-label={`Manage ${row.original.name}`}>
+          <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${row.original.id}?action=impersonate`); /* navigate result is handled by the router */ }} aria-label={`Manage ${row.original.name}`}>
             <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
           </Button>
           {row.original.status === "active" ? (
-            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=suspend`)}>
+            <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${row.original.id}?action=suspend`); /* navigate result is handled by the router */ }}>
               Suspend
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=reactivate`)}>
+            <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${row.original.id}?action=reactivate`); /* navigate result is handled by the router */ }}>
               Reactivate
             </Button>
           )}
@@ -176,7 +176,7 @@ export default function PlatformDashboard() {
               <CardTitle>Tenant Management</CardTitle>
               <CardDescription>Manage all tenants on the platform</CardDescription>
             </Box>
-            <Button onClick={() => navigate("/platform-admin/tenants")}>
+            <Button onClick={() => { void navigate("/platform-admin/tenants"); /* navigate result is handled by the router */ }}>
               View All Tenants <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
           </Box>
@@ -220,7 +220,7 @@ export default function PlatformDashboard() {
                   {platformMetrics.activeSubscriptions}
                 </Box>
               </Box>
-              <Button variant="outline" sx={{ width: '100%' }} onClick={() => navigate("/platform-admin/revenue")}>
+              <Button variant="outline" sx={{ width: '100%' }} onClick={() => { void navigate("/platform-admin/revenue"); /* navigate result is handled by the router */ }}>
                 View Billing Overview <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
               </Button>
             </Box>
@@ -232,7 +232,7 @@ export default function PlatformDashboard() {
           isLoading={paymentIssuesLoading}
           error={paymentIssuesError}
           onRetry={() => void refetchPaymentIssues()}
-          onNavigate={navigate}
+          onNavigate={(to) => { void navigate(to); /* navigate result is handled by the router */ }}
         />
       </Box>
 
@@ -242,11 +242,11 @@ export default function PlatformDashboard() {
         isLoading={quotaBreachesLoading}
         error={quotaBreachesError}
         onRetry={() => void refetchQuotaBreaches()}
-        onNavigate={navigate}
+        onNavigate={(to) => { void navigate(to); /* navigate result is handled by the router */ }}
       />
 
       {/* System Configuration & Support */}
-      <PlatformSystemCards onNavigate={navigate} />
+      <PlatformSystemCards onNavigate={(to) => { void navigate(to); /* navigate result is handled by the router */ }} />
     </Box>
   );
 }

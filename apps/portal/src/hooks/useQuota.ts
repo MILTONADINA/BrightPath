@@ -56,8 +56,10 @@ export function useQuota(counterKey: string) {
       if (!result.allowed) {
         toast({ title: "Quota Exceeded", description: result.reason || "You've reached your limit for this feature.", variant: "destructive" });
       }
-      queryClient.invalidateQueries({ queryKey: ["quota-status", profile?.tenant_id, counterKey] });
-      queryClient.invalidateQueries({ queryKey: ["quota-usage", profile?.tenant_id, counterKey] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["quota-status", profile?.tenant_id, counterKey] }),
+        queryClient.invalidateQueries({ queryKey: ["quota-usage", profile?.tenant_id, counterKey] }),
+      ]);
     },
     onError: (error: Error) => {
       toast({ title: "Error", description: `Failed to check quota: ${error.message}`, variant: "destructive" });

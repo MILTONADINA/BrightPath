@@ -4,6 +4,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   principal: {
     routes: [
       '/dashboard',
+      '/grading/verification',
       '/principal/dashboard',
       '/principal/approvals',
       '/principal/grade-release',
@@ -25,6 +26,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   exam_officer: {
     routes: [
       '/dashboard',
+      '/grading/verification',
       '/exam/dashboard',
       '/exam/assessments-manager',
       '/exam/completeness',
@@ -37,6 +39,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   hod: {
     routes: [
       '/dashboard',
+      '/grading/verification',
       '/hod/dashboard',
       '/hod/department-courses',
       '/hod/department-grades',

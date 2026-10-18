@@ -118,7 +118,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
           <TabsContent value="password" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box
               component="form"
-              onSubmit={handleSubmit(onSubmit)}
+              onSubmit={(e) => { void handleSubmit(onSubmit)(e); }}
               sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
             >
               <Alert>
@@ -238,7 +238,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
             </Alert>
 
             <Button
-              onClick={setupPasskey}
+              onClick={() => { void setupPasskey(); }}
               disabled={isSettingUpPasskey || !isPasskeySupported}
               sx={{ width: '100%' }}
             >

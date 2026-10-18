@@ -122,7 +122,7 @@ export function AttendanceReportsTab() {
 
           <Button
             variant="outline"
-            onClick={handleExport}
+            onClick={() => { void handleExport(); /* handleExport catches its own errors */ }}
             disabled={!selectedClass || !classStats || isExporting}
             sx={{ width: { sm: 'auto' }, height: { lg: 36 }, fontSize: { md: '0.875rem' } }}
           >

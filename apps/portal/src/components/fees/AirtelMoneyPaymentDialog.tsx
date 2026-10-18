@@ -278,7 +278,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
                 Cancel
               </Button>
               <Button
-                onClick={handleSubmit}
+                onClick={() => { void handleSubmit(); }}
                 disabled={initiateAirtelMutation.isPending || !formData.phone_number.trim() || !invoiceCurrency || !!unavailableMessage}
               >
                 {initiateAirtelMutation.isPending ? (

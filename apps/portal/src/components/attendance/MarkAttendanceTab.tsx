@@ -42,9 +42,9 @@ export function MarkAttendanceTab() {
       return;
     }
 
-    navigate(
+    void navigate(
       `/attendance/mark/${selectedClass}?date=${selectedDate}&type=${sessionType}`
-    );
+    ); // navigate result is handled by the router
   };
 
   return (
@@ -116,7 +116,7 @@ export function MarkAttendanceTab() {
         ) : isError ? (
           <Box sx={{ py: 4, textAlign: 'center', color: 'error.main', borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'error.light' }}>
             <Box component="p">Couldn&apos;t load classes. Please try again.</Box>
-            <Button variant="outline" size="sm" sx={{ mt: 1.5 }} onClick={() => refetch()}>Retry</Button>
+            <Button variant="outline" size="sm" sx={{ mt: 1.5 }} onClick={() => { void refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}>Retry</Button>
           </Box>
         ) : !classSections || classSections.length === 0 ? (
           <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary', borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>

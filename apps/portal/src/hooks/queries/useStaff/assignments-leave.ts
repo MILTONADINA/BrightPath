@@ -45,7 +45,7 @@ export function useAssignSubject() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: staffKeys.assignments(variables.staffId),
       });
       toast.success('Subject assigned successfully');
@@ -80,7 +80,7 @@ export function useRemoveSubjectAssignment() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
       toast.success('Subject assignment removed');
     },
     onError: (error: Error) => {
@@ -130,7 +130,7 @@ export function useCreateLeaveRequest() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
       toast.success('Leave request submitted');
     },
     onError: (error: Error) => {
@@ -166,7 +166,7 @@ export function useApproveLeaveRequest() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
       toast.success('Leave request approved');
     },
     onError: (error: Error) => {
@@ -202,7 +202,7 @@ export function useRejectLeaveRequest() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
       toast.success('Leave request rejected');
     },
     onError: (error: Error) => {

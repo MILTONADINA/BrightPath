@@ -28,7 +28,7 @@ export function StudentFormValidated({
   });
 
   return (
-    <Box component="form" onSubmit={form.handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box component="form" onSubmit={(e) => { void form.handleSubmit(e); /* void: useValidatedForm.handleSubmit catches and toasts its own errors */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* === Personal Information === */}
       <StudentPersonalInfoSection
         values={form.values}

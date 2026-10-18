@@ -133,7 +133,7 @@ export function ManualPaymentDialog({
           </AlertDescription>
         </Alert>
 
-        <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="receipt_type">Payment Method *</Label>
@@ -175,7 +175,7 @@ export function ManualPaymentDialog({
               <Input
                 id="receipt_number"
                 {...form.register("receipt_number")}
-                onBlur={(e) => verifyReceipt(e.target.value)}
+                onBlur={(e) => { void verifyReceipt(e.target.value); }}
               />
               {verificationStatus === 'checking' && (
                 <Badge variant="outline">Checking...</Badge>

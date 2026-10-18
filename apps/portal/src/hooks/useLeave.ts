@@ -101,9 +101,11 @@ export function useCreateLeaveRequest() {
             return leaveRequest;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
-            queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
             toast.success('Leave request submitted successfully');
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['leave-requests'] }),
+              queryClient.invalidateQueries({ queryKey: ['leave-balance'] }),
+            ]);
         },
         onError: (error: unknown) => {
             const err = error as ApiError;
@@ -139,9 +141,11 @@ export function useApproveLeave() {
             return (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
-            queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
             toast.success('Leave request approved');
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['leave-requests'] }),
+              queryClient.invalidateQueries({ queryKey: ['leave-balance'] }),
+            ]);
         },
         onError: (error: unknown) => {
             const err = error as ApiError;
@@ -177,8 +181,8 @@ export function useRejectLeave() {
             return (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
             toast.success('Leave request rejected');
+            void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
         },
         onError: (error: unknown) => {
             const err = error as ApiError;
@@ -214,9 +218,11 @@ export function useCancelLeave() {
             return (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
-            queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
             toast.success('Leave request cancelled');
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['leave-requests'] }),
+              queryClient.invalidateQueries({ queryKey: ['leave-balance'] }),
+            ]);
         },
         onError: (error: unknown) => {
             const err = error as ApiError;

@@ -185,7 +185,7 @@ export function CustomPlanBuilder() {
         cadence={config.cadence}
         planName={planName}
         setPlanName={setPlanName}
-        onSaveTemplate={handleSaveTemplate}
+        onSaveTemplate={() => { void handleSaveTemplate(); /* handleSaveTemplate catches its own errors */ }}
       />
     </Box>
   );

@@ -40,7 +40,7 @@ export function GradesCard({ recentGrades }: GradesCardProps) {
             <CardTitle>My Grades</CardTitle>
             <CardDescription>Latest released grades</CardDescription>
           </div>
-          <Button variant="outline" size="sm" onClick={() => navigate("/student/grades")}>
+          <Button variant="outline" size="sm" onClick={() => { void navigate("/student/grades"); /* void: router navigation does not reject unhandled */ }}>
             View All <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
           </Button>
         </Box>
@@ -119,7 +119,7 @@ export function AttendanceCard({ attendanceSummary }: AttendanceCardProps) {
           <Button
             variant="outline"
             sx={{ width: '100%' }}
-            onClick={() => navigate("/student/attendance")}
+            onClick={() => { void navigate("/student/attendance"); /* void: router navigation does not reject unhandled */ }}
           >
             View Full Attendance History <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
           </Button>
@@ -184,7 +184,7 @@ export function AssignmentsAnnouncementsCards({ assignments, announcements }: As
           ) : (
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No recent announcements</Box>
           )}
-          <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/student/announcements")}>
+          <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => { void navigate("/student/announcements"); /* void: router navigation does not reject unhandled */ }}>
             View All <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
           </Button>
         </CardContent>

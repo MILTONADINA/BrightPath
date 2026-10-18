@@ -64,7 +64,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
     const createMutation = useCreateDormitory();
     const updateMutation = useUpdateDormitory();
     const { data: staff, error: staffError } = useStaff();
-    
+
     // Log staff error but don't block dialog rendering
     if (staffError) {
         prodConsole.warn('Failed to load staff for warden selection:', staffError);
@@ -112,18 +112,19 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
         }
     }, [dormitory, open, reset]);
 
-    const onSubmit = async (data: DormitoryFormData) => {
+    const onSubmit = (data: DormitoryFormData) => {
         const payload = {
             ...data,
             warden_id: data.warden_id || undefined,
         };
 
+        // The dormitory mutations' onError handlers show the failure toast.
+        const onSuccess = () => { onOpenChange(false); };
         if (isEditMode && dormitory) {
-            await updateMutation.mutateAsync({ id: dormitory.id, data: payload });
+            updateMutation.mutate({ id: dormitory.id, data: payload }, { onSuccess });
         } else {
-            await createMutation.mutateAsync(payload);
+            createMutation.mutate(payload, { onSuccess });
         }
-        onOpenChange(false);
     };
 
     const isSubmitting = createMutation.isPending || updateMutation.isPending;
@@ -145,7 +146,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                     </DialogDescription>
                 </DialogHeader>
 
-                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box sx={{ display: 'grid', gap: 2 }}>
                         {/* Name */}
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

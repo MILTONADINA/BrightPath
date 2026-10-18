@@ -74,7 +74,7 @@ export function DataPrivacy() {
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', gap: 1.5 }}>
-            <Button variant="outline" onClick={handleExportData} disabled={isExporting} sx={{ flex: 1 }}>
+            <Button variant="outline" onClick={() => { void handleExportData(); }} disabled={isExporting} sx={{ flex: 1 }}>
               <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />{isExporting ? "Exporting..." : "Export All Data"}
             </Button>
             <AlertDialog>
@@ -88,7 +88,7 @@ export function DataPrivacy() {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDeleteData} disabled={isDeleting}>{isDeleting ? "Submitting..." : "Yes, request deletion"}</AlertDialogAction>
+                  <AlertDialogAction onClick={() => { void handleDeleteData(); }} disabled={isDeleting}>{isDeleting ? "Submitting..." : "Yes, request deletion"}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>

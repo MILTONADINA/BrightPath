@@ -156,7 +156,7 @@ export default function GroupSchools() {
         title: 'Group Setup Complete',
         description: `${completed} school${completed === 1 ? '' : 's'} created with confirmed principal invitations.`,
       });
-      navigate('/dashboard');
+      void navigate('/dashboard'); // void: navigate does not reject
       return;
     }
     toast({
@@ -188,7 +188,7 @@ export default function GroupSchools() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => navigate('/onboarding/group/organization')}>
+            <Button onClick={() => { void navigate('/onboarding/group/organization'); }}>
               Restart group setup
             </Button>
           </CardContent>
@@ -221,7 +221,7 @@ export default function GroupSchools() {
         <CardContent>
           <Box
             component="form"
-            onSubmit={handleSubmit}
+            onSubmit={(e) => { void handleSubmit(e); }}
             sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}
           >
             {countriesLoading && (
@@ -267,7 +267,7 @@ export default function GroupSchools() {
                 type="button"
                 variant="outline"
                 sx={{ flex: 1 }}
-                onClick={() => navigate('/dashboard')}
+                onClick={() => { void navigate('/dashboard'); }}
               >
                 Finish Later
               </Button>

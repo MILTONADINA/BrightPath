@@ -106,17 +106,17 @@ export function CreateSessionDialog({
       });
     },
     onSuccess: (session, submitted) => {
-      queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
       toast.success("Session created successfully");
       form.reset();
       onOpenChange(false);
       // Treat an id-less response as a malformed success; never route to
       // /attendance/mark/undefined.
       if (session?.id) {
-        navigate(
+        void navigate(
           `/attendance/mark/${submitted.class_section_id}?date=${localDateToCalendarDay(submitted.date)}`,
-        );
+        ); // navigate result is handled by the router
       }
+      void queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
     },
     onError: (error: unknown) => {
       toast.error(
@@ -130,6 +130,7 @@ export function CreateSessionDialog({
     createSessionMutation.mutate(data);
   };
 
+  const submitForm = form.handleSubmit(onSubmit);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: 'md' }}>
@@ -141,7 +142,7 @@ export function CreateSessionDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void submitForm(e); /* onSubmit uses mutate, which reports failures through onError */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="class_section_id"

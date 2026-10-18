@@ -1,7 +1,7 @@
 /**
  * Reusable hook for polling with retry logic
  * Extracted from SchoolAdminSignup to avoid duplication
- * 
+ *
  * Usage:
  * const { data, isPolling } = usePolling(
  *   async () => await backendApi.get(`/onboarding/profile-status`),
@@ -84,7 +84,7 @@ export function usePolling<T>(
 
     useEffect(() => {
         if (enabled) {
-            poll();
+            void poll(); // poll catches its own errors
         }
     }, [poll, enabled]);
 

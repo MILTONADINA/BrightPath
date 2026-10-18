@@ -86,7 +86,7 @@ const InvoiceDetail = () => {
             <Button
               variant="outline"
               size="icon"
-              onClick={() => navigate("/finance/invoices")}
+              onClick={() => { void navigate("/finance/invoices"); }}
               aria-label="Go back to fees"
             >
               <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
@@ -125,7 +125,7 @@ const InvoiceDetail = () => {
                 Void Invoice
               </Button>
             )}
-            <Button variant="outline" onClick={handleDownloadPdf} disabled={isDownloadingPdf}>
+            <Button variant="outline" onClick={() => { void handleDownloadPdf(); }} disabled={isDownloadingPdf}>
               <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Download PDF
             </Button>

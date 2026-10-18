@@ -127,7 +127,7 @@ export default function Contact() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="form" onSubmit={(e) => { void handleSubmit(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Box>
                   <Label htmlFor="name">Name *</Label>
                   <Input

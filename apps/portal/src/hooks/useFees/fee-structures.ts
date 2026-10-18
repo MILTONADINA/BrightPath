@@ -83,7 +83,7 @@ export function useCreateFeeStructure() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['fee-structures'] });
+            void queryClient.invalidateQueries({ queryKey: ['fee-structures'] });
         }
     });
 }
@@ -112,7 +112,7 @@ export function useUpdateFeeStructure() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['fee-structures'] });
+            void queryClient.invalidateQueries({ queryKey: ['fee-structures'] });
         }
     });
 }
@@ -139,7 +139,7 @@ export function useDeleteFeeStructure() {
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['fee-structures'] });
+            void queryClient.invalidateQueries({ queryKey: ['fee-structures'] });
         }
     });
 }

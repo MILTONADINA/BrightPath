@@ -1,6 +1,6 @@
 /**
  * Preprimary/ECD Hooks
- * 
+ *
  * React Query hooks for early childhood development
  */
 
@@ -96,7 +96,7 @@ export function useRecordMilestoneProgress() {
         },
         onSuccess: () => {
             toast.success('Milestone progress recorded!');
-            queryClient.invalidateQueries({ queryKey: ['ecd-child-progress'] });
+            void queryClient.invalidateQueries({ queryKey: ['ecd-child-progress'] });
         },
         onError: () => {
             toast.error('Failed to record progress');

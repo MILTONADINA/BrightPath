@@ -1,7 +1,7 @@
 /**
  * Principal Approvals Page
  * Workflow for reviewing and approving items pending principal action
- * 
+ *
  * Pending items include:
  * - Assessments awaiting verification (submitted by teachers)
  * - Staff leave requests
@@ -64,7 +64,7 @@ const Approvals = () => {
       return principalPortalService.approveAssessment(profile.tenant_id, assessmentId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
       toast.success("Assessment verified successfully");
     },
     onError: (err: Error) => {
@@ -83,7 +83,7 @@ const Approvals = () => {
       leaveIntents.clear(key);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
       toast.success("Leave request approved");
     },
     onError: (err: Error) => {
@@ -100,7 +100,7 @@ const Approvals = () => {
       leaveIntents.clear(key);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
       toast.success("Leave request denied");
     },
     onError: (err: Error) => {

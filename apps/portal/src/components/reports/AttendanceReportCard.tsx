@@ -188,7 +188,7 @@ export function AttendanceReportCard() {
                 onRetry={() => { void attendanceQuery.refetch(); }}
               />
               <Button
-                onClick={handleExport}
+                onClick={() => { void handleExport(); }}
                 disabled={isLoading || Boolean(attendanceQuery.error) || !attendanceData}
                 title={attendanceQuery.error ? "Attendance report unavailable; retry before exporting" : undefined}
               >

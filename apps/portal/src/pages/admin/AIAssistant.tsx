@@ -117,8 +117,8 @@ export default function AIAssistant() {
                 </Box>
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Context</Label><Textarea value={messageContext} onChange={(e) => setMessageContext(e.target.value)} placeholder="Describe what you want to communicate..." rows={3} /></Box>
-              <Button 
-                onClick={() => suggestMessage({ context: messageContext, recipientType, messageType })} 
+              <Button
+                onClick={() => { Promise.resolve(suggestMessage({ context: messageContext, recipientType, messageType })).catch(() => { /* useAI* onError already toasts the failure */ }); }}
                 disabled={!capabilities.messageSuggestions || !messageContext || messageLoading}
                 aria-label="Generate message draft"
               >
@@ -147,8 +147,8 @@ export default function AIAssistant() {
                   </Select>
                 </Box>
               </Box>
-              <Button 
-                onClick={() => generateHomework({ subject: homeworkSubject, topic: homeworkTopic, gradeLevel: homeworkGrade, difficulty: homeworkDifficulty })} 
+              <Button
+                onClick={() => { Promise.resolve(generateHomework({ subject: homeworkSubject, topic: homeworkTopic, gradeLevel: homeworkGrade, difficulty: homeworkDifficulty })).catch(() => { /* useAI* onError already toasts the failure */ }); }}
                 disabled={!capabilities.homeworkGeneration || !homeworkSubject || !homeworkTopic || !homeworkGrade || homeworkLoading}
                 aria-label="Generate homework assignment"
               >
@@ -180,8 +180,8 @@ export default function AIAssistant() {
                 </Box>
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Text to Translate</Label><Textarea value={translateText} onChange={(e) => setTranslateText(e.target.value)} placeholder="Enter text to translate..." rows={4} /></Box>
-              <Button 
-                onClick={() => translate({ text: translateText, from: translateFrom, to: translateTo })} 
+              <Button
+                onClick={() => { Promise.resolve(translate({ text: translateText, from: translateFrom, to: translateTo })).catch(() => { /* useAI* onError already toasts the failure */ }); }}
                 disabled={!capabilities.translation || !translateText || translateLoading}
                 aria-label="Translate text"
               >

@@ -92,8 +92,7 @@ export function AttendanceSessionsList() {
                       size="sm"
                       variant="ghost"
                       aria-label="View session"
-                      onClick={() =>
-                        navigate(`/attendance/session/${session.id}`)
+                      onClick={() => { void navigate(`/attendance/session/${session.id}`); /* navigate result is handled by the router */ }
                       }
                     >
                       <VisibilityIcon sx={{ height: 16, width: 16 }} />
@@ -109,9 +108,9 @@ export function AttendanceSessionsList() {
                         // /attendance/mark/:classId expects the CLASS-SECTION id
                         // (not the session id). Pass date+type so MarkAttendance
                         // loads this session's existing records for that date.
-                        navigate(
+                        void navigate(
                           `/attendance/mark/${cid}?date=${session.date}`,
-                        );
+                        ); // navigate result is handled by the router
                       }}
                     >
                       <EditIcon sx={{ height: 16, width: 16 }} />

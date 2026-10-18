@@ -105,7 +105,7 @@ export default function EmailSmsConfiguration() {
             <EmailSettingsTab
               settings={emailSettings}
               onSettingsChange={setEmailSettings}
-              onTestEmail={handleTestEmail}
+              onTestEmail={() => { void handleTestEmail(); /* handleTestEmail catches its own errors */ }}
               testingEmail={testingEmail}
             />
           </TabsContent>
@@ -116,7 +116,7 @@ export default function EmailSmsConfiguration() {
               onSettingsChange={setSmsSettings}
               testPhone={testPhone}
               onTestPhoneChange={setTestPhone}
-              onTestSms={handleTestSms}
+              onTestSms={() => { void handleTestSms(); /* handleTestSms catches its own errors */ }}
               testingSms={testingSms}
             />
           </TabsContent>

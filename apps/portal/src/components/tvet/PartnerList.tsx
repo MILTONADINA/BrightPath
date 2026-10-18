@@ -96,7 +96,7 @@ export function PartnerList() {
       };
       return createPartner(payload);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tvet-partners", tenantId] }); toast.success("Partner added successfully"); closeDialog(); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["tvet-partners", tenantId] }); toast.success("Partner added successfully"); closeDialog(); },
     onError: (error: Error) => { prodConsole.error("Error creating partner:", error); toast.error(error.message.includes("duplicate") ? "A partner with this name already exists" : "Failed to add partner. Please try again."); }
   });
 
@@ -111,13 +111,13 @@ export function PartnerList() {
       };
       return updatePartner(id, payload);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tvet-partners", tenantId] }); toast.success("Partner updated successfully"); closeDialog(); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["tvet-partners", tenantId] }); toast.success("Partner updated successfully"); closeDialog(); },
     onError: (error: Error) => { prodConsole.error("Error updating partner:", error); toast.error(error.message.includes("duplicate") ? "A partner with this name already exists" : "Failed to update partner. Please try again."); }
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => { if (!tenantId) throw new Error("No tenant context"); return deletePartner(id); },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tvet-partners", tenantId] }); toast.success("Partner removed successfully"); setDeleteDialogOpen(false); setPendingDeleteId(null); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["tvet-partners", tenantId] }); toast.success("Partner removed successfully"); setDeleteDialogOpen(false); setPendingDeleteId(null); },
     onError: (error: Error) => { prodConsole.error("Error deleting partner:", error); toast.error(error.message.includes("placements") ? "Cannot remove partner with active attachments. End attachments first." : "Failed to remove partner. Please try again."); }
   });
 

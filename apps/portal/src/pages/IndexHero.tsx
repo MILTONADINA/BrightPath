@@ -53,10 +53,10 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
               <a href="#about" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', transition: 'all 150ms', minHeight: '44px', display: 'flex', alignItems: 'center', '&:hover': { color: 'text.primary' } }}>
                 About
               </a>
-              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")} sx={{ minHeight: { sm: '44px' } }}>
+              <Button variant="ghost" size="sm" onClick={() => { void navigate("/auth"); }} sx={{ minHeight: { sm: '44px' } }}>
                 Sign in
               </Button>
-              <Button size="sm" onClick={() => navigate("/school-admin/signup")} sx={{ minHeight: { sm: '44px' } }}>
+              <Button size="sm" onClick={() => { void navigate("/school-admin/signup"); }} sx={{ minHeight: { sm: '44px' } }}>
                 Sign up
               </Button>
             </Box>
@@ -79,10 +79,10 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
               <a href="#features" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>Features</a>
               <a href="#pricing" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>Pricing</a>
               <a href="#about" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>About</a>
-              <Button variant="ghost" size="sm" sx={{ width: '100%', justifyContent: 'flex-start', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }} onClick={() => { navigate("/auth"); setMobileMenuOpen(false); }}>
+              <Button variant="ghost" size="sm" sx={{ width: '100%', justifyContent: 'flex-start', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }} onClick={() => { void navigate("/auth"); setMobileMenuOpen(false); }}>
                 Sign in
               </Button>
-              <Button size="sm" sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }} onClick={() => { navigate("/school-admin/signup"); setMobileMenuOpen(false); }}>
+              <Button size="sm" sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }} onClick={() => { void navigate("/school-admin/signup"); setMobileMenuOpen(false); }}>
                 Sign up
               </Button>
             </Box>
@@ -113,7 +113,7 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
                 <Button
                   size="lg"
                   sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, boxShadow: 2, transition: 'all 150ms', minHeight: { sm: '44px' }, width: { sm: 'auto' } }}
-                  onClick={() => navigate("/school-admin/signup")}
+                  onClick={() => { void navigate("/school-admin/signup"); }}
                 >
                   Get Started Free
                   <ArrowRight sx={{ ml: { sm: 1 }, height: { sm: 20 }, width: { sm: 20 } }} />
@@ -122,7 +122,7 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
                   size="lg"
                   variant="outline"
                   sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, transition: 'all 150ms', minHeight: { sm: '44px' }, width: { sm: 'auto' }, border: '2px solid' }}
-                  onClick={() => navigate("/auth")}
+                  onClick={() => { void navigate("/auth"); }}
                 >
                   Sign in
                 </Button>

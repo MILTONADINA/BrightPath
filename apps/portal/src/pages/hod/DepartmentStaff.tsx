@@ -80,7 +80,7 @@ export default function DepartmentStaff() {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="Department Staff" />
-        <ErrorState error={staffError} retry={() => refetchStaff()} />
+        <ErrorState error={staffError} retry={() => { void refetchStaff(); }} />
       </Box>
     );
   }
@@ -94,7 +94,7 @@ export default function DepartmentStaff() {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="Department Staff" />
-        <ErrorState error={deptError} retry={() => refetchDepartment()} />
+        <ErrorState error={deptError} retry={() => { void refetchDepartment(); }} />
       </Box>
     );
   }

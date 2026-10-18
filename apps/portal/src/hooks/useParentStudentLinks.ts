@@ -12,10 +12,10 @@ import { toast } from "sonner";
 export type { ParentStudentLink, ParentStudentLinkInsert, ParentStudentLinkWithProfile } from "@/lib/api/guardians";
 
 function invalidateParentLinkQueries(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: ["parent_student_links"] });
+  void queryClient.invalidateQueries({ queryKey: ["parent_student_links"] }); // invalidateQueries does not reject by default
   // Parent dashboards use the hyphenated key. Invalidating the old underscore
   // spelling leaves a removed child visible from the five-minute cache.
-  queryClient.invalidateQueries({ queryKey: ["parent-children"] });
+  void queryClient.invalidateQueries({ queryKey: ["parent-children"] }); // invalidateQueries does not reject by default
 }
 
 /**

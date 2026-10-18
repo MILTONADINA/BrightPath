@@ -209,7 +209,7 @@ export default function Profile() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="form" onSubmit={(e) => { void handleSubmit(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div>
                   <Label htmlFor="full_name">Full Name *</Label>
                   <Input

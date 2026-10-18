@@ -11,11 +11,13 @@ import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 export type { Student, CreateStudentInput, UpdateStudentInput } from '@/lib/api/students';
 
-function invalidateStudentListsAndStats(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: ['students'] });
+async function invalidateStudentListsAndStats(queryClient: QueryClient) {
   // Students.tsx renders totals from this separate key; without invalidating it,
   // create/delete/import/status actions update the list but leave its cards stale.
-  queryClient.invalidateQueries({ queryKey: ['student-stats'] });
+  void Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['students'] }),
+    queryClient.invalidateQueries({ queryKey: ['student-stats'] }),
+  ]);
 }
 
 export function useStudents(params?: studentsApi.StudentsListParams) { return useQuery({ queryKey: ['students', params], queryFn: () => studentsApi.fetchStudents(params || {}) }); }
@@ -33,7 +35,7 @@ export function useCreateStudent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "student.created", entityType: "student", entityId: result?.id, details: { firstName: input.first_name, lastName: input.last_name } });
       return result;
     },
-    onSuccess: () => { invalidateStudentListsAndStats(queryClient); toast.success('Student created'); },
+    onSuccess: () => { void invalidateStudentListsAndStats(queryClient); toast.success('Student created'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create student'); },
   });
 }
@@ -49,7 +51,7 @@ export function useUpdateStudent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "student.updated", entityType: "student", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['students'] }); toast.success('Student updated'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['students'] }); toast.success('Student updated'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update'); },
   });
 }
@@ -65,7 +67,7 @@ export function useDeleteStudent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "student.deleted", entityType: "student", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { invalidateStudentListsAndStats(queryClient); toast.success('Student removed'); },
+    onSuccess: () => { void invalidateStudentListsAndStats(queryClient); toast.success('Student removed'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to remove'); },
   });
 }
@@ -81,7 +83,7 @@ export function useBulkImportStudents() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "students.bulk_imported", entityType: "student", details: { count: students.length } });
       return result;
     },
-    onSuccess: (data) => { invalidateStudentListsAndStats(queryClient); toast.success(`${data.success} students imported`); },
+    onSuccess: (data) => { void invalidateStudentListsAndStats(queryClient); toast.success(`${data.success} students imported`); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to import'); },
   });
 }
@@ -97,10 +99,10 @@ export function useUpdateStudentStatus() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "student.status_updated", entityType: "student", entityId: studentId, details: { status } });
       return result;
     },
-    onSuccess: (_, variables) => { 
-      invalidateStudentListsAndStats(queryClient);
-      queryClient.invalidateQueries({ queryKey: ['students', variables.studentId] });
-      toast.success(`Student marked as ${variables.status}`); 
+    onSuccess: (_, variables) => {
+      void invalidateStudentListsAndStats(queryClient);
+      void queryClient.invalidateQueries({ queryKey: ['students', variables.studentId] });
+      toast.success(`Student marked as ${variables.status}`);
     },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update status'); },
   });

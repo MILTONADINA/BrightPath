@@ -68,7 +68,7 @@ export function SendInvoiceReminder({
         throw new Error(outcome?.message || 'Failed to send reminder');
       }
 
-      queryClient.invalidateQueries({ queryKey: ['invoice', invoiceId] });
+      void queryClient.invalidateQueries({ queryKey: ['invoice', invoiceId] });
 
       toast({
         title: 'Reminder sent',
@@ -161,7 +161,7 @@ export function SendInvoiceReminder({
             <Button variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSend} disabled={isSending}>
+            <Button onClick={() => { void handleSend(); }} disabled={isSending}>
               {isSending && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Send Reminder
             </Button>

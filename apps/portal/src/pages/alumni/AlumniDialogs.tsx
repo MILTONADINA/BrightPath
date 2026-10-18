@@ -72,9 +72,13 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
 
   const handleSubmit = async () => {
     if (!formData.alumni_id) return;
-    await recordMutation.mutateAsync(formData);
-    toast.success('Donation recorded successfully');
-    onOpenChange(false);
+    try {
+      await recordMutation.mutateAsync(formData);
+      toast.success('Donation recorded successfully');
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to record donation');
+    }
   };
 
   const alumniLabel = (a: AlumniOption) => {
@@ -153,7 +157,7 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
         </Box>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={!formData.alumni_id || !isExactMoneyAtLeast(formData.amount, '0.01') || configLoading}>Record Donation</Button>
+          <Button onClick={() => { void handleSubmit(); }} disabled={!formData.alumni_id || !isExactMoneyAtLeast(formData.amount, '0.01') || configLoading}>Record Donation</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -171,9 +175,13 @@ export function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean;
   const createMutation = useCreateAlumniEvent();
 
   const handleSubmit = async () => {
-    await createMutation.mutateAsync(formData);
-    toast.success('Event created successfully');
-    onOpenChange(false);
+    try {
+      await createMutation.mutateAsync(formData);
+      toast.success('Event created successfully');
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to create event');
+    }
   };
 
   return (
@@ -203,7 +211,7 @@ export function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean;
         </Box>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={!formData.title || !formData.event_date}>Create Event</Button>
+          <Button onClick={() => { void handleSubmit(); }} disabled={!formData.title || !formData.event_date}>Create Event</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

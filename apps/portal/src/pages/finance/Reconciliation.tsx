@@ -87,12 +87,11 @@ const Reconciliation = () => {
       await matchPaymentToInvoice(paymentId, invoiceId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
       setMatchDialogOpen(false);
       setSelectedPayment(null);
       setSelectedInvoiceId("");
       toast.success("Payment matched to invoice successfully");
+      void Promise.all(["unmatched-payments", "unpaid-invoices"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
     },
     onError: (err: Error) => {
       toast.error(`Match failed: ${err.message}`);
@@ -103,9 +102,8 @@ const Reconciliation = () => {
   const autoMatchMutation = useMutation({
     mutationFn: () => autoMatchPayments(profile?.tenant_id),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
       toast.success(`Auto-matched ${data.matched} payment(s)`);
+      void Promise.all(["unmatched-payments", "unpaid-invoices"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
     },
     onError: (err: Error) => {
       toast.error(`Auto-match failed: ${err.message}`);

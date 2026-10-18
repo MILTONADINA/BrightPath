@@ -98,7 +98,7 @@ const OrganizationSettings = () => {
       return updateOwnerOrganization(organization.id, payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["owner-organization-profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-organization-profile"] });
       toast.success("Organization settings saved");
     },
     onError: (error: Error) => {
@@ -111,7 +111,7 @@ const OrganizationSettings = () => {
 
   // INV-TRUTH-001: an organization outage is not a blank settings record; do
   // not expose the empty form as though those values were loaded facts.
-  if (error) return <ErrorState error={error} retry={() => refetch()} />;
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); /* void: TanStack refetch does not reject by default */ }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

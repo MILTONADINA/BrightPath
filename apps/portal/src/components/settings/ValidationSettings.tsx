@@ -269,7 +269,7 @@ export function ValidationSettings() {
         </CardContent>
       </Card>
 
-      <Button onClick={handleSave} disabled={isSaving || !rulesLoaded}>
+      <Button onClick={() => { void handleSave(); }} disabled={isSaving || !rulesLoaded}>
         {isSaving ? (
           <>
             <CircularProgress size={16} sx={{ mr: 1 }} />

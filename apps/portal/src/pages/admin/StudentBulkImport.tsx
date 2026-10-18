@@ -122,7 +122,7 @@ export default function StudentBulkImport() {
                 <Box component="span" sx={{ fontWeight: 500 }}>{file.name}</Box>
                 <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>({(file.size / 1024).toFixed(1)} KB)</Box>
               </Box>
-              <Button onClick={handleImport} disabled={bulkImport.isPending || isTenantConfigLoading}>
+              <Button onClick={() => { void handleImport(); /* handleImport catches its own errors */ }} disabled={bulkImport.isPending || isTenantConfigLoading}>
                 {bulkImport.isPending ? (<><CircularProgress sx={{ height: 16, width: 16, mr: 1 }} />Importing...</>) : "Import Students"}
               </Button>
             </Box>

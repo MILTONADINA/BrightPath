@@ -72,6 +72,9 @@ export function useImportWizard(
     });
   };
 
+  const reportDownloadFailure = (title: string, error: unknown) =>
+    toast({ title, description: error instanceof Error ? error.message : "Unknown error", variant: "destructive" });
+
   const downloadTemplate = async () => {
     const allFields = [...requiredFields, ...optionalFields];
     const templateRows =
@@ -84,16 +87,20 @@ export function useImportWizard(
             }, {} as Record<string, string>),
           ];
 
-    await exportToExcel(
-      templateRows,
-      `${title.replace(/\s+/g, "_")}_Template`,
-      "Template"
-    );
+    try {
+      await exportToExcel(
+        templateRows,
+        `${title.replace(/\s+/g, "_")}_Template`,
+        "Template"
+      );
 
-    toast({
-      title: "Template downloaded",
-      description: "Fill in the template and upload it to import data",
-    });
+      toast({
+        title: "Template downloaded",
+        description: "Fill in the template and upload it to import data",
+      });
+    } catch (error) {
+      reportDownloadFailure("Template download failed", error);
+    }
   };
 
   const handleFileUpload = async (uploadedFile: File) => {
@@ -240,16 +247,20 @@ export function useImportWizard(
       ...e.data,
     }));
 
-    await exportToExcel(
-      errorData,
-      `${title.replace(/\s+/g, "_")}_Import_Errors`,
-      "Errors"
-    );
+    try {
+      await exportToExcel(
+        errorData,
+        `${title.replace(/\s+/g, "_")}_Import_Errors`,
+        "Errors"
+      );
 
-    toast({
-      title: "Error report downloaded",
-      description: `${validationErrors.length} rows with errors exported`,
-    });
+      toast({
+        title: "Error report downloaded",
+        description: `${validationErrors.length} rows with errors exported`,
+      });
+    } catch (error) {
+      reportDownloadFailure("Error report download failed", error);
+    }
   };
 
   const resetWizard = () => {

@@ -94,8 +94,8 @@ export const CareerSessionDialog: React.FC<CareerSessionDialogProps> = ({ open, 
     }) => createCareerAssessment(input),
     onSuccess: () => {
       toast.success('Counseling session recorded successfully');
-      queryClient.invalidateQueries({ queryKey: ['career-sessions'] });
-      queryClient.invalidateQueries({ queryKey: ['career-counseling-stats'] });
+      void queryClient.invalidateQueries({ queryKey: ['career-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['career-counseling-stats'] });
       onOpenChange(false);
       resetForm();
     },

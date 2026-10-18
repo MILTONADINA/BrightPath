@@ -99,7 +99,7 @@ export default function CounselorDashboard() {
             <Button
               sx={{ width: '100%', justifyContent: 'flex-start' }}
               variant="outline"
-              onClick={() => navigate("/counselor/sessions")}
+              onClick={() => void navigate("/counselor/sessions")}
             >
               <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Schedule Session
@@ -107,7 +107,7 @@ export default function CounselorDashboard() {
             <Button
               sx={{ width: '100%', justifyContent: 'flex-start' }}
               variant="outline"
-              onClick={() => navigate("/counselor/welfare")}
+              onClick={() => void navigate("/counselor/welfare")}
             >
               <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Create Welfare Report
@@ -115,7 +115,7 @@ export default function CounselorDashboard() {
             <Button
               sx={{ width: '100%', justifyContent: 'flex-start' }}
               variant="outline"
-              onClick={() => navigate("/counselor/sessions?action=checkin")}
+              onClick={() => void navigate("/counselor/sessions?action=checkin")}
             >
               <FavoriteIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Student Check-in

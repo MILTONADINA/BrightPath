@@ -89,7 +89,7 @@ export function useCreateDormitory() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dormitories"] });
+      void queryClient.invalidateQueries({ queryKey: ["dormitories"] });
       toast({ title: "Dormitory created successfully" });
     },
     onError: () => {
@@ -130,8 +130,10 @@ export function useUpdateDormitory() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dormitories"] });
-      queryClient.invalidateQueries({ queryKey: ["dormitory"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["dormitories"] }),
+        queryClient.invalidateQueries({ queryKey: ["dormitory"] }),
+      ]);
       toast({ title: "Dormitory updated successfully" });
     },
     onError: () => {
@@ -182,7 +184,7 @@ export function useCreateRoom() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dormitory-rooms"] });
+      void queryClient.invalidateQueries({ queryKey: ["dormitory-rooms"] });
       toast({ title: "Room created successfully" });
     },
     onError: () => {

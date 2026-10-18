@@ -120,7 +120,7 @@ export function MessageDetailPage() {
     // For broadcast messages, try to determine channel from status or message content
     const status = (broadcastMessage as { status?: string }).status?.toLowerCase() || "";
     const preview = (broadcastMessage as { message_preview?: string }).message_preview?.toLowerCase() || "";
-    
+
     // Check status for channel hints (e.g., "sms_sent", "email_delivered", "whatsapp_pending")
     if (status.includes("email") || preview.includes("email")) {
       channel = "email";
@@ -142,7 +142,7 @@ export function MessageDetailPage() {
             aria-label="Go back"
             onClick={() => {
               try {
-                navigate(-1);
+                void navigate(-1); // void: navigate does not reject
               } catch {
                 // Ignore navigation errors
               }

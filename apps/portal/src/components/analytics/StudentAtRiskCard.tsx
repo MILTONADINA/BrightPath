@@ -125,7 +125,7 @@ export function StudentAtRiskCard() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => navigate(`/students/${student.id}/details`)}
+                onClick={() => { void navigate(`/students/${student.id}/details`); /* void: router navigation does not reject unhandled */ }}
                 sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' } }}
               >
                 View Details
@@ -136,7 +136,7 @@ export function StudentAtRiskCard() {
 
         <Button
           variant="outline"
-          onClick={() => navigate("/analytics/predictive")}
+          onClick={() => { void navigate("/analytics/predictive"); /* void: router navigation does not reject unhandled */ }}
           sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
         >
           View All At-Risk Students

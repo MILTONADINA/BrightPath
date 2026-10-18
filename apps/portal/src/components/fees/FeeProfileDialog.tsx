@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -110,16 +111,20 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currenc
       is_mandatory: formData.is_mandatory,
     } satisfies CreateFeeStructureInput;
 
-    if (feeProfile) {
-      await updateMutation.mutateAsync({
-        id: feeProfile.id,
-        data: submitData,
-      });
-    } else {
-      await createMutation.mutateAsync(submitData);
-    }
+    try {
+      if (feeProfile) {
+        await updateMutation.mutateAsync({
+          id: feeProfile.id,
+          data: submitData,
+        });
+      } else {
+        await createMutation.mutateAsync(submitData);
+      }
 
-    onOpenChange(false);
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save fee profile");
+    }
   };
 
   // INV-TRUTH-001: an academic-year outage is not evidence that the school has
@@ -153,7 +158,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currenc
               : "Create a fee template for generating invoices"}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => { void handleSubmit(e); }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Fee Name *</Label>

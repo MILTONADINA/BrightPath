@@ -43,6 +43,7 @@ import { isExactMoneyInRange, sumExactMoney } from "@/lib/exact-money";
 
 import Box from "@mui/material/Box";
 import type { SxProps, Theme } from "@mui/material/styles";
+import { toast } from "sonner";
 
 type NewFeeForm = {
   // INV-MONEY-002: `amount` is the user's typed decimal STRING all the way to
@@ -84,22 +85,25 @@ export default function FeeStructureManagement() {
   const amountValid = isExactMoneyInRange(newFee.amount, "0.01", "10000000");
 
   const handleCreate = async () => {
-    const academicYearId =
-      academicYears?.find((y) => y.is_current)?.id ?? academicYears?.[0]?.id;
-    if (!academicYearId) return;
-    if (!amountValid) return;
-
-    await createFeeStructure.mutateAsync({
-      academic_year_id: academicYearId,
-      name: newFee.name,
-      amount: newFee.amount,
-      category: newFee.category,
-      billing_frequency: newFee.frequency,
-      is_mandatory: true,
-      is_active: newFee.is_active,
-    });
-    setShowCreateDialog(false);
-    setNewFee(EMPTY_FEE);
+    try {
+      const academicYearId =
+        academicYears?.find((y) => y.is_current)?.id ?? academicYears?.[0]?.id;
+      if (!academicYearId) return;
+      if (!amountValid) return;
+      await createFeeStructure.mutateAsync({
+        academic_year_id: academicYearId,
+        name: newFee.name,
+        amount: newFee.amount,
+        category: newFee.category,
+        billing_frequency: newFee.frequency,
+        is_mandatory: true,
+        is_active: newFee.is_active,
+      });
+      setShowCreateDialog(false);
+      setNewFee(EMPTY_FEE);
+    } catch (error) {
+      toast.error(`Could not create fee structure: ${error instanceof Error ? error.message : String(error)}`);
+    }
   };
 
   if (isLoading) {
@@ -276,7 +280,7 @@ export default function FeeStructureManagement() {
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreate} disabled={!newFee.name || !amountValid || isCreating}>
+            <Button onClick={() => { void handleCreate(); /* handleCreate catches its own errors */ }} disabled={!newFee.name || !amountValid || isCreating}>
               {isCreating ? "Adding..." : "Add Fee"}
             </Button>
           </DialogFooter>

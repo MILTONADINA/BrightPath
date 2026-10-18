@@ -91,7 +91,7 @@ export default function AISettings() {
       await updateAISettingsDetailed(updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
       toast({
         title: "Settings Updated",
         description: "AI settings have been saved successfully.",
@@ -108,14 +108,24 @@ export default function AISettings() {
 
   const handleToggle = async (key: string, value: boolean) => {
     setIsSaving(true);
-    await updateSettings.mutateAsync({ [key]: value });
-    setIsSaving(false);
+    try {
+      await updateSettings.mutateAsync({ [key]: value });
+    } catch {
+      // updateSettings.onError already toasts the failure.
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleLanguageChange = async (key: string, value: string) => {
     setIsSaving(true);
-    await updateSettings.mutateAsync({ [key]: value });
-    setIsSaving(false);
+    try {
+      await updateSettings.mutateAsync({ [key]: value });
+    } catch {
+      // updateSettings.onError already toasts the failure.
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   if (isLoading) {
@@ -170,13 +180,13 @@ export default function AISettings() {
 
       <AISettingsFeatureToggles
         settings={settings as Record<string, unknown> | null}
-        onToggle={handleToggle}
+        onToggle={(key, value) => { void handleToggle(key, value); }}
         isSaving={isSaving}
       />
 
       <AISettingsLanguageCard
         settings={settings as Record<string, unknown> | null}
-        onLanguageChange={handleLanguageChange}
+        onLanguageChange={(key, value) => { void handleLanguageChange(key, value); }}
         aiFeatures={aiFeatures}
       />
     </Box>

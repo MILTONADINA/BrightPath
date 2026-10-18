@@ -1,6 +1,6 @@
 /**
  * Data Sync Service for Offline-First - Backend-First Architecture
- * 
+ *
  * Handles:
  * - Data preloading when online via backend API
  * - Queueing operations when offline
@@ -233,7 +233,9 @@ export class DataSyncService {
         // Sync every 30 seconds if online
         this.syncInterval = window.setInterval(() => {
             if (navigator.onLine) {
-                this.processSyncQueue();
+                this.processSyncQueue().catch((error: unknown) => {
+                    prodConsole.error('Periodic sync failed:', error);
+                });
             }
         }, 30000);
     }

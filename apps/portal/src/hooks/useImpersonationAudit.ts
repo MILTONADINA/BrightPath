@@ -48,7 +48,7 @@ export function useEndImpersonation() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "impersonation.ended", entityType: "impersonation_session", entityId: logId, details: { forced: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["impersonation-audit"] }); queryClient.invalidateQueries({ queryKey: ["impersonation-stats"] }); toast.success("Impersonation session ended"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["impersonation-audit"] }); void queryClient.invalidateQueries({ queryKey: ["impersonation-stats"] }); toast.success("Impersonation session ended"); },
     onError: (error: Error) => { toast.error(`Failed to end session: ${error.message}`); },
   });
 }
@@ -65,6 +65,6 @@ export function useLogImpersonationAction() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "impersonation.action_logged", entityType: "impersonation_action", entityId: logId, details: { actionType: action } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["impersonation-audit"] }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["impersonation-audit"] }); },
   });
 }

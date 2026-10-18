@@ -83,7 +83,7 @@ const ParentProfile = () => {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent-profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["parent-profile"] });
       toast.success("Profile updated successfully");
     },
     onError: (error) => {
@@ -104,7 +104,7 @@ const ParentProfile = () => {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent-preferences"] });
+      void queryClient.invalidateQueries({ queryKey: ["parent-preferences"] });
       toast.success("Preferences updated successfully");
     },
     onError: (error) => {

@@ -164,7 +164,7 @@ class PerformanceMonitor {
       const violation = { metric: metric.name, actual: metric.value, budget: budget.budget, severity: budget.severity };
       prodConsole.warn(`Performance budget violation: ${metric.name}`, violation);
       if (budget.severity === 'error') {
-        errorReporter.reportError(
+        void errorReporter.reportError( // reportError catches its own errors
           new Error(`Performance budget exceeded: ${metric.name} = ${metric.value}${metric.unit} (budget: ${budget.budget}${budget.unit})`),
           { severity: 'medium', tags: { component: 'performance', metric: metric.name }, extra: { violation } }
         );

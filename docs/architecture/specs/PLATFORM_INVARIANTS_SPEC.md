@@ -5551,6 +5551,9 @@ including security scanners and artifact-budget probes, MUST propagate its
 failure; missing or malformed measurement inputs MUST fail closed; and an
 aggregate status job MUST require every job it presents as blocking. A workflow
 file that cannot parse never runs at all.
+A blocking step MUST also report its own failure. Under GitHub's `bash -e` a
+`$?` read after a failing command is dead, so a capture MUST be written
+`rc=0; out=$(cmd) || rc=$?`.
 The Flutter application analysis gate MUST enforce the `VERIFICATION.md` F1
 criterion: zero errors, warnings, and information diagnostics. Severity flags,
 shell wrappers, and conditional execution MUST NOT turn any of these findings
@@ -5559,7 +5562,8 @@ or an analyzer crash into success; a genuinely clean analysis MUST pass.
 **Falsified by:** an invalid workflow; a required command absent, filtered,
 conditional, failure-masked, or allowed to continue; a malformed or missing
 input reported green; or an aggregate success job that can run without a
-declared blocking dependency succeeding.
+declared blocking dependency succeeding; or a failing step that exits without printing which
+proof failed and its output.
 
 **Why:** the branch-protection workflow requested
 `administration: read`, which is not a grantable permission, so the file was
@@ -5575,6 +5579,8 @@ aggregate failure paths are executed by
 Flutter analysis severity and exit propagation across Flutter CI, Android CI,
 iOS CI, and the local mirror are exercised by
 `scripts/test-flutter-workflow-guards.sh` at gate `[22]`.
+Dead `$?` captures across every workflow are rejected by
+`scripts/workflow-exit-capture.test.mjs` (workflow-guard-tests).
 
 ### INV-VERIFY-008 — The local gate script MUST actually mirror CI
 
@@ -7331,7 +7337,9 @@ host disk; each job workdir MUST be removed after the job; a failing token mint
 MUST back off (doubling, capped at 300 seconds) and leave no workdir behind;
 `stop` MUST deregister stale offline `bp-local-*` runners; and the runner VM
 MUST NOT expose any host share and MUST be refused when its mount table is
-unreadable.
+unreadable. Only PR runs MAY share a concurrency group on that runner; every
+push, schedule or dispatch run MUST get its own group so none is dropped from
+the pending slot (`scripts/workflow-concurrency-policy.test.mjs`).
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
@@ -7498,7 +7506,7 @@ passed the same specification gates. Requiring linear history plus squash or
 rebase on both permanent branches also made a second promotion/reconciliation
 cycle impossible because the first promotion discarded shared commit identity.
 
-**Enforced by:** `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and

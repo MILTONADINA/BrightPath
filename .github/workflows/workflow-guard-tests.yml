@@ -120,7 +120,7 @@ jobs:
           run_proof scripts/check-production-licenses.test.mjs 6
           run_proof scripts/check-react-router-rsc-exposure.test.mjs 3
           run_proof scripts/workflow-concurrency-policy.test.mjs 13
-          run_proof scripts/workflow-exit-capture.test.mjs 29
+          run_proof scripts/workflow-exit-capture.test.mjs 32
           exit "$status"
 
       - name: Semgrep ratchet regression tests

@@ -3585,6 +3585,7 @@ describe('GradesService', () => {
             assessment_id: 'a1',
             tenant_id: 'tenant-1',
             deleted_at: null,
+            assessments: { deleted_at: null },
             students: { deleted_at: null },
           },
           select: { id: true, marks_obtained: true },

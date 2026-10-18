@@ -11,9 +11,11 @@ function dbWith(gradeCount: number) {
   const updateMany = jest.fn().mockResolvedValue({ count: 1 });
   const count = jest.fn().mockResolvedValue(gradeCount);
   const tx = {
-    $queryRaw: jest.fn().mockResolvedValue([
-      { id: ASSESSMENT, class_section_id: null, subject_id: null },
-    ]),
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([
+        { id: ASSESSMENT, class_section_id: null, subject_id: null },
+      ]),
     grades: { count },
     assessments: { updateMany },
   };

@@ -61,6 +61,7 @@ export async function aggregateAssessmentStatistics(
     deleted_at: null,
     assessment_id: assessmentId,
     tenant_id: tenantId,
+    assessments: { deleted_at: null },
     ...currentStudentGradeWhere(),
   };
   const agg = await prisma.grades.aggregate({

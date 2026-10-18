@@ -113,6 +113,26 @@ describe('AppThrottlerGuard health throttling', () => {
     },
   );
 
+  it('exempts GET /health?x=1 when only url (with query) is present', async () => {
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({ method: 'GET', url: '/health?x=1' }),
+      }),
+    };
+    await expect(guard.canActivate(context as never)).resolves.toBe(true);
+    expect(parentCanActivate).not.toHaveBeenCalled();
+  });
+
+  it('keeps GET /healthz?x throttled when only url is present', async () => {
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({ method: 'GET', url: '/healthz?x' }),
+      }),
+    };
+    await expect(guard.canActivate(context as never)).resolves.toBe(false);
+    expect(parentCanActivate).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['POST', '/health'],
     ['GET', '/healthz'],

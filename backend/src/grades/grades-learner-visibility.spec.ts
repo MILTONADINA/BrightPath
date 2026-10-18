@@ -15,10 +15,7 @@ import { GradesAcademicStandingController } from './grades-academic-standing.con
 
 const LEARNER_VISIBILITY = {
   assessments: { deleted_at: null },
-  OR: [
-    { verified_at: { not: null } },
-    { assessments: { status: 'released' } },
-  ],
+  OR: [{ verified_at: { not: null } }, { assessments: { status: 'released' } }],
 };
 
 describe('learner grade visibility', () => {

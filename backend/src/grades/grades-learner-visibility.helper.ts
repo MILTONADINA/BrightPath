@@ -47,6 +47,7 @@ export function currentAssessmentGradeWhere(
     deleted_at: null,
     assessment_id: assessmentId,
     tenant_id: tenantId,
+    assessments: { deleted_at: null },
     ...currentStudentGradeWhere(),
   };
 }

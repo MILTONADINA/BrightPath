@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import {
   Controller,
   Get,
@@ -86,7 +87,7 @@ export class AttendanceSessionsController {
   })
   createSession(@Req() req: Request, @Body() dto: CreateAttendanceSessionDto) {
     return this.attendanceService.createSession(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       dto.class_section_id,
       dto.date,
       req.userRoles,

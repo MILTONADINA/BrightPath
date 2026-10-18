@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -50,7 +51,7 @@ export async function verifyAssignmentOwnership(
     prisma,
     tenantId,
     id,
-    userId ?? '',
+    requireActorId(userId),
     roles ?? [],
     ASSIGNMENT_MUTATE_ROLES,
   );
@@ -96,7 +97,7 @@ export async function updateScopedAssignment(
       prisma,
       tenantId,
       dto.class_section_id ?? null,
-      userId ?? '',
+      requireActorId(userId),
       roles ?? [],
       ASSIGNMENT_MUTATE_ROLES,
     );

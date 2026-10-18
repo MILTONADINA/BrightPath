@@ -1127,21 +1127,33 @@ if command -v semgrep >/dev/null 2>&1; then
   IDENT_DIR="$TEST_ROOT/empty-identity"
   mkdir -p "$IDENT_DIR/backend/src/demo"
   cat >"$IDENT_DIR/backend/src/demo/positive.ts" <<'TS'
-export function positive(user: { tenant_id?: string; sub?: string }, tenantId?: string) {
+export function positive(user: { tenant_id?: string; tenantId?: string; sub?: string; app_metadata?: { tenant_id?: string } }, tenantId?: string, userId?: string, actorId?: string) {
   const a = user.tenant_id ?? '';
   const b = user?.tenant_id || "";
   const c = user.sub ?? "";
   const d = user?.sub || '';
   const e = tenantId ?? '';
   const f = tenantId || '';
-  return [a, b, c, d, e, f];
+  const g = user.tenantId ?? '';
+  const h = req.user.tenant_id ?? '';
+  const i = user.app_metadata?.tenant_id ?? '';
+  const j = tenantId ?? ``;
+  const k = tenantId ? tenantId : '';
+  const l = userId ?? '';
+  const m = args.userId || "";
+  const n = actorId ?? '';
+  const o = req.user!.sub ?? '';
+  return [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o];
 }
 TS
   cat >"$IDENT_DIR/backend/src/demo/negative.ts" <<'TS'
 export function negative(q?: string, name?: string) {
   const filter = q ?? '';
   const label = name || '';
-  return [filter, label];
+  const mail = user.email ?? '';
+  const subj = row.subject_id ?? '';
+  const who = user.sub ? user.sub : 'anonymous';
+  return [filter, label, mail, subj, who];
 }
 TS
   cat >"$IDENT_DIR/backend/src/demo/positive.spec.ts" <<'TS'
@@ -1157,7 +1169,7 @@ hits = [r for r in json.load(open(sys.argv[1]))["results"]
 print(",".join(sorted("%s:%d" % (r["path"].split("/")[-1], r["start"]["line"]) for r in hits)))
 PY
 )
-  if [ "$IDENT_PATHS" = "positive.ts:2,positive.ts:3,positive.ts:4,positive.ts:5,positive.ts:6,positive.ts:7" ]; then
+  if [ "$IDENT_PATHS" = "positive.ts:10,positive.ts:11,positive.ts:12,positive.ts:13,positive.ts:14,positive.ts:15,positive.ts:16,positive.ts:2,positive.ts:3,positive.ts:4,positive.ts:5,positive.ts:6,positive.ts:7,positive.ts:8,positive.ts:9" ]; then
     pass "empty-identity rule fires on every positive spelling and ignores q ?? '' and spec files"
   else
     fail "empty-identity rule fixture mismatch: $IDENT_PATHS"

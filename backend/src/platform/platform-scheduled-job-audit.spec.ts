@@ -81,13 +81,13 @@ describe('PlatformService.updateScheduledJob — audit gating', () => {
     expect(audit.log).not.toHaveBeenCalled();
   });
 
-  it('falls back to an empty userId when the caller is anonymous', async () => {
+  it('records a null userId when the caller is anonymous', async () => {
     const { service, audit } = build({ success: true });
 
     await service.updateScheduledJob('job-1', { schedule: '0 2 * * *' });
 
     expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: '' }),
+      expect.objectContaining({ userId: null }),
     );
   });
 });

@@ -676,14 +676,13 @@ rules:
     paths:
       include: ["backend/src"]
       exclude: ["**/*.spec.ts"]
-    pattern-either:
-      - pattern: $X.tenant_id ?? ''
-      - pattern: $X?.tenant_id ?? ''
-      - pattern: $X.sub ?? ''
-      - pattern: $X?.sub ?? ''
-      - pattern: $X.tenant_id || ''
-      - pattern: $X?.tenant_id || ''
-      - pattern: $X.sub || ''
-      - pattern: $X?.sub || ''
-      - pattern: tenantId ?? ''
-      - pattern: tenantId || ''
+    patterns:
+      - pattern-either:
+          - pattern: $X ?? ''
+          - pattern: $X || ''
+          - pattern: "$X ? $X : ''"
+          - pattern: $X ?? ``
+          - pattern: $X || ``
+      - metavariable-regex:
+          metavariable: $X
+          regex: '^(.*[.?!])?([tT]enant_?[iI]d|sub|userId|actorId)$'

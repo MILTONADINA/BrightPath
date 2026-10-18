@@ -5,7 +5,8 @@ import { Prisma } from '@prisma/client';
 export interface AuditLogParams {
   /** null only for platform-level rows (e.g. global catalogue changes). */
   tenantId: string | null;
-  userId: string;
+  /** null only when the acting user is genuinely absent (system/platform writes). */
+  userId: string | null;
   // READ supports access auditing for sensitive PII (e.g. medical records),
   // where merely viewing a record is itself an auditable event.
   action: 'CREATE' | 'UPDATE' | 'DELETE' | 'READ';

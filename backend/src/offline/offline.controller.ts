@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import {
   Controller,
   Get,
@@ -88,7 +89,7 @@ export class OfflineController {
   ): Promise<{ success: true }> {
     await this.packs.recordDownload(
       this.tenant(req),
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       id,
       dto.device_info,
     );
@@ -105,7 +106,7 @@ export class OfflineController {
   ): Promise<{ success: true }> {
     await this.packs.logInstall(
       this.tenant(req),
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       dto.device_info,
     );
     return { success: true };

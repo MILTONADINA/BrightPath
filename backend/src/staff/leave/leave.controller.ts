@@ -1,3 +1,4 @@
+import { requireActorId } from '../../common/require-actor-id';
 import {
   Controller,
   Get,
@@ -84,7 +85,7 @@ export class LeaveController {
   @ApiOperation({ summary: 'Approve a leave request' })
   approve(@Param('id', ParseUUIDPipe) id: string, @Req() req: LeaveAuthReq) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const approverId = req.user!.sub;
+    const approverId = requireActorId(req.user?.sub);
     // Pass caller roles so the service can bar a HOD self-approving (SoD).
     return this.leaveService.approve(id, tenantId, approverId, req.userRoles);
   }
@@ -98,7 +99,7 @@ export class LeaveController {
     @Req() req: LeaveAuthReq,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const approverId = req.user!.sub;
+    const approverId = requireActorId(req.user?.sub);
     return this.leaveService.reject(id, tenantId, approverId, dto.reason, req.userRoles); // prettier-ignore
   }
 
@@ -111,7 +112,7 @@ export class LeaveController {
     @Req() req: LeaveAuthReq,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const approverId = req.user!.sub;
+    const approverId = requireActorId(req.user?.sub);
     const reason = dto.reason ?? 'Denied by approver';
     return this.leaveService.reject(id, tenantId, approverId, reason, req.userRoles); // prettier-ignore
   }
@@ -126,7 +127,7 @@ export class LeaveController {
     // the caller's own staff.id from their sub first (mirrors the create path's
     // assertSelf), or the legitimate owner's cancel always misses and 404s.
     const staffId = await this.selfStaff.resolveSelfStaffId(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       tenantId,
     );
     return this.leaveService.cancel(id, tenantId, staffId);

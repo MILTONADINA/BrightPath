@@ -12,7 +12,7 @@ export function logPlatformUpdate(
 ): void {
   audit.log({
     tenantId: args.tenantId,
-    userId: args.userId ?? '',
+    userId: args.userId ?? null,
     action: 'UPDATE',
     resourceType: args.resourceType,
     resourceId: args.resourceId,

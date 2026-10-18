@@ -1772,10 +1772,13 @@ have no tenant or actor MUST declare an honest optional type (`string |
 undefined`) instead of `''`. Optional non-identity inputs such as a search
 filter `q ?? ''` are outside this clause.
 
-**Falsified by:** `$X.tenant_id ?? ''`, `$X?.tenant_id ?? ''`, `$X.sub ?? ''`,
-`$X?.sub ?? ''`, `tenantId ?? ''`, or their `||` and `""` spellings in
-non-spec `backend/src/**/*.ts`; a request with no tenant reaching a service
-with `''`; a request with no `sub` recorded as an actor of `''`.
+**Falsified by:** `<expr> ?? ''`, `<expr> || ''`, the same with an empty template literal, or `<expr> ? <expr> : ''`, in single or double quotes, where
+`<expr>` is a bare or member expression ending in `tenant_id`, `tenantId`,
+`sub`, `userId` or `actorId` (for example `user.tenantId`, `req.user.tenant_id`,
+`app_metadata?.tenant_id`, `req.user!.sub`, `args.userId`), in non-spec
+`backend/src/**/*.ts`; a request with no tenant reaching a service with `''`; a
+request with no `sub` recorded as an actor of `''`. Database-row projections
+such as `row.user_id ?? ''` are outside the rule.
 
 **Why:** Coercing a missing identity to `''` turns an authorization failure
 into a silent unscoped read or an unattributed write, and the type system no

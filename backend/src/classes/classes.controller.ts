@@ -15,6 +15,7 @@ import {
   CLASSES_READ_ROLES,
   CLASSES_WRITE_ROLES,
 } from './classes-policy.roles';
+import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 
 const tenantOf = (req: RoleScopedRequest) =>
@@ -47,12 +48,15 @@ export class ClassesController {
   @ApiOperation({ summary: 'List all classes with optional filters' })
   @ApiResponse({ status: 200, description: 'Classes returned successfully' })
   async findAll(@Req() req: Request, @Query() query: ListClassesQueryDto) {
-    const result = await this.classesService.findAll(req.user!.sub, {
-      academicYearId: query.academic_year_id,
-      teacherId: query.class_teacher_id,
-      page: query.page ?? 1,
-      limit: query.limit ?? 25,
-    });
+    const result = await this.classesService.findAll(
+      requireActorId(req.user?.sub),
+      {
+        academicYearId: query.academic_year_id,
+        teacherId: query.class_teacher_id,
+        page: query.page ?? 1,
+        limit: query.limit ?? 25,
+      },
+    );
     // F-043: hoist to a single envelope (data = bare array, meta at envelope
     // level) so the global ResponseInterceptor's `success` pass-through avoids
     // {data:{data,meta}} double-nesting — the native Flutter attendance &

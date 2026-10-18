@@ -1,3 +1,4 @@
+import { requireActorId } from '../common/require-actor-id';
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
@@ -46,7 +47,7 @@ export class AttendanceWriteController {
   })
   createRecord(@Req() req: Request, @Body() dto: CreateAttendanceRecordDto) {
     return this.attendanceService.createRecord(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       dto as unknown as Prisma.attendance_recordsUncheckedCreateInput,
       // Object-level authz: forward caller roles so a plain teacher can only
       // create a record for a class assigned to them (mirrors the mark path).

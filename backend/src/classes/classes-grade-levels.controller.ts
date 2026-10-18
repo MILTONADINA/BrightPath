@@ -52,7 +52,9 @@ export class ClassesGradeLevelsController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAllGradeLevels(@Req() req: Request) {
-    return this.classesService.findAllGradeLevels(req.user!.sub);
+    return this.classesService.findAllGradeLevels(
+      requireActorId(req.user?.sub),
+    );
   }
 
   // Static segment: lives here (alongside grade-levels) so it resolves ahead
@@ -64,7 +66,10 @@ export class ClassesGradeLevelsController {
   @ApiResponse({ status: 200, description: 'Class sections returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAllSections(@Req() req: Request, @Query() query: PaginationQueryDto) {
-    return this.classesService.findAllSections(req.user!.sub, query);
+    return this.classesService.findAllSections(
+      requireActorId(req.user?.sub),
+      query,
+    );
   }
 
   @Post('grade-levels')
@@ -76,7 +81,7 @@ export class ClassesGradeLevelsController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   createGradeLevel(@Req() req: Request, @Body() data: CreateGradeLevelDto) {
     return this.classesService.createGradeLevel(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       data as unknown as Prisma.grade_levelsUncheckedCreateInput,
     ); // DTO→Prisma type bridge
   }

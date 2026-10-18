@@ -3563,6 +3563,7 @@
 "backend/src/finance/finance-pdf-render.helper.ts",
 "backend/src/finance/finance-pdf-scoped-read.helper.ts",
 "backend/src/finance/finance-pdf.service.ts",
+"backend/src/finance/finance-platform-audit.helper.ts",
 "backend/src/finance/finance-platform-catalog.controller.ts",
 "backend/src/finance/finance-platform-invoice-actions.service.ts",
 "backend/src/finance/finance-platform-invoices.controller.ts",

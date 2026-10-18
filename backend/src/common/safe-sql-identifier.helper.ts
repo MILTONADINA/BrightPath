@@ -48,16 +48,16 @@ function patternFor(options: SafeIdentifierOptions): RegExp {
  * ever accepted.
  */
 export function assertSafeIdentifier(
-  name: string,
+  name: unknown,
   what: string,
   options: SafeIdentifierOptions = {},
 ): string {
-  const accepted =
-    typeof name === 'string' &&
-    (options.allowed
+  if (
+    typeof name !== 'string' ||
+    !(options.allowed
       ? options.allowed.includes(name)
-      : patternFor(options).test(name));
-  if (!accepted) {
+      : patternFor(options).test(name))
+  ) {
     throw new Error(
       `${options.errorPrefix ? `${options.errorPrefix}: ` : ''}` +
         `refusing to build SQL with an unsafe ${what} identifier ` +

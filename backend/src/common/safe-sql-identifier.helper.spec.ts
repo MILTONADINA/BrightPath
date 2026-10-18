@@ -131,9 +131,9 @@ describe('assertSafeIdentifier', () => {
 
   it('refuses non-string input at runtime', () => {
     for (const value of [undefined, null, 7, {}, ['terms']]) {
-      expect(() =>
-        assertSafeIdentifier(value as unknown as string, 'table'),
-      ).toThrow(/unsafe table identifier/);
+      expect(() => assertSafeIdentifier(value, 'table')).toThrow(
+        /unsafe table identifier/,
+      );
     }
   });
 

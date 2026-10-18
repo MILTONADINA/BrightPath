@@ -39,7 +39,7 @@ export function useBatchOperations() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["batch-operations"] });
+      void queryClient.invalidateQueries({ queryKey: ["batch-operations"] });
       toast({ title: "Operation Cancelled", description: "Batch operation has been cancelled" });
     },
     onError: (error: Error) => {

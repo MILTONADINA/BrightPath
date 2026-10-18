@@ -88,7 +88,7 @@ export function BottomNav() {
             <Box
               component="button"
               key={item.path}
-              onClick={() => navigate(item.path)}
+              onClick={() => { void navigate(item.path); /* navigate result is handled by the router */ }}
               sx={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                 gap: 0.5, flex: 1, height: '100%', transition: 'color 150ms', touchAction: 'manipulation',

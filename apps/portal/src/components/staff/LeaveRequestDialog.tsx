@@ -56,7 +56,7 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
     // Auto-calculate days when dates change
     const watchedStartDate = form.watch('start_date');
     const watchedEndDate = form.watch('end_date');
-    
+
     React.useEffect(() => {
         if (watchedStartDate && watchedEndDate) {
             const start = new Date(watchedStartDate);
@@ -86,6 +86,7 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
         }
     };
 
+    const submitForm = form.handleSubmit(onSubmit);
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent sx={{ maxWidth: 'md' }}>
@@ -93,7 +94,7 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
                     <DialogTitle>Request Leave</DialogTitle>
                 </DialogHeader>
 
-                <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box component="form" onSubmit={(e) => { void submitForm(e); /* onSubmit catches its own errors */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="leave_type">Leave Type *</Label>
                         <Select

@@ -38,7 +38,7 @@ export function ContinueSetupBanner({
   }, []);
 
   useEffect(() => {
-    checkOnboardingStatus();
+    void checkOnboardingStatus(); // void: checkOnboardingStatus catches and logs its own errors
   }, [checkOnboardingStatus]);
 
   const handleDismiss = () => {
@@ -47,7 +47,7 @@ export function ContinueSetupBanner({
   };
 
   const handleContinue = () => {
-    navigate(onboardingRoute);
+    void navigate(onboardingRoute); // void: router navigation does not reject unhandled
   };
 
   if (!show || sessionStorage.getItem("onboarding_banner_dismissed")) {

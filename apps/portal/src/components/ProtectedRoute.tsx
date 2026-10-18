@@ -234,14 +234,14 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     if (!hasAccess) {
       // Log unauthorized access attempt for security audit
       if (user?.id) {
-        try {
-          logUnauthorizedAccess(user.id, currentPath, "route_access");
-        } catch (error) {
-          prodConsole.error(
-            "[ProtectedRoute] Failed to log unauthorized access:",
-            error
-          );
-        }
+        logUnauthorizedAccess(user.id, currentPath, "route_access").catch(
+          (error: unknown) => {
+            prodConsole.error(
+              "[ProtectedRoute] Failed to log unauthorized access:",
+              error
+            );
+          }
+        );
       }
 
       const homeRoute = getHomeRoute();

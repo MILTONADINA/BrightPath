@@ -99,7 +99,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
             <FileUploadStep
               entityType={entityType}
               onEntityTypeChange={setEntityType}
-              onFileUpload={handleFileUpload}
+              onFileUpload={(e) => { void handleFileUpload(e); }}
               onDownloadTemplate={downloadTemplate}
               isProcessing={isProcessing}
             />
@@ -115,7 +115,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
               fileName={file?.name}
               isProcessing={isProcessing}
               onBack={() => setStep("upload")}
-              onValidate={handleValidate}
+              onValidate={() => { void handleValidate(); }}
             />
           )}
 
@@ -124,11 +124,11 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
               validationResult={validationResult}
               isProcessing={isProcessing}
               onBack={() => setStep("map-preview")}
-              onCommit={handleCommit}
+              onCommit={() => { void handleCommit(); }}
               onDownloadErrors={downloadErrorsCSV}
               importJob={importJob}
-              onCancel={cancelImportJob}
-              onRetry={retryImportJob}
+              onCancel={() => { void cancelImportJob(); }}
+              onRetry={() => { void retryImportJob(); }}
             />
           )}
         </CardContent>

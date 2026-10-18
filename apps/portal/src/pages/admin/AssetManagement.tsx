@@ -256,6 +256,7 @@ export default function AssetManagementPage() {
                 }
                 confirmText="Delete"
                 variant="destructive"
+                errorReported
                 onConfirm={async () => {
                     if (deletingAsset) {
                         await deleteAsset.mutateAsync(deletingAsset.id);

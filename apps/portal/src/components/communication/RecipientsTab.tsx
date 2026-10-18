@@ -219,11 +219,11 @@ export function RecipientsTab() {
         </CardHeader>
         <CardContent>
           <Box sx={{ display: 'flex', gap: 2 }}>
-            <Button onClick={() => navigate("/students")}>
+            <Button onClick={() => { void navigate("/students"); }}>
               <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add New Recipient
             </Button>
-            <Button variant="outline" onClick={() => navigate("/admin/import")}>
+            <Button variant="outline" onClick={() => { void navigate("/admin/import"); }}>
               <PeopleIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Import Recipients
             </Button>

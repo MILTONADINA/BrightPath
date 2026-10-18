@@ -95,7 +95,7 @@ export function useTenants() {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenants"] });
       toast({
         title: "Success",
         description: "Tenant created successfully",
@@ -142,7 +142,7 @@ export function useTenants() {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenants"] });
       toast({
         title: "Success",
         description: "Tenant updated successfully",
@@ -177,7 +177,7 @@ export function useTenants() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenants"] });
       toast({
         title: "Success",
         description: "Tenant deleted successfully",

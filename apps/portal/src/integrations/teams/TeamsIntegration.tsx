@@ -177,7 +177,7 @@ export function TeamsIntegration() {
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                         <Button
                             variant="outline"
-                            onClick={syncTeams}
+                            onClick={() => { void syncTeams(); }}
                             sx={{ gap: 1 }}
                             disabled={syncing}
                         >

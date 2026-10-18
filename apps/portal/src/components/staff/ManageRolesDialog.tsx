@@ -75,14 +75,16 @@ export function ManageRolesDialog({
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['staff'] });
-      queryClient.invalidateQueries({
-        queryKey: ['staff-roles', userId, organizationId],
-      });
       toast.success('Roles updated successfully');
       setPendingRoles(null);
       setHasChanges(false);
       onOpenChange(false);
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['staff'] }),
+        queryClient.invalidateQueries({
+        queryKey: ['staff-roles', userId, organizationId],
+      }),
+      ]);
     },
     onError: (err: unknown) => {
       prodConsole.error('Error updating roles:', err);

@@ -108,8 +108,8 @@ const ActivityAssessment: React.FC = () => {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['activity-assessments'] });
-      queryClient.invalidateQueries({ queryKey: ['activity-assessment-stats'] });
+      void queryClient.invalidateQueries({ queryKey: ['activity-assessments'] });
+      void queryClient.invalidateQueries({ queryKey: ['activity-assessment-stats'] });
       toast.success('Activity assessment recorded successfully');
       setIsRecordDialogOpen(false);
       setNewAssessment({

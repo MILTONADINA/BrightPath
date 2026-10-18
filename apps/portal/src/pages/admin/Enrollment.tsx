@@ -70,7 +70,7 @@ const Enrollment = () => {
                     <Button
                       variant="outline"
                       sx={{ width: '100%' }}
-                      onClick={() => navigate("/admin/data-tools?type=students")}
+                      onClick={() => { void navigate("/admin/data-tools?type=students"); /* navigate result is handled by the router */ }}
                     >
                       Import CSV
                     </Button>
@@ -92,7 +92,7 @@ const Enrollment = () => {
                   <Button
                     variant="outline"
                     sx={{ width: '100%' }}
-                    onClick={() => navigate("/students")}
+                    onClick={() => { void navigate("/students"); /* navigate result is handled by the router */ }}
                   >
                     Go to Student Directory
                   </Button>
@@ -108,7 +108,7 @@ const Enrollment = () => {
                 <Button
                   variant="outline"
                   sx={{ width: '100%', mt: 2 }}
-                  onClick={() => navigate("/students")}
+                  onClick={() => { void navigate("/students"); /* navigate result is handled by the router */ }}
                 >
                   View Student Directory
                 </Button>
@@ -152,7 +152,7 @@ const Enrollment = () => {
                     <Button
                       variant="outline"
                       sx={{ width: '100%' }}
-                      onClick={() => navigate("/admin/data-tools?type=staff")}
+                      onClick={() => { void navigate("/admin/data-tools?type=staff"); /* navigate result is handled by the router */ }}
                     >
                       Import CSV
                     </Button>
@@ -174,7 +174,7 @@ const Enrollment = () => {
                   <Button
                     variant="outline"
                     sx={{ width: '100%' }}
-                    onClick={() => navigate("/staff")}
+                    onClick={() => { void navigate("/staff"); /* navigate result is handled by the router */ }}
                   >
                     Go to Staff Directory
                   </Button>
@@ -190,7 +190,7 @@ const Enrollment = () => {
                 <Button
                   variant="outline"
                   sx={{ width: '100%', mt: 2 }}
-                  onClick={() => navigate("/staff")}
+                  onClick={() => { void navigate("/staff"); /* navigate result is handled by the router */ }}
                 >
                   View Staff Directory
                 </Button>

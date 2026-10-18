@@ -74,7 +74,7 @@ export function ClassTimetableTab() {
     }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (!timetable || timetable.length === 0) {
       toast({
         title: "No timetable data",
@@ -87,7 +87,7 @@ export function ClassTimetableTab() {
     const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
 
     try {
-      exportTimetableToExcel(timetable, className);
+      await exportTimetableToExcel(timetable, className);
       toast({
         title: "Export successful",
         description: "Timetable has been exported to Excel",
@@ -171,7 +171,7 @@ export function ClassTimetableTab() {
               </Button>
               <Button
                 variant="outline"
-                onClick={handleExportExcel}
+                onClick={() => { void handleExportExcel(); }}
                 disabled={!selectedClass || !timetable || timetable.length === 0}
               >
                 <TableChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -286,7 +286,7 @@ export function ClassTimetableTab() {
         open={generatorOpen}
         onOpenChange={setGeneratorOpen}
         onGenerated={() => {
-          refetch();
+          void refetch(); // void: react-query refetch does not reject by default
           toast({
             title: "Timetable generated",
             description: "The timetable has been generated and saved successfully",

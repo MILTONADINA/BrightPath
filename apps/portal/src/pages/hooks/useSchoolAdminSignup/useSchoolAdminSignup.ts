@@ -141,7 +141,7 @@ export function useSchoolAdminSignup() {
               description: "We've sent a confirmation link to " + normalizedEmail + ". Please verify your email, then sign in.",
             });
           }, 0);
-          navigate("/auth", { state: { email: normalizedEmail } });
+          void navigate("/auth", { state: { email: normalizedEmail } }); // void: navigate does not reject
           return;
         }
       }
@@ -196,7 +196,7 @@ export function useSchoolAdminSignup() {
         });
       }, 0);
 
-      navigate("/admin/dashboard");
+      void navigate("/admin/dashboard"); // void: navigate does not reject
     } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Signup error:", error);
@@ -227,7 +227,7 @@ export function useSchoolAdminSignup() {
               });
             }, 0);
             setTimeout(() => {
-              navigate("/auth", { state: { email: normalizedEmail } });
+              void navigate("/auth", { state: { email: normalizedEmail } }); // void: navigate does not reject
             }, 1500);
             return;
           }
@@ -237,7 +237,7 @@ export function useSchoolAdminSignup() {
               toast({ title: "Welcome Back!", description: "Redirecting to your dashboard..." });
             }, 0);
             setTimeout(() => {
-              navigate("/admin/dashboard");
+              void navigate("/admin/dashboard"); // void: navigate does not reject
             }, 1000);
             return;
           }

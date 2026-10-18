@@ -163,7 +163,7 @@ export default function OwnerOnboarding() {
 
         if (!user) {
           prodConsole.log('[OwnerOnboarding] No user, redirecting to auth');
-          navigate("/auth");
+          void navigate("/auth"); // navigate never rejects
           return;
         }
 
@@ -181,7 +181,7 @@ export default function OwnerOnboarding() {
           if (existingState?.completed_at && !resumeCompleted) {
             // Already completed, redirect to dashboard
             prodConsole.log('[OwnerOnboarding] Already complete, redirecting to dashboard');
-            navigate("/dashboard", { replace: true });
+            void navigate("/dashboard", { replace: true }); // navigate never rejects
             return;
           }
         } catch (apiError) {
@@ -193,11 +193,11 @@ export default function OwnerOnboarding() {
       } catch (error) {
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Error checking onboarding status:", error);
-        navigate("/auth");
+        void navigate("/auth"); // navigate never rejects
       }
     };
 
-    checkOnboardingCompletion();
+    void checkOnboardingCompletion(); // its body is fully wrapped in try/catch, so it cannot reject unhandled
   }, [navigate, resumeCompleted]);
 
   if (isChecking) {

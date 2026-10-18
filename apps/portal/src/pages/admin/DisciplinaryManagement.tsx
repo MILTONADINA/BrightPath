@@ -101,24 +101,26 @@ export default function DisciplinaryManagement() {
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
+      e.preventDefault();
+      try {
         if (editingIncidentId) {
-            // student_id is immutable; reported_by is derived server-side.
-            const { student_id: _student_id, ...editable } = formData;
-            await updateIncidentMutation.mutateAsync({
-                id: editingIncidentId,
-                ...editable,
-            });
-        } else {
-            // reported_by is set server-side from req.user.sub.
-            await createIncidentMutation.mutateAsync({
-                ...formData,
-                status: 'reported',
-            });
-        }
-
+              // student_id is immutable; reported_by is derived server-side.
+              const { student_id: _student_id, ...editable } = formData;
+              await updateIncidentMutation.mutateAsync({
+                  id: editingIncidentId,
+                  ...editable,
+              });
+          } else {
+              // reported_by is set server-side from req.user.sub.
+              await createIncidentMutation.mutateAsync({
+                  ...formData,
+                  status: 'reported',
+              });
+          }
         setIncidentDialogOpen(false);
+      } catch {
+        // useCreateIncident / useUpdateIncident onError already toasts the failure; keep the dialog open
+      }
     };
 
     const isSubmitting = createIncidentMutation.isPending || updateIncidentMutation.isPending;
@@ -279,7 +281,7 @@ export default function DisciplinaryManagement() {
                 onOpenChange={setIncidentDialogOpen}
                 formData={formData}
                 onFormDataChange={setFormData}
-                onSubmit={handleSubmit}
+                onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}
                 isSubmitting={isSubmitting}
                 isEditing={!!editingIncidentId}
                 students={students}

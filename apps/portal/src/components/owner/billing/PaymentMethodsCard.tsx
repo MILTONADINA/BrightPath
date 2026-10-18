@@ -201,7 +201,7 @@ export function PaymentMethodsCard() {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Switch
                     checked={isEnabled}
-                    onCheckedChange={() => toggleMethod(method.id)}
+                    onCheckedChange={() => { void toggleMethod(method.id); /* toggleMethod catches its own errors */ }}
                     disabled={method.requiresSetup && !isConfigured}
                   />
                   <Label sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>

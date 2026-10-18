@@ -3,6 +3,7 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { useNetworkStatus } from '@/hooks/useOffline';
 import { Box } from "@mui/material";
+import { reportActionError } from "@/components/shared/guardAction";
 
 interface PullToRefreshProps {
     onRefresh: () => Promise<void>;
@@ -43,6 +44,8 @@ export function PullToRefresh({ onRefresh, children, threshold = 80 }: PullToRef
             setRefreshing(true);
             try {
                 await onRefresh();
+            } catch (error) {
+                reportActionError(error, "Refresh failed");
             } finally {
                 setRefreshing(false);
             }
@@ -59,7 +62,7 @@ export function PullToRefresh({ onRefresh, children, threshold = 80 }: PullToRef
         <Box
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
+            onTouchEnd={() => { void handleTouchEnd(); /* handleTouchEnd catches its own errors */ }}
             sx={{ position: 'relative' }}
         >
             {/* Pull indicator */}

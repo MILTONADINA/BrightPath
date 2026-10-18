@@ -166,8 +166,8 @@ jobs:
       - name: Prove the freshness guard fails closed
         run: |
           set -uo pipefail
-          out=$(node --test --test-reporter=tap scripts/check-openapi-freshness.test.mjs 2>&1)
-          rc=$?
+          rc=0
+          out=$(node --test --test-reporter=tap scripts/check-openapi-freshness.test.mjs 2>&1) || rc=$?
           printf '%s\n' "$out"
           tests=$(printf '%s\n' "$out" | awk '/^# tests [0-9]+$/ { print $3 }' | tail -1)
           pass=$(printf '%s\n' "$out" | awk '/^# pass [0-9]+$/ { print $3 }' | tail -1)

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "algorithm": "file-rule-normalized-line-text-multiset-v1",
+  "rules": [
+    "@typescript-eslint/no-floating-promises",
+    "@typescript-eslint/no-misused-promises"
+  ],
+  "total": 0,
+  "entries": []
+}

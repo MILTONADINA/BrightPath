@@ -187,7 +187,7 @@ function CreateHouseDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                 </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={!formData.name}>Create House</Button>
+                    <Button onClick={() => { void handleSubmit(); }} disabled={!formData.name}>Create House</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -288,7 +288,7 @@ function AwardPointsDialog({
                 </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={!formData.house_id || !formData.reason || formData.points === 0}>
+                    <Button onClick={() => { void handleSubmit(); }} disabled={!formData.house_id || !formData.reason || formData.points === 0}>
                         {formData.points < 0 ? 'Deduct Points' : 'Award Points'}
                     </Button>
                 </DialogFooter>

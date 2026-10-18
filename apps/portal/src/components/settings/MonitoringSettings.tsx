@@ -232,7 +232,7 @@ export function MonitoringSettings() {
           />
         )}
 
-        <Button onClick={handleSave} disabled={isSaving || !configQuery.isSuccess}>
+        <Button onClick={() => { void handleSave(); }} disabled={isSaving || !configQuery.isSuccess}>
           {isSaving ? 'Saving...' : 'Save Monitoring Settings'}
         </Button>
 

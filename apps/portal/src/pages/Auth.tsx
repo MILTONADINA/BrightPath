@@ -34,7 +34,7 @@ function Auth() {
 
   const safeNavigate = (path: string) => {
     try {
-      navigate(path);
+      void navigate(path); // navigate result is handled by the router
     } catch (error) {
       prodConsole.error("[Auth] Navigation error:", error);
       setTimeout(() => {
@@ -133,7 +133,7 @@ function Auth() {
         resetEmail={resetEmail}
         setResetEmail={setResetEmail}
         isResettingPassword={isResettingPassword}
-        handlePasswordReset={handlePasswordReset}
+        handlePasswordReset={(a0) => { void handlePasswordReset(a0); /* handlePasswordReset catches its own errors */ }}
         onBack={() => setShowPasswordReset(false)}
       />
     );
@@ -198,7 +198,7 @@ function Auth() {
         {/* Email/password form */}
         <Box
           component="form"
-          onSubmit={handleLogin}
+          onSubmit={(e) => { void handleLogin(e); /* handleLogin catches its own errors */ }}
           noValidate
           sx={{ display: "flex", flexDirection: "column", gap: 2 }}
         >

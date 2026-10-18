@@ -40,7 +40,7 @@ export default function OwnerSchoolDetail() {
     <Button
       variant="outlined"
       startIcon={<ArrowBackIcon />}
-      onClick={() => navigate("/owner/schools")}
+      onClick={() => { void navigate("/owner/schools"); /* void: router navigation does not reject unhandled */ }}
     >
       Back to schools
     </Button>

@@ -1,3 +1,4 @@
+import { prodConsole } from "@/lib/production-logger";
 import { useState, useEffect } from "react";
 import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients, useSendCommunication } from "@/hooks/useCommunication";
 import { useClassSections } from "@/hooks/useAcademicData";
@@ -123,9 +124,7 @@ export function useCommunicationDialog({
       await sendMutation.mutateAsync(result.id);
       onOpenChange(false);
     } catch (error) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Failed to create communication:', error);
-      });
+      prodConsole.error('Failed to create communication:', error);
     }
   };
 
@@ -178,6 +177,7 @@ export function useCommunicationDialog({
       if (isGroupResolutionUnavailable(error)) return;
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error selecting students by class:", error);
+      toast({ title: "Selection failed", description: "Could not select students for that class. Please try again.", variant: "destructive" });
     }
   };
 
@@ -195,6 +195,7 @@ export function useCommunicationDialog({
       if (isGroupResolutionUnavailable(error)) return;
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error selecting staff by department:", error);
+      toast({ title: "Selection failed", description: "Could not select staff for that department. Please try again.", variant: "destructive" });
     }
   };
 

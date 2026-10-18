@@ -71,6 +71,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Rate limiter for login attempts: 5 attempts per 15 minutes
   const loginRateLimiter = new RateLimiter("login", 5, 15 * 60 * 1000);
 
+  // Stable void-returning adapter: navigate() may return a promise that never rejects.
+  const navigateVoid = useCallback(
+    (path: string, options?: { replace?: boolean }) => {
+      void navigate(path, options);
+    },
+    [navigate],
+  );
+
   // Profile + roles fetching (extracted)
   const {
     fetchUserData: loadUserData,
@@ -82,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser,
     setSession,
     setIsLoading,
-    navigate,
+    navigate: navigateVoid,
   });
   const fetchUserData = useCallback(
     async (...args: Parameters<typeof loadUserData>) => {
@@ -184,7 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setRoles([]);
     resetAuthorityVersion();
-    navigate("/", { replace: true });
+    void navigate("/", { replace: true }); // navigate never rejects
   };
 
   const refreshToken = async () => {

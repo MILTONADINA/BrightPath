@@ -1,3 +1,4 @@
+import { prodConsole } from "@/lib/production-logger";
 import { useState } from 'react';
 import CancelIcon from '@mui/icons-material/Cancel';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -66,9 +67,7 @@ function QuickValidationPanel() {
         variant: failed === 0 ? 'default' : 'destructive',
       });
     } catch (error: unknown) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Validation failed:', error);
-      });
+      prodConsole.error('Validation failed:', error);
       toast({
         title: 'Validation Failed',
         description: getErrorMessage(error),
@@ -124,7 +123,7 @@ function QuickValidationPanel() {
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button onClick={runValidation} disabled={isRunning} sx={{ flex: 1 }}>
+          <Button onClick={() => { void runValidation(); }} disabled={isRunning} sx={{ flex: 1 }}>
             {isRunning ? (
               <>
                 <CircularProgress size={16} sx={{ mr: 1 }} />

@@ -106,7 +106,7 @@ export function StudentImport({ onComplete, correlationId }: StudentImportProps)
           validationErrors.length === 0 &&
           !importResult && (
             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <Button onClick={handleImport} disabled={isImporting}>
+              <Button onClick={() => { void handleImport(); }} disabled={isImporting}>
                 {isImporting && (
                   <CircularProgress size={16} sx={{ mr: 1 }} />
                 )}

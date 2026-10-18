@@ -71,10 +71,12 @@ export function useMarkNotificationAsRead() {
       return notificationsApi.markAsRead(notificationId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
-      });
+      }),
+      ]);
     },
     onError: (error: Error) => {
       toast.error(`Failed to mark notification as read: ${error.message}`);
@@ -92,10 +94,12 @@ export function useMarkAllNotificationsAsRead() {
       return notificationsApi.markAllAsRead(profile.id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
-      });
+      }),
+      ]);
       toast.success("All notifications marked as read");
     },
     onError: (error: Error) => {
@@ -113,10 +117,12 @@ export function useDeleteNotification() {
       return notificationsApi.deleteNotification(notificationId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
-      });
+      }),
+      ]);
       toast.success("Notification deleted");
     },
     onError: (error: Error) => {

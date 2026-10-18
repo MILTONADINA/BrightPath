@@ -66,7 +66,7 @@ export function CustomPlanBuilder() {
       .filter(([_, enabled]) => enabled)
       .map(([key]) => featurePricingMap[key as keyof typeof featurePricingMap].name);
 
-    navigate("/school-admin/signup", {
+    void navigate("/school-admin/signup", { // void: router navigation does not reject unhandled
       state: {
         customPlan: {
           type: planType,

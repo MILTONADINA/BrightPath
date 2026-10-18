@@ -14,7 +14,7 @@ export default function SessionAwareIndex() {
 
   useEffect(() => {
     if (user) {
-      navigate("/auth", { replace: true });
+      void navigate("/auth", { replace: true }); // void: router navigation does not reject unhandled
     }
   }, [navigate, user]);
 

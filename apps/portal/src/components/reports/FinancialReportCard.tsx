@@ -199,7 +199,7 @@ export function FinancialReportCard() {
                 }}
               />
               <Button
-                onClick={handleExport}
+                onClick={() => { void handleExport(); }}
                 disabled={
                   tenantConfigLoading ||
                   financialQuery.isLoading ||

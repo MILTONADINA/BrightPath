@@ -220,7 +220,7 @@ export function BankTransferVerification() {
           request={selectedRequest}
           verificationNotes={verificationNotes}
           onNotesChange={setVerificationNotes}
-          onVerify={handleVerify}
+          onVerify={(id, action) => { void handleVerify(id, action); }}
           onCancel={() => setSelectedRequest(null)}
           isVerifying={isVerifying}
         />

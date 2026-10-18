@@ -13,6 +13,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { StudentWithFullProfile } from "@/types/database";
 import { BulkPartialResultAlert } from "@/components/shared/BulkPartialResultAlert";
+import { prodConsole } from "@/lib/production-logger";
 
 interface BulkEnrollDialogProps {
   open: boolean;
@@ -51,31 +52,36 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
   const gradeLevelId = selectedSection?.grade_level_id ?? "";
 
   const handleSubmit = async () => {
-    if (!classSectionId || !academicYearId || !gradeLevelId) {
-      return;
+    try {
+      if (!classSectionId || !academicYearId || !gradeLevelId) {
+        return;
+      }
+
+      const result = await bulkEnrollMutation.mutateAsync({
+        studentIds: selectedStudentIds,
+        classSectionId,
+        gradeLevelId,
+        academicYearId,
+      });
+
+      if (result.failed > 0) {
+        setSelectedStudentIds(
+          result.outcomes
+            .filter((outcome) => outcome.status === "failed")
+            .map((outcome) => outcome.requestedId),
+        );
+        return;
+      }
+
+      bulkEnrollMutation.reset?.();
+      onOpenChange(false);
+      setSelectedStudentIds([]);
+      setClassSectionId("");
+      setAcademicYearId("");
+    } catch (error: unknown) {
+      // useBulkEnrollStudents.onError already toasts; log for diagnostics.
+      prodConsole.error("[BulkEnrollDialog] Submit failed:", error);
     }
-
-    const result = await bulkEnrollMutation.mutateAsync({
-      studentIds: selectedStudentIds,
-      classSectionId,
-      gradeLevelId,
-      academicYearId,
-    });
-
-    if (result.failed > 0) {
-      setSelectedStudentIds(
-        result.outcomes
-          .filter((outcome) => outcome.status === "failed")
-          .map((outcome) => outcome.requestedId),
-      );
-      return;
-    }
-
-    bulkEnrollMutation.reset?.();
-    onOpenChange(false);
-    setSelectedStudentIds([]);
-    setClassSectionId("");
-    setAcademicYearId("");
   };
 
   return (
@@ -167,7 +173,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
             Cancel
           </Button>
           <Button
-            onClick={handleSubmit}
+            onClick={() => { void handleSubmit(); }}
             disabled={
               selectedStudentIds.length === 0 ||
               !classSectionId ||

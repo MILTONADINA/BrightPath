@@ -38,7 +38,7 @@ export function useUserSessions() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
       toast({ title: "Session Revoked", description: "The session has been successfully revoked" });
     },
     onError: (error: Error) => {
@@ -66,7 +66,7 @@ export function useUserSessions() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
       toast({ title: "All Sessions Revoked", description: "All active sessions have been terminated" });
     },
     onError: (error: Error) => {

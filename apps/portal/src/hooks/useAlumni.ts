@@ -102,9 +102,11 @@ export function useCreateAlumni() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['alumni'] });
-      queryClient.invalidateQueries({ queryKey: ['alumni-stats'] });
       toast.success('Alumni record created');
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['alumni'] }),
+        queryClient.invalidateQueries({ queryKey: ['alumni-stats'] }),
+      ]);
     },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
@@ -171,9 +173,11 @@ export function useCreateAlumniEvent() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['alumni-events'] });
-      queryClient.invalidateQueries({ queryKey: ['alumni-stats'] });
       toast.success('Event created');
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['alumni-events'] }),
+        queryClient.invalidateQueries({ queryKey: ['alumni-stats'] }),
+      ]);
     },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });

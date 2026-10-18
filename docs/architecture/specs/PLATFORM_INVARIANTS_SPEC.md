@@ -308,8 +308,8 @@ check passing after a table is dropped from the replayed database.
 R122 migration required `public.public_users`, which is only a Prisma model name, and
 no environment (new production project, disaster recovery, CI, local E2E) could be
 rebuilt. A replay-versus-Prisma diff also found three indexes present in the hosted
-schema and in no migration, plus 80 divergent definitions (plus 2 index-attribute divergences found by the attribute sweep, listed as Section 3), of which 75 have a hosted state that cannot be
-determined from the repository (the other 5 are decided by a committed migration).
+schema and in no migration, plus 82 divergent definitions (62 columns, 5 columns, 13 foreign keys and 2 indexes), of which only the 62 in Section 2 have a hosted state that cannot be
+determined from the repository (the other 20 are decided by a committed migration; Section 1).
 
 **Enforced by:** `scripts/check-migration-replay.sh` (replay from an empty database,
 Prisma introspection, and the structural diff in `scripts/lib/prisma-schema-drift.mjs`

@@ -37,9 +37,11 @@ fk_mismatch public.refunds(approved_by)->auth.users(id) expected=[del=Restrict u
 fk_mismatch public.refunds(requested_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:12837 states ON DELETE SetNull; schema.prisma disagrees
 fk_mismatch public.student_enrollments(grade_level_id)->public.grade_levels(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]  # 20260117000000_baseline.sql:13194 states ON DELETE Restrict; schema.prisma disagrees
 fk_mismatch public.security_audit_events(user_id)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:13833 states ON DELETE SetNull; schema.prisma disagrees
+missing_index public.behavior_incidents @@index([deleted_at])  # 20260612120000_behavior_incidents_soft_delete.sql:13 states idx_behavior_incidents_deleted_at as a partial index (deleted_at) WHERE deleted_at IS NOT NULL; schema.prisma:960 has a plain @@index([deleted_at])
+missing_index public.transport_trips @@index([tenant_id,trip_date])  # 20260714091000_create_transport_trips_fuel_logs.sql:32 drops and recreates the table, :63 states idx_transport_trips_date ON (tenant_id, trip_date DESC); schema.prisma:5396 has ascending @@index([tenant_id, trip_date])
 #
 # ======================================================================
-# SECTION 2 - UNKNOWN-NEEDS-HOSTED-DUMP
+# SECTION 2 - UNKNOWN-NEEDS-HOSTED-DUMP (the only section that needs a hosted dump)
 # ======================================================================
 # No committed migration decides these. Two causes are indistinguishable from the
 # repo alone:
@@ -112,16 +114,3 @@ column_mismatch public.suppliers.tax_id expected=[String?] actual=[String? @db.V
 column_mismatch public.suppliers.payment_terms expected=[String?] actual=[String? @db.VarChar(100)]
 column_mismatch public.suppliers.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
 column_mismatch public.suppliers.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
-#
-# ======================================================================
-# SECTION 3 - INDEX ATTRIBUTES (surfaced by the INV-VERIFY-013 class sweep)
-# ======================================================================
-# Until the sweep the diff dropped index sort order and partial-index predicates, so
-# these two were silently equal. The replayed DB has a DIFFERENT index than the hosted
-# introspection under the same name (UNKNOWN-NEEDS-HOSTED-DUMP; no migration decides it
-# because CREATE INDEX IF NOT EXISTS was a no-op where the name already existed):
-#   idx_behavior_incidents_deleted_at  replay: btree (deleted_at) WHERE (deleted_at IS NOT NULL)
-#   idx_transport_trips_date           replay: btree (tenant_id, trip_date DESC)
-# Delete a line as soon as schema.prisma and the migrations agree.
-missing_index public.behavior_incidents @@index([deleted_at])
-missing_index public.transport_trips @@index([tenant_id,trip_date])

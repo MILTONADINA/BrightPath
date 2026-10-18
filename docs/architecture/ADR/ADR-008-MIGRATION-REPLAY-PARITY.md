@@ -49,7 +49,7 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   by `20260731202700`); others are hosted-vs-migration divergence (tables that pre-date
   migrations, where `CREATE TABLE IF NOT EXISTS` was a no-op). Which side is right needs a
   hosted `pg_dump --schema-only`. They are listed in
-  `scripts/migration-replay-known-divergence.txt`. Section 1 (18 lines: 5 column lines plus 13 `fk_mismatch` lines, each stated outright by `20260117000000_baseline.sql` (e.g. `:11025` `audit_logs_user_id_fkey ... ON DELETE SET NULL`) while `schema.prisma` disagrees; incl. `conversation_messages.client_message_id`: `20260731202700` widens it to varchar(255), `schema.prisma` still says 64) is DECIDED BY THE
+  `scripts/migration-replay-known-divergence.txt`. Section 1 (20 lines: 5 column lines, 13 `fk_mismatch` lines and 2 `missing_index` lines, each stated outright by `20260117000000_baseline.sql` (e.g. `:11025` `audit_logs_user_id_fkey ... ON DELETE SET NULL`) while `schema.prisma` disagrees; incl. `conversation_messages.client_message_id`: `20260731202700` widens it to varchar(255), `schema.prisma` still says 64) is DECIDED BY THE
   REPO: a committed migration states the target (`20260324000001` SET NOT NULL on
   `audit_logs`/`dormitory_rooms`/`hostel_rooms` `tenant_id`; `invoices.balance` is a Prisma `dbgenerated` default
   no plain column DEFAULT can reproduce), so they need an owner decision (refresh
@@ -100,13 +100,15 @@ Deliberately NOT compared:
 - Back-relation fields (not columns); `@@fulltext`/`type` composite blocks (not PostgreSQL).
 
 Running the full class sweep on this base surfaced two index divergences the old diff hid
-(sort order and a partial predicate); they are Section 3 of the known-divergence list.
+(sort order and a partial predicate); they are in Section 1 of the known-divergence list,
+because committed migrations state both definitions (`20260612120000` partial index,
+`20260714091000:63` `trip_date DESC`) and `schema.prisma` disagrees.
 
 Gate number: the gate is `[29]` in `scripts/ci-local-gates.sh` because the base ends at `[28]`
 (AGENTS.md/CLAUDE.md say "29 gates"). No registry in the repo assigns this gate any other number.
 
-Known-divergence list honesty: ONLY Sections 2 and 3 are UNKNOWN-NEEDS-HOSTED-DUMP. Section 1
-(18 lines) is an owner DECISION (refresh schema.prisma or confirm hosted), not a dump.
+Known-divergence list honesty: ONLY Section 2 (62 lines) is UNKNOWN-NEEDS-HOSTED-DUMP. Section 1
+(20 lines) is an owner DECISION (refresh schema.prisma or confirm hosted), not a dump.
 
 ## Not derivable from schema.prisma (UNKNOWN-NEEDS-HOSTED-DUMP)
 

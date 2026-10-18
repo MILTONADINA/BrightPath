@@ -13,8 +13,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
-  ApiResponse,
   ApiParam,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -24,6 +24,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDriverDto, UpdateDriverDto } from './dto/transport.dto';
 import { TransportDriverRowDto } from './dto/transport-driver-response.dto';
+import {
+  TransportDriverDetailDto,
+  TransportDriverPageResponseDto,
+} from './dto/transport-fleet-response.dto';
 import { ListTransportDriversQueryDto } from './dto/list-transport-drivers-query.dto';
 import { TRANSPORT_DRIVER_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
@@ -61,7 +65,7 @@ export class TransportDriversController {
   @Get('drivers')
   @Roles(...TRANSPORT_DRIVER_LIST_ROLES)
   @ApiOperation({ summary: 'List all drivers' })
-  @ApiResponse({ status: 200, description: 'List of drivers' })
+  @ApiOkResponse({ type: TransportDriverPageResponseDto })
   @TransportValidationResponse()
   findAllDrivers(
     @Req() req: Request,
@@ -81,7 +85,7 @@ export class TransportDriversController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get driver by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Driver details' })
+  @ApiOkResponse({ type: TransportDriverDetailDto })
   @TransportByIdErrors('Driver')
   findDriver(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
@@ -96,7 +100,7 @@ export class TransportDriversController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update a driver' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Driver updated' })
+  @ApiOkResponse({ type: TransportDriverRowDto })
   @TransportByIdErrors('Driver')
   updateDriver(
     @Param('id', ParseUUIDPipe) id: string,

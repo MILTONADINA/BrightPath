@@ -37,6 +37,7 @@ import {
 } from './transport-route-stops-helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import { TransportDeleteResponse } from './transport-conflict-response.swagger';
+import { RouteStopResponse } from './transport-write-response.swagger';
 import { TransportByIdErrors } from './transport-client-error-response.swagger';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
@@ -50,8 +51,7 @@ export class TransportRouteStopsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Add a stop to a route' })
   @ApiParam({ name: 'routeId', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Route stop added' })
-  @TransportByIdErrors('Route')
+  @RouteStopResponse(201, 'Route')
   addRouteStop(
     @Param('routeId', ParseUUIDPipe) routeId: string,
     @Body() data: CreateRouteStopDto,
@@ -70,8 +70,7 @@ export class TransportRouteStopsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update a route stop' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Route stop updated' })
-  @TransportByIdErrors('Route stop')
+  @RouteStopResponse(200, 'Route stop')
   updateRouteStop(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateRouteStopDto,

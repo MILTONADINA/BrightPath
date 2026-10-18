@@ -14,6 +14,7 @@ import {
   TransportConflictResponse,
   TransportUnavailableResponse,
 } from './transport-conflict-response.swagger';
+import { TransportVehicleListItemDto } from './dto/transport-fleet-response.dto';
 import {
   TransportRouteDetailResponseDto,
   TransportRoutePageResponseDto,
@@ -40,6 +41,8 @@ export function TransportVehicleListResponse(): MethodDecorator {
     ApiOperation({ summary: 'List vehicles (one page)' }),
     ApiOkResponse({
       description: 'One page of vehicles, ordered by registration',
+      type: TransportVehicleListItemDto,
+      isArray: true,
     }),
     TransportValidationResponse(),
   );

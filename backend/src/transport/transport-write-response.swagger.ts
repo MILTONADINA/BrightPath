@@ -10,6 +10,8 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { AssignmentPageResponseDto } from './dto/transport.dto';
+import { TransportRouteStopRowDto } from './dto/transport-read-response.dto';
+import { TransportDriverVehicleAssignmentRowDto } from './dto/transport-fleet-response.dto';
 import {
   AlightingResponseDto,
   AssignStudentResponseDto,
@@ -79,9 +81,28 @@ export const TransportDriverAssignmentResponse = (
   description: string,
 ): MethodDecorator =>
   applyDecorators(
-    ApiResponse({ status, description }),
+    ApiResponse({
+      status,
+      description,
+      type: TransportDriverVehicleAssignmentRowDto,
+    }),
     TransportByIdErrors('Driver, vehicle or assignment'),
     TransportForbiddenResponse('tenant_required'),
+  );
+
+/** POST add / PATCH update of a route stop: the stop row. */
+export const TransportRouteStopResponse = (
+  status: 200 | 201,
+): MethodDecorator => ApiResponse({ status, type: TransportRouteStopRowDto });
+
+/** POST add / PATCH update of a route stop: the stop row, or the 400/404 for the route or stop. */
+export const RouteStopResponse = (
+  status: 200 | 201,
+  entity: 'Route' | 'Route stop',
+): MethodDecorator =>
+  applyDecorators(
+    ApiResponse({ status, type: TransportRouteStopRowDto }),
+    TransportByIdErrors(entity),
   );
 
 /** DELETE /transport/assignments/:id */

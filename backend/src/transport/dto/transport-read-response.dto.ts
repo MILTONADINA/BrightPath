@@ -15,8 +15,8 @@ export class VehicleRecordsVerdictDto {
   blockers!: VehicleBlockerDto[];
 }
 
-/** A vehicle row together with its records status. */
-export class TransportVehicleWithRecordsResponseDto {
+/** A transport_vehicles row as the wire carries it. */
+export class TransportVehicleRowDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
@@ -42,6 +42,10 @@ export class TransportVehicleWithRecordsResponseDto {
   current_mileage!: number | null;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updated_at!: string;
+}
+
+/** A vehicle row together with its records status. */
+export class TransportVehicleWithRecordsResponseDto extends TransportVehicleRowDto {
   @ApiProperty({ type: () => VehicleRecordsVerdictDto })
   records!: VehicleRecordsVerdictDto;
 }

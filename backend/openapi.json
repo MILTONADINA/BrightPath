@@ -28428,7 +28428,39 @@
         ],
         "responses": {
           "200": {
-            "description": "One page of vehicles, ordered by registration"
+            "description": "One page of vehicles, ordered by registration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TransportVehicleListItemDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
@@ -29016,7 +29048,36 @@
         ],
         "responses": {
           "200": {
-            "description": "List of drivers"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportDriverPageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
@@ -29052,7 +29113,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Driver details"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportDriverDetailDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
@@ -29099,7 +29189,36 @@
         },
         "responses": {
           "200": {
-            "description": "Driver updated"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportDriverRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
@@ -29377,7 +29496,36 @@
         },
         "responses": {
           "201": {
-            "description": "Route stop added"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportRouteStopRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
@@ -29426,7 +29574,36 @@
         },
         "responses": {
           "200": {
-            "description": "Route stop updated"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportRouteStopRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
@@ -29737,7 +29914,36 @@
         },
         "responses": {
           "201": {
-            "description": "Driver assigned to vehicle"
+            "description": "Driver assigned to vehicle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportDriverVehicleAssignmentRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
@@ -29779,7 +29985,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Assignment ended"
+            "description": "Assignment ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportDriverVehicleAssignmentRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
@@ -79446,6 +79681,226 @@
           "updated_at"
         ]
       },
+      "TransportDriverSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "license_number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "phone",
+          "license_number",
+          "status"
+        ]
+      },
+      "TransportVehicleAssignmentWithDriverDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "driver_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assignment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "is_primary": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transport_drivers": {
+            "$ref": "#/components/schemas/TransportDriverSummaryDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "driver_id",
+          "vehicle_id",
+          "route_id",
+          "assignment_date",
+          "end_date",
+          "is_primary",
+          "notes",
+          "created_at",
+          "updated_at",
+          "transport_drivers"
+        ]
+      },
+      "TransportVehicleListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicle_registration": {
+            "type": "string"
+          },
+          "vehicle_type": {
+            "type": "string"
+          },
+          "make": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "year": {
+            "type": "number",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number"
+          },
+          "insurance_policy": {
+            "type": "string",
+            "nullable": true
+          },
+          "insurance_expiry": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_service_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "next_service_due": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "condition": {
+            "type": "string",
+            "nullable": true
+          },
+          "fuel_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "current_mileage": {
+            "type": "number",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service_due": {
+            "type": "boolean",
+            "description": "Derived: next_service_due has arrived (tenant-local day)"
+          },
+          "driver_vehicle_assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportVehicleAssignmentWithDriverDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "vehicle_registration",
+          "vehicle_type",
+          "make",
+          "model",
+          "year",
+          "capacity",
+          "insurance_policy",
+          "insurance_expiry",
+          "last_service_date",
+          "next_service_due",
+          "status",
+          "condition",
+          "fuel_type",
+          "notes",
+          "current_mileage",
+          "created_at",
+          "updated_at",
+          "service_due",
+          "driver_vehicle_assignments"
+        ]
+      },
       "UpdateVehicleDto": {
         "type": "object",
         "properties": {
@@ -79708,6 +80163,330 @@
           "notes",
           "created_at",
           "updated_at"
+        ]
+      },
+      "TransportVehicleRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicle_registration": {
+            "type": "string"
+          },
+          "vehicle_type": {
+            "type": "string"
+          },
+          "make": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "year": {
+            "type": "number",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number"
+          },
+          "insurance_policy": {
+            "type": "string",
+            "nullable": true
+          },
+          "insurance_expiry": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_service_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "next_service_due": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "condition": {
+            "type": "string",
+            "nullable": true
+          },
+          "fuel_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "current_mileage": {
+            "type": "number",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "vehicle_registration",
+          "vehicle_type",
+          "make",
+          "model",
+          "year",
+          "capacity",
+          "insurance_policy",
+          "insurance_expiry",
+          "last_service_date",
+          "next_service_due",
+          "status",
+          "condition",
+          "fuel_type",
+          "notes",
+          "current_mileage",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "TransportDriverAssignmentWithVehicleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "driver_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assignment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "is_primary": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transport_vehicles": {
+            "$ref": "#/components/schemas/TransportVehicleRowDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "driver_id",
+          "vehicle_id",
+          "route_id",
+          "assignment_date",
+          "end_date",
+          "is_primary",
+          "notes",
+          "created_at",
+          "updated_at",
+          "transport_vehicles"
+        ]
+      },
+      "TransportDriverDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "national_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "license_number": {
+            "type": "string"
+          },
+          "license_expiry": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "license_class": {
+            "type": "string",
+            "nullable": true
+          },
+          "date_of_birth": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "hire_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "emergency_contact_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "emergency_contact_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "driver_vehicle_assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportDriverAssignmentWithVehicleDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "staff_id",
+          "first_name",
+          "last_name",
+          "phone",
+          "national_id",
+          "license_number",
+          "license_expiry",
+          "license_class",
+          "date_of_birth",
+          "hire_date",
+          "emergency_contact_name",
+          "emergency_contact_phone",
+          "status",
+          "notes",
+          "created_at",
+          "updated_at",
+          "driver_vehicle_assignments"
+        ]
+      },
+      "TransportDriverPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "hasMore"
+        ]
+      },
+      "TransportDriverPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportDriverDetailDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/TransportDriverPageMetaDto"
+          }
+        },
+        "required": [
+          "items",
+          "meta"
         ]
       },
       "UpdateDriverDto": {
@@ -80475,6 +81254,70 @@
         },
         "required": [
           "vehicleId"
+        ]
+      },
+      "TransportDriverVehicleAssignmentRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "driver_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assignment_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "is_primary": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "driver_id",
+          "vehicle_id",
+          "route_id",
+          "assignment_date",
+          "end_date",
+          "is_primary",
+          "notes",
+          "created_at",
+          "updated_at"
         ]
       },
       "RecordIncidentDto": {

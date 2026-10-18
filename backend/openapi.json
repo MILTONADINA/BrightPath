@@ -4071,6 +4071,9 @@
           "401": {
             "description": "Unauthorized"
           },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Staff member not found"
           },
@@ -22423,10 +22426,42 @@
         ],
         "responses": {
           "200": {
-            "description": "Leave-request approval count returned"
+            "description": "Leave-request approval count returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalLeaveRequestsCountDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           },
           "404": {
             "description": "Leave management is not enabled"
@@ -79556,6 +79591,19 @@
           "recipient_type",
           "subject",
           "htmlContent"
+        ]
+      },
+      "PrincipalLeaveRequestsCountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "minimum": 0,
+            "example": 3
+          }
+        },
+        "required": [
+          "count"
         ]
       },
       "PendingAssessmentDto": {

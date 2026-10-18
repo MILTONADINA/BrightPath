@@ -17,6 +17,7 @@ import {
   PrincipalApprovalCountQueryDto,
   PrincipalOrphanedHodQueryDto,
 } from './dto/principal-query.dto';
+import { PrincipalLeaveRequestsCountDto } from './dto/principal-approvals-page.dto';
 
 type AuthedReq = RoleScopedRequest;
 
@@ -103,8 +104,10 @@ export class PrincipalController {
   @ApiResponse({
     status: 200,
     description: 'Leave-request approval count returned',
+    type: PrincipalLeaveRequestsCountDto,
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'Leave management is not enabled' })
   @ApiResponse({ status: 503, description: 'Feature authority unavailable' })
   async leaveRequestsCount(

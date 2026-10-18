@@ -92,3 +92,9 @@ export class PendingLeaveRequestPageDto {
   data!: PendingLeaveRequestDto[];
   @ApiProperty({ type: ApprovalsPageMetaDto }) meta!: ApprovalsPageMetaDto;
 }
+
+/** Pending staff leave-request approval count. */
+export class PrincipalLeaveRequestsCountDto {
+  @ApiProperty({ minimum: 0, example: 3 })
+  count!: number;
+}

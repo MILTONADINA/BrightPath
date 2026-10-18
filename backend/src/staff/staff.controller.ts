@@ -115,6 +115,7 @@ export class StaffController {
   @ApiResponse({ status: 200, description: 'Staff member updated' })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'Staff member not found' })
   @ApiResponse({ status: 503, description: 'Feature authority unavailable' })
   update(

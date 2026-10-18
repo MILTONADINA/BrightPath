@@ -291,9 +291,11 @@ Changed legacy tables (expand only; nothing is dropped or rewritten):
   migration drops every policy on them and applies the same deny-all policy and
   client privilege revoke as the new tables.
 - `staff.employment_status` loses its `DEFAULT 'probation'` (second migration);
-  the column stays NOT NULL. Apply that migration only after the
-  `bulk-import-execute` edge function, which now writes `'active'` explicitly,
-  is deployed.
+  the column stays NOT NULL. The NestJS writers (`staff-core-create.helper.ts`
+  and `misc-staff-import-write.service.ts`) write `'active'` explicitly; the
+  `bulk-import-execute` edge function no longer inserts into `public.staff`, so
+  the migration needs no deploy ordering. Any other writer that omits
+  `employment_status` now fails with a NOT NULL violation.
 
 **Typed references.** `wl_is_reference(text)` is the one rule for every typed
 reference column (`*_ref`, `evidence_ref`, `paper_ref`, capability ids): no

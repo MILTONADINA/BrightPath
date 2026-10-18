@@ -27,7 +27,7 @@ import {
   ApiAssessmentUpdate,
   ApiGradesAssessments,
 } from '../grades-assessment-route-caller.helper';
-import { ApiAssessmentDeleteErrors } from '../../assessments/assessment-delete-responses.decorator';
+import { ApiAssessmentDelete } from '../../assessments/assessment-delete-responses.decorator';
 
 @ApiGradesAssessments()
 @Controller('grades/assessments')
@@ -102,8 +102,7 @@ export class GradesAssessmentsController {
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete an assessment' })
-  @ApiAssessmentDeleteErrors()
+  @ApiAssessmentDelete('Delete an assessment')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   remove(
     @Param('id', ParseUUIDPipe) id: string,

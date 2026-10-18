@@ -210,6 +210,15 @@ describe('grades assessment edit routes keep their 200 response', () => {
       expect.arrayContaining(['200', '409', '503']),
     );
   });
+
+  it.each([
+    ['update', GradesAssessmentsController.prototype.update],
+    ['updateStatus', GradesAssessmentsController.prototype.updateStatus],
+    ['remove', GradesAssessmentsController.prototype.remove],
+  ])('%s documents the tombstone 404', (_name, handler) => {
+    const responses = Reflect.getMetadata('swagger/apiResponse', handler);
+    expect(Object.keys(responses)).toContain('404');
+  });
 });
 
 describe('grade write routes document the assessment-maximum 409', () => {

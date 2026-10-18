@@ -28326,6 +28326,9 @@
           "200": {
             "description": "Assessment updated successfully"
           },
+          "404": {
+            "description": "Assessment not found"
+          },
           "409": {
             "description": "Conflict - assessment was changed or deleted concurrently, or another assessment already uses this name, class, subject and term"
           },
@@ -28361,6 +28364,9 @@
           },
           "400": {
             "description": "Bad request - assessment already has grades"
+          },
+          "404": {
+            "description": "Assessment not found"
           },
           "409": {
             "description": "Conflict - grades were recorded while deleting"
@@ -28438,6 +28444,9 @@
         "responses": {
           "200": {
             "description": "Assessment updated successfully"
+          },
+          "404": {
+            "description": "Assessment not found"
           },
           "409": {
             "description": "Conflict - assessment was changed or deleted concurrently, or another assessment already uses this name, class, subject and term"

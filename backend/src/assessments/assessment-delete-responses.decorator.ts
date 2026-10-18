@@ -78,6 +78,7 @@ export const ApiAssessmentUpdate = (summary: string) =>
       status: 200,
       description: 'Assessment updated successfully',
     }),
+    ApiResponse({ status: 404, description: 'Assessment not found' }),
     ApiAssessmentUpdateErrors(),
   );
 
@@ -96,4 +97,12 @@ export const ApiAssessmentDeleteErrors = () =>
       description: 'Conflict - grades were recorded while deleting',
     }),
     ApiAssessmentUnavailable(),
+  );
+
+/** `@ApiOperation` plus the delete error responses and the 404 of a tombstoned or missing row. */
+export const ApiAssessmentDelete = (summary: string) =>
+  applyDecorators(
+    ApiOperation({ summary }),
+    ApiResponse({ status: 404, description: 'Assessment not found' }),
+    ApiAssessmentDeleteErrors(),
   );

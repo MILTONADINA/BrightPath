@@ -25,6 +25,7 @@ jobs:
     # this automatic job check could satisfy the ruleset while a same-SHA edit
     # leaves the separately race-checked metadata status pending.
     name: PR specification contract executor
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
     runs-on: ubuntu-latest
     # Only pull_request_target's immutable default-main workflow can satisfy
     # this custom branch policy. Head-authored workflows cannot read the App

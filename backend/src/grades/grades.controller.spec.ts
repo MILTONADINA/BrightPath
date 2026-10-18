@@ -1,3 +1,4 @@
+import { UpdateGradeDto } from './dto/update-grade.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { GradesController } from './grades.controller';
@@ -250,7 +251,7 @@ describe('GradesController', () => {
     it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       const noTenantReq = { user: { sub: 'user-1' } } as any;
       await expect(async () =>
-        controller.findAll({} as any, noTenantReq),
+        controller.findAll({}, noTenantReq),
       ).rejects.toThrow(ForbiddenException);
       expect(mockGradesService.findAll).not.toHaveBeenCalled();
     });
@@ -283,7 +284,7 @@ describe('GradesController', () => {
   describe('branch: update with no tenant_id', () => {
     it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       await expect(async () =>
-        controller.update('g1', {} as any, noTenantReq2),
+        controller.update('g1', new UpdateGradeDto(), noTenantReq2),
       ).rejects.toThrow(ForbiddenException);
       expect(mockGradesService.update).not.toHaveBeenCalled();
     });

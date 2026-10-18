@@ -12,6 +12,8 @@ import {
   ApiParam,
   ApiResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -22,6 +24,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherAssessmentReadsController {

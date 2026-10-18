@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -26,6 +28,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('university/dvc/pending')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(

@@ -1,3 +1,6 @@
+import { CreateTimetableDto } from './dto/timetable.dto';
+import { TimetableQueryDto } from './dto/timetable.dto';
+import { UpdateTimetableDto } from './dto/timetable.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TimetableController } from './timetable.controller';
@@ -187,7 +190,10 @@ describe('TimetableController', () => {
       getSvc().create = jest.fn().mockResolvedValue({ id: 'tt1' });
       await expect(
         Promise.resolve().then(() =>
-          controller.create({ name: 'T' } as any, noTenantReq()),
+          controller.create(
+            Object.assign(new CreateTimetableDto(), { name: 'T' }),
+            noTenantReq(),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().create).not.toHaveBeenCalled();
@@ -199,7 +205,7 @@ describe('TimetableController', () => {
       getSvc().findAll = jest.fn().mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
-          controller.findAll(noTenantReq(), {} as any),
+          controller.findAll(noTenantReq(), new TimetableQueryDto()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().findAll).not.toHaveBeenCalled();
@@ -241,7 +247,7 @@ describe('TimetableController', () => {
       getSvc().update = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.update('id1', {} as any, noTenantReq()),
+          controller.update('id1', new UpdateTimetableDto(), noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().update).not.toHaveBeenCalled();
@@ -286,7 +292,9 @@ describe('TimetableController', () => {
   it('create with undefined req.user', async () => {
     getSvc().create = jest.fn().mockResolvedValue({});
     await expect(
-      Promise.resolve().then(() => controller.create({} as any, reqNoUser())),
+      Promise.resolve().then(() =>
+        controller.create(new CreateTimetableDto(), reqNoUser()),
+      ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().create).not.toHaveBeenCalled();
   });
@@ -295,7 +303,10 @@ describe('TimetableController', () => {
     getSvc().findAll = jest.fn().mockResolvedValue([]);
     await expect(
       Promise.resolve().then(() =>
-        controller.findAll(reqNoUser(), { isActive: 'maybe' } as any),
+        controller.findAll(
+          reqNoUser(),
+          Object.assign(new TimetableQueryDto(), { isActive: 'maybe' }),
+        ),
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().findAll).not.toHaveBeenCalled();
@@ -329,7 +340,7 @@ describe('TimetableController', () => {
     getSvc().update = jest.fn().mockResolvedValue({});
     await expect(
       Promise.resolve().then(() =>
-        controller.update('tt1', {} as any, reqNoUser()),
+        controller.update('tt1', new UpdateTimetableDto(), reqNoUser()),
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().update).not.toHaveBeenCalled();

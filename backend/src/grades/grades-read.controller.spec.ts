@@ -1,3 +1,4 @@
+import { GradesQueryDto } from './dto/grades-query.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesReadController } from './grades-read.controller';
 import { GradesService } from './grades.service';
@@ -149,7 +150,7 @@ describe('GradesReadController', () => {
     it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       const noTenantReq = { user: { sub: 'user-1' } } as any;
       await expect(async () =>
-        controller.findAll({} as any, noTenantReq),
+        controller.findAll(new GradesQueryDto(), noTenantReq),
       ).rejects.toThrow(ForbiddenException);
       expect(mockGradesService.findAll).not.toHaveBeenCalled();
     });
@@ -175,7 +176,11 @@ describe('GradesReadController', () => {
     it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       const noTenantReq = { user: { sub: 'u1' } } as any;
       await expect(async () =>
-        controller.findByStudent('s1', { termId: 't1' } as any, noTenantReq),
+        controller.findByStudent(
+          's1',
+          Object.assign(new GradesQueryDto(), { termId: 't1' }),
+          noTenantReq,
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockGradesService.findByStudent).not.toHaveBeenCalled();
     });

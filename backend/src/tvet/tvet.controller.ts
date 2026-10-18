@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
@@ -27,7 +29,6 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateCompetencyUnitDto, UpdateCompetencyUnitDto, CompetencyUnitsQueryDto } from './dto/tvet.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-
 const unitCaller = (req: Request) => ({
   actorUserId: requireActorId(req.user?.sub),
   roles:
@@ -37,6 +38,8 @@ const unitCaller = (req: Request) => ({
 
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetController {

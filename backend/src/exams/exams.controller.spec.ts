@@ -1,3 +1,13 @@
+import { GenerateSeatingDto } from './dto/exams.dto';
+import { requestFixture } from '../../test/request-fixture';
+import { ExamSessionsQueryDto } from './dto/exams.dto';
+import { UpdateExamSessionDto } from './dto/exams.dto';
+import { CreateExamTimetableEntryDto } from './dto/exams.dto';
+import { AssignInvigilatorDto } from './dto/exams.dto';
+import { CompletenessQueryDto } from './dto/exams.dto';
+import { MissingGradesQueryDto } from './dto/exams.dto';
+import { ExamReportStatsQueryDto } from './dto/exams.dto';
+import { GeneratePdfReportDto } from './dto/exams.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { ExamsController } from './exams.controller';
@@ -271,8 +281,10 @@ describe('ExamsController', () => {
       await expect(
         Promise.resolve().then(() =>
           controller.generateSeating(
-            { exam_timetable_entry_id: 'tt-1' } as any,
-            { user: { sub: 'u1' } } as any,
+            Object.assign(new GenerateSeatingDto(), {
+              exam_timetable_entry_id: 'tt-1',
+            }),
+            requestFixture({ user: { sub: 'u1' } }),
           ),
         ),
       ).rejects.toThrow(ForbiddenException);
@@ -527,7 +539,10 @@ describe('ExamsController', () => {
       mockExamsService.findAllSessions.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
-          sessionsController.findAllSessions(noTenantReq(), {} as any),
+          sessionsController.findAllSessions(
+            noTenantReq(),
+            new ExamSessionsQueryDto(),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.findAllSessions).not.toHaveBeenCalled();
@@ -551,7 +566,11 @@ describe('ExamsController', () => {
       mockExamsService.updateSession.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          sessionsController.updateSession('s1', {} as any, noTenantReq()),
+          sessionsController.updateSession(
+            's1',
+            new UpdateExamSessionDto(),
+            noTenantReq(),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.updateSession).not.toHaveBeenCalled();
@@ -575,7 +594,10 @@ describe('ExamsController', () => {
       mockExamsService.createTimetableEntry.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.createTimetableEntry({} as any, noTenantReq()),
+          controller.createTimetableEntry(
+            new CreateExamTimetableEntryDto(),
+            noTenantReq(),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.createTimetableEntry).not.toHaveBeenCalled();
@@ -624,7 +646,7 @@ describe('ExamsController', () => {
       await expect(
         Promise.resolve().then(() =>
           operationsController.assignInvigilator(
-            { teacher_id: 't1' } as any,
+            Object.assign(new AssignInvigilatorDto(), { teacher_id: 't1' }),
             noTenantReq(),
           ),
         ),
@@ -710,9 +732,12 @@ describe('ExamsController', () => {
       mockExamsService.getGradeCompleteness.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          completenessController.getGradeCompleteness(noTenantReq(), {
-            term_id: 't1',
-          } as any),
+          completenessController.getGradeCompleteness(
+            noTenantReq(),
+            Object.assign(new CompletenessQueryDto(), {
+              term_id: 't1',
+            }),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.getGradeCompleteness).not.toHaveBeenCalled();
@@ -724,11 +749,14 @@ describe('ExamsController', () => {
       mockExamsService.getMissingGrades.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
-          completenessController.getMissingGrades(noTenantReq(), {
-            assessment_id: 'a1',
-            subject_id: 's1',
-            class_section_id: 'cs1',
-          } as any),
+          completenessController.getMissingGrades(
+            noTenantReq(),
+            Object.assign(new MissingGradesQueryDto(), {
+              assessment_id: 'a1',
+              subject_id: 's1',
+              class_section_id: 'cs1',
+            }),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.getMissingGrades).not.toHaveBeenCalled();
@@ -740,11 +768,14 @@ describe('ExamsController', () => {
       mockExamsService.getExamReportStats.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          operationsController.getExamReportStats(noTenantReq(), {
-            term_id: 't1',
-            class_id: 'c1',
-            subject_id: 's1',
-          } as any),
+          operationsController.getExamReportStats(
+            noTenantReq(),
+            Object.assign(new ExamReportStatsQueryDto(), {
+              term_id: 't1',
+              class_id: 'c1',
+              subject_id: 's1',
+            }),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.getExamReportStats).not.toHaveBeenCalled();
@@ -756,11 +787,14 @@ describe('ExamsController', () => {
       mockExamsService.generatePdfReport.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          operationsController.generatePdfReport(noTenantReq(), {
-            term_id: 't1',
-            class_id: 'c1',
-            course_id: 'co1',
-          } as any),
+          operationsController.generatePdfReport(
+            noTenantReq(),
+            Object.assign(new GeneratePdfReportDto(), {
+              term_id: 't1',
+              class_id: 'c1',
+              course_id: 'co1',
+            }),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.generatePdfReport).not.toHaveBeenCalled();
@@ -785,7 +819,10 @@ describe('ExamsController', () => {
       mockExamsService.findAllSessions.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
-          sessionsController.findAllSessions(reqNoUser(), {} as any),
+          sessionsController.findAllSessions(
+            reqNoUser(),
+            new ExamSessionsQueryDto(),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.findAllSessions).not.toHaveBeenCalled();
@@ -805,7 +842,11 @@ describe('ExamsController', () => {
       mockExamsService.updateSession.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          sessionsController.updateSession('s1', {} as any, reqNoUser()),
+          sessionsController.updateSession(
+            's1',
+            new UpdateExamSessionDto(),
+            reqNoUser(),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.updateSession).not.toHaveBeenCalled();
@@ -825,7 +866,10 @@ describe('ExamsController', () => {
       mockExamsService.createTimetableEntry.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.createTimetableEntry({} as any, reqNoUser()),
+          controller.createTimetableEntry(
+            new CreateExamTimetableEntryDto(),
+            reqNoUser(),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.createTimetableEntry).not.toHaveBeenCalled();
@@ -864,7 +908,7 @@ describe('ExamsController', () => {
       await expect(
         Promise.resolve().then(() =>
           operationsController.assignInvigilator(
-            { staff_id: 's1' } as any,
+            Object.assign(new AssignInvigilatorDto(), { staff_id: 's1' }),
             reqNoUser(),
           ),
         ),
@@ -936,9 +980,12 @@ describe('ExamsController', () => {
       mockExamsService.getGradeCompleteness.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          completenessController.getGradeCompleteness(reqNoUser(), {
-            term_id: 't1',
-          } as any),
+          completenessController.getGradeCompleteness(
+            reqNoUser(),
+            Object.assign(new CompletenessQueryDto(), {
+              term_id: 't1',
+            }),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.getGradeCompleteness).not.toHaveBeenCalled();
@@ -948,11 +995,14 @@ describe('ExamsController', () => {
       mockExamsService.getMissingGrades.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
-          completenessController.getMissingGrades(reqNoUser(), {
-            assessment_id: 'a1',
-            subject_id: 's1',
-            class_section_id: 'cs1',
-          } as any),
+          completenessController.getMissingGrades(
+            reqNoUser(),
+            Object.assign(new MissingGradesQueryDto(), {
+              assessment_id: 'a1',
+              subject_id: 's1',
+              class_section_id: 'cs1',
+            }),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.getMissingGrades).not.toHaveBeenCalled();
@@ -962,11 +1012,14 @@ describe('ExamsController', () => {
       mockExamsService.getExamReportStats.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          operationsController.getExamReportStats(reqNoUser(), {
-            term_id: 't1',
-            class_id: 'c1',
-            subject_id: 's1',
-          } as any),
+          operationsController.getExamReportStats(
+            reqNoUser(),
+            Object.assign(new ExamReportStatsQueryDto(), {
+              term_id: 't1',
+              class_id: 'c1',
+              subject_id: 's1',
+            }),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.getExamReportStats).not.toHaveBeenCalled();
@@ -976,11 +1029,14 @@ describe('ExamsController', () => {
       mockExamsService.generatePdfReport.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          operationsController.generatePdfReport(reqNoUser(), {
-            term_id: 't1',
-            class_id: 'c1',
-            course_id: 'co1',
-          } as any),
+          operationsController.generatePdfReport(
+            reqNoUser(),
+            Object.assign(new GeneratePdfReportDto(), {
+              term_id: 't1',
+              class_id: 'c1',
+              course_id: 'co1',
+            }),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExamsService.generatePdfReport).not.toHaveBeenCalled();

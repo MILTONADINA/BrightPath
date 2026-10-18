@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -29,6 +31,8 @@ interface AuthenticatedRequest {
 
 @ApiTags('Conversations')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('conversations')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles() // Any authenticated participant can manage membership

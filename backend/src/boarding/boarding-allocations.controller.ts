@@ -18,6 +18,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -37,6 +39,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingAllocationsController {

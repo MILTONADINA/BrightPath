@@ -10,7 +10,14 @@ import {
   ParseUUIDPipe,
   ParseEnumPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -32,6 +39,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryFinesController {

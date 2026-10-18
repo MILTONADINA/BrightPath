@@ -14,6 +14,8 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { MessagesService } from './messages.service';
 import { CommMessageStatsResponseDto } from './dto/comm-message-stats.dto';
@@ -42,6 +44,8 @@ interface AuthenticatedRequest {
  */
 @ApiTags('Messages')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('communication/messages')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles() // Any authenticated user can update their own read-state

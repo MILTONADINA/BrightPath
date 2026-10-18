@@ -16,6 +16,8 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceProcurementService } from './finance-procurement.service';
@@ -32,6 +34,8 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance/procurement')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceProcurementController {

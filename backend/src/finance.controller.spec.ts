@@ -1102,7 +1102,7 @@ describe('FinanceController', () => {
           paymentId: 'p1',
           invoiceId: 'i1',
           amount: 100,
-        } as any),
+        }),
       ).toThrow(ForbiddenException);
       expect(
         mockReconciliationService.applyPaymentToInvoice,
@@ -1125,7 +1125,7 @@ describe('FinanceController', () => {
       mockPaymentService.verifyReceiptUniqueness.mockResolvedValue(true);
       await expect(
         controller.verifyReceiptUniqueness(
-          { receipt_number: 'R001' } as any,
+          { receipt_number: 'R001' },
           noTenantReqObj,
         ),
       ).rejects.toThrow(ForbiddenException);
@@ -1137,7 +1137,7 @@ describe('FinanceController', () => {
     it('is refused with 403', async () => {
       mockPaymentService.createPaymentPlan.mockResolvedValue({});
       await expect(
-        controller.createPaymentPlan({} as any, noTenantReqObj),
+        controller.createPaymentPlan({}, noTenantReqObj),
       ).rejects.toThrow(ForbiddenException);
       expect(mockPaymentService.createPaymentPlan).not.toHaveBeenCalled();
     });
@@ -1304,7 +1304,7 @@ describe('FinanceController', () => {
           paymentId: 'p1',
           invoiceId: 'i1',
           amount: 100,
-        } as any),
+        }),
       ).toThrow(ForbiddenException);
       expect(
         mockReconciliationService.applyPaymentToInvoice,
@@ -1323,7 +1323,7 @@ describe('FinanceController', () => {
       mockPaymentService.verifyReceiptUniqueness.mockResolvedValue(true);
       await expect(
         controller.verifyReceiptUniqueness(
-          { receipt_number: 'REC-001' } as any,
+          { receipt_number: 'REC-001' },
           mockReqNoTenant,
         ),
       ).rejects.toThrow(ForbiddenException);
@@ -1333,7 +1333,7 @@ describe('FinanceController', () => {
     it('createPaymentPlan with empty tenant_id is refused with 403', async () => {
       mockPaymentService.createPaymentPlan.mockResolvedValue({});
       await expect(
-        controller.createPaymentPlan({} as any, mockReqNoTenant),
+        controller.createPaymentPlan({}, mockReqNoTenant),
       ).rejects.toThrow(ForbiddenException);
       expect(mockPaymentService.createPaymentPlan).not.toHaveBeenCalled();
     });

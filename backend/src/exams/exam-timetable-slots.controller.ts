@@ -19,6 +19,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
@@ -53,6 +55,8 @@ const PRACTICE_READ_ROLES = [
  */
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamTimetableSlotsController {

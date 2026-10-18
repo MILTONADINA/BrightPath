@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingPaymentMethodsController } from './billing-payment-methods.controller';
@@ -45,9 +46,9 @@ describe('BillingPaymentMethodsController', () => {
     svc.remove.mockReturnValue({});
     await expect(async () =>
       controller.remove(
-        {
+        requestFixture({
           organizationScope: { tenantWide: true, organizationIds: [] },
-        } as any,
+        }),
         'pm1',
       ),
     ).rejects.toBeInstanceOf(UnauthorizedException);

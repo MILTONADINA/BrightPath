@@ -20,6 +20,8 @@ import {
   ApiExtraModels,
   ApiOkResponse,
   getSchemaPath,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import {
   DocumentsUploadService,
@@ -52,6 +54,8 @@ const WRITE_ROLES = [
  */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('documents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DocumentsUploadController {

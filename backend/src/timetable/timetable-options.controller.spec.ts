@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { RolesGuard } from '../auth/roles.guard';
@@ -59,7 +60,7 @@ describe('TimetableOptionsController', () => {
       const pagination = query({ after: 'cursor-tagged' });
 
       const result = await controller[handler](
-        { user: { sub: 'u-tagged', tenant_id: 'tenant-tagged' } } as any,
+        { user: { sub: 'u-tagged', tenant_id: 'tenant-tagged' } },
         pagination,
       );
 
@@ -80,7 +81,7 @@ describe('TimetableOptionsController', () => {
 
       await expect(
         Promise.resolve().then(() =>
-          controller[handler]({ user: { sub: 'u-tagged' } } as any, query()),
+          controller[handler]({ user: { sub: 'u-tagged' } }, query()),
         ),
       ).rejects.toThrow(ForbiddenException);
 
@@ -91,7 +92,9 @@ describe('TimetableOptionsController', () => {
   it('classes refuses a request with no user at all', async () => {
     options.classes.mockResolvedValueOnce(page('none'));
     await expect(
-      Promise.resolve().then(() => controller.classes({} as any, query())),
+      Promise.resolve().then(() =>
+        controller.classes(requestFixture({}), query()),
+      ),
     ).rejects.toThrow(ForbiddenException);
     expect(options.classes).not.toHaveBeenCalled();
   });

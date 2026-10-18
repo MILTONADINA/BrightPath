@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -35,6 +37,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('attendance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceController {

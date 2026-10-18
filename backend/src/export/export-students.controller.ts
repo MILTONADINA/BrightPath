@@ -9,7 +9,13 @@ import {
   Logger,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { DataExportService } from './export.service';
@@ -30,6 +36,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 // Exports are heavy (full-table reads + file generation) — tighter than the
 // global tier so a single client cannot monopolize the worker (audit BDB).
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('export')
 @UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
 @RequireEntitlement('bulk_operations')

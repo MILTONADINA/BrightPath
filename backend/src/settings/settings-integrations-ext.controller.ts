@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SettingsIntegrationsExtService } from './settings-integrations-ext.service';
 import {
@@ -45,6 +47,8 @@ const REFERENCE_ROLES = [
 /** Country preset detail, role reference, and Email/SSO integration settings. */
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsIntegrationsExtController {

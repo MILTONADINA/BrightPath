@@ -14,6 +14,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CourseMaterialsService } from './course-materials.service';
@@ -32,6 +34,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('course-materials')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CourseMaterialsWriteController {

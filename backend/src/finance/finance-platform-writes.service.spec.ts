@@ -115,6 +115,16 @@ describe('FinancePlatformWritesService', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
+  it('deletes a global plan without fabricating tenant audit attribution', async () => {
+    await expect(
+      service.deleteSubscriptionPlan('admin-1', undefined, 'p-1'),
+    ).resolves.toEqual({ success: true });
+    expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'p-1' },
+    });
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
   it('createTenantInvoice builds a subscription invoice for the tenant', async () => {
     const res = await service.createTenantInvoice(
       'tenant-9',

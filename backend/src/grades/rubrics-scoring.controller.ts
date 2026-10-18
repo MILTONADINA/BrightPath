@@ -14,6 +14,8 @@ import {
   ApiParam,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { RubricsScoringService } from './rubrics-scoring.service';
 import { SaveRubricScoreDto } from './dto/save-rubric-score.dto';
@@ -31,6 +33,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Rubrics')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('rubrics/submissions')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RubricsScoringController {

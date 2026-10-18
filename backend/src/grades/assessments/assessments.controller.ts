@@ -11,7 +11,13 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { GradesService } from '../grades.service';
 import { GradesCreateAssessmentDto } from '../dto/create-assessment.dto';
 import { GradesUpdateAssessmentDto } from '../dto/update-assessment.dto';
@@ -26,14 +32,14 @@ import {
   GRADES_ASSESSMENT_READ_ROLES,
 } from '../grades-assessment-route-caller.helper';
 import { requireTenantId } from '../../common/require-tenant-id';
-
 @ApiTags('Grade Assessments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('grades/assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesAssessmentsController {
   constructor(private readonly gradesService: GradesService) {}
-
   @Post()
   @ApiOperation({ summary: 'Create an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
@@ -48,7 +54,6 @@ export class GradesAssessmentsController {
       authorizedAssessmentRoles(req),
     );
   }
-
   @Get()
   @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'List all assessments' })
@@ -69,7 +74,6 @@ export class GradesAssessmentsController {
       assessmentRouteCaller(req),
     );
   }
-
   @Get(':id')
   @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get an assessment by ID' })
@@ -84,7 +88,6 @@ export class GradesAssessmentsController {
       assessmentRouteCaller(req),
     );
   }
-
   @Patch(':id')
   @ApiOperation({ summary: 'Update an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)

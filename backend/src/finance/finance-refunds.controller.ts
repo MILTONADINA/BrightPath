@@ -19,6 +19,8 @@ import {
   ApiOkResponse,
   ApiBearerAuth,
   ApiHeader,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { RefundsService } from './refunds.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -34,9 +36,10 @@ import {
 } from './dto/finance-paged-response.dto';
 import { requireRefundIdempotencyKey } from './refund-idempotency.helper';
 import { requireTenantId } from '../common/require-tenant-id';
-
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceRefundsController {

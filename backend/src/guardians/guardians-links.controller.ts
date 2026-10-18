@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { GuardiansService } from './guardians.service';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
@@ -32,6 +34,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Guardians')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('guardians')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GuardiansLinksController {

@@ -16,6 +16,8 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ReconciliationService } from './reconciliation.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -40,6 +42,8 @@ const RECONCILIATION_ROLES = [
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceReconciliationController {

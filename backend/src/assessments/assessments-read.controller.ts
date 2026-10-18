@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssessmentsService } from './assessments.service';
 import { AssessmentStatisticsResponseDto } from './dto/assessment-statistics-response.dto';
@@ -22,7 +24,6 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { requireTenantId } from '../common/require-tenant-id';
-
 const ASSESSMENT_READ_ROLES = [
   UserRole.TEACHER,
   UserRole.CLASS_TEACHER,
@@ -32,14 +33,14 @@ const ASSESSMENT_READ_ROLES = [
   UserRole.DEPUTY_PRINCIPAL,
   UserRole.EXAM_OFFICER,
 ];
-
 @ApiTags('Assessments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssessmentsReadController {
   constructor(private readonly assessmentsService: AssessmentsService) {}
-
   @Get()
   @Roles(...ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'List all assessments with optional filters' })
@@ -79,7 +80,6 @@ export class AssessmentsReadController {
       this.caller(req),
     );
   }
-
   @Get(':id')
   @Roles(...ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get a single assessment by ID' })

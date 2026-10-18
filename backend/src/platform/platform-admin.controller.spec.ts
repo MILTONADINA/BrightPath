@@ -1,3 +1,4 @@
+import { ReviewTransferRequestDto } from './dto/review-transfer-request.dto';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformAdminController } from './platform-admin.controller';
@@ -153,7 +154,7 @@ describe('PlatformAdminController', () => {
       await expect(async () =>
         controller.reviewTransferRequest(
           'uuid-1',
-          { action: 'reject' } as any,
+          Object.assign(new ReviewTransferRequestDto(), { action: 'reject' }),
           req,
         ),
       ).rejects.toBeInstanceOf(UnauthorizedException);
@@ -165,7 +166,7 @@ describe('PlatformAdminController', () => {
       await expect(async () =>
         controller.reviewTransferRequest(
           'uuid-1',
-          { action: 'approve' } as any,
+          Object.assign(new ReviewTransferRequestDto(), { action: 'approve' }),
           req,
         ),
       ).rejects.toBeInstanceOf(UnauthorizedException);

@@ -271,7 +271,7 @@ describe('FinancialController', () => {
         .mockResolvedValue([]);
       controller.findAllFeeStructures({
         user: { sub: 'u1', tenant_id: 't1' },
-      } as any);
+      });
       expect(mockFinancialService.findAllFeeStructures).toHaveBeenCalled();
     });
   });
@@ -299,11 +299,7 @@ describe('FinancialController', () => {
     it('rejects with 403 rather than using a wildcard or empty tenant when the JWT has none', () => {
       mockFinancialService.updateFeeStructure = jest.fn().mockResolvedValue({});
       expect(() =>
-        controller.updateFeeStructure(
-          { user: { sub: 'u1' } } as any,
-          'fs1',
-          {} as any,
-        ),
+        controller.updateFeeStructure({ user: { sub: 'u1' } }, 'fs1', {}),
       ).toThrow(ForbiddenException);
       expect(mockFinancialService.updateFeeStructure).not.toHaveBeenCalled();
     });

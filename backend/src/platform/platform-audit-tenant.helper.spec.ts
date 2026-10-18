@@ -1,11 +1,12 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import { prototypeFixture } from '../../test/prototype-fixture';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   findScheduledJobTenantId,
   findSupportTicketTenantId,
 } from './platform-audit-tenant.helper';
 
 const prismaWith = (queryRaw: jest.Mock) =>
-  ({ $queryRaw: queryRaw }) as unknown as PrismaService;
+  prototypeFixture(PrismaService, { $queryRaw: queryRaw });
 
 describe.each([
   ['support ticket', findSupportTicketTenantId],

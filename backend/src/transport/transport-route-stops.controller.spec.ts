@@ -1,3 +1,6 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UpdateRouteStopDto } from './dto/transport.dto';
+import { ReorderStopsDto } from './dto/transport.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportRouteStopsController } from './transport-route-stops.controller';
@@ -65,7 +68,11 @@ describe('TransportRouteStopsController', () => {
     it('should pass empty tenant_id when user missing', async () => {
       const data = { stop_name: 'Stop 1', stop_order: 1 } as any;
       await expect(async () =>
-        controller.addRouteStop('r1', data, { user: { sub: 'u1' } } as any),
+        controller.addRouteStop(
+          'r1',
+          data,
+          requestFixture({ user: { sub: 'u1' } }),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.addRouteStop).not.toHaveBeenCalled();
     });
@@ -118,7 +125,11 @@ describe('TransportRouteStopsController', () => {
 
     it('updateRouteStop with missing tenant_id', async () => {
       await expect(async () =>
-        controller.updateRouteStop('s1', {} as any, reqNoTenant()),
+        controller.updateRouteStop(
+          's1',
+          new UpdateRouteStopDto(),
+          reqNoTenant(),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.updateRouteStop).not.toHaveBeenCalled();
     });
@@ -130,7 +141,11 @@ describe('TransportRouteStopsController', () => {
     });
     it('reorderStops with missing tenant_id', async () => {
       await expect(async () =>
-        controller.reorderStops('r1', { stops: [] } as any, reqNoTenant()),
+        controller.reorderStops(
+          'r1',
+          Object.assign(new ReorderStopsDto(), { stops: [] }),
+          reqNoTenant(),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.reorderRouteStops).not.toHaveBeenCalled();
     });

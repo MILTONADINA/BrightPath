@@ -1,3 +1,6 @@
+import { CreateTimetableEntryDto } from './dto/timetable.dto';
+import { TimetableEntriesQueryDto } from './dto/timetable.dto';
+import { UpdateTimetableEntryDto } from './dto/timetable.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TimetableEntriesCrudController } from './timetable-entries-crud.controller';
@@ -45,8 +48,9 @@ describe('TimetableEntriesCrudController', () => {
     expect(controller).toBeDefined();
   });
 
-  const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
-    ({ user: { sub: 'u1', tenant_id: 'tenant-1', ...overrides } }) as any;
+  const mockReq = (overrides?: Partial<{ tenant_id: string }>) => ({
+    user: { sub: 'u1', tenant_id: 'tenant-1', ...overrides },
+  });
 
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
   const reqNoUser = () => ({}) as any;
@@ -183,7 +187,7 @@ describe('TimetableEntriesCrudController', () => {
       getSvc().createEntry = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.createEntry({} as any, noTenantReq()),
+          controller.createEntry(new CreateTimetableEntryDto(), noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().createEntry).not.toHaveBeenCalled();
@@ -195,7 +199,7 @@ describe('TimetableEntriesCrudController', () => {
       getSvc().bulkCreateEntries = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.bulkCreateEntries([] as any, noTenantReq()),
+          controller.bulkCreateEntries([], noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().bulkCreateEntries).not.toHaveBeenCalled();
@@ -207,7 +211,7 @@ describe('TimetableEntriesCrudController', () => {
       getSvc().findEntries = jest.fn().mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
-          controller.findEntries(noTenantReq(), {} as any),
+          controller.findEntries(noTenantReq(), new TimetableEntriesQueryDto()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().findEntries).not.toHaveBeenCalled();
@@ -229,7 +233,11 @@ describe('TimetableEntriesCrudController', () => {
       getSvc().updateEntry = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.updateEntry('e1', {} as any, noTenantReq()),
+          controller.updateEntry(
+            'e1',
+            new UpdateTimetableEntryDto(),
+            noTenantReq(),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().updateEntry).not.toHaveBeenCalled();
@@ -255,7 +263,7 @@ describe('TimetableEntriesCrudController', () => {
     getSvc().createEntry = jest.fn().mockResolvedValue({});
     await expect(
       Promise.resolve().then(() =>
-        controller.createEntry({} as any, reqNoUser()),
+        controller.createEntry(new CreateTimetableEntryDto(), reqNoUser()),
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().createEntry).not.toHaveBeenCalled();
@@ -265,7 +273,7 @@ describe('TimetableEntriesCrudController', () => {
     getSvc().bulkCreateEntries = jest.fn().mockResolvedValue({});
     await expect(
       Promise.resolve().then(() =>
-        controller.bulkCreateEntries([] as any, reqNoUser()),
+        controller.bulkCreateEntries([], reqNoUser()),
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().bulkCreateEntries).not.toHaveBeenCalled();
@@ -275,7 +283,7 @@ describe('TimetableEntriesCrudController', () => {
     getSvc().findEntries = jest.fn().mockResolvedValue([]);
     await expect(
       Promise.resolve().then(() =>
-        controller.findEntries(reqNoUser(), {} as any),
+        controller.findEntries(reqNoUser(), new TimetableEntriesQueryDto()),
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().findEntries).not.toHaveBeenCalled();
@@ -293,7 +301,11 @@ describe('TimetableEntriesCrudController', () => {
     getSvc().updateEntry = jest.fn().mockResolvedValue({});
     await expect(
       Promise.resolve().then(() =>
-        controller.updateEntry('te1', {} as any, reqNoUser()),
+        controller.updateEntry(
+          'te1',
+          new UpdateTimetableEntryDto(),
+          reqNoUser(),
+        ),
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().updateEntry).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import { WaiveFineDto } from './dto/library.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryFinesController } from './library-fines.controller';
 import { LibraryService } from './library.service';
@@ -129,7 +130,11 @@ describe('LibraryFinesController', () => {
   describe('branch: waiveFine with no tenant_id', () => {
     it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       await expect(async () =>
-        controller.waiveFine('f1', { reason: 'mercy' } as any, noTenantReq()),
+        controller.waiveFine(
+          'f1',
+          Object.assign(new WaiveFineDto(), { reason: 'mercy' }),
+          noTenantReq(),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().waiveFine).not.toHaveBeenCalled();
     });
@@ -152,7 +157,11 @@ describe('LibraryFinesController', () => {
 
   it('waiveFine rejects with 403 and never calls the service when req.user is undefined', async () => {
     await expect(async () =>
-      controller.waiveFine('f1', { reason: 'mercy' } as any, reqNoUser()),
+      controller.waiveFine(
+        'f1',
+        Object.assign(new WaiveFineDto(), { reason: 'mercy' }),
+        reqNoUser(),
+      ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().waiveFine).not.toHaveBeenCalled();
   });

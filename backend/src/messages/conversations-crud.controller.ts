@@ -20,6 +20,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -32,13 +34,13 @@ import {
   EditConversationMessageDto,
 } from './dto/conversation-crud.dto';
 import { requireTenantId } from '../common/require-tenant-id';
-
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
 }
-
 @ApiTags('Conversations')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('conversations')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles() // Any authenticated user can use direct messaging

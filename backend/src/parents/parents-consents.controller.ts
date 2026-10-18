@@ -9,7 +9,13 @@ import {
   ParseUUIDPipe,
   NotFoundException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { ParentsService } from './parents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -24,12 +30,13 @@ import {
 } from './parents-access-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-
 /**
  * Parents Consents Controller (split from ParentsController)
  */
 @ApiTags('Parents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsConsentsController {
@@ -37,7 +44,6 @@ export class ParentsConsentsController {
     private readonly parentsService: ParentsService,
     private readonly prisma: PrismaService,
   ) {}
-
   @Get(':parentId/consents')
   @ApiOperation({ summary: 'Get parental consents' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
@@ -58,7 +64,6 @@ export class ParentsConsentsController {
       organizationIds,
     );
   }
-
   @Post('consents/:consentId/respond')
   @ApiOperation({ summary: 'Respond to a consent request' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)

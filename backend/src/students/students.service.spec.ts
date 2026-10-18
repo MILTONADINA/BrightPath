@@ -2004,7 +2004,7 @@ describe('StudentsService', () => {
 
     it('refuses without querying when no actor is supplied', async () => {
       const findUnique = jest.fn();
-      (mockPrismaService as any).profiles = { findUnique };
+      mockPrismaService.profiles = { findUnique };
       await expect(service.findAll()).rejects.toThrow('User tenant not found');
       expect(findUnique).not.toHaveBeenCalled();
     });

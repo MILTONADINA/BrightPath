@@ -678,7 +678,7 @@ describe('DisciplinaryController', () => {
       const reqNoSub = () =>
         ({ user: { tenant_id: 't1' } }) as unknown as Request;
       mockDisciplinaryService.createIncident.mockReturnValue({});
-      expect(() => controller.createIncident({} as any, reqNoSub())).toThrow(
+      expect(() => controller.createIncident({}, reqNoSub())).toThrow(
         UnauthorizedException,
       );
       expect(mockDisciplinaryService.createIncident).not.toHaveBeenCalled();
@@ -722,7 +722,7 @@ describe('DisciplinaryController', () => {
     it('updateIncident with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
-          controller.updateIncident('i1', {} as any, reqNoTenant()),
+          controller.updateIncident('i1', {}, reqNoTenant()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockDisciplinaryService.updateIncident).not.toHaveBeenCalled();
@@ -749,7 +749,7 @@ describe('DisciplinaryController', () => {
     it('updateAction with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
-          controller.updateAction('a1', {} as any, reqNoTenant()),
+          controller.updateAction('a1', {}, reqNoTenant()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockDisciplinaryService.updateAction).not.toHaveBeenCalled();
@@ -759,11 +759,7 @@ describe('DisciplinaryController', () => {
     it('completeAction with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
-          controller.completeAction(
-            'a1',
-            { notes: 'done' } as any,
-            reqNoTenant(),
-          ),
+          controller.completeAction('a1', { notes: 'done' }, reqNoTenant()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockDisciplinaryService.completeAction).not.toHaveBeenCalled();
@@ -796,7 +792,7 @@ describe('DisciplinaryController', () => {
     it('updateHearing with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
-          controller.updateHearing('h1', {} as any, reqNoTenant()),
+          controller.updateHearing('h1', {}, reqNoTenant()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockDisciplinaryService.updateHearing).not.toHaveBeenCalled();
@@ -806,7 +802,7 @@ describe('DisciplinaryController', () => {
     it('recordHearingOutcome with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
-          controller.recordHearingOutcome('h1', {} as any, reqNoTenant()),
+          controller.recordHearingOutcome('h1', {}, reqNoTenant()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(
@@ -841,7 +837,7 @@ describe('DisciplinaryController', () => {
     it('updateSanction with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
-          controller.updateSanction('s1', {} as any, reqNoTenant()),
+          controller.updateSanction('s1', {}, reqNoTenant()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockDisciplinaryService.updateSanction).not.toHaveBeenCalled();
@@ -851,11 +847,7 @@ describe('DisciplinaryController', () => {
     it('completeSanction with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
-          controller.completeSanction(
-            's1',
-            { notes: 'done' } as any,
-            reqNoTenant(),
-          ),
+          controller.completeSanction('s1', { notes: 'done' }, reqNoTenant()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockDisciplinaryService.completeSanction).not.toHaveBeenCalled();
@@ -904,7 +896,7 @@ describe('DisciplinaryController', () => {
     it('updateCounselingSession with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
-          controller.updateCounselingSession('c1', {} as any, reqNoTenant()),
+          controller.updateCounselingSession('c1', {}, reqNoTenant()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(
@@ -954,7 +946,7 @@ describe('DisciplinaryController', () => {
     // ── createIncident: sub missing → falls back to '' ──
     it('createIncident with missing sub is refused with a 401', () => {
       const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
-      expect(() => controller.createIncident({} as any, req)).toThrow(
+      expect(() => controller.createIncident({}, req)).toThrow(
         UnauthorizedException,
       );
       expect(mockDisciplinaryService.createIncident).not.toHaveBeenCalled();
@@ -974,7 +966,7 @@ describe('DisciplinaryController', () => {
     // ── createAction: sub missing ──
     it('createAction with missing sub is refused with a 401', () => {
       const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
-      expect(() => controller.createAction({} as any, req)).toThrow(
+      expect(() => controller.createAction({}, req)).toThrow(
         UnauthorizedException,
       );
       expect(mockDisciplinaryService.createAction).not.toHaveBeenCalled();
@@ -994,7 +986,7 @@ describe('DisciplinaryController', () => {
     // ── createSanction: sub missing ──
     it('createSanction with missing sub is refused with a 401', () => {
       const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
-      expect(() => controller.createSanction({} as any, req)).toThrow(
+      expect(() => controller.createSanction({}, req)).toThrow(
         UnauthorizedException,
       );
       expect(mockDisciplinaryService.createSanction).not.toHaveBeenCalled();
@@ -1018,9 +1010,9 @@ describe('DisciplinaryController', () => {
     it('createCounselingSession with missing sub is refused with a 401 before any staff lookup', async () => {
       mockPrisma.staff.findFirst.mockClear();
       const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
-      await expect(
-        controller.createCounselingSession({} as any, req),
-      ).rejects.toThrow(UnauthorizedException);
+      await expect(controller.createCounselingSession({}, req)).rejects.toThrow(
+        UnauthorizedException,
+      );
       expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
       expect(
         mockDisciplinaryService.createCounselingSession,

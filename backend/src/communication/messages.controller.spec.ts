@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { ForbiddenException, INestApplication } from '@nestjs/common';
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -114,7 +115,10 @@ describe('MessagesController (communication)', () => {
 
     it('refuses with 403 when the JWT has no tenant claim', async () => {
       await expect(
-        (async () => controller.getStats({ user: { sub: 'u1' } } as any))(),
+        (async () =>
+          controller.getStats(
+            authenticatedRequestFixture({ user: { sub: 'u1' } }),
+          ))(),
       ).rejects.toThrow(ForbiddenException);
       expect(service.getStats).not.toHaveBeenCalled();
     });
@@ -157,21 +161,30 @@ describe('MessagesController (communication)', () => {
     it('markAsRead with undefined tenant_id', async () => {
       await expect(
         (async () =>
-          controller.markAsRead('m1', { user: { sub: 'u1' } } as any))(),
+          controller.markAsRead(
+            'm1',
+            authenticatedRequestFixture({ user: { sub: 'u1' } }),
+          ))(),
       ).rejects.toThrow(ForbiddenException);
       expect(service.markAsRead).not.toHaveBeenCalled();
     });
     it('markAsUnread with undefined tenant_id', async () => {
       await expect(
         (async () =>
-          controller.markAsUnread('m1', { user: { sub: 'u1' } } as any))(),
+          controller.markAsUnread(
+            'm1',
+            authenticatedRequestFixture({ user: { sub: 'u1' } }),
+          ))(),
       ).rejects.toThrow(ForbiddenException);
       expect(service.markAsUnread).not.toHaveBeenCalled();
     });
     it('getThread with undefined tenant_id', async () => {
       await expect(
         (async () =>
-          controller.getThread('m1', { user: { sub: 'u1' } } as any))(),
+          controller.getThread(
+            'm1',
+            authenticatedRequestFixture({ user: { sub: 'u1' } }),
+          ))(),
       ).rejects.toThrow(ForbiddenException);
       expect(service.getThread).not.toHaveBeenCalled();
     });

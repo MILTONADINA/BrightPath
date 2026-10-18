@@ -11,7 +11,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { BillingUsageHistoryService } from './billing-usage-history.service';
 import { BillingCustomerOrgsService } from './billing-customer-orgs.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -30,6 +36,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Billing')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingOwnerController {

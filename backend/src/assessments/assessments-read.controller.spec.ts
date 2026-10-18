@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
@@ -106,16 +107,16 @@ describe('AssessmentsReadController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.findAll(
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
+        Reflect.apply(controller.findAll, controller, [
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
           100,
-          undefined as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
+          undefined,
+          { user: { sub: '', tenant_id: '' } },
+        ]),
       ).rejects.toThrow(ForbiddenException);
       expect(mockAssessmentsService.findAll).not.toHaveBeenCalled();
     });
@@ -134,7 +135,10 @@ describe('AssessmentsReadController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.findOne('a1', { user: { sub: '', tenant_id: '' } } as any),
+        controller.findOne(
+          'a1',
+          authenticatedRequestFixture({ user: { sub: '', tenant_id: '' } }),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockAssessmentsService.findOne).not.toHaveBeenCalled();
     });
@@ -157,9 +161,12 @@ describe('AssessmentsReadController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.getStatistics('a1', {
-          user: { sub: '', tenant_id: '' },
-        } as any),
+        controller.getStatistics(
+          'a1',
+          authenticatedRequestFixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockAssessmentsService.getStatistics).not.toHaveBeenCalled();
     });
@@ -181,14 +188,14 @@ describe('AssessmentsReadController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.findGrades(
+        Reflect.apply(controller.findGrades, controller, [
           'a1',
           100,
-          undefined as any,
+          undefined,
           {
             user: { sub: '', tenant_id: '' },
-          } as any,
-        ),
+          },
+        ]),
       ).rejects.toThrow(ForbiddenException);
       expect(mockAssessmentsService.findGrades).not.toHaveBeenCalled();
     });

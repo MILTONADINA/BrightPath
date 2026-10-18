@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceHouseholdsService } from './finance-households.service';
 import { CreateHouseholdDto, UpdateHouseholdDto } from './dto/household.dto';
@@ -28,6 +30,8 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance/households')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceHouseholdsController {

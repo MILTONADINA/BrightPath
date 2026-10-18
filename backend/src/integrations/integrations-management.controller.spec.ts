@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { IntegrationsManagementController } from './integrations-management.controller';
@@ -59,7 +60,7 @@ describe('IntegrationsManagementController', () => {
     it('falls back to empty tenant when user absent', async () => {
       prisma.integration_settings.findMany.mockResolvedValue([]);
       await expect(async () =>
-        controller.list({} as any),
+        controller.list(authenticatedRequestFixture({})),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.integration_settings.findMany).not.toHaveBeenCalled();
     });
@@ -172,7 +173,10 @@ describe('IntegrationsManagementController', () => {
     it('getByProvider falls back to empty tenant', async () => {
       prisma.integration_settings.findFirst.mockResolvedValue(null);
       await expect(async () =>
-        controller.getByProvider('microsoft_teams', {} as any),
+        controller.getByProvider(
+          'microsoft_teams',
+          authenticatedRequestFixture({}),
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.integration_settings.findFirst).not.toHaveBeenCalled();
     });
@@ -189,7 +193,10 @@ describe('IntegrationsManagementController', () => {
       prisma.integration_settings.findFirst.mockResolvedValue(null);
       prisma.integration_settings.create.mockResolvedValue({});
       await expect(async () =>
-        controller.syncGoogleClassroom({ courses: [{}] }, {} as any),
+        controller.syncGoogleClassroom(
+          { courses: [{}] },
+          authenticatedRequestFixture({}),
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.integration_settings.findFirst).not.toHaveBeenCalled();
     });

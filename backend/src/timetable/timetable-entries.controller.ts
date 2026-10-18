@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TimetableService } from './timetable.service';
@@ -35,14 +37,14 @@ import {
 } from './timetable-policy.roles';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-
 @ApiTags('Timetables')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('timetables')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TimetableEntriesController {
   constructor(private readonly timetableService: TimetableService) {}
-
   @Get('teacher/:teacherId/schedule')
   @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({

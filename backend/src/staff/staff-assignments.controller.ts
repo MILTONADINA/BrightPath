@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AssignSubjectDto } from './dto/assign-subject.dto';
@@ -26,6 +28,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StaffAssignmentsController {

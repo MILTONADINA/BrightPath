@@ -15,6 +15,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssignmentRemindersService } from './assignment-reminders.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -35,6 +37,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentRemindersController {

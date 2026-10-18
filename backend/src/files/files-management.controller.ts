@@ -15,6 +15,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { FilesService } from './files.service';
@@ -29,6 +31,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('files')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FilesManagementController {

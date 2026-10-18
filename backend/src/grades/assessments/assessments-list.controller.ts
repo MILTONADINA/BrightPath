@@ -13,6 +13,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { GradesService } from '../grades.service';
 import { GradesAssessmentsListService } from '../grades-assessments-list.service';
@@ -37,6 +39,8 @@ import { requireTenantId } from '../../common/require-tenant-id';
  */
 @ApiTags('Grade Assessments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('grades/assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssessmentsListController {

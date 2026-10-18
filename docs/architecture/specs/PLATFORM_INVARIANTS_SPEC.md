@@ -1764,7 +1764,10 @@ destroys the runner-owned database container afterward.
 `requireTenantId` (`backend/src/common/require-tenant-id.ts`), which throws 403
 when the tenant is absent, and MUST obtain the acting user through
 `requireActorId` (`backend/src/common/require-actor-id.ts`), which throws 401
-when the actor is absent. A missing tenant or actor MUST NOT be coerced to `''`
+when the actor is absent. Controllers may use the request-level delegates
+`requestTenantId` / `requestActorId` in
+`backend/src/common/request-identity.ts`, which enforce the same refusals.
+A missing tenant or actor MUST NOT be coerced to `''`
 by `?? ''` or `|| ''` (single or double quotes) and forwarded to a service,
 query or audit record: Prisma runs as `service_role` and an empty string is a
 valid-looking but unscoped value. Public and system callers that legitimately
@@ -1778,7 +1781,11 @@ filter `q ?? ''` are outside this clause.
 `app_metadata?.tenant_id`, `req.user!.sub`, `args.userId`), in non-spec
 `backend/src/**/*.ts`; a request with no tenant reaching a service with `''`; a
 request with no `sub` recorded as an actor of `''`. Database-row projections
-such as `row.user_id ?? ''` are outside the rule.
+such as `row.user_id ?? ''` are outside the rule. Object literals that assign
+an empty string (single/double quotes or an empty template literal) to
+a key matching `[tT]enant_?[iI]d`, or to `userId`, `actorId`, `actor_id`,
+`user_id` or `sub` also falsify the gate,
+for example `{ tenantId: '' }` or `{ userId: "" }`.
 
 **Why:** Coercing a missing identity to `''` turns an authorization failure
 into a silent unscoped read or an unattributed write, and the type system no
@@ -1789,7 +1796,8 @@ longer records that the value may be absent.
 (`scripts/semgrep-invariants-ratchet.sh`) against a zero baseline, with a
 positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
 helper behavior is covered by
-`backend/src/common/require-request-identity.spec.ts`.
+`backend/src/common/require-request-identity.spec.ts` and the request-level
+delegation tests in `backend/src/common/request-identity.spec.ts`.
 
 ---
 

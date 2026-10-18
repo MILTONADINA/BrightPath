@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { CommunicationService } from './communication.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -35,6 +37,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('communication')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationController {

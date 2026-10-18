@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -28,6 +30,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingSubjectEnrollmentController {

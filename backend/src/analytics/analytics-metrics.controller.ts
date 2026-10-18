@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { StatsService } from './stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -30,6 +32,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnalyticsMetricsController {

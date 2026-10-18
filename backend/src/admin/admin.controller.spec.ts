@@ -191,15 +191,15 @@ describe('AdminController', () => {
 
   it('getImportHistory — empty tenant_id is refused with a 403 without querying', async () => {
     await expect(
-      controller.getImportHistory({ userId: '', tenant_id: '' } as any),
+      controller.getImportHistory({ userId: '', tenant_id: '' }),
     ).rejects.toThrow(ForbiddenException);
     expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
   });
 
   it('getImportHistory — missing tenant_id is refused with a 403 without querying', async () => {
-    await expect(
-      controller.getImportHistory({ userId: 'u1' } as any),
-    ).rejects.toThrow(ForbiddenException);
+    await expect(controller.getImportHistory({ userId: 'u1' })).rejects.toThrow(
+      ForbiddenException,
+    );
     expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
   });
 

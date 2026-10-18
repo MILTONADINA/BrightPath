@@ -13,6 +13,8 @@ import {
   ApiOperation,
   ApiPropertyOptional,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
@@ -49,6 +51,8 @@ const impersonationTenant = (req: RoleScopedRequest) =>
 
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('auth')
 @SkipSubscription()
 @UseGuards(SupabaseGuard)

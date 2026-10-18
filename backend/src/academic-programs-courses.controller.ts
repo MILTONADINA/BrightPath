@@ -18,6 +18,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { ProgramsService } from './academic/programs.service';
@@ -31,6 +33,8 @@ import {
 } from './academic/dto/academic.dto';
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('academic')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicProgramsCoursesController {
@@ -49,7 +53,6 @@ export class AcademicProgramsCoursesController {
       data as unknown as Prisma.programsUncheckedCreateInput,
     );
   }
-
   @Get('programs')
   @Roles(
     UserRole.ADMIN,
@@ -76,7 +79,6 @@ export class AcademicProgramsCoursesController {
       organizationId ?? legacySchoolId,
     );
   }
-
   // Declared before `programs/:id` so ParseUUIDPipe cannot capture this literal.
   // captures it and 400s, silently zeroing the admin enrollment stats.
   @Get('programs/enrollment-counts')
@@ -88,7 +90,6 @@ export class AcademicProgramsCoursesController {
   getProgramEnrollmentCounts(@Request() req: Express.Request) {
     return this.programsService.getEnrollmentCounts(requestActorId(req));
   }
-
   @Get('programs/:id')
   @Roles(
     UserRole.ADMIN,
@@ -112,7 +113,6 @@ export class AcademicProgramsCoursesController {
       requestActorId(req),
     );
   }
-
   @Patch('programs/:id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a program' })

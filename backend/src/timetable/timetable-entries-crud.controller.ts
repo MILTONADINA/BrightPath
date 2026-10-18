@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
@@ -43,6 +45,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Timetables')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('timetables')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TimetableEntriesCrudController {

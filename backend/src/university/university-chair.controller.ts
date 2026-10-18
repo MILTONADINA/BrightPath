@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -24,6 +26,8 @@ const CHAIR_ROLES = [
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('university')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityChairController {

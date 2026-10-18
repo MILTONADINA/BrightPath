@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { PrincipalService } from './principal.service';
@@ -18,9 +20,7 @@ import {
   PrincipalOrphanedHodQueryDto,
 } from './dto/principal-query.dto';
 import { requireActorId } from '../common/require-actor-id';
-
 type AuthedReq = RoleScopedRequest;
-
 const PRINCIPAL_ROLES = [
   UserRole.PRINCIPAL,
   UserRole.DEPUTY_PRINCIPAL,
@@ -29,9 +29,10 @@ const PRINCIPAL_ROLES = [
   UserRole.ORG_ADMIN,
   UserRole.PLATFORM_ADMIN,
 ] as const;
-
 @ApiTags('Principal')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('principal')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PrincipalController {
@@ -40,7 +41,6 @@ export class PrincipalController {
     private readonly approvals: PrincipalApprovalsService,
     private readonly hod: PrincipalHodService,
   ) {}
-
   private tenant(req: AuthedReq): Promise<string> {
     return this.principal.resolveTenantId(req.user?.tenant_id, req.user?.sub);
   }

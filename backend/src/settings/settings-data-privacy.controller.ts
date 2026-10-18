@@ -7,7 +7,13 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { SettingsDataPrivacyService } from './settings-data-privacy.service';
 import { RequestDataDeletionDto } from './dto/data-privacy.dto';
@@ -26,6 +32,8 @@ type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
  */
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsDataPrivacyController {

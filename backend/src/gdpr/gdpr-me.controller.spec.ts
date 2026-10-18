@@ -1,3 +1,6 @@
+import { SelfDataExportDto } from './dto/self-data-export.dto';
+import { authenticatedRequestFixture } from '../../test/request-fixture';
+import { SelfDataErasureDto } from './dto/self-data-erasure.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { GdprMeController } from './gdpr-me.controller';
@@ -75,10 +78,10 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
     it('rejects with 403 and never calls the service when tenantId is absent', async () => {
       await expect(
         controller.requestMyDataExport(
-          {} as any,
-          {
+          new SelfDataExportDto(),
+          authenticatedRequestFixture({
             user: { sub: 'subject-1' },
-          } as any,
+          }),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockService.requestDataExport).not.toHaveBeenCalled();
@@ -117,10 +120,10 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
     it('rejects with 403 and never calls the service when tenantId is absent', async () => {
       await expect(
         controller.requestMyDataErasure(
-          {} as any,
-          {
+          new SelfDataErasureDto(),
+          authenticatedRequestFixture({
             user: { sub: 'subject-1' },
-          } as any,
+          }),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockService.requestDataErasure).not.toHaveBeenCalled();

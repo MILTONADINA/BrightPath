@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetService } from './tvet.service';
@@ -33,6 +35,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetLogbookController {

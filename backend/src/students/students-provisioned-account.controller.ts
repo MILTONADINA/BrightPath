@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -15,6 +17,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StudentsProvisionedAccountController {

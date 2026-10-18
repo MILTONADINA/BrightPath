@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ActivityFeedPage, ActivityFeedService } from './activity-feed.service';
 import { ActivityFeedQueryDto } from './dto/activity-feed-query.dto';
@@ -15,6 +17,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnalyticsActivityController {

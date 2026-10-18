@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssessmentsService } from './assessments.service';
 import { CreateAssessmentDto } from './dto/create-assessment.dto';
@@ -27,6 +29,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Assessments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssessmentsController {

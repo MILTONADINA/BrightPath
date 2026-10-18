@@ -17,6 +17,8 @@ import {
   ApiParam,
   ApiBearerAuth,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { GradesOwnershipService } from './grades-ownership.service';
@@ -29,9 +31,10 @@ import { GRADE_UPSERT_ROLES, GRADE_WRITE_ROLES } from './grades-access';
 import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
 import { getDetailedStudentGrades } from './grades-detailed-query.helper';
 import { requireTenantId } from '../common/require-tenant-id';
-
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesController {
@@ -53,7 +56,6 @@ export class GradesController {
   ) {
     return getDetailedStudentGrades(this.gradesService, studentId, req);
   }
-
   // ============ GRADE CRUD ============
   @Post()
   @Roles(...GRADE_WRITE_ROLES)
@@ -66,7 +68,6 @@ export class GradesController {
       req.authorizedRoles ?? req.userRoles,
     );
   }
-
   @Post('bulk')
   @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Create multiple grade entries at once' })
@@ -82,7 +83,6 @@ export class GradesController {
       req.authorizedRoles ?? req.userRoles,
     );
   }
-
   @Post('upsert')
   @Roles(...GRADE_UPSERT_ROLES)
   @ApiOperation({ summary: 'Create or update a grade entry (upsert)' })

@@ -15,6 +15,8 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
 import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
@@ -36,6 +38,8 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceInvoiceOpsController {

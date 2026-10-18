@@ -17,6 +17,8 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceMessageTemplatesService } from './finance-message-templates.service';
 import {
@@ -33,6 +35,8 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance/message-templates')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceMessageTemplatesController {

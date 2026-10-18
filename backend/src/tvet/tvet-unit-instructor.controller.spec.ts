@@ -1,3 +1,5 @@
+import { AssignCompetencyInstructorDto } from './dto/assign-competency-instructor.dto';
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TvetUnitInstructorController } from './tvet-unit-instructor.controller';
@@ -41,8 +43,11 @@ describe('TvetUnitInstructorController', () => {
     await expect(
       (async () =>
         controller.assign(
-          { unitId: 'unit1', instructorId: 'inst1' } as any,
-          {} as any,
+          Object.assign(new AssignCompetencyInstructorDto(), {
+            unitId: 'unit1',
+            instructorId: 'inst1',
+          }),
+          authenticatedRequestFixture({}),
         ))(),
     ).rejects.toThrow(UnauthorizedException);
     expect(service.assign).not.toHaveBeenCalled();

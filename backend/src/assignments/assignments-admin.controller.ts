@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssignmentsService } from './assignments.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
@@ -28,6 +30,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentsAdminController {

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AuditService } from './audit.service';
+import { AuditService, type AuditLogParams } from './audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('AuditService', () => {
@@ -106,14 +106,14 @@ describe('AuditService', () => {
     });
 
     it('refuses to persist an audit row that has no tenant (column is NOT NULL)', async () => {
-      await expect(
-        service.logAwait({
-          tenantId: null as unknown as string,
-          userId: 'user-1',
-          action: 'DELETE',
-          resourceType: 'SubscriptionPlan',
-        }),
-      ).resolves.toBeUndefined();
+      const params: AuditLogParams = {
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        action: 'DELETE',
+        resourceType: 'SubscriptionPlan',
+      };
+      Object.defineProperty(params, 'tenantId', { value: null });
+      await expect(service.logAwait(params)).resolves.toBeUndefined();
       expect(mockPrismaService.audit_logs.create).not.toHaveBeenCalled();
     });
 

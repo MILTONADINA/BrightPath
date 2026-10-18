@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { PaymentsService } from './payments.service';
 import { InvoicesService } from './invoices.service';
@@ -34,9 +36,10 @@ import { CreatePaymentPlanDto } from './dto/create-payment-plan.dto';
 import { FinancePaginationQueryDto } from './dto/finance-student-pagination-query.dto';
 import { StudentFinancialSummaryResponseDto } from './dto/student-statement-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
-
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceStudentFinanceController {

@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { StaffService } from './staff.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -30,6 +32,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StaffController {

@@ -85,8 +85,10 @@ export class PlatformService {
     userId?: string,
   ) {
     const result = await this.billing.updateSupportTicket(id, data);
-    const tenantId = await this.billing.getSupportTicketTenantId(id);
-    logSupportTicketUpdate(this.audit, tenantId, id, data, userId);
+    if (result.success) {
+      const tenantId = await this.billing.getSupportTicketTenantId(id);
+      logSupportTicketUpdate(this.audit, tenantId, id, data, userId);
+    }
     return result;
   }
 

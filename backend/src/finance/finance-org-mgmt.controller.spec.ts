@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -98,10 +99,7 @@ describe('FinanceOrgMgmtController', () => {
 
   it('falls back to empty sub when JWT has none', async () => {
     await expect(async () =>
-      controller.getBillingContact(
-        { user: {} } as unknown as RoleScopedRequest,
-        'o-1',
-      ),
+      controller.getBillingContact(requestFixture({ user: {} }), 'o-1'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(svc.getBillingContact).not.toHaveBeenCalled();
   });

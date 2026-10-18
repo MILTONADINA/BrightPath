@@ -12,6 +12,8 @@ import {
   ApiParam,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssignmentSubmissionsReadService } from './assignment-submissions-read.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -38,6 +40,8 @@ const READ_ROLES = [
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentSubmissionsReadController {

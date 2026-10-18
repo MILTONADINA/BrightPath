@@ -1,3 +1,7 @@
+import { requestFixture } from '../../test/request-fixture';
+import { ListBankTransfersQueryDto } from './dto/bank-transfer.dto';
+import { VerifyBankTransferDto } from './dto/bank-transfer.dto';
+import { CreatePaymentEventDto } from './dto/bank-transfer.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -50,7 +54,10 @@ describe('BillingBankTransfersController', () => {
 
   it('list rejects with 403 and never calls the service when the tenant is missing', () => {
     expect(() =>
-      controller.list({ user: { sub: 'u1' } } as any, {} as any),
+      controller.list(
+        requestFixture({ user: { sub: 'u1' } }),
+        new ListBankTransfersQueryDto(),
+      ),
     ).toThrow(ForbiddenException);
     expect(svc.list).not.toHaveBeenCalled();
   });
@@ -88,10 +95,10 @@ describe('BillingBankTransfersController', () => {
   it('review rejects with 403 and never calls the service when the tenant is missing', () => {
     expect(() =>
       controller.review(
-        { user: { sub: 'u1' } } as any,
+        requestFixture({ user: { sub: 'u1' } }),
         'r1',
         'verify',
-        {} as any,
+        new VerifyBankTransferDto(),
       ),
     ).toThrow(ForbiddenException);
     expect(svc.review).not.toHaveBeenCalled();
@@ -114,7 +121,10 @@ describe('BillingBankTransfersController', () => {
   it('falls back to an empty subject when the JWT user is absent', async () => {
     svc.logPaymentEvent.mockReturnValue({});
     await expect(async () =>
-      controller.logPaymentEvent({} as any, {} as any),
+      controller.logPaymentEvent(
+        requestFixture({}),
+        new CreatePaymentEventDto(),
+      ),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(svc.logPaymentEvent).not.toHaveBeenCalled();
   });

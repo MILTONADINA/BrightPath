@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BillingPaymentMethodsService } from './billing-payment-methods.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -37,6 +39,8 @@ const PM_ROLES = [
  */
 @ApiTags('Billing')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('organization/billing/payment-methods')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingPaymentMethodsController {

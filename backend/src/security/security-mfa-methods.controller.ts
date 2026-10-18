@@ -9,7 +9,13 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -31,6 +37,8 @@ const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityMfaMethodsController {

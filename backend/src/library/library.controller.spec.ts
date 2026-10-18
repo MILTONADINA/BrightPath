@@ -1,3 +1,5 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UpdateBookDto } from './dto/library.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryController } from './library.controller';
 import { LibraryService } from './library.service';
@@ -170,7 +172,7 @@ describe('LibraryController', () => {
     it('should pass true when available=true', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
-        { user: { tenant_id: 't1', sub: 'u1' } } as any,
+        requestFixture({ user: { tenant_id: 't1', sub: 'u1' } }),
         undefined,
         'true',
       );
@@ -184,7 +186,7 @@ describe('LibraryController', () => {
     it('should pass false when available=false', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
-        { user: { tenant_id: 't1', sub: 'u1' } } as any,
+        requestFixture({ user: { tenant_id: 't1', sub: 'u1' } }),
         undefined,
         'false',
       );
@@ -198,7 +200,7 @@ describe('LibraryController', () => {
     it('should pass undefined when available is other string', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
-        { user: { tenant_id: 't1', sub: 'u1' } } as any,
+        requestFixture({ user: { tenant_id: 't1', sub: 'u1' } }),
         undefined,
         'maybe',
       );
@@ -222,7 +224,7 @@ describe('LibraryController', () => {
   describe('branch: updateBook with no tenant_id', () => {
     it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       await expect(async () =>
-        controller.updateBook('b1', {} as any, noTenantReq()),
+        controller.updateBook('b1', new UpdateBookDto(), noTenantReq()),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().updateBook).not.toHaveBeenCalled();
     });
@@ -270,7 +272,7 @@ describe('LibraryController', () => {
 
   it('updateBook rejects with 403 and never calls the service when req.user is undefined', async () => {
     await expect(async () =>
-      controller.updateBook('b1', {} as any, reqNoUser()),
+      controller.updateBook('b1', new UpdateBookDto(), reqNoUser()),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().updateBook).not.toHaveBeenCalled();
   });

@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
@@ -26,6 +28,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance/organizations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceOrgMgmtController {

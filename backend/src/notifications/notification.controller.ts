@@ -14,6 +14,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { NotificationService } from './notification.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -30,6 +32,8 @@ interface AuthenticatedUser {
 
 @ApiTags('Notifications')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('notifications')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class NotificationController {

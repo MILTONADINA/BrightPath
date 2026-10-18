@@ -1,3 +1,4 @@
+import { CreateFeeStructureDto } from './financial-fee-structures.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancialFeeStructuresController } from './financial-fee-structures.controller';
@@ -82,10 +83,13 @@ describe('FinancialFeeStructuresController', () => {
       mockFinancialService.createFeeStructure.mockResolvedValue({});
       const reqNoTenant = { user: { sub: USER_ID } } as any;
       await expect(async () =>
-        controller.createFeeStructure(reqNoTenant, {
-          name: 'Tuition',
-          amount: 5000,
-        } as any),
+        controller.createFeeStructure(
+          reqNoTenant,
+          Object.assign(new CreateFeeStructureDto(), {
+            name: 'Tuition',
+            amount: 5000,
+          }),
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockFinancialService.createFeeStructure).not.toHaveBeenCalled();
     });

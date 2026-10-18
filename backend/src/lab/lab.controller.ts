@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { LabService } from './lab.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -30,9 +32,10 @@ import {
 import { LAB_OPERATOR_ROLES } from './lab-access';
 import { labRequestScope } from './lab-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
-
 @ApiTags('Lab')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('lab')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LabController {

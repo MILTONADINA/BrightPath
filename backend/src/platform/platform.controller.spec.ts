@@ -243,7 +243,7 @@ describe('PlatformController', () => {
       mockPlatformService.createPolicy.mockResolvedValue({ id: 'pol-2' });
       const req = { user: {} } as any;
       await expect(async () =>
-        controller.createPolicy({ title: 'P' } as any, req),
+        controller.createPolicy({ title: 'P' }, req),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPlatformService.createPolicy).not.toHaveBeenCalled();
     });

@@ -1,3 +1,4 @@
+import { UpdateVehicleDto } from './dto/transport.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { TransportController } from './transport.controller';
@@ -222,7 +223,7 @@ describe('TransportController', () => {
     });
     it('updateVehicle with missing tenant_id', async () => {
       await expect(async () =>
-        controller.updateVehicle('v1', {} as any, reqNoTenant()),
+        controller.updateVehicle('v1', new UpdateVehicleDto(), reqNoTenant()),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.updateVehicle).not.toHaveBeenCalled();
     });

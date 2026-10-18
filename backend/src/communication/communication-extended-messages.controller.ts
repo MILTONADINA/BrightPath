@@ -16,6 +16,8 @@ import {
   ApiBearerAuth,
   ApiResponse,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CommunicationExtendedMessagesService } from './communication-extended-messages.service';
@@ -46,6 +48,8 @@ const routeRoles = (req: Request): string[] => {
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('communication/messages')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationExtendedMessagesController {

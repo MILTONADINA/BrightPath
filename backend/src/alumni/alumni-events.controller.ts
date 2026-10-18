@@ -1,3 +1,4 @@
+import { ApiForbiddenResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import {
   Controller,
   Get,
@@ -24,9 +25,10 @@ import {
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
-
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('alumni')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AlumniEventsController {
@@ -99,7 +101,6 @@ export class AlumniEventsController {
       ...alumniRouteScopeArgs(req),
     );
   }
-
   @Post('events/:eventId/register')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Register alumni for event' })
@@ -116,7 +117,6 @@ export class AlumniEventsController {
       ...alumniRouteScopeArgs(req),
     );
   }
-
   @Post('registrations/:id/cancel')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Cancel event registration' })

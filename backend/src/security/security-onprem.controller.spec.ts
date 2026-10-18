@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityOnpremController } from './security-onprem.controller';
 import { SecurityApiKeysController } from './security-api-keys.controller';
@@ -213,7 +214,10 @@ describe('SecurityOnpremController', () => {
     settings.getSessionDetails.mockResolvedValue([]);
     await expect(
       Promise.resolve().then(() =>
-        controller.getSessionDetails({ user: {} } as any, 'target-user'),
+        controller.getSessionDetails(
+          requestFixture({ user: {} }),
+          'target-user',
+        ),
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(settings.getSessionDetails).not.toHaveBeenCalled();
@@ -222,7 +226,9 @@ describe('SecurityOnpremController', () => {
   it('refuses with a 401 when sub is missing on the request', async () => {
     onprem.getStats.mockResolvedValue({});
     await expect(
-      Promise.resolve().then(() => controller.getStats({ user: {} } as any)),
+      Promise.resolve().then(() =>
+        controller.getStats(requestFixture({ user: {} })),
+      ),
     ).rejects.toThrow(UnauthorizedException);
     expect(onprem.getStats).not.toHaveBeenCalled();
   });

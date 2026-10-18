@@ -12,6 +12,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
@@ -24,6 +26,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherGradesController {

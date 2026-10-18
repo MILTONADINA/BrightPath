@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AcademicYearsService } from './academic-years.service';
 import { CreateAcademicYearCompatDto } from './dto/create-academic-year-compat.dto';
@@ -20,6 +22,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('academic-years')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicYearsCompatController {

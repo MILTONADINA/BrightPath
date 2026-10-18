@@ -1,6 +1,12 @@
 import { Throttle } from '@nestjs/throttler';
 import { Controller, Get, UseGuards, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -17,6 +23,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 @ApiBearerAuth('supabase-jwt')
 // Exports are heavy (full-table reads) — tighter than global so one client can't monopolize the worker (audit BDB).
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('export')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)

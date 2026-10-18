@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
@@ -38,6 +40,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('classes')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClassesGradeLevelsController {

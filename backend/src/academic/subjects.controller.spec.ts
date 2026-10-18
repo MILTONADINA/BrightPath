@@ -447,7 +447,7 @@ describe('SubjectsController', () => {
         ctrl2.enrollStudent(falsyReq, {
           studentId: 'stu1',
           courseId: 'c1',
-        } as any),
+        }),
       ).rejects.toThrow(ForbiddenException);
       expect(mockEnroll2.enroll).not.toHaveBeenCalled();
     });

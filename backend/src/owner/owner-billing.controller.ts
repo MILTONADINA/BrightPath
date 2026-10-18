@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { OwnerBillingService } from './owner-billing.service';
@@ -35,6 +37,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('owner')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OwnerBillingController {

@@ -13,6 +13,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SecurityLoginAttemptsService } from './security-login-attempts.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -35,6 +37,8 @@ const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
 export class SecurityLoginAttemptsController {

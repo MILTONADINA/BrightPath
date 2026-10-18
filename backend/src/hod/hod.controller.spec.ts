@@ -1,3 +1,7 @@
+import { requestFixture } from '../../test/request-fixture';
+import { CreateDelegationDto } from './dto/create-delegation.dto';
+import { VerifyGradesDto } from './dto/verify-grades.dto';
+import { CreateHodAnnouncementDto } from './dto/create-announcement.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { HodController } from './hod.controller';
@@ -88,7 +92,7 @@ describe('HodController', () => {
       mockHodService.findHodDepartment.mockReturnValue(null);
       await expect(
         Promise.resolve().then(() =>
-          controller.findMyDepartment({ user: {} } as any),
+          controller.findMyDepartment(requestFixture({ user: {} })),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockHodService.findHodDepartment).not.toHaveBeenCalled();
@@ -430,10 +434,10 @@ describe('HodController', () => {
         Promise.resolve().then(() =>
           delegationsController.createDelegation(
             'd1',
-            {
+            Object.assign(new CreateDelegationDto(), {
               delegate_id: 'del1',
               permission_scope: { permission: 'view_reports' },
-            } as any,
+            }),
             noTenantReq(),
           ),
         ),
@@ -497,7 +501,7 @@ describe('HodController', () => {
       await expect(
         Promise.resolve().then(() =>
           delegationsController.verifyGrades(
-            { gradeIds: ['g1'] } as any,
+            Object.assign(new VerifyGradesDto(), { gradeIds: ['g1'] }),
             noTenantReq(),
           ),
         ),
@@ -525,7 +529,11 @@ describe('HodController', () => {
         Promise.resolve().then(() =>
           announcementsController.create(
             'd1',
-            { title: 'T', content: 'C', target_audience: 'all' } as any,
+            Object.assign(new CreateHodAnnouncementDto(), {
+              title: 'T',
+              content: 'C',
+              target_audience: 'all',
+            }),
             noTenantReq(),
           ),
         ),
@@ -623,10 +631,10 @@ describe('HodController', () => {
         Promise.resolve().then(() =>
           delegationsController.createDelegation(
             'd1',
-            {
+            Object.assign(new CreateDelegationDto(), {
               delegate_id: 'del1',
               permission_scope: { permission: 'view_reports' },
-            } as any,
+            }),
             reqNoUser(),
           ),
         ),
@@ -659,7 +667,7 @@ describe('HodController', () => {
       await expect(
         Promise.resolve().then(() =>
           delegationsController.verifyGrades(
-            { gradeIds: ['g1'] } as any,
+            Object.assign(new VerifyGradesDto(), { gradeIds: ['g1'] }),
             reqNoUser(),
           ),
         ),
@@ -683,7 +691,11 @@ describe('HodController', () => {
         Promise.resolve().then(() =>
           announcementsController.create(
             'd1',
-            { title: 'T', content: 'C', target_audience: 'all' } as any,
+            Object.assign(new CreateHodAnnouncementDto(), {
+              title: 'T',
+              content: 'C',
+              target_audience: 'all',
+            }),
             reqNoUser(),
           ),
         ),

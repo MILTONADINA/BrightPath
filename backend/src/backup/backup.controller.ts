@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BackupService } from './backup.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -15,6 +17,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Backup')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('backup')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)

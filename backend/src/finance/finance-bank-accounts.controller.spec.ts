@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { PATH_METADATA } from '@nestjs/common/constants';
@@ -72,10 +73,12 @@ describe('FinanceBankAccountsController', () => {
 
   it('falls back to empty sub when JWT has none', async () => {
     await expect(async () =>
-      controller.list({
-        user: {},
-        organizationScope: { tenantWide: true, organizationIds: [] },
-      } as unknown as RoleScopedRequest),
+      controller.list(
+        requestFixture({
+          user: {},
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        }),
+      ),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(svc.list).not.toHaveBeenCalled();
   });

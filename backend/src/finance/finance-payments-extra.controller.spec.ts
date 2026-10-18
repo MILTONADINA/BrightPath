@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
@@ -147,9 +148,11 @@ describe('FinancePaymentsExtraController', () => {
 
   it('falls back to empty sub when JWT has none', async () => {
     await expect(async () =>
-      controller.unreconciledPayments({
-        user: {},
-      } as unknown as RoleScopedRequest),
+      controller.unreconciledPayments(
+        requestFixture({
+          user: {},
+        }),
+      ),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(payments.findUnmatched).not.toHaveBeenCalled();
   });

@@ -1,3 +1,7 @@
+import { prototypeFixture } from '../../test/prototype-fixture';
+import { StudentsImportRowService } from './students-import-row.service';
+import { requestFixture } from '../../test/request-fixture';
+import { StudentsProvisionedAccountService } from './students-provisioned-account.service';
 import { UnauthorizedException } from '@nestjs/common';
 import { StudentsModule } from './students.module';
 import { StudentsController } from './students.controller';
@@ -73,17 +77,22 @@ describe('canonical student provisioning controllers', () => {
     const provisionedService = { create: jest.fn() };
 
     expect(() =>
-      new StudentsImportRowController(importService as any).create(
-        {} as any,
-        {
+      new StudentsImportRowController(
+        prototypeFixture(StudentsImportRowService, importService),
+      ).create(
+        new ImportStudentRowDto(),
+        requestFixture({
           user: undefined,
-        } as any,
+        }),
       ),
     ).toThrow(UnauthorizedException);
     expect(() =>
       new StudentsProvisionedAccountController(
-        provisionedService as any,
-      ).create({} as any, { user: undefined } as any),
+        prototypeFixture(StudentsProvisionedAccountService, provisionedService),
+      ).create(
+        new CreateProvisionedStudentDto(),
+        requestFixture({ user: undefined }),
+      ),
     ).toThrow(UnauthorizedException);
 
     expect(importService.create).not.toHaveBeenCalled();

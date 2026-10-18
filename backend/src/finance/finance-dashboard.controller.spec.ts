@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceDashboardController } from './finance-dashboard.controller';
@@ -102,7 +103,7 @@ describe('FinanceDashboardController', () => {
 
   it('falls back to empty sub when JWT has none', async () => {
     await expect(async () =>
-      controller.overdueFees({ user: {} } as unknown as RoleScopedRequest),
+      controller.overdueFees(requestFixture({ user: {} })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(dashboard.getOverdueFees).not.toHaveBeenCalled();
   });

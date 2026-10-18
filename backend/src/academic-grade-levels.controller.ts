@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { GradeLevelsService } from './academic/grade-levels.service';
@@ -33,6 +35,8 @@ import { PaginationQueryDto } from './common/dto/pagination.dto';
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('academic')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicGradeLevelsController {

@@ -17,8 +17,10 @@ describe('OrganizationBillingController', () => {
     cancelTransferRequest: jest.fn(),
     decideTransferRequest: jest.fn(),
   };
-  const user = (tenant_id?: string, sub: string | undefined = 'rev-1') =>
-    ({ sub, tenant_id }) as any;
+  const user = (tenant_id?: string, sub: string | undefined = 'rev-1') => ({
+    sub,
+    tenant_id,
+  });
 
   beforeEach(async () => {
     jest.clearAllMocks();

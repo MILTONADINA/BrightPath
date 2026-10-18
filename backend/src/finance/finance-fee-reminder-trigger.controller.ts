@@ -7,7 +7,13 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger.service';
 import { TriggerFeeRemindersDto } from './dto/trigger-fee-reminders.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -20,6 +26,8 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance/fee-reminders')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceFeeReminderTriggerController {

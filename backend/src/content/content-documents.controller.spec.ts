@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ContentDocumentsController } from './content-documents.controller';
 import { ContentDocumentsService } from './content-documents.service';
@@ -39,7 +40,7 @@ describe('ContentDocumentsController', () => {
 
   it('rejects with 401 and never calls the service when no JWT user is present', async () => {
     await expect(async () =>
-      controller.remove('d1', {} as any),
+      controller.remove('d1', authenticatedRequestFixture({})),
     ).rejects.toThrow(UnauthorizedException);
     expect(service.remove).not.toHaveBeenCalled();
   });

@@ -1,5 +1,11 @@
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SmsService } from './sms.service';
@@ -20,6 +26,8 @@ import { requireTenantId } from '../../common/require-tenant-id';
 
 @ApiTags('SMS')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('sms')
 @UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
 @RequireEntitlement('sms_notifications')

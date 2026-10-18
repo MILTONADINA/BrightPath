@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceAnalyticsService } from './finance-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -32,6 +34,8 @@ const FIN_ROLES = [
 /** Finance dashboard analytics endpoints (all static /finance/analytics/* paths). */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance/analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceAnalyticsController {

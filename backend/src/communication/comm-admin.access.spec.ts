@@ -1,3 +1,4 @@
+import { prototypeFixture } from '../../test/prototype-fixture';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
@@ -55,7 +56,7 @@ describe('comm-admin.access', () => {
     const audit = { log: jest.fn() };
     expect(() =>
       auditComm(
-        audit as unknown as AuditService,
+        prototypeFixture(AuditService, audit),
         req({ user: { sub: 'u-1' } }),
         'READ',
         'X',
@@ -64,7 +65,7 @@ describe('comm-admin.access', () => {
     ).toThrow(ForbiddenException);
     expect(() =>
       auditComm(
-        audit as unknown as AuditService,
+        prototypeFixture(AuditService, audit),
         req({ user: { tenant_id: 't-1' } }),
         'READ',
         'X',

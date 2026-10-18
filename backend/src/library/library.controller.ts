@@ -18,6 +18,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
@@ -30,9 +32,10 @@ import { resolveActorCapabilityOrganizationId } from '../common/organization-ten
 import { LibraryStatsResponse } from './library-money.swagger';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryController {
@@ -40,7 +43,6 @@ export class LibraryController {
     private readonly libraryService: LibraryService,
     private readonly prisma: PrismaService,
   ) {}
-
   // ========== BOOKS ==========
   @Post('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)

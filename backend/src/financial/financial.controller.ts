@@ -15,6 +15,8 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -35,6 +37,8 @@ export { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 
 @ApiTags('Financial')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('financial')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancialController {

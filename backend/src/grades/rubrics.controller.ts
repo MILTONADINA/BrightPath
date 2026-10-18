@@ -19,6 +19,8 @@ import {
   ApiParam,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { RubricsService } from './rubrics.service';
 import { RubricsWriteService } from './rubrics-write.service';
@@ -47,6 +49,8 @@ const RUBRIC_AUTHOR_ROLES = [
  */
 @ApiTags('Rubrics')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('rubrics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RubricsController {

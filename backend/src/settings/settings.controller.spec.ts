@@ -159,10 +159,7 @@ describe('SettingsController', () => {
       mockSettingsService.updateAISettingsDetailed.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.updateAISettingsDetailed(
-            { ocr_enabled: false } as any,
-            mockReq,
-          ),
+          controller.updateAISettingsDetailed({ ocr_enabled: false }, mockReq),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(
@@ -175,7 +172,7 @@ describe('SettingsController', () => {
       mockSettingsService.updateAISettingsDetailed.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.updateAISettingsDetailed({} as any, mockReq),
+          controller.updateAISettingsDetailed({}, mockReq),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(
@@ -383,7 +380,7 @@ describe('SettingsController', () => {
       await expect(
         Promise.resolve().then(() =>
           controller.upsertAISettings(
-            { feature_key: 'chat', is_enabled: true } as any,
+            { feature_key: 'chat', is_enabled: true },
             noTenantReq(),
           ),
         ),
@@ -411,7 +408,7 @@ describe('SettingsController', () => {
       mockSettingsService.upsertAdmissionNumberSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertAdmissionNumberSettings({} as any, noTenantReq()),
+          controller.upsertAdmissionNumberSettings({}, noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(
@@ -504,7 +501,7 @@ describe('SettingsController', () => {
       mockSettingsService.upsertSmsSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertSmsSettings({} as any, noTenantReq()),
+          controller.upsertSmsSettings({}, noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSettingsService.upsertSmsSettings).not.toHaveBeenCalled();
@@ -528,7 +525,7 @@ describe('SettingsController', () => {
       mockSettingsService.upsertMpesaSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertMpesaSettings({} as any, noTenantReq()),
+          controller.upsertMpesaSettings({}, noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSettingsService.upsertMpesaSettings).not.toHaveBeenCalled();
@@ -552,7 +549,7 @@ describe('SettingsController', () => {
       mockSettingsService.upsertWhatsappSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertWhatsappSettings({} as any, noTenantReq()),
+          controller.upsertWhatsappSettings({}, noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSettingsService.upsertWhatsappSettings).not.toHaveBeenCalled();
@@ -577,10 +574,7 @@ describe('SettingsController', () => {
       mockSettingsService.upsertAISettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertAISettings(
-            { feature_key: 'chat' } as any,
-            reqNoUser(),
-          ),
+          controller.upsertAISettings({ feature_key: 'chat' }, reqNoUser()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSettingsService.upsertAISettings).not.toHaveBeenCalled();
@@ -602,7 +596,7 @@ describe('SettingsController', () => {
       mockSettingsService.upsertAdmissionNumberSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertAdmissionNumberSettings({} as any, reqNoUser()),
+          controller.upsertAdmissionNumberSettings({}, reqNoUser()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(
@@ -640,7 +634,7 @@ describe('SettingsController', () => {
       mockSettingsService.upsertSmsSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertSmsSettings({} as any, reqNoUser()),
+          controller.upsertSmsSettings({}, reqNoUser()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSettingsService.upsertSmsSettings).not.toHaveBeenCalled();
@@ -658,7 +652,7 @@ describe('SettingsController', () => {
       mockSettingsService.upsertMpesaSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertMpesaSettings({} as any, reqNoUser()),
+          controller.upsertMpesaSettings({}, reqNoUser()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSettingsService.upsertMpesaSettings).not.toHaveBeenCalled();
@@ -678,7 +672,7 @@ describe('SettingsController', () => {
       mockSettingsService.upsertWhatsappSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertWhatsappSettings({} as any, reqNoUser()),
+          controller.upsertWhatsappSettings({}, reqNoUser()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSettingsService.upsertWhatsappSettings).not.toHaveBeenCalled();

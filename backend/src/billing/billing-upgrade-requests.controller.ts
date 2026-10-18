@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BillingUpgradeRequestsService } from './billing-upgrade-requests.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -33,6 +35,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Billing')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingUpgradeRequestsController {

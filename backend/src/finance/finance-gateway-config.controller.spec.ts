@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { FinanceGatewayConfigController } from './finance-gateway-config.controller';
@@ -96,10 +97,10 @@ describe('FinanceGatewayConfigController', () => {
   it('falls back to empty sub when JWT has none', async () => {
     await expect(async () =>
       controller.getGateway(
-        {
+        requestFixture({
           user: {},
           organizationScope: tenantWideScope,
-        } as unknown as RoleScopedRequest,
+        }),
         'mpesa',
       ),
     ).rejects.toBeInstanceOf(UnauthorizedException);

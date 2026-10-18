@@ -17,6 +17,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -34,9 +36,10 @@ import {
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingExeatMessController {
@@ -58,7 +61,6 @@ export class BoardingExeatMessController {
       boardingRequestScope(req),
     );
   }
-
   @Get('exeats')
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'List exeat requests with optional filters' })
@@ -92,7 +94,6 @@ export class BoardingExeatMessController {
       boardingRequestScope(req),
     );
   }
-
   @Post('exeats/:id/approve')
   @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Approve an exeat request' })
@@ -111,7 +112,6 @@ export class BoardingExeatMessController {
       boardingRequestScope(req),
     );
   }
-
   @Post('exeats/:id/reject')
   @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Reject an exeat request' })

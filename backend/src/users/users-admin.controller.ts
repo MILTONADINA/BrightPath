@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { UsersRolesService } from './users-roles.service';
@@ -33,9 +35,10 @@ import {
   type UsersAdminPrincipal,
 } from './users-admin.roles';
 import { requireTenantId } from '../common/require-tenant-id';
-
 @ApiTags('Users')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('users')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UsersAdminController {
@@ -72,7 +75,6 @@ export class UsersAdminController {
   ) {
     return this.usersService.create(requireTenantId(user.tenant_id), data);
   }
-
   @Get()
   @Roles(...USER_DIRECTORY_ROLES)
   @ApiOperation({ summary: 'List all users' })
@@ -85,7 +87,6 @@ export class UsersAdminController {
     const tenantId = requireTenantId(user.tenant_id);
     return this.usersService.findAll(tenantId, req?.organizationScope);
   }
-
   @Get(':id/roles')
   @SkipRoles()
   @ApiOperation({ summary: "Get the caller's own roles" })
@@ -95,7 +96,6 @@ export class UsersAdminController {
   ) {
     return this.usersRolesService.getUserRoles(id, user.sub, user.tenant_id);
   }
-
   @Get(':id')
   @Roles(...USER_ADMIN_ROLES)
   @ApiOperation({ summary: 'Get a user by ID' })

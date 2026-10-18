@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceInvoiceOpsController } from './finance-invoice-ops.controller';
@@ -76,10 +77,7 @@ describe('FinanceInvoiceOpsController', () => {
 
   it('falls back to empty sub when JWT has none', async () => {
     await expect(async () =>
-      controller.exportInvoices(
-        { user: {} } as unknown as RoleScopedRequest,
-        {},
-      ),
+      controller.exportInvoices(requestFixture({ user: {} }), {}),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(ops.exportInvoices).not.toHaveBeenCalled();
   });

@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TvetUnitInstructorService } from './tvet-unit-instructor.service';
 import { AssignCompetencyInstructorDto } from './dto/assign-competency-instructor.dto';
@@ -31,6 +33,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('tvet/competency-units')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetUnitInstructorController {

@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancePaymentGatewaysController } from './finance-payment-gateways.controller';
@@ -74,10 +75,12 @@ describe('FinancePaymentGatewaysController', () => {
 
   it('falls back to empty sub when JWT has none', async () => {
     await expect(async () =>
-      controller.listGateways({
-        user: {},
-        organizationScope: tenantWideScope,
-      } as unknown as RoleScopedRequest),
+      controller.listGateways(
+        requestFixture({
+          user: {},
+          organizationScope: tenantWideScope,
+        }),
+      ),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(svc.listGateways).not.toHaveBeenCalled();
   });

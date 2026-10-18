@@ -1,3 +1,5 @@
+import { requestFixture } from '../../test/request-fixture';
+import { FinancePaginationQueryDto } from './dto/finance-student-pagination-query.dto';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceStudentsController } from './finance-students.controller';
@@ -113,8 +115,8 @@ describe('FinanceStudentsController', () => {
   it('falls back to an empty sub when the JWT has none', async () => {
     await expect(async () =>
       controller.listBasic(
-        { user: {} } as unknown as RoleScopedRequest,
-        {} as any,
+        requestFixture({ user: {} }),
+        new FinancePaginationQueryDto(),
       ),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(students.listBasic).not.toHaveBeenCalled();

@@ -1,3 +1,5 @@
+import { UpdateOrganizationDto } from './dto/update-organization.dto';
+import { requestFixture } from '../../test/request-fixture';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { OwnerController } from './owner.controller';
@@ -129,7 +131,11 @@ describe('OwnerController', () => {
       getMockOrgService().updateOrganization = jest.fn().mockResolvedValue({});
 
       await expect(async () =>
-        controller.updateOrganization('org-1', {} as any, noTenantReq()),
+        controller.updateOrganization(
+          'org-1',
+          new UpdateOrganizationDto(),
+          noTenantReq(),
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
 
       expect(getMockOrgService().updateOrganization).not.toHaveBeenCalled();
@@ -462,9 +468,11 @@ describe('OwnerController', () => {
     it('should fallback to userId when sub is missing', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
 
-      await controller.getOwnerContext({
-        user: { userId: 'uid-2', tenant_id: 'tenant-1' },
-      } as any);
+      await controller.getOwnerContext(
+        requestFixture({
+          user: { userId: 'uid-2', tenant_id: 'tenant-1' },
+        }),
+      );
 
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'uid-2',
@@ -475,7 +483,9 @@ describe('OwnerController', () => {
     it('should pass an undefined tenant so the service can use the profile tenant', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
 
-      await controller.getOwnerContext({ user: { sub: 'user-1' } } as any);
+      await controller.getOwnerContext(
+        requestFixture({ user: { sub: 'user-1' } }),
+      );
 
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'user-1',
@@ -487,7 +497,7 @@ describe('OwnerController', () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
 
       await expect(async () =>
-        controller.getOwnerContext({ user: {} } as any),
+        controller.getOwnerContext(requestFixture({ user: {} })),
       ).rejects.toBeInstanceOf(UnauthorizedException);
 
       expect(getMockOwnerService().getOwnerContext).not.toHaveBeenCalled();
@@ -673,9 +683,11 @@ describe('OwnerController', () => {
 
     it('should use userId when sub is undefined', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
-      await controller.getOwnerContext({
-        user: { userId: 'uid1', tenant_id: 'tenant-1' },
-      } as any);
+      await controller.getOwnerContext(
+        requestFixture({
+          user: { userId: 'uid1', tenant_id: 'tenant-1' },
+        }),
+      );
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'uid1',
         'tenant-1',
@@ -685,7 +697,7 @@ describe('OwnerController', () => {
     it('should reject with 401 when both sub and userId are missing', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
       await expect(async () =>
-        controller.getOwnerContext({ user: {} } as any),
+        controller.getOwnerContext(requestFixture({ user: {} })),
       ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(getMockOwnerService().getOwnerContext).not.toHaveBeenCalled();
     });

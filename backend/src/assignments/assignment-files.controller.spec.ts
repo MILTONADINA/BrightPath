@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssignmentFilesController } from './assignment-files.controller';
 import { AssignmentFilesService } from './assignment-files.service';
@@ -60,7 +61,7 @@ describe('AssignmentFilesController', () => {
 
   it('rejects with 401 and never calls the service when the JWT user is absent', async () => {
     await expect(async () =>
-      controller.removeAssignmentFile('f1', {} as any),
+      controller.removeAssignmentFile('f1', authenticatedRequestFixture({})),
     ).rejects.toThrow(UnauthorizedException);
     expect(service.removeAssignmentFile).not.toHaveBeenCalled();
   });

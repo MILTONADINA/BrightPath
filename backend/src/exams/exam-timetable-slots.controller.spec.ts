@@ -1,3 +1,5 @@
+import { ListExamSlotsQueryDto } from './dto/exam-timetable-slots.dto';
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExamTimetableSlotsController } from './exam-timetable-slots.controller';
@@ -103,7 +105,9 @@ describe('ExamTimetableSlotsController', () => {
   it('falls back to an empty subject when the JWT user is absent', async () => {
     slots.list.mockResolvedValue([]);
     await expect(
-      Promise.resolve().then(() => controller.listSlots({} as any, {} as any)),
+      Promise.resolve().then(() =>
+        controller.listSlots(new ListExamSlotsQueryDto(), requestFixture({})),
+      ),
     ).rejects.toThrow(UnauthorizedException);
     expect(slots.list).not.toHaveBeenCalled();
   });

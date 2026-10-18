@@ -15,6 +15,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { MaterialProgressService } from './material-progress.service';
 import { TrackMaterialProgressDto } from './dto/material-progress.dto';
@@ -30,6 +32,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MaterialProgressController {

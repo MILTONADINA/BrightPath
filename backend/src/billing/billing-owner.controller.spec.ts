@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingOwnerController } from './billing-owner.controller';
@@ -68,7 +69,7 @@ describe('BillingOwnerController', () => {
   it('falls back to an empty subject when the JWT user is absent', async () => {
     usage.history.mockReturnValue([]);
     await expect(async () =>
-      controller.usageHistory({} as any),
+      controller.usageHistory(requestFixture({})),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(usage.history).not.toHaveBeenCalled();
   });

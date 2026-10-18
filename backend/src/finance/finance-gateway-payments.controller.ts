@@ -13,6 +13,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
 import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
@@ -31,11 +33,12 @@ import { Roles } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 import { requireActorId } from '../common/require-actor-id';
-
 const tenantArg = (req: RoleScopedRequest): string[] =>
   req.tenantId === undefined ? [] : [req.tenantId];
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceGatewayPaymentsController {
@@ -45,7 +48,6 @@ export class FinanceGatewayPaymentsController {
     private readonly momo: FinanceMomoService,
     private readonly bankTransfer: BankTransferService,
   ) {}
-
   private sub(req: RoleScopedRequest): string {
     return requireActorId(req.user?.sub);
   }

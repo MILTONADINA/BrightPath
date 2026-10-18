@@ -8,7 +8,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { Security2faService } from './security-2fa.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -31,6 +37,8 @@ const sub = (req: Request) =>
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class Security2faController {

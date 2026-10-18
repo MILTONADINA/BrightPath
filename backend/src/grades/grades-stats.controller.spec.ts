@@ -1,3 +1,5 @@
+import { GradeStatsQueryDto } from './dto/grade-stats-query.dto';
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesStatsController } from './grades-stats.controller';
 import { GradesAssessmentsListService } from './grades-assessments-list.service';
@@ -53,7 +55,10 @@ describe('GradesStatsController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.gradeStats({ termId: 'term1' } as any, { user: {} } as any),
+        controller.gradeStats(
+          Object.assign(new GradeStatsQueryDto(), { termId: 'term1' }),
+          authenticatedRequestFixture({ user: {} }),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(listService.gradeStatsByTerm).not.toHaveBeenCalled();
     });

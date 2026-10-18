@@ -1,3 +1,6 @@
+import { requestFixture } from '../../test/request-fixture';
+import { BorrowBookDto } from './dto/library.dto';
+import { CreateReservationDto } from './dto/library.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryService } from './library.service';
@@ -176,7 +179,7 @@ describe('LibraryCirculationController', () => {
     it('should list reservations with studentId', async () => {
       mockService.findReservations.mockResolvedValue([]);
       const result = await controller.findReservations(
-        { user: { tenant_id: 't1', sub: 'u1' } } as any,
+        requestFixture({ user: { tenant_id: 't1', sub: 'u1' } }),
         's1',
       );
       expect(result).toEqual([]);
@@ -195,8 +198,12 @@ describe('LibraryCirculationController', () => {
     it('rejects with 403 and never calls the service when tenant_id and sub are missing', async () => {
       await expect(async () =>
         controller.borrowBook(
-          { dueDate: '2024-12-31', bookId: 'b1', borrowerId: 'br1' } as any,
-          { user: {} } as any,
+          Object.assign(new BorrowBookDto(), {
+            dueDate: '2024-12-31',
+            bookId: 'b1',
+            borrowerId: 'br1',
+          }),
+          requestFixture({ user: {} }),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().borrowBook).not.toHaveBeenCalled();
@@ -225,7 +232,10 @@ describe('LibraryCirculationController', () => {
     it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       await expect(async () =>
         controller.createReservation(
-          { bookId: 'b1', studentId: 's1' } as any,
+          Object.assign(new CreateReservationDto(), {
+            bookId: 'b1',
+            studentId: 's1',
+          }),
           noTenantReq(),
         ),
       ).rejects.toThrow(ForbiddenException);
@@ -254,7 +264,10 @@ describe('LibraryCirculationController', () => {
   // Branch coverage — req.user undefined
   it('borrowBook rejects with 403 and never calls the service when req.user is undefined', async () => {
     await expect(async () =>
-      controller.borrowBook({ dueDate: '2024-12-31' } as any, reqNoUser()),
+      controller.borrowBook(
+        Object.assign(new BorrowBookDto(), { dueDate: '2024-12-31' }),
+        reqNoUser(),
+      ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().borrowBook).not.toHaveBeenCalled();
   });
@@ -276,7 +289,10 @@ describe('LibraryCirculationController', () => {
   it('createReservation rejects with 403 and never calls the service when req.user is undefined', async () => {
     await expect(async () =>
       controller.createReservation(
-        { bookId: 'b1', studentId: 's1' } as any,
+        Object.assign(new CreateReservationDto(), {
+          bookId: 'b1',
+          studentId: 's1',
+        }),
         reqNoUser(),
       ),
     ).rejects.toThrow(ForbiddenException);

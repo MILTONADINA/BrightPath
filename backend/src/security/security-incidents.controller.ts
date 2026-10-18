@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SecurityIncidentsWriteService } from './security-incidents-write.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -30,6 +32,8 @@ const sub = (req: RoleScopedRequest) => requireActorId(req.user?.sub);
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityIncidentsController {

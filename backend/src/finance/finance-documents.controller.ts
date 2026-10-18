@@ -16,6 +16,8 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiHeader,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinancePdfService } from './finance-pdf.service';
 import { FinanceEmailService } from './finance-email.service';
@@ -42,6 +44,8 @@ const SUBSCRIPTION_ROLES = [
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceDocumentsController {

@@ -14,6 +14,8 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CounselingSessionsService } from './counseling-sessions.service';
@@ -28,6 +30,8 @@ import { requireActorId } from '../common/require-actor-id';
 /** Counseling read/aggregate endpoints (statistics, history, upcoming). */
 @ApiTags('Counseling')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('counseling')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CounselingQueriesController {

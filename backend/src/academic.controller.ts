@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AcademicYearsService } from './academic/academic-years.service';
 import { requireActorId } from './common/require-actor-id';
@@ -31,6 +33,8 @@ import { assertTenantWideOrganizationScope } from './common/organization-scope.h
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('academic')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicController {

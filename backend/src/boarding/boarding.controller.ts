@@ -19,6 +19,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -34,9 +36,10 @@ import {
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingController {
@@ -68,7 +71,6 @@ export class BoardingController {
       boardingRequestScope(req),
     );
   }
-
   @Get('dormitories')
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'List all dormitories with optional filters' })
@@ -96,7 +98,6 @@ export class BoardingController {
       boardingRequestScope(req),
     );
   }
-
   @Get('dormitories/:id')
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'Get dormitory details by ID' })
@@ -113,7 +114,6 @@ export class BoardingController {
       boardingRequestScope(req),
     );
   }
-
   @Patch('dormitories/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update a dormitory' })

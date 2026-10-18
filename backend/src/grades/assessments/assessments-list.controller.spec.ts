@@ -1,3 +1,5 @@
+import { ListAssessmentsQueryDto } from '../dto/list-assessments.dto';
+import { authenticatedRequestFixture } from '../../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssessmentsListController } from './assessments-list.controller';
 import { GradesService } from '../grades.service';
@@ -65,7 +67,10 @@ describe('AssessmentsListController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.list({} as any, { user: { sub: 'u1' } } as any),
+        controller.list(
+          new ListAssessmentsQueryDto(),
+          authenticatedRequestFixture({ user: { sub: 'u1' } }),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(listService.listForPortal).not.toHaveBeenCalled();
     });
@@ -84,7 +89,7 @@ describe('AssessmentsListController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.workflow({ user: {} } as any),
+        controller.workflow(authenticatedRequestFixture({ user: {} })),
       ).rejects.toThrow(ForbiddenException);
       expect(listService.workflowList).not.toHaveBeenCalled();
     });
@@ -108,7 +113,7 @@ describe('AssessmentsListController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.workflowStats({ user: {} } as any),
+        controller.workflowStats(authenticatedRequestFixture({ user: {} })),
       ).rejects.toThrow(ForbiddenException);
       expect(listService.workflowStats).not.toHaveBeenCalled();
     });
@@ -128,7 +133,7 @@ describe('AssessmentsListController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.getGrades('a1', { user: {} } as any),
+        controller.getGrades('a1', authenticatedRequestFixture({ user: {} })),
       ).rejects.toThrow(ForbiddenException);
       expect(gradesService.getAssessmentGrades).not.toHaveBeenCalled();
     });
@@ -148,7 +153,7 @@ describe('AssessmentsListController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.getScores('a1', { user: {} } as any),
+        controller.getScores('a1', authenticatedRequestFixture({ user: {} })),
       ).rejects.toThrow(ForbiddenException);
       expect(gradesService.getAssessmentScores).not.toHaveBeenCalled();
     });

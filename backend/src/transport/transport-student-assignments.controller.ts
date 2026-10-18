@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
@@ -30,6 +32,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportStudentAssignmentsController {

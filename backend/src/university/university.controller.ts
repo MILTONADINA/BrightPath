@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -21,6 +23,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('university')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityController {

@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -34,11 +36,11 @@ import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import { SecuritySettingsService } from './security-settings.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-
 const sub = (r: Request) => requireActorId((r.user as { sub?: string })?.sub);
-
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('security')
 // SameTenantUserGuard verifies profiles; services also clamp session tenants.
 @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
@@ -47,7 +49,6 @@ export class SecurityController {
     private readonly securityService: SecurityService,
     private readonly settings: SecuritySettingsService,
   ) {}
-
   // Keep this literal before :userId so "me" never reaches ParseUUIDPipe.
   @Get('sessions/me')
   @SkipRoles()
@@ -61,7 +62,6 @@ export class SecurityController {
       { tenantWide: true, organizationIds: [] },
     );
   }
-
   @Get('sessions/:userId')
   @ApiOperation({ summary: 'Get active sessions for a user' })
   @ApiResponse({ status: 200, type: SessionPageResponseDto })

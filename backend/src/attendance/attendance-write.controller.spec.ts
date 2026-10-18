@@ -1,3 +1,5 @@
+import { UpsertAttendanceEntryDto } from './dto/upsert-attendance-entry.dto';
+import { requestFixture } from '../../test/request-fixture';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AttendanceWriteController } from './attendance-write.controller';
@@ -104,7 +106,10 @@ describe('AttendanceWriteController', () => {
       mockAttendanceService.upsertEntry.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertEntry({} as any, { user: { sub: 'u1' } } as any),
+          controller.upsertEntry(
+            new UpsertAttendanceEntryDto(),
+            requestFixture({ user: { sub: 'u1' } }),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockAttendanceService.upsertEntry).not.toHaveBeenCalled();
@@ -114,7 +119,10 @@ describe('AttendanceWriteController', () => {
       mockAttendanceService.upsertEntry.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.upsertEntry({} as any, {} as any),
+          controller.upsertEntry(
+            new UpsertAttendanceEntryDto(),
+            requestFixture({}),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockAttendanceService.upsertEntry).not.toHaveBeenCalled();
@@ -140,8 +148,8 @@ describe('AttendanceWriteController', () => {
       await expect(
         Promise.resolve().then(() =>
           controller.bulkUpsertEntries(
-            [] as any,
-            { user: { sub: 'u1' } } as any,
+            [],
+            requestFixture({ user: { sub: 'u1' } }),
           ),
         ),
       ).rejects.toThrow(ForbiddenException);
@@ -152,7 +160,7 @@ describe('AttendanceWriteController', () => {
       mockAttendanceService.bulkUpsertEntries.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
-          controller.bulkUpsertEntries([] as any, {} as any),
+          controller.bulkUpsertEntries([], requestFixture({})),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockAttendanceService.bulkUpsertEntries).not.toHaveBeenCalled();

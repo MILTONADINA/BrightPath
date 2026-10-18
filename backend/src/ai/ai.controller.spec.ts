@@ -1,3 +1,5 @@
+import { SuggestMessageDto } from './dto/ai.dto';
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AiController } from './ai.controller';
 import { AiService } from './ai.service';
@@ -139,12 +141,12 @@ describe('AiController', () => {
     it('suggestMessage refuses with a 403 when tenant_id is missing', () => {
       expect(() =>
         ctrl.suggestMessage(
-          {
+          Object.assign(new SuggestMessageDto(), {
             context: 'ctx',
             recipientType: 'parent',
             messageType: 'reminder',
-          } as any,
-          { user: {} } as any,
+          }),
+          requestFixture({ user: {} }),
         ),
       ).toThrow(ForbiddenException);
       expect(mockService.suggestMessage).not.toHaveBeenCalled();
@@ -152,10 +154,12 @@ describe('AiController', () => {
 
     it('getSettings refuses with a 403 when tenant_id is missing', async () => {
       await expect(
-        ctrl.getSettings({
-          user: {},
-          organizationScope: { tenantWide: true, organizationIds: [] },
-        } as any),
+        ctrl.getSettings(
+          requestFixture({
+            user: {},
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          }),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockService.getSettings).not.toHaveBeenCalled();
     });

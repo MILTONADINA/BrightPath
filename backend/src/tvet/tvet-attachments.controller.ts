@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetService } from './tvet.service';
@@ -46,6 +48,8 @@ const attachmentCaller = (req: Request) =>
  */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetAttachmentsController {

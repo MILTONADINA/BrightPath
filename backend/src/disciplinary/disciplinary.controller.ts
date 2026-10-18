@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
@@ -38,6 +40,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('disciplinary')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DisciplinaryController {

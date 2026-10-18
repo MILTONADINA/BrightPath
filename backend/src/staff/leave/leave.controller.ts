@@ -11,7 +11,13 @@ import {
   ParseUUIDPipe,
   ForbiddenException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { LeaveService } from './leave.service';
 import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';
@@ -26,12 +32,12 @@ import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
-
 /** Express request carrying the RolesGuard-attached normalized tenant roles. */
 type LeaveAuthReq = Request & { userRoles?: AppRole[] };
-
 @ApiTags('Staff Leave')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('staff/leave')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LeaveController {
@@ -39,7 +45,6 @@ export class LeaveController {
     private readonly leaveService: LeaveService,
     private readonly selfStaff: LeaveSelfStaffHelper,
   ) {}
-
   @Post('requests')
   @SkipRoles() // Any authenticated staff member can submit their OWN request
   @ApiOperation({ summary: 'Create a leave request' })
@@ -57,7 +62,6 @@ export class LeaveController {
     dto.staff_id = await this.selfStaff.resolveSelfStaffId(callerUserId, tenantId); // prettier-ignore
     return this.leaveService.createRequest(dto, callerUserId);
   }
-
   @Get('requests')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'List all leave requests' })
@@ -65,7 +69,6 @@ export class LeaveController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.leaveService.findAll(tenantId, query);
   }
-
   @Get('requests/staff/:staffId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get leave requests for a staff member' })
@@ -79,7 +82,6 @@ export class LeaveController {
     await this.selfStaff.assertManagerOrSelf(req, staffId);
     return this.leaveService.findByStaff(staffId, tenantId, query);
   }
-
   @Post('requests/:id/approve')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'Approve a leave request' })

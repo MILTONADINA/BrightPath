@@ -16,6 +16,8 @@ import {
   ApiBearerAuth,
   ApiOperation,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -45,6 +47,8 @@ interface AuthedRequest extends Request {
  */
 @ApiTags('LMS Offline')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OfflineController {

@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { LabService } from './lab.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -33,14 +35,14 @@ import {
   LabMaintenanceListResponse,
 } from './lab-maintenance.swagger';
 import { requireTenantId } from '../common/require-tenant-id';
-
 @ApiTags('Lab')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('lab')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LabInventoryController {
   constructor(private readonly labService: LabService) {}
-
   @Post('maintenance')
   @Roles(...LAB_OPERATOR_ROLES)
   @LabMaintenanceCreateResponse()
@@ -54,7 +56,6 @@ export class LabInventoryController {
       labRequestScope(req),
     );
   }
-
   @Get('maintenance')
   @Roles(...LAB_OPERATOR_ROLES)
   @LabMaintenanceListResponse()
@@ -73,7 +74,6 @@ export class LabInventoryController {
       page: page ? Math.max(parseInt(page, 10) || 1, 1) : 1,
     });
   }
-
   @Post('maintenance/:id/complete')
   @Roles(...LAB_OPERATOR_ROLES)
   @LabMaintenanceCompleteResponse()

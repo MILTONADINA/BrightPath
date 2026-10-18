@@ -16,6 +16,8 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ImmunizationsService } from './immunizations.service';
 import { CreateImmunizationDto } from './dto/create-immunization.dto';
@@ -31,6 +33,8 @@ const NURSE_ROLES = [UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL];
 
 @ApiTags('Immunizations')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('immunizations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ImmunizationsController {

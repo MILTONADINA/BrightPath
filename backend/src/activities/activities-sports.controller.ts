@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
@@ -36,9 +38,10 @@ import {
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
-
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('activities')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesSportsController {
@@ -80,7 +83,6 @@ export class ActivitiesSportsController {
       requireActorId(req.user?.sub),
     );
   }
-
   @Get('sports/stats')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Get sports statistics' })

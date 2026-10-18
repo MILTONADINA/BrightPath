@@ -1,3 +1,7 @@
+import { CommUpdateMessageDto } from './dto/comm-messages.dto';
+import { CommMessagesQueryDto } from './dto/comm-messages.dto';
+import { CommAnnouncementsQueryDto } from './dto/comm-announcements.dto';
+import { CommCreateBroadcastDto } from './dto/comm-broadcast.dto';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommunicationController } from './communication.controller';
@@ -437,10 +441,14 @@ describe('CommunicationController', () => {
     });
 
     it('updateMessage refuses with 403 and never calls the service for missing tenant_id', async () => {
-      const req = { user: { sub: 'u1' } } as unknown as AuthenticatedRequest;
+      const req = { user: { sub: 'u1' } };
       await expect(
         (async () =>
-          controller.updateMessage(req, 'm1', { body: 'x' } as any))(),
+          controller.updateMessage(
+            req,
+            'm1',
+            Object.assign(new CommUpdateMessageDto(), { body: 'x' }),
+          ))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockCommunicationService.updateMessage).not.toHaveBeenCalled();
     });
@@ -501,14 +509,16 @@ describe('CommunicationController', () => {
   });
 
   // ========== BRANCH COVERAGE ==========
-  const noTenantReq2 = () =>
-    ({ user: { sub: 'u1' } }) as unknown as AuthenticatedRequest;
+  const noTenantReq2 = () => ({ user: { sub: 'u1' } });
 
   describe('branch: getMessages with no tenant_id', () => {
     it('refuses with 403 and never calls the service', async () => {
       await expect(
         (async () =>
-          messagesReadController.getMessages(noTenantReq2(), {} as any))(),
+          messagesReadController.getMessages(
+            noTenantReq2(),
+            new CommMessagesQueryDto(),
+          ))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockCommunicationService.getMessages).not.toHaveBeenCalled();
     });
@@ -520,7 +530,7 @@ describe('CommunicationController', () => {
         (async () =>
           announcementsController.getAnnouncements(
             noTenantReq2(),
-            {} as any,
+            new CommAnnouncementsQueryDto(),
           ))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockCommunicationService.getAnnouncements).not.toHaveBeenCalled();
@@ -540,10 +550,13 @@ describe('CommunicationController', () => {
     it('refuses with 403 and never calls the service', async () => {
       await expect(
         (async () =>
-          broadcastsController.sendBroadcast(noTenantReq2(), {
-            message: 'hi',
-            recipient_type: 'parents',
-          } as any))(),
+          broadcastsController.sendBroadcast(
+            noTenantReq2(),
+            Object.assign(new CommCreateBroadcastDto(), {
+              message: 'hi',
+              recipient_type: 'parents',
+            }),
+          ))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockCommunicationService.sendBroadcast).not.toHaveBeenCalled();
     });

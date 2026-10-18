@@ -246,7 +246,7 @@ describe('SecurityController', () => {
         Promise.resolve().then(() =>
           controller.terminateMyOtherSessions(req, {
             currentSessionId: 'c',
-          } as any),
+          }),
         ),
       ).rejects.toThrow(UnauthorizedException);
       expect(
@@ -322,7 +322,7 @@ describe('SecurityController', () => {
       mockSecurityService.fetchSecurityEvents.mockClear();
       await expect(
         Promise.resolve().then(() =>
-          controller.getSecurityEvents('user-1', { user: {} } as any, 10),
+          controller.getSecurityEvents('user-1', { user: {} }, 10),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSecurityService.fetchSecurityEvents).not.toHaveBeenCalled();
@@ -390,7 +390,7 @@ describe('SecurityController', () => {
       };
       const req = {
         user: { sub: 'real-user', tenant_id: 'real-tenant' },
-      } as any;
+      };
       await controller.logEvent(dto as any, req);
       expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 'real-tenant' }),
@@ -410,7 +410,7 @@ describe('SecurityController', () => {
       const req = { user: {} } as any;
       mockSecurityService.logSecurityEvent.mockClear();
       await expect(
-        Promise.resolve().then(() => controller.logEvent(dto as any, req)),
+        Promise.resolve().then(() => controller.logEvent(dto, req)),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSecurityService.logSecurityEvent).not.toHaveBeenCalled();
     });

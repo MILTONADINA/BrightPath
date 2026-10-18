@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TeacherClassCountsService } from './teacher-class-counts.service';
 import { ClassStudentCountsDto } from './dto/class-student-counts.dto';
@@ -17,6 +19,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 // student-count route consumed by the portal's fetchStudentCountForClasses.
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherClassCountsController {

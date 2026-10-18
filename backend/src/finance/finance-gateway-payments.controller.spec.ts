@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
@@ -217,14 +218,14 @@ describe('FinanceGatewayPaymentsController', () => {
 
   it('mpesaStatus falls back to empty sub when req.user is undefined (?. branch)', async () => {
     await expect(async () =>
-      controller.mpesaStatus({} as unknown as Request, 'chk-2'),
+      controller.mpesaStatus(requestFixture({}), 'chk-2'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(pay.mpesaStatus).not.toHaveBeenCalled();
   });
 
   it('falls back to empty sub when JWT has none', async () => {
     await expect(async () =>
-      controller.stripe({ user: {} } as unknown as Request, {
+      controller.stripe(requestFixture({ user: {} }), {
         invoiceId: 'i',
         amount: 1,
       }),

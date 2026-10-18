@@ -64,10 +64,7 @@ describe('AuditController', () => {
 
   it('refuses (401) a caller with a tenant but no actor, before recording', async () => {
     await expect(
-      controller.create(
-        { action: 'x' } as unknown as CreateAuditLogDto,
-        mockReq({ tenant_id: 'tenant-1' }),
-      ),
+      controller.create({ action: 'x' }, mockReq({ tenant_id: 'tenant-1' })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(mockAuditService.record).not.toHaveBeenCalled();
   });

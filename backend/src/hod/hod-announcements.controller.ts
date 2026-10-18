@@ -8,7 +8,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -24,6 +30,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('HOD')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('hod')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class HodAnnouncementsController {

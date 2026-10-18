@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
@@ -219,7 +220,11 @@ describe('ExportStudentsController', () => {
   it('refuses with a 403 when the tenant is missing and does not query', async () => {
     chain.range.mockResolvedValue({ data: [], error: null });
     await expect(
-      controller.exportStudents('csv', { user: { sub: 'u1' } } as any, res),
+      controller.exportStudents(
+        'csv',
+        authenticatedRequestFixture({ user: { sub: 'u1' } }),
+        res,
+      ),
     ).rejects.toThrow(ForbiddenException);
     expect(chain.eq).not.toHaveBeenCalled();
   });

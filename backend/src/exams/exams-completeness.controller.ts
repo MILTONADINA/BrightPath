@@ -1,5 +1,11 @@
 import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -10,6 +16,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamsCompletenessController {

@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CommunicationsInboxService } from './communications-inbox.service';
@@ -44,6 +46,8 @@ function inboxRoles(req: Request): readonly AppRole[] {
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('communications')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationsInboxController {

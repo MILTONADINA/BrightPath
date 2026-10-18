@@ -907,7 +907,7 @@ describe('TeacherController', () => {
       mockTeacherService.createHomework.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.createHomework(reqNoTenant, { title: 'HW' } as any),
+          controller.createHomework(reqNoTenant, { title: 'HW' }),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTeacherService.createHomework).not.toHaveBeenCalled();
@@ -969,7 +969,7 @@ describe('TeacherController', () => {
       mockTeacherService.createAssessment.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.createAssessment(reqNoTenant, { name: 'Test' } as any),
+          controller.createAssessment(reqNoTenant, { name: 'Test' }),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTeacherService.createAssessment).not.toHaveBeenCalled();
@@ -1009,7 +1009,7 @@ describe('TeacherController', () => {
       mockTeacherService.saveGrades.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.saveGrades(reqNoTenant, 'a1', { grades: [] } as any),
+          controller.saveGrades(reqNoTenant, 'a1', { grades: [] }),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTeacherService.saveGrades).not.toHaveBeenCalled();
@@ -1067,7 +1067,7 @@ describe('TeacherController', () => {
       mockTeacherService.getParentsByIds.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
-          controller.getParentsByIds(reqNoTenant, { ids: ['p1'] } as any),
+          controller.getParentsByIds(reqNoTenant, { ids: ['p1'] }),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTeacherService.getParentsByIds).not.toHaveBeenCalled();

@@ -11,6 +11,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { HealthProfileService } from './health-profile.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -30,6 +32,8 @@ const HEALTH_ROLES = [
 /** Aggregated per-student health profile (clinic + immunizations + medical). */
 @ApiTags('Health')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('health')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class HealthProfileController {

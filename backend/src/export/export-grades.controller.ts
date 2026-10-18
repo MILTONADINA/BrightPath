@@ -13,7 +13,13 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { isUUID } from 'class-validator';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { DataExportService } from './export.service';
@@ -22,7 +28,6 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
-
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
   if (typeof value === 'string') return value;
@@ -30,23 +35,22 @@ function asString(value: unknown, fallback = ''): string {
     return String(value);
   return fallback;
 }
-
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
 // Exports are heavy (full-table reads + file generation) — tighter than the
 // global tier so a single client cannot monopolize the worker (audit BDB).
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('export')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class ExportGradesController {
   private readonly logger = new Logger(ExportGradesController.name);
-
   constructor(
     private readonly exportService: DataExportService,
     private readonly supabase: SupabaseService,
   ) {}
-
   @Get('grades/:format')
   @ApiOperation({ summary: 'Export grades in CSV, Excel, or PDF format' })
   async exportGrades(
@@ -63,7 +67,6 @@ export class ExportGradesController {
     if (!tenantId) {
       throw new ForbiddenException('Missing tenant context');
     }
-
     // grades.student_id / term_id are uuid columns; a malformed token 22P02s
     // deep in the PostgREST filter and surfaces as an opaque 500. Reject up
     // front with a 400 (matches grades-assessment-reads.controller.ts).
@@ -73,7 +76,6 @@ export class ExportGradesController {
     if (termId && !isUUID(termId)) {
       throw new BadRequestException('Invalid termId');
     }
-
     let query = this.supabase
       .getClient()
       .from('grades')

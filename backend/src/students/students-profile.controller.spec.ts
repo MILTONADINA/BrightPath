@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsProfileController } from './students-profile.controller';
@@ -233,7 +234,7 @@ describe('StudentsProfileController', () => {
     it('should pass studentId and counselorId', async () => {
       mockStudentsService.getCounselingSessions.mockResolvedValue([]);
       await controller.getCounselingSessions(
-        { user: { sub: 'u1', tenant_id: 't1' } } as any,
+        requestFixture({ user: { sub: 'u1', tenant_id: 't1' } }),
         's1',
         'c1',
       );
@@ -269,7 +270,7 @@ describe('StudentsProfileController', () => {
   describe('createCounselingSession', () => {
     it('should call service with data and user sub', () => {
       const data = { student_id: 's1', notes: 'Initial session' } as any;
-      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } };
       controller.createCounselingSession(data, req);
       expect(mockStudentsService.createCounselingSession).toHaveBeenCalledWith(
         data,
@@ -284,7 +285,7 @@ describe('StudentsProfileController', () => {
       await expect(
         controller.createCounselingSession(
           {} as any,
-          { user: { sub: 'u1', tenant_id: 'tenant-1' } } as any,
+          requestFixture({ user: { sub: 'u1', tenant_id: 'tenant-1' } }),
         ),
       ).rejects.toThrow('Failed');
     });

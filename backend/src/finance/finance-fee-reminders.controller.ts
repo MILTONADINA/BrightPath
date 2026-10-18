@@ -18,6 +18,8 @@ import {
   ApiParam,
   ApiQuery,
   ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
 import {
@@ -37,6 +39,8 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance/fee-reminders')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceFeeRemindersController {

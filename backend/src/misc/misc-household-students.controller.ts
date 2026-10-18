@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, RoleScopedRequest } from '../auth/roles.guard';
@@ -24,6 +26,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance/households')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MiscHouseholdStudentsController {

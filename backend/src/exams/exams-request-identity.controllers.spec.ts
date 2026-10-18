@@ -1,3 +1,4 @@
+import type { Type } from '@nestjs/common';
 import 'reflect-metadata';
 import {
   METHOD_METADATA,
@@ -15,7 +16,7 @@ type Handler = (...args: unknown[]) => unknown;
 
 /** [controller, handlers that require a tenant, handlers that require an actor]. */
 const CASES: ReadonlyArray<
-  readonly [new (...a: never[]) => object, readonly string[], readonly string[]]
+  readonly [Type<object>, readonly string[], readonly string[]]
 > = [
   [
     ExamTimetableSlotsController,
@@ -81,14 +82,14 @@ const forbiddenCollaborator = (calls: string[]) =>
     },
   );
 
-const build = (ctor: new (...a: never[]) => object, calls: string[]) => {
+const build = (ctor: Type<object>, calls: string[]) => {
   const deps: unknown[] = Reflect.getMetadata('design:paramtypes', ctor) ?? [];
-  const Ctor = ctor as unknown as new (...a: unknown[]) => object;
+  const Ctor = ctor;
   return new Ctor(...deps.map(() => forbiddenCollaborator(calls)));
 };
 
 /** Route handlers (via Nest route metadata) and the slot their @Req() fills. */
-const routes = (ctor: new (...a: never[]) => object) => {
+const routes = (ctor: Type<object>) => {
   const proto = ctor.prototype as Record<string, unknown>;
   const found = new Map<string, number>();
   for (const name of Object.getOwnPropertyNames(proto)) {
@@ -107,7 +108,7 @@ const routes = (ctor: new (...a: never[]) => object) => {
 
 const call = (
   instance: object,
-  ctor: new (...a: never[]) => object,
+  ctor: Type<object>,
   name: string,
   slots: Map<string, number>,
   req: unknown,

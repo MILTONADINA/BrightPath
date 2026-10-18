@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryResourcesController } from './library-resources.controller';
 import { LibraryResourcesService } from './library-resources.service';
@@ -76,7 +77,7 @@ describe('LibraryResourcesController', () => {
 
   it('rejects with 401 and never calls the service when JWT user absent', async () => {
     await expect(async () =>
-      controller.publish('res1', {} as any),
+      controller.publish('res1', authenticatedRequestFixture({})),
     ).rejects.toThrow(UnauthorizedException);
     expect(service.publish).not.toHaveBeenCalled();
   });

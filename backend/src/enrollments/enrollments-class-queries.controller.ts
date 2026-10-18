@@ -12,6 +12,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { EnrollmentsService } from './enrollments.service';
@@ -22,6 +24,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('enrollments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class EnrollmentsClassQueriesController {

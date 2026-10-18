@@ -226,9 +226,7 @@ describe('ClassesController', () => {
     it('create with null tenant_id is refused', async () => {
       mockClassesService.create.mockResolvedValue({ id: 'c1' });
       await expect(
-        Promise.resolve().then(() =>
-          controller.create(reqNullTenant, {} as any),
-        ),
+        Promise.resolve().then(() => controller.create(reqNullTenant, {})),
       ).rejects.toThrow(ForbiddenException);
       expect(mockClassesService.create).not.toHaveBeenCalled();
     });
@@ -245,7 +243,7 @@ describe('ClassesController', () => {
       mockClassesService.update.mockResolvedValue({ id: 'c1' });
       await expect(
         Promise.resolve().then(() =>
-          controller.update('c1', {} as any, reqNullTenant),
+          controller.update('c1', {}, reqNullTenant),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockClassesService.update).not.toHaveBeenCalled();
@@ -289,7 +287,7 @@ describe('ClassesController', () => {
         .mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.updateGradeLevel('gl1', {} as any, reqNullTenant),
+          controller.updateGradeLevel('gl1', {}, reqNullTenant),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockClassesService.updateGradeLevel).not.toHaveBeenCalled();

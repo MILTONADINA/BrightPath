@@ -14,6 +14,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ContentDocumentsService } from './content-documents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -28,6 +30,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('documents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ContentDocumentsController {

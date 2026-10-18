@@ -1,3 +1,4 @@
+import { UpdateDriverDto } from './dto/transport.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { TransportDriversController } from './transport-drivers.controller';
@@ -166,7 +167,7 @@ describe('TransportDriversController', () => {
     });
     it('updateDriver with missing tenant_id', async () => {
       await expect(async () =>
-        controller.updateDriver('d1', {} as any, reqNoTenant()),
+        controller.updateDriver('d1', new UpdateDriverDto(), reqNoTenant()),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.updateDriver).not.toHaveBeenCalled();
     });

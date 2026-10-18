@@ -443,9 +443,7 @@ describe('AttendanceController', () => {
     it('should refuse the request and not call the service', async () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
       await expect(
-        Promise.resolve().then(() =>
-          controller.upsertEntry({} as any, noTenantReq()),
-        ),
+        Promise.resolve().then(() => controller.upsertEntry({}, noTenantReq())),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().upsertEntry).not.toHaveBeenCalled();
     });
@@ -456,7 +454,7 @@ describe('AttendanceController', () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.bulkUpsertEntries([] as any, noTenantReq()),
+          controller.bulkUpsertEntries([], noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().bulkUpsertEntries).not.toHaveBeenCalled();
@@ -480,7 +478,7 @@ describe('AttendanceController', () => {
       getSvc().updateRecord = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.updateRecord('r1', {} as any, noTenantReq()),
+          controller.updateRecord('r1', {}, noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().updateRecord).not.toHaveBeenCalled();
@@ -649,9 +647,7 @@ describe('AttendanceController', () => {
     it('should refuse the request and not call the service when tenant_id missing', async () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
       await expect(
-        Promise.resolve().then(() =>
-          controller.upsertEntry({} as any, noTenantReq()),
-        ),
+        Promise.resolve().then(() => controller.upsertEntry({}, noTenantReq())),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().upsertEntry).not.toHaveBeenCalled();
     });
@@ -659,9 +655,7 @@ describe('AttendanceController', () => {
     it('should refuse the request and not call the service when req.user is undefined', async () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
       await expect(
-        Promise.resolve().then(() =>
-          controller.upsertEntry({} as any, reqNoUser()),
-        ),
+        Promise.resolve().then(() => controller.upsertEntry({}, reqNoUser())),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().upsertEntry).not.toHaveBeenCalled();
     });
@@ -672,7 +666,7 @@ describe('AttendanceController', () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.bulkUpsertEntries([] as any, noTenantReq()),
+          controller.bulkUpsertEntries([], noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().bulkUpsertEntries).not.toHaveBeenCalled();
@@ -682,7 +676,7 @@ describe('AttendanceController', () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.bulkUpsertEntries([] as any, reqNoUser()),
+          controller.bulkUpsertEntries([], reqNoUser()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().bulkUpsertEntries).not.toHaveBeenCalled();
@@ -776,7 +770,7 @@ describe('AttendanceController', () => {
       getSvc().updateRecord = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.updateRecord('r1', {} as any, noTenantReq()),
+          controller.updateRecord('r1', {}, noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().updateRecord).not.toHaveBeenCalled();

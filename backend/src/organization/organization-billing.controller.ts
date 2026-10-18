@@ -14,6 +14,8 @@ import {
   ApiResponse,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { OrganizationPlanWriteService } from './organization-plan-write.service';
 import { OrganizationTransferWriteService } from './organization-transfer-write.service';
@@ -37,6 +39,8 @@ import { OrganizationPlanCheckoutService } from './organization-plan-checkout.se
  */
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('organization')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OrganizationBillingController {

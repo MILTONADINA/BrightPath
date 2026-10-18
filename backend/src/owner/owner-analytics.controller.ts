@@ -1,5 +1,11 @@
 import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { OwnerService } from './owner.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -11,6 +17,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('owner')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OwnerAnalyticsController {

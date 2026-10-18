@@ -1,3 +1,9 @@
+import { CreateTermDto } from './academic/dto/academic.dto';
+import { UpdateAcademicYearDto } from './academic/dto/academic.dto';
+import { UpdateTermDto } from './academic/dto/academic.dto';
+import { AcademicUpdateGradeLevelDto } from './academic/dto/academic.dto';
+import { UpdateProgramDto } from './academic/dto/academic.dto';
+import { UpdateCourseDto } from './academic/dto/academic.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AcademicController } from './academic.controller';
@@ -312,7 +318,10 @@ describe('AcademicController', () => {
         organizationScope: { tenantWide: true, organizationIds: [] },
       } as any;
       expect(() =>
-        controller.createTerm({ name: 'Term 1' } as any, reqNoTenant),
+        controller.createTerm(
+          Object.assign(new CreateTermDto(), { name: 'Term 1' }),
+          reqNoTenant,
+        ),
       ).toThrow(ForbiddenException);
       expect(mockTermsService.create).not.toHaveBeenCalled();
     });
@@ -557,7 +566,7 @@ describe('AcademicController', () => {
     it('updateYear with missing tenant_id', () => {
       mockYearsService.update.mockResolvedValue({});
       expect(() =>
-        controller.updateYear('ay1', {} as any, reqNoTenant),
+        controller.updateYear('ay1', new UpdateAcademicYearDto(), reqNoTenant),
       ).toThrow(ForbiddenException);
       expect(mockYearsService.update).not.toHaveBeenCalled();
     });
@@ -583,9 +592,9 @@ describe('AcademicController', () => {
     // updateTerm — tenant_id || ''
     it('updateTerm with missing tenant_id', () => {
       mockTermsService.update.mockResolvedValue({});
-      expect(() => controller.updateTerm('t1', {} as any, reqNoTenant)).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        controller.updateTerm('t1', new UpdateTermDto(), reqNoTenant),
+      ).toThrow(ForbiddenException);
       expect(mockTermsService.update).not.toHaveBeenCalled();
     });
 
@@ -611,7 +620,11 @@ describe('AcademicController', () => {
     it('updateGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.update.mockResolvedValue({});
       expect(() =>
-        controller.updateGradeLevel('gl1', {} as any, reqNoTenant),
+        controller.updateGradeLevel(
+          'gl1',
+          new AcademicUpdateGradeLevelDto(),
+          reqNoTenant,
+        ),
       ).toThrow(ForbiddenException);
       expect(mockGradeLevelsService.update).not.toHaveBeenCalled();
     });
@@ -638,7 +651,7 @@ describe('AcademicController', () => {
     it('updateProgram with missing tenant_id', () => {
       mockProgramsService.update.mockResolvedValue({});
       expect(() =>
-        controller.updateProgram('p1', {} as any, reqNoTenant),
+        controller.updateProgram('p1', new UpdateProgramDto(), reqNoTenant),
       ).toThrow(ForbiddenException);
       expect(mockProgramsService.update).not.toHaveBeenCalled();
     });
@@ -665,7 +678,7 @@ describe('AcademicController', () => {
     it('updateCourse with missing tenant_id', () => {
       mockCoursesService.update.mockResolvedValue({});
       expect(() =>
-        controller.updateCourse('c1', {} as any, reqNoTenant),
+        controller.updateCourse('c1', new UpdateCourseDto(), reqNoTenant),
       ).toThrow(ForbiddenException);
       expect(mockCoursesService.update).not.toHaveBeenCalled();
     });

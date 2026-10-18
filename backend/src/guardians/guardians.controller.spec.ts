@@ -261,7 +261,7 @@ describe('GuardiansController', () => {
       expect(() =>
         controller.findStudentsByGuardian('guardian-1', {
           user: { sub: 'u1' },
-        } as any),
+        }),
       ).toThrow(ForbiddenException);
       expect(
         mockGuardiansService.findStudentsByGuardian,
@@ -291,7 +291,7 @@ describe('GuardiansController', () => {
     it('should refuse with 403 and not call the service', async () => {
       mockGuardiansService.create.mockClear();
       await expect(
-        (async () => controller.create({} as any, noTenantReq2))(),
+        (async () => controller.create({}, noTenantReq2))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockGuardiansService.create).not.toHaveBeenCalled();
     });
@@ -342,7 +342,7 @@ describe('GuardiansController', () => {
     it('should refuse with 403 and not call the service', async () => {
       mockGuardiansService.update.mockClear();
       await expect(
-        (async () => controller.update('g1', {} as any, noTenantReq2))(),
+        (async () => controller.update('g1', {}, noTenantReq2))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockGuardiansService.update).not.toHaveBeenCalled();
     });
@@ -406,7 +406,7 @@ describe('GuardiansController', () => {
     it('should refuse with 403 and not call the service', async () => {
       mockGuardiansService.updateStudentGuardianLink.mockClear();
       await expect(
-        (async () => controller.updateLink('l1', {} as any, noTenantReq2))(),
+        (async () => controller.updateLink('l1', {}, noTenantReq2))(),
       ).rejects.toThrow(ForbiddenException);
       expect(
         mockGuardiansService.updateStudentGuardianLink,

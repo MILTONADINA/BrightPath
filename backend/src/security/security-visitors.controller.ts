@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SecurityVisitorsWriteService } from './security-visitors-write.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -39,6 +41,8 @@ const GUARDS = [
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityVisitorsController {

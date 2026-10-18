@@ -7,7 +7,13 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { PrincipalService } from './principal.service';
 import { PrincipalHodService } from './principal-hod.service';
@@ -28,6 +34,8 @@ type AuthedReq = Request & RoleScopedRequest;
  */
 @ApiTags('Principal')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('principal')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PrincipalHodController {

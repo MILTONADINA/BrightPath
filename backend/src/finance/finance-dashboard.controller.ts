@@ -16,6 +16,8 @@ import {
   ApiOkResponse,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceDashboardService } from './finance-dashboard.service';
 import { InvoicesService } from './invoices.service';
@@ -39,6 +41,8 @@ const READ_ROLES = [
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceDashboardController {

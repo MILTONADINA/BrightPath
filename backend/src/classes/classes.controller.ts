@@ -1,10 +1,12 @@
 // prettier-ignore
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 // prettier-ignore
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { ClassesService } from './classes.service';
-
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -17,20 +19,18 @@ import {
 } from './classes-policy.roles';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
-
 const tenantOf = (req: RoleScopedRequest) =>
   requireTenantId(req.user?.tenant_id);
-
 const requestScope = (req: RoleScopedRequest) =>
   req.organizationScope ?? { tenantWide: false, organizationIds: [] };
-
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('classes')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
-
   @Post()
   @Roles(...CLASSES_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a new class' })

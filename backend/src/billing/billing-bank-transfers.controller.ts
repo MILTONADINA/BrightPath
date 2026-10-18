@@ -18,6 +18,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { BillingBankTransfersService } from './billing-bank-transfers.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -44,6 +46,8 @@ const FIN_ROLES = [
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingBankTransfersController {

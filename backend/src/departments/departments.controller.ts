@@ -17,6 +17,8 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { DepartmentsService } from './departments.service';
 import { DepartmentsCreateDepartmentDto } from './dto/create-department.dto';
@@ -31,6 +33,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Departments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('departments')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)

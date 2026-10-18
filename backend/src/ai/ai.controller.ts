@@ -13,6 +13,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AiService } from './ai.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -35,6 +37,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('AI')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('ai')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AiController {

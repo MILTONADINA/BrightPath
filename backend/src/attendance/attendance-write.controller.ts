@@ -8,6 +8,8 @@ import {
   ApiBody,
   ApiExtraModels,
   getSchemaPath,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
@@ -29,6 +31,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Attendance')
 @ApiExtraModels(UpsertAttendanceEntryDto)
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('attendance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceWriteController {

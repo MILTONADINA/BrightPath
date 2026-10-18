@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { GradeSubmissionDto } from './dto/grade-submission.dto';
@@ -26,18 +28,18 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_GRADER_ROLES } from './assignment-route-roles';
 import { requireTenantId } from '../common/require-tenant-id';
-
 /**
  * Submission endpoints for assignment_submissions — shares the @Controller('assignments')
  * prefix with AssignmentsAdminController. Object-level ownership enforced in the service.
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentSubmissionsController {
   constructor(private readonly submissions: AssignmentSubmissionsService) {}
-
   @Post(':id/submit')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Student submits work for an assignment' })
@@ -53,7 +55,6 @@ export class AssignmentSubmissionsController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.submissions.create(id, tenantId, dto, req.user?.sub);
   }
-
   @Patch(':id/draft')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Student saves an in-progress draft submission' })
@@ -69,7 +70,6 @@ export class AssignmentSubmissionsController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.submissions.saveDraft(id, tenantId, dto, req.user?.sub);
   }
-
   @Get(':id/submissions')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
   @ApiOperation({

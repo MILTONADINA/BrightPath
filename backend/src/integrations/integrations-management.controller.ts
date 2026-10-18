@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { IntegrationsManagementService } from './integrations-management.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -34,6 +36,8 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 @ApiTags('Integrations')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('integrations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class IntegrationsManagementController {

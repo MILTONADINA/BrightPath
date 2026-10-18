@@ -1,3 +1,5 @@
+import { TrackMaterialProgressDto } from './dto/material-progress.dto';
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MaterialProgressController } from './material-progress.controller';
 import { MaterialProgressService } from './material-progress.service';
@@ -37,7 +39,11 @@ describe('MaterialProgressController', () => {
 
   it('rejects with 401 and never calls the service when JWT user absent', async () => {
     await expect(async () =>
-      controller.track('m1', { progress: 10 } as any, {} as any),
+      controller.track(
+        'm1',
+        Object.assign(new TrackMaterialProgressDto(), { progress: 10 }),
+        authenticatedRequestFixture({}),
+      ),
     ).rejects.toThrow(UnauthorizedException);
     expect(service.track).not.toHaveBeenCalled();
   });

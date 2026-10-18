@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request as ExpressRequest } from 'express';
 import { StudentCreateCounselingSessionDto } from './dto/create-counseling-session.dto';
@@ -35,9 +37,10 @@ import {
 } from '../entitlements/feature-entitlement.guard';
 import { runBulkStudentImport } from './students-profile-bulk-import.helper';
 import { requestActorId, requestTenantId } from './student-ids.helper';
-
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StudentsProfileController {
@@ -45,7 +48,6 @@ export class StudentsProfileController {
     private readonly studentsService: StudentsService,
     private readonly auditService: AuditService,
   ) {}
-
   @Get(':id/certificates')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
@@ -60,7 +62,6 @@ export class StudentsProfileController {
   ) {
     return this.studentsService.getCertificates(id, requestTenantId(req));
   }
-
   @Get(':id/achievements')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
@@ -75,7 +76,6 @@ export class StudentsProfileController {
   ) {
     return this.studentsService.getAchievements(id, requestTenantId(req));
   }
-
   // Two-segment path: a single-segment literal (e.g. 'counseling-sessions')
   // collides with StudentsController's GET :id (ParseUUIDPipe) which is
   // registered first, so the literal was rejected with HTTP 400. Nesting under

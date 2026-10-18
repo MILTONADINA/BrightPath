@@ -16,6 +16,8 @@ import {
   ApiParam,
   ApiBearerAuth,
   ApiPropertyOptional,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -44,6 +46,8 @@ export class WithdrawCourseEnrollmentDto {
  */
 @ApiTags('Subjects')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('academic/subjects')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SubjectsWithdrawController {

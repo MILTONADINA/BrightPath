@@ -1,3 +1,5 @@
+import { AssignDriverToVehicleDto } from './dto/transport.dto';
+import { requestFixture } from '../../test/request-fixture';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportAssignmentsController } from './transport-assignments.controller';
@@ -60,8 +62,8 @@ describe('TransportAssignmentsController', () => {
       await expect(async () =>
         controller.assignDriverToVehicle(
           'd1',
-          { vehicleId: 'v1' } as any,
-          {} as any,
+          Object.assign(new AssignDriverToVehicleDto(), { vehicleId: 'v1' }),
+          requestFixture({}),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.assignDriverToVehicle).not.toHaveBeenCalled();
@@ -70,7 +72,11 @@ describe('TransportAssignmentsController', () => {
     it('should use empty tenantId when user present but tenant_id nullish', async () => {
       const req = { user: { sub: 'u1' } } as unknown as Request;
       await expect(async () =>
-        controller.assignDriverToVehicle('d1', { vehicleId: 'v1' } as any, req),
+        controller.assignDriverToVehicle(
+          'd1',
+          Object.assign(new AssignDriverToVehicleDto(), { vehicleId: 'v1' }),
+          req,
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.assignDriverToVehicle).not.toHaveBeenCalled();
     });
@@ -88,7 +94,7 @@ describe('TransportAssignmentsController', () => {
 
     it('should use empty tenantId when user missing', async () => {
       await expect(async () =>
-        controller.endDriverAssignment('a1', {} as any),
+        controller.endDriverAssignment('a1', requestFixture({})),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.endDriverAssignment).not.toHaveBeenCalled();
     });

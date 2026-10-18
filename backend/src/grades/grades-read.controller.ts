@@ -14,6 +14,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { GradesQueryDto } from './dto/grades-query.dto';
@@ -30,6 +32,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesReadController {

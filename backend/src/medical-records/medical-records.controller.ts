@@ -15,6 +15,8 @@ import {
   ApiResponse,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { MedicalRecordsService } from './medical-records.service';
@@ -31,6 +33,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Medical Records')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('medical-records')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MedicalRecordsController {

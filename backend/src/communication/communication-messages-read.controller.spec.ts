@@ -1,3 +1,4 @@
+import { CommMessagesQueryDto } from './dto/comm-messages.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommunicationMessagesReadController } from './communication-messages-read.controller';
@@ -96,7 +97,7 @@ describe('CommunicationMessagesReadController', () => {
     it('should refuse with 403 and never call the service when tenant_id/sub/userId absent', async () => {
       const req = { user: {} } as unknown as AuthenticatedRequest;
       await expect(
-        (async () => controller.getMessages(req, {} as any))(),
+        (async () => controller.getMessages(req, new CommMessagesQueryDto()))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockCommunicationService.getMessages).not.toHaveBeenCalled();
     });

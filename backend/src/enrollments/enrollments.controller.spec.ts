@@ -506,7 +506,7 @@ describe('EnrollmentsController', () => {
     it('findAll with missing tenant_id and default pagination is refused with 403', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
       await expect(
-        (async () => controller.findAll(reqNoTenant(), {} as any))(),
+        (async () => controller.findAll(reqNoTenant(), {}))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().findAll).not.toHaveBeenCalled();
     });
@@ -521,7 +521,7 @@ describe('EnrollmentsController', () => {
             classSectionId: 'cs1',
             academicYearId: 'ay1',
             status: 'active',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().findAll).not.toHaveBeenCalled();
     });
@@ -643,8 +643,7 @@ describe('EnrollmentsController', () => {
     it('create with missing tenant_id is refused with 403', async () => {
       getSvc().create = jest.fn().mockResolvedValue({});
       await expect(
-        (async () =>
-          controller.create({ student_id: 's1' } as any, reqNoTenant()))(),
+        (async () => controller.create({ student_id: 's1' }, reqNoTenant()))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().create).not.toHaveBeenCalled();
     });
@@ -654,7 +653,7 @@ describe('EnrollmentsController', () => {
       await expect(
         (async () =>
           controller.bulkEnroll(
-            { enrollments: [{ student_id: 's1' }] } as any,
+            { enrollments: [{ student_id: 's1' }] },
             reqNoTenant(),
           ))(),
       ).rejects.toThrow(ForbiddenException);
@@ -671,7 +670,7 @@ describe('EnrollmentsController', () => {
               classSectionId: 'cs1',
               gradeLevelId: 'gl1',
               academicYearId: 'ay1',
-            } as any,
+            },
             reqNoTenant(),
           ))(),
       ).rejects.toThrow(ForbiddenException);
@@ -687,7 +686,7 @@ describe('EnrollmentsController', () => {
             toClassSectionId: 'cs2',
             toGradeLevelId: 'gl2',
             academicYearId: 'ay1',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().promote).not.toHaveBeenCalled();
     });
@@ -701,7 +700,7 @@ describe('EnrollmentsController', () => {
             toClassSectionId: 'cs2',
             toGradeLevelId: 'gl2',
             academicYearId: 'ay1',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().batchPromote).not.toHaveBeenCalled();
     });
@@ -713,7 +712,7 @@ describe('EnrollmentsController', () => {
           controller.batchWithdraw(reqNoTenant(), {
             enrollmentIds: ['e1'],
             reason: 'left',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
     });
@@ -724,7 +723,7 @@ describe('EnrollmentsController', () => {
         (async () =>
           controller.update(reqNoTenant(), 'e1', {
             status: 'active',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().update).not.toHaveBeenCalled();
     });
@@ -735,7 +734,7 @@ describe('EnrollmentsController', () => {
         (async () =>
           controller.withdraw(reqNoTenant(), 'e1', {
             reason: 'left',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().withdraw).not.toHaveBeenCalled();
     });
@@ -747,7 +746,7 @@ describe('EnrollmentsController', () => {
           controller.transfer(reqNoTenant(), 'e1', {
             newClassSectionId: 'cs2',
             newGradeLevelId: 'gl2',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().transfer).not.toHaveBeenCalled();
     });
@@ -778,7 +777,7 @@ describe('EnrollmentsController', () => {
     it('findAll with undefined req.user is refused with 403', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
       await expect(
-        (async () => controller.findAll(reqNoUser(), {} as any))(),
+        (async () => controller.findAll(reqNoUser(), {}))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().findAll).not.toHaveBeenCalled();
     });
@@ -859,8 +858,7 @@ describe('EnrollmentsController', () => {
     it('create with undefined req.user is refused with 403', async () => {
       getSvc().create = jest.fn().mockResolvedValue({});
       await expect(
-        (async () =>
-          controller.create({ student_id: 's1' } as any, reqNoUser()))(),
+        (async () => controller.create({ student_id: 's1' }, reqNoUser()))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().create).not.toHaveBeenCalled();
     });
@@ -870,7 +868,7 @@ describe('EnrollmentsController', () => {
       await expect(
         (async () =>
           controller.bulkEnroll(
-            { enrollments: [{ student_id: 's1' }] } as any,
+            { enrollments: [{ student_id: 's1' }] },
             reqNoUser(),
           ))(),
       ).rejects.toThrow(ForbiddenException);
@@ -887,7 +885,7 @@ describe('EnrollmentsController', () => {
               classSectionId: 'cs1',
               gradeLevelId: 'gl1',
               academicYearId: 'ay1',
-            } as any,
+            },
             reqNoUser(),
           ))(),
       ).rejects.toThrow(ForbiddenException);
@@ -903,7 +901,7 @@ describe('EnrollmentsController', () => {
             toClassSectionId: 'cs2',
             toGradeLevelId: 'gl2',
             academicYearId: 'ay1',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().promote).not.toHaveBeenCalled();
     });
@@ -917,7 +915,7 @@ describe('EnrollmentsController', () => {
             toClassSectionId: 'cs2',
             toGradeLevelId: 'gl2',
             academicYearId: 'ay1',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().batchPromote).not.toHaveBeenCalled();
     });
@@ -929,7 +927,7 @@ describe('EnrollmentsController', () => {
           controller.batchWithdraw(reqNoUser(), {
             enrollmentIds: ['e1'],
             reason: 'left',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
     });
@@ -938,7 +936,7 @@ describe('EnrollmentsController', () => {
       getSvc().update = jest.fn().mockResolvedValue({});
       await expect(
         (async () =>
-          controller.update(reqNoUser(), 'e1', { status: 'active' } as any))(),
+          controller.update(reqNoUser(), 'e1', { status: 'active' }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().update).not.toHaveBeenCalled();
     });
@@ -947,7 +945,7 @@ describe('EnrollmentsController', () => {
       getSvc().withdraw = jest.fn().mockResolvedValue({});
       await expect(
         (async () =>
-          controller.withdraw(reqNoUser(), 'e1', { reason: 'left' } as any))(),
+          controller.withdraw(reqNoUser(), 'e1', { reason: 'left' }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().withdraw).not.toHaveBeenCalled();
     });
@@ -959,7 +957,7 @@ describe('EnrollmentsController', () => {
           controller.transfer(reqNoUser(), 'e1', {
             newClassSectionId: 'cs2',
             newGradeLevelId: 'gl2',
-          } as any))(),
+          }))(),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().transfer).not.toHaveBeenCalled();
     });

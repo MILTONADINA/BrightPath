@@ -18,6 +18,8 @@ import {
   ApiConsumes,
   ApiBearerAuth,
   ApiBody,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import {
   AssignmentFileUploadsService,
@@ -38,6 +40,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentFileUploadsController {

@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceGatewaysService } from './finance-gateways.service';
@@ -36,6 +38,8 @@ const tenantArg = (req: RoleScopedRequest): string[] =>
   req.tenantId === undefined ? [] : [req.tenantId];
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceGatewaySettingsController {
@@ -43,7 +47,6 @@ export class FinanceGatewaySettingsController {
     private readonly gateways: FinanceGatewaySettingsService,
     private readonly gatewayRows: FinanceGatewaysService,
   ) {}
-
   private sub(req: RoleScopedRequest): string {
     assertTenantWideOrganizationScope(
       req.organizationScope,
@@ -79,14 +82,12 @@ export class FinanceGatewaySettingsController {
   testMpesa(@Req() req: RoleScopedRequest) {
     return this.gateways.test(this.sub(req), 'mpesa', ...tenantArg(req));
   }
-
   @Get('settings/stripe')
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Get Stripe gateway settings' })
   getStripe(@Req() req: RoleScopedRequest) {
     return this.gateways.get(this.sub(req), 'stripe', ...tenantArg(req));
   }
-
   @Post('settings/stripe')
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Upsert Stripe gateway settings' })
@@ -98,7 +99,6 @@ export class FinanceGatewaySettingsController {
       ...tenantArg(req),
     );
   }
-
   @Post('settings/stripe/test')
   // SG-29/BDB-13: read-style POST (connection probe, no resource created).
   @HttpCode(HttpStatus.OK)

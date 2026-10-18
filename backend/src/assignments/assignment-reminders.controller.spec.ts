@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssignmentRemindersController } from './assignment-reminders.controller';
 import { AssignmentRemindersService } from './assignment-reminders.service';
@@ -65,7 +66,7 @@ describe('AssignmentRemindersController', () => {
 
   it('rejects with 401 and never calls the service when the JWT user is absent', async () => {
     await expect(async () =>
-      controller.listReminders('a1', {} as any),
+      controller.listReminders('a1', authenticatedRequestFixture({})),
     ).rejects.toThrow(UnauthorizedException);
     expect(service.listReminders).not.toHaveBeenCalled();
   });

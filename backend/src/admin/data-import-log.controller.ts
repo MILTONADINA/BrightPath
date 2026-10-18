@@ -9,7 +9,13 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import { ImportLogDto } from './dto/import-log.dto';
@@ -29,6 +35,8 @@ import { requireActorId } from '../common/require-actor-id';
  */
 @ApiTags('Admin')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('data')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DataImportLogController {

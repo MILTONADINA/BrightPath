@@ -1,3 +1,4 @@
+import { UpdateRouteDto } from './dto/transport.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { TransportRoutesController } from './transport-routes.controller';
@@ -276,7 +277,7 @@ describe('TransportRoutesController', () => {
     });
     it('updateRoute with missing tenant_id', async () => {
       await expect(async () =>
-        controller.updateRoute('r1', {} as any, reqNoTenant()),
+        controller.updateRoute('r1', new UpdateRouteDto(), reqNoTenant()),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.updateRoute).not.toHaveBeenCalled();
     });

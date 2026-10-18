@@ -1,3 +1,7 @@
+import { CheckConflictDto } from './dto/timetable.dto';
+import { CheckSlotConflictsDto } from './dto/timetable.dto';
+import { AvailableSlotsQueryDto } from './dto/timetable.dto';
+import { AssignTeacherDto } from './dto/timetable.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TimetableEntriesController } from './timetable-entries.controller';
@@ -197,7 +201,7 @@ describe('TimetableEntriesController', () => {
         .mockResolvedValue({ hasConflict: false });
       await expect(
         Promise.resolve().then(() =>
-          controller.checkConflict({} as any, noTenantReq()),
+          controller.checkConflict(new CheckConflictDto(), noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().checkConflicts).not.toHaveBeenCalled();
@@ -212,13 +216,13 @@ describe('TimetableEntriesController', () => {
       await expect(
         Promise.resolve().then(() =>
           controller.checkSlotConflicts(
-            {
+            Object.assign(new CheckSlotConflictsDto(), {
               class_section_id: 'cs1',
               teacher_id: 't1',
               day_of_week: 1,
               start_time: '08:00',
               end_time: '09:00',
-            } as any,
+            }),
             noTenantReq(),
           ),
         ),
@@ -232,7 +236,10 @@ describe('TimetableEntriesController', () => {
       getSvc().getAvailableSlots = jest.fn().mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
-          controller.getAvailableSlots({} as any, noTenantReq()),
+          controller.getAvailableSlots(
+            new AvailableSlotsQueryDto(),
+            noTenantReq(),
+          ),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().getAvailableSlots).not.toHaveBeenCalled();
@@ -244,7 +251,7 @@ describe('TimetableEntriesController', () => {
       getSvc().assignTeacher = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
-          controller.assignTeacher({} as any, noTenantReq()),
+          controller.assignTeacher(new AssignTeacherDto(), noTenantReq()),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().assignTeacher).not.toHaveBeenCalled();
@@ -280,7 +287,7 @@ describe('TimetableEntriesController', () => {
       .mockResolvedValue({ hasConflict: false });
     await expect(
       Promise.resolve().then(() =>
-        controller.checkConflict({} as any, reqNoUser()),
+        controller.checkConflict(new CheckConflictDto(), reqNoUser()),
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().checkConflicts).not.toHaveBeenCalled();
@@ -290,7 +297,7 @@ describe('TimetableEntriesController', () => {
     getSvc().getAvailableSlots = jest.fn().mockResolvedValue([]);
     await expect(
       Promise.resolve().then(() =>
-        controller.getAvailableSlots({} as any, reqNoUser()),
+        controller.getAvailableSlots(new AvailableSlotsQueryDto(), reqNoUser()),
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().getAvailableSlots).not.toHaveBeenCalled();
@@ -300,7 +307,7 @@ describe('TimetableEntriesController', () => {
     getSvc().assignTeacher = jest.fn().mockResolvedValue({});
     await expect(
       Promise.resolve().then(() =>
-        controller.assignTeacher({} as any, reqNoUser()),
+        controller.assignTeacher(new AssignTeacherDto(), reqNoUser()),
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().assignTeacher).not.toHaveBeenCalled();

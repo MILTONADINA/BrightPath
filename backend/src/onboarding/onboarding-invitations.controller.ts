@@ -18,6 +18,8 @@ import {
   ApiExtraModels,
   ApiOkResponse,
   getSchemaPath,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { OnboardingService } from './onboarding.service';
 import {
@@ -45,6 +47,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Onboarding')
 @ApiExtraModels(InvitationPreviewResponseDto, InvitationLookupErrorResponseDto)
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('onboarding')
 @SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)

@@ -1331,10 +1331,9 @@ describe('AuthController', () => {
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
       await expect(
-        controller.updateSessionSettings(
-          mockReq({ tenant_id: undefined }) as any,
-          { session_timeout_minutes: 30 } as any,
-        ),
+        controller.updateSessionSettings(mockReq({ tenant_id: undefined }), {
+          session_timeout_minutes: 30,
+        }),
       ).rejects.toThrow(ForbiddenException);
       expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });

@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiQuery,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { PlatformService } from './platform.service';
@@ -33,6 +35,8 @@ import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlatformAdminController {

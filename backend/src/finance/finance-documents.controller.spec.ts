@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceDocumentsController } from './finance-documents.controller';
@@ -130,7 +131,7 @@ describe('FinanceDocumentsController', () => {
 
   it('falls back to empty sub when JWT has none', async () => {
     await expect(async () =>
-      controller.invoicePdf({ user: {} } as unknown as RoleScopedRequest, {
+      controller.invoicePdf(requestFixture({ user: {} }), {
         invoiceId: 'inv-1',
       }),
     ).rejects.toBeInstanceOf(UnauthorizedException);

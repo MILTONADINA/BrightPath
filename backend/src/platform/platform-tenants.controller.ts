@@ -14,7 +14,13 @@ import {
   Query,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformTenantPrincipalService } from './platform-tenant-principal.service';
@@ -29,9 +35,10 @@ import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { PlatformTenantsQueryDto } from './dto/platform-tenants-query.dto';
 import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 import { requireActorId } from '../common/require-actor-id';
-
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlatformTenantsController {
@@ -42,7 +49,6 @@ export class PlatformTenantsController {
     private readonly tenantAnalyticsService: PlatformTenantAnalyticsService,
     private readonly prisma: PrismaService,
   ) {}
-
   @Get('tenants')
   @ApiOperation({ summary: 'List all tenants' })
   @Roles(UserRole.PLATFORM_ADMIN)

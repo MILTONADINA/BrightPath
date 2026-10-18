@@ -11,7 +11,13 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -21,9 +27,10 @@ import { CreateContributionDto } from './dto/alumni.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
-
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('alumni')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AlumniContributionsController {
@@ -31,7 +38,6 @@ export class AlumniContributionsController {
     private readonly alumniService: AlumniService,
     private readonly statsService: AlumniStatsService,
   ) {}
-
   @Get('statistics')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Alumni statistics (total/recent/byDecade)' })
@@ -41,7 +47,6 @@ export class AlumniContributionsController {
       ...alumniRouteScopeArgs(req),
     );
   }
-
   @Get('donations')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List alumni donations (contributions)' })
@@ -61,7 +66,6 @@ export class AlumniContributionsController {
       ...alumniRouteScopeArgs(req),
     );
   }
-
   @Get('donations/stats')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Alumni donation statistics by type' })

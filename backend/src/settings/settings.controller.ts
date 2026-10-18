@@ -13,6 +13,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SettingsService } from './settings.service';
@@ -28,6 +30,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsController {

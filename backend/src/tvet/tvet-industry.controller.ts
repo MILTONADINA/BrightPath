@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetIndustryFacade } from './tvet-industry.facade';
@@ -42,6 +44,8 @@ const tenantOf = (req: Request) => requireTenantId(req.user?.tenant_id);
 /** Handles TVET trades, industry partners, placements, and workload. */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetIndustryController {

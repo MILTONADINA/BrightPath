@@ -13,6 +13,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { GatewayConfigDto } from './dto/gateway-config.dto';
@@ -49,6 +51,8 @@ const GATEWAY_PROVIDERS = [
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('finance/settings/gateways')
 @UseGuards(SupabaseGuard, RolesGuard, MobileMoneyEntitlementGuard)
 export class FinanceGatewayConfigController {

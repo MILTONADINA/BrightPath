@@ -1,3 +1,4 @@
+import { ApiForbiddenResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import {
   Controller,
   Patch,
@@ -38,7 +39,6 @@ interface AuthenticatedRequest extends Request {
   };
   organizationScope?: ActorOrganizationScope;
 }
-
 /** First non-empty client IP from x-forwarded-for / x-real-ip, else socket. */
 function clientIp(req: ExpressRequest): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -51,9 +51,10 @@ function clientIp(req: ExpressRequest): string {
     'unknown'
   );
 }
-
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Controller('auth')
 @SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -63,7 +64,6 @@ export class AuthSessionController {
     private readonly prisma: PrismaService,
     private readonly security: SecurityService,
   ) {}
-
   /**
    * Self-service login audit hook (F-… observability): the portal calls this
    * once right after a successful Supabase sign-in. Unlike POST /security/events

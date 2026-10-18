@@ -1,3 +1,4 @@
+import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Request } from 'express';
@@ -102,7 +103,7 @@ describe('FinanceSubscriptionsController', () => {
 
   it('falls back to empty sub when JWT has none', async () => {
     await expect(async () =>
-      controller.invoices({ user: {} } as unknown as Request),
+      controller.invoices(requestFixture({ user: {} })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(subs.listInvoices).not.toHaveBeenCalled();
   });

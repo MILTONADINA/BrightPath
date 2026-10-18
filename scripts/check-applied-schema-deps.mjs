@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * INV-CONTRACT-008 — shipped code must not depend on an unapplied migration.
+ * INV-CONTRACT-031 — soft-delete models are never written through upsert.
  *
  * `supabase/migrations/` is a queue, not the production schema. Production is
  * represented by the Prisma baseline plus the vendored applied DDL. Gate [43]

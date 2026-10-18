@@ -1,3 +1,4 @@
+import { PrismaService } from '../prisma/prisma.service';
 import { aggregateAssessmentStatistics } from './assessment-stats.util';
 import { GradesAssessmentReadsService } from './grades-assessment-reads.service';
 import { GradesAssessmentsListService } from './grades-assessments-list.service';
@@ -57,7 +58,10 @@ describe('current gradebook student visibility', () => {
       _max: { marks_obtained: null },
       _min: { marks_obtained: null },
     });
-    const prisma = { grades: { findMany, aggregate } } as any;
+    const prisma: PrismaService = Object.assign(
+      Object.create(PrismaService.prototype),
+      { grades: { findMany, aggregate } },
+    );
     const LIVE = { assessments: { deleted_at: null } };
 
     await new GradesReadsService(prisma).getGradeStatistics(

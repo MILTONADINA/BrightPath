@@ -1,3 +1,4 @@
+// INV-CONTRACT-030 — throttler contract: exact-GET health probes are exempt.
 import * as jwt from 'jsonwebtoken';
 import { Reflector } from '@nestjs/core';
 import { AppThrottlerGuard } from './app-throttler.guard';

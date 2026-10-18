@@ -26165,8 +26165,14 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "400": {
+            "description": "Bad request - assessment already has grades"
+          },
+          "409": {
+            "description": "Conflict - grades were recorded while deleting"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -44525,6 +44531,9 @@
           },
           "404": {
             "description": "Assessment not found"
+          },
+          "503": {
+            "description": "Soft-delete migration pending"
           }
         },
         "security": [
@@ -44553,6 +44562,9 @@
           "200": {
             "description": "Assessment deleted successfully"
           },
+          "400": {
+            "description": "Bad request - assessment already has grades"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -44561,6 +44573,12 @@
           },
           "404": {
             "description": "Assessment not found"
+          },
+          "409": {
+            "description": "Conflict - grades were recorded while deleting"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -44645,6 +44663,9 @@
           },
           "404": {
             "description": "Assessment not found"
+          },
+          "503": {
+            "description": "Soft-delete migration pending"
           }
         },
         "security": [

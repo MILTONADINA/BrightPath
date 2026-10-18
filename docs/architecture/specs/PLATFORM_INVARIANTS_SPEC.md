@@ -5554,6 +5554,12 @@ file that cannot parse never runs at all.
 A blocking step MUST also report its own failure. Under GitHub's `bash -e` a
 `$?` read after a failing command is dead, so a capture MUST be written
 `rc=0; out=$(cmd) || rc=$?`.
+One disclosed exception: `pr-spec-contract.yml` is the trust root, pinned by an
+owner-reviewed digest, and still holds a dead `rc=$?` read. It runs under
+`set -uo pipefail`, so the step still exits non-zero and fails closed but loses
+its failure output. `scripts/workflow-exit-capture.test.mjs` names it in
+`TRUST_ROOT_EXCEPTIONS` and must drop it with the next owner-reviewed digest
+update.
 The Flutter application analysis gate MUST enforce the `VERIFICATION.md` F1
 criterion: zero errors, warnings, and information diagnostics. Severity flags,
 shell wrappers, and conditional execution MUST NOT turn any of these findings
@@ -7307,7 +7313,10 @@ impersonate a required context. Reachability MUST be parsed from a real YAML
 AST; quoted job IDs, comments, and flow mappings MUST NOT evade it. Required
 job semantics MUST be exactly allowlisted (normalizing only an existing
 external action's version) so `||`, `set +e`, pipeline, unpropagated-status, or
-unreviewed `if !` masks cannot be introduced.
+unreviewed `if !` masks cannot be introduced. The one sanctioned `||` is the
+INV-VERIFY-007 capture `rc=0; out=$(cmd) || rc=$?` whose `$rc` is then
+tested and fails the step; it is admitted only through the re-derived digest of each job
+that carries it.
 Those two jobs MUST reject job or step conditionals and `continue-on-error`
 masks. Those two jobs MUST run on the declared runner variable, exactly
 `${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}`, which defaults to

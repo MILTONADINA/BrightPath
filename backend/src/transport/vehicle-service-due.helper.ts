@@ -27,6 +27,8 @@ export interface VehicleListFilters {
   search?: string;
   /** Only vehicles whose next service date has arrived (or passed). */
   serviceDue?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 /**

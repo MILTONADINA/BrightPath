@@ -1,3 +1,5 @@
+// Clauses: INV-CONC-001 (the database serializes custody writes) and INV-VERIFY-002
+// (this file is pinned by the scripts/run-migration-regression-gate.sh floors).
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';

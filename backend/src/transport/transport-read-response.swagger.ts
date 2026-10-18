@@ -6,6 +6,7 @@ import {
 } from '@nestjs/swagger';
 import {
   TransportByIdErrors,
+  TransportNotFoundResponse,
   TransportValidationResponse,
 } from './transport-client-error-response.swagger';
 import {
@@ -27,8 +28,20 @@ export function TransportVehicleCreateResponse(): MethodDecorator {
     }),
     ApiCreatedResponse({ type: TransportVehicleWithRecordsResponseDto }),
     TransportValidationResponse(),
+    TransportNotFoundResponse('Organization'),
     TransportConflictResponse('vehicleDuplicate'),
     TransportUnavailableResponse(),
+  );
+}
+
+/** Query-DTO list read: one page of vehicles plus the 400 a failed query validation returns. */
+export function TransportVehicleListResponse(): MethodDecorator {
+  return applyDecorators(
+    ApiOperation({ summary: 'List vehicles (one page)' }),
+    ApiOkResponse({
+      description: 'One page of vehicles, ordered by registration',
+    }),
+    TransportValidationResponse(),
   );
 }
 
@@ -75,6 +88,7 @@ export function TransportRouteCreateResponse(): MethodDecorator {
     ApiOperation({ summary: 'Create a route' }),
     ApiCreatedResponse({ type: TransportRouteRowDto }),
     TransportValidationResponse(),
+    TransportNotFoundResponse('Organization'),
   );
 }
 

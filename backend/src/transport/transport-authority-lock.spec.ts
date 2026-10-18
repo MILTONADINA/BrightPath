@@ -1,3 +1,4 @@
+// Clause: INV-CONC-001 - authority and clock are read under the database lock.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {

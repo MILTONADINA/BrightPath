@@ -1,3 +1,4 @@
+// Clause: INV-VERIFY-003 - every verdict below is asserted so it can fail.
 import {
   CAPACITY_EVIDENCE_KIND,
   TRANSPORT_CAPABILITIES,

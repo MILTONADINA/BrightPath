@@ -381,9 +381,19 @@ describe('Transport API', () => {
       ];
       mockGet.mockResolvedValue({ data: vehicles });
       const result = await fetchVehicles();
-      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles');
+      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles', { params: { page: '1', limit: '100' } });
       expect(result[0].registration_number).toBe('KAA 123A');
       expect(result[0].type).toBe('bus');
+    });
+  });
+
+  describe('fetchVehicles paging', () => {
+    const page = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `v${i}`, vehicle_registration: `R${i}` }));
+    it('reads every page, so a fleet over 100 is not silently truncated', async () => {
+      mockGet.mockResolvedValueOnce({ data: page(100) }).mockResolvedValueOnce({ data: page(30) });
+      const result = await fetchVehicles();
+      expect(result).toHaveLength(130);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/transport/vehicles', { params: { page: '2', limit: '100' } });
     });
   });
 
@@ -436,7 +446,7 @@ describe('Transport API', () => {
     it('fetches vehicles that need service', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'v1', service_due: true }] });
       const result = await fetchVehiclesDueService();
-      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles', { params: { serviceDue: 'true' } });
+      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles', { params: { serviceDue: 'true', page: '1', limit: '100' } });
       expect(result[0].service_due).toBe(true);
     });
   });

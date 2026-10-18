@@ -254,6 +254,29 @@ describe('TransportService', () => {
       );
     });
 
+    it('pages with skip/take and a stable id tiebreak, defaulting to 100', async () => {
+      mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
+
+      await service.findAllVehicles('tenant-1', 'actor-1', {
+        page: 3,
+        limit: 25,
+      });
+      await service.findAllVehicles('tenant-1', 'actor-1');
+
+      const [paged, unpaged] =
+        mockPrismaService.transport_vehicles.findMany.mock.calls.map(
+          (c: unknown[]) => c[0],
+        );
+      expect(paged).toEqual(
+        expect.objectContaining({
+          skip: 50,
+          take: 25,
+          orderBy: [{ vehicle_registration: 'asc' }, { id: 'asc' }],
+        }),
+      );
+      expect(unpaged).toEqual(expect.objectContaining({ skip: 0, take: 100 }));
+    });
+
     it('should apply status filter', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 

@@ -10,13 +10,14 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiOperation, ApiParam } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { UpdateVehicleDto } from './dto/transport.dto';
+import { ListTransportVehiclesQueryDto } from './dto/list-transport-vehicles-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assignedTransportIds,
@@ -27,6 +28,7 @@ import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scop
 import { requireTenantId } from './transport-require-tenant.helper';
 import {
   TransportVehicleDetailResponse,
+  TransportVehicleListResponse,
   TransportVehicleUpdateResponse,
 } from './transport-read-response.swagger';
 import { TransportDeleteResponse } from './transport-conflict-response.swagger';
@@ -46,40 +48,36 @@ export class TransportController {
 
   @Get('vehicles')
   @Roles(...TRANSPORT_VEHICLE_LIST_ROLES, UserRole.DRIVER)
-  @ApiOperation({ summary: 'List all vehicles' })
-  @ApiQuery({
-    name: 'serviceDue',
-    required: false,
-    enum: ['true', 'false'],
-    description: 'Only vehicles whose next service date has arrived or passed',
-  })
+  @TransportVehicleListResponse()
   async findAllVehicles(
     @Req() req: RoleAwareRequest,
-    @Query('status') status?: string,
-    @Query('search') search?: string,
-    @Query('serviceDue') serviceDue?: string,
+    @Query()
+    query: ListTransportVehiclesQueryDto = new ListTransportVehiclesQueryDto(),
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     if (requiresDriverAssignment(req.authorizedRoles)) {
+      const actor = req.user?.sub ?? '';
       const { vehicleIds } = await assignedTransportIds(
         this.prisma,
-        req.user?.sub ?? '',
+        actor,
         tenantId,
       );
       return Promise.all(
         vehicleIds.map((id) =>
-          this.transportService.findVehicleById(
-            id,
-            tenantId,
-            req.user?.sub ?? '',
-          ),
+          this.transportService.findVehicleById(id, tenantId, actor),
         ),
       );
     }
     return this.transportService.findAllVehicles(
       tenantId,
       req.user?.sub ?? '',
-      { status, search, serviceDue: serviceDue === 'true' },
+      {
+        status: query.status,
+        search: query.search,
+        serviceDue: query.serviceDue === true,
+        page: query.page,
+        limit: query.limit,
+      },
     );
   }
 

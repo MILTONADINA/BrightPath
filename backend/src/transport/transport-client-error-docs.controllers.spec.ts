@@ -55,10 +55,11 @@ const BY_ID: Handler[] = [
 ];
 
 const BODY_ONLY: Handler[] = [
-  [TransportDriversController.prototype, 'createDriver', ['400']],
+  [TransportDriversController.prototype, 'createDriver', ['400', '404']],
   [TransportDriversController.prototype, 'findAllDrivers', ['400']],
-  [TransportCreationController.prototype, 'createVehicle', ['400']],
-  [TransportCreationController.prototype, 'createRoute', ['400']],
+  [TransportController.prototype, 'findAllVehicles', ['400']],
+  [TransportCreationController.prototype, 'createVehicle', ['400', '404']],
+  [TransportCreationController.prototype, 'createRoute', ['400', '404']],
   [TransportStudentAssignmentsController.prototype, 'findAssignments', ['400']],
 ];
 

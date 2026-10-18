@@ -34,6 +34,7 @@ export async function findAllTransportVehicles(
     TRANSPORT_VEHICLE_LIST_ROLES,
   );
   const cutoff = await resolveServiceDueCutoff(prisma, tenantId);
+  const limit = filters?.limit ?? 100;
   const vehicles = await prisma.transport_vehicles.findMany({
     where: buildVehicleWhere(tenantId, organizationWhere, cutoff, filters),
     include: {
@@ -42,8 +43,9 @@ export async function findAllTransportVehicles(
         include: { transport_drivers: { select: DRIVER_SUMMARY_SELECT } },
       },
     },
-    orderBy: { vehicle_registration: 'asc' },
-    take: 100,
+    orderBy: [{ vehicle_registration: 'asc' }, { id: 'asc' }],
+    skip: ((filters?.page ?? 1) - 1) * limit,
+    take: limit,
   });
   return withServiceDueList(vehicles, cutoff);
 }

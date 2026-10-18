@@ -11,19 +11,26 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDriverDto, UpdateDriverDto } from './dto/transport.dto';
+import { TransportDriverRowDto } from './dto/transport-driver-response.dto';
 import { ListTransportDriversQueryDto } from './dto/list-transport-drivers-query.dto';
 import { TRANSPORT_DRIVER_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import { TransportDeleteResponse } from './transport-conflict-response.swagger';
 import {
   TransportByIdErrors,
+  TransportNotFoundResponse,
   TransportValidationResponse,
 } from './transport-client-error-response.swagger';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
@@ -38,8 +45,9 @@ export class TransportDriversController {
   @Post('drivers')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a driver' })
-  @ApiResponse({ status: 201, description: 'Driver created' })
+  @ApiCreatedResponse({ type: TransportDriverRowDto })
   @TransportValidationResponse()
+  @TransportNotFoundResponse('Organization or staff member')
   createDriver(@Body() data: CreateDriverDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.createDriver(

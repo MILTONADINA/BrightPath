@@ -38,14 +38,26 @@ export const TRANSPORT_FUEL_AVAILABLE = true;
 // transport_vehicles rows (vehicle_registration / vehicle_type /
 // next_service_due), which are NOT the names the portal's `Vehicle` interface
 // declares. See vehicle-row-mapper.ts for the symptoms this caused.
-export async function fetchVehicles(_tenantId?: string): Promise<VehicleRow[]> { const { data } = await backendApi.get<RawVehicleWireRow[]>('/transport/vehicles'); return mapVehicleRows(data); }
+const VEHICLE_PAGE_SIZE = 100;
+const VEHICLE_MAX_PAGES = 1000;
+/** Reads every page of GET /transport/vehicles (the backend pages at <=100) so a fleet over 100 is never silently truncated. */
+async function fetchAllVehiclePages(filters: Record<string, string> = {}): Promise<VehicleRow[]> {
+  const all: RawVehicleWireRow[] = [];
+  for (let page = 1; page <= VEHICLE_MAX_PAGES; page += 1) {
+    const { data } = await backendApi.get<RawVehicleWireRow[]>('/transport/vehicles', { params: { ...filters, page: String(page), limit: String(VEHICLE_PAGE_SIZE) } });
+    all.push(...data);
+    if (data.length < VEHICLE_PAGE_SIZE) return mapVehicleRows(all);
+  }
+  throw new Error('Vehicles exceeded the page bound');
+}
+export async function fetchVehicles(_tenantId?: string): Promise<VehicleRow[]> { return fetchAllVehiclePages(); }
 export async function fetchVehicle(vehicleId: string): Promise<VehicleRow> { const { data } = await backendApi.get<RawVehicleWireRow>(`/transport/vehicles/${vehicleId}`); return mapVehicleRow(data); }
 export async function createVehicle(_tenantId: string, input: VehicleWriteInput): Promise<VehicleRow> { const { data } = await backendApi.post<RawVehicleWireRow>('/transport/vehicles', toVehicleWritePayload(input, 'create')); return mapVehicleRow(data); }
 export async function updateVehicle(vehicleId: string, updates: VehicleWriteInput): Promise<VehicleRow> { const { data } = await backendApi.patch<RawVehicleWireRow>(`/transport/vehicles/${vehicleId}`, toVehicleWritePayload(updates, 'update')); return mapVehicleRow(data); }
 // ?serviceDue=true is now a declared query param on GET /transport/vehicles and
 // filters server-side against the tenant-local day; it used to be dropped by the
 // controller, so this "due for service" view returned the ENTIRE fleet.
-export async function fetchVehiclesDueService(_tenantId?: string): Promise<VehicleRow[]> { const { data } = await backendApi.get<RawVehicleWireRow[]>('/transport/vehicles', { params: { serviceDue: 'true' } }); return mapVehicleRows(data); }
+export async function fetchVehiclesDueService(_tenantId?: string): Promise<VehicleRow[]> { return fetchAllVehiclePages({ serviceDue: 'true' }); }
 
 // ============================================
 // Transport Trip Functions

@@ -8,6 +8,12 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ListTransportVehiclesQueryDto } from './dto/list-transport-vehicles-query.dto';
+
+const vehicleQuery = (
+  over: Partial<ListTransportVehiclesQueryDto> = {},
+): ListTransportVehiclesQueryDto =>
+  Object.assign(new ListTransportVehiclesQueryDto(), over);
 
 describe('TransportController', () => {
   let controller: TransportController;
@@ -78,11 +84,20 @@ describe('TransportController', () => {
 
   describe('findAllVehicles', () => {
     it('should call service with tenant_id and filters', () => {
-      controller.findAllVehicles(mockReq(), 'active', 'bus');
+      controller.findAllVehicles(
+        mockReq(),
+        vehicleQuery({ status: 'active', search: 'bus' }),
+      );
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
-        { status: 'active', search: 'bus', serviceDue: false },
+        {
+          status: 'active',
+          search: 'bus',
+          serviceDue: false,
+          page: 1,
+          limit: 100,
+        },
       );
     });
 
@@ -91,7 +106,13 @@ describe('TransportController', () => {
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
-        { status: undefined, search: undefined, serviceDue: false },
+        {
+          status: undefined,
+          search: undefined,
+          serviceDue: false,
+          page: 1,
+          limit: 100,
+        },
       );
     });
 
@@ -99,20 +120,47 @@ describe('TransportController', () => {
     // was undeclared here, so it was dropped and the endpoint answered with the
     // ENTIRE fleet — every vehicle looked overdue for service.
     it('forwards ?serviceDue=true as a real filter', () => {
-      controller.findAllVehicles(mockReq(), undefined, undefined, 'true');
+      controller.findAllVehicles(mockReq(), vehicleQuery({ serviceDue: true }));
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
-        { status: undefined, search: undefined, serviceDue: true },
+        {
+          status: undefined,
+          search: undefined,
+          serviceDue: true,
+          page: 1,
+          limit: 100,
+        },
       );
     });
 
-    it('treats any other ?serviceDue value as unfiltered', () => {
-      controller.findAllVehicles(mockReq(), undefined, undefined, 'yes');
+    it('treats ?serviceDue=false as unfiltered', () => {
+      controller.findAllVehicles(
+        mockReq(),
+        vehicleQuery({ serviceDue: false }),
+      );
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
-        { status: undefined, search: undefined, serviceDue: false },
+        {
+          status: undefined,
+          search: undefined,
+          serviceDue: false,
+          page: 1,
+          limit: 100,
+        },
+      );
+    });
+
+    it('forwards page and limit to the service', () => {
+      controller.findAllVehicles(
+        mockReq(),
+        vehicleQuery({ page: 3, limit: 25 }),
+      );
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        expect.objectContaining({ page: 3, limit: 25 }),
       );
     });
 

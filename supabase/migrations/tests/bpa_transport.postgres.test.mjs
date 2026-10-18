@@ -1,3 +1,5 @@
+// Clauses: INV-CONC-001 (two real sessions; only the database may serialize) and
+// INV-VERIFY-002 (pinned by BPA_TRANSPORT_POSTGRES_TEST_FLOOR in the runner).
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';

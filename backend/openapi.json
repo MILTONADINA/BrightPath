@@ -28355,6 +28355,9 @@
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
+          "404": {
+            "description": "Organization not found in the authorized scope"
+          },
           "409": {
             "description": "a vehicle with this registration already exists in the tenant, or the request repeats an evidence kind for one vehicle (CONFLICT: A record with these details already exists.)"
           },
@@ -28376,8 +28379,38 @@
         "operationId": "TransportController_findAllVehicles",
         "parameters": [
           {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
             "name": "status",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -28385,7 +28418,7 @@
           },
           {
             "name": "search",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -28397,17 +28430,16 @@
             "in": "query",
             "description": "Only vehicles whose next service date has arrived or passed",
             "schema": {
-              "enum": [
-                "true",
-                "false"
-              ],
-              "type": "string"
+              "type": "boolean"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "One page of vehicles, ordered by registration"
+          },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -28418,7 +28450,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List all vehicles",
+        "summary": "List vehicles (one page)",
         "tags": [
           "Transport"
         ]
@@ -28476,6 +28508,9 @@
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Organization not found in the authorized scope"
           }
         },
         "security": [
@@ -28894,13 +28929,45 @@
         },
         "responses": {
           "201": {
-            "description": "Driver created"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportDriverRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Organization or staff member not found in the authorized scope"
           }
         },
         "security": [
@@ -28922,6 +28989,7 @@
             "in": "query",
             "schema": {
               "minimum": 1,
+              "maximum": 100000,
               "default": 1,
               "allOf": [
                 {
@@ -79555,6 +79623,107 @@
           "license_number",
           "license_expiry",
           "organization_id"
+        ]
+      },
+      "TransportDriverRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "national_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "license_number": {
+            "type": "string"
+          },
+          "license_expiry": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "license_class": {
+            "type": "string",
+            "nullable": true
+          },
+          "date_of_birth": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "hire_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "emergency_contact_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "emergency_contact_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "staff_id",
+          "first_name",
+          "last_name",
+          "phone",
+          "national_id",
+          "license_number",
+          "license_expiry",
+          "license_class",
+          "date_of_birth",
+          "hire_date",
+          "emergency_contact_name",
+          "emergency_contact_phone",
+          "status",
+          "notes",
+          "created_at",
+          "updated_at"
         ]
       },
       "UpdateDriverDto": {

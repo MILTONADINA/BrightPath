@@ -31,7 +31,7 @@ const PaymentsReceipts = () => {
   const [receiptNumbers, setReceiptNumbers] = useState<Record<string, string>>({});
   const [isReconciling, setIsReconciling] = useState(false);
 
-  // Fetch unmatched M-Pesa payments (pending or processing)
+  // Fetch unmatched M-Pesa payments (status 'pending'; the payments DTO has no 'processing' status)
   const {
     data: unmatchedPayments,
     isLoading: isLoadingUnmatched,
@@ -44,7 +44,7 @@ const PaymentsReceipts = () => {
     restartFromFirstPage: restartUnmatchedFromFirstPage,
     snapshotConflict: unmatchedSnapshotConflict,
   } = usePayments({
-    status: 'pending,processing',
+    status: 'pending',
     method: 'mpesa'
   });
 

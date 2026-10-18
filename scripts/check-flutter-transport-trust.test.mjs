@@ -1,9 +1,20 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { test } from "node:test";
 
 import {
   selftest,
   transportTrustProblems,
+  walk,
 } from "./check-flutter-transport-trust.mjs";
 
 const client = "apps/flutter/lib/core/api/api_client.dart";
@@ -103,4 +114,43 @@ test("rejects a vacuous Dart walk", () => {
       problem.includes("scanned 3"),
     ),
   );
+});
+
+function symlinkTree(ignoreRule) {
+  const root = mkdtempSync(path.join(tmpdir(), "bp-transport-walk-"));
+  assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
+  const ios = path.join(root, "apps/flutter/ios");
+  mkdirSync(path.join(ios, "Flutter/ephemeral/Packages/.packages"), {
+    recursive: true,
+  });
+  writeFileSync(path.join(ios, "Runner.swift"), "// source\n");
+  writeFileSync(path.join(root, ".gitignore"), ignoreRule);
+  symlinkSync(
+    root,
+    path.join(ios, "Flutter/ephemeral/Packages/.packages/app_links-7.2.1"),
+  );
+  return root;
+}
+
+test("a git-ignored generated symbolic link is skipped, not followed", () => {
+  const root = symlinkTree("apps/flutter/ios/Flutter/ephemeral/\n");
+  try {
+    assert.deepEqual(walk("apps/flutter/ios", [], root), [
+      "apps/flutter/ios/Runner.swift",
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a symbolic link git does not ignore is still refused", () => {
+  const root = symlinkTree("# nothing ignored\n");
+  try {
+    assert.throws(
+      () => walk("apps/flutter/ios", [], root),
+      /transport-trust scan refuses symbolic link: .*app_links-7\.2\.1/,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

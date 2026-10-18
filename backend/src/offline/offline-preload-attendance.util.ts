@@ -2,7 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { PreloadAttendance } from './offline-preload.service';
 import {
   ActorOrganizationScope,
-  organizationRecordScopeWhere,
+  requiredOrganizationRecordScopeWhere,
 } from '../common/organization-scope.helper';
 
 /**
@@ -28,14 +28,14 @@ export async function loadPreloadAttendance(
       students: {
         tenant_id: tenantId,
         deleted_at: null,
-        ...organizationRecordScopeWhere(organizationScope),
+        ...requiredOrganizationRecordScopeWhere(organizationScope),
       },
       attendance_records: {
         tenant_id: tenantId,
         date: { gte: since },
         classes: {
           tenant_id: tenantId,
-          ...organizationRecordScopeWhere(organizationScope),
+          ...requiredOrganizationRecordScopeWhere(organizationScope),
         },
       },
     },

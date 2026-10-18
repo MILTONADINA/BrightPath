@@ -666,6 +666,8 @@ export function createFakeLibraryDb(
     }) => {
       const [id, tenant, org] = sql.values ?? [];
       const text = sql.strings.join('?');
+      // The fake enforces the school-scoped intent keys (the applied schema).
+      if (/pg_constraint/.test(text)) return [{ ok: 1 }];
       const table = /public\.staff/.test(text)
         ? T.staff
         : /public\.students/.test(text)

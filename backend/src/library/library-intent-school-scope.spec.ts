@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { runLibraryIntent } from './library-core.helper';
 
@@ -45,5 +46,47 @@ describe('library intent ledger is keyed by school (INV-TENANCY-002)', () => {
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: key }),
     );
+  });
+});
+
+describe('library intent key gate (INV-CONTRACT-008)', () => {
+  const run = (probeRows: Array<{ ok: number }>) => {
+    const unique = new Prisma.PrismaClientKnownRequestError('unique', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+    const prisma = {
+      library_intents: { findFirst: jest.fn().mockResolvedValue(null) },
+      $queryRaw: jest.fn().mockResolvedValue(probeRows),
+      $transaction: jest.fn().mockRejectedValue(unique),
+    } as unknown as PrismaService;
+    return {
+      prisma,
+      result: runLibraryIntent(
+        prisma,
+        {
+          actor: { tenantId: TENANT, userId: ACTOR },
+          organizationId: SCHOOL_A,
+          intentId: INTENT,
+          operation: 'TEST',
+          input: {},
+        },
+        async () => ({ kind: 'OK', value: 'done', resultRef: RESULT }),
+        async () => 'loaded',
+      ),
+    };
+  };
+
+  it('answers 503 naming the intent-scope migration when the key is tenant-only', async () => {
+    const { result } = run([]);
+    await expect(result).rejects.toMatchObject({
+      migration: '20261019130000_library_intent_school_scope.sql',
+    });
+  });
+
+  it('keeps the original unique violation when the key is school scoped', async () => {
+    const { prisma, result } = run([{ ok: 1 }]);
+    await expect(result).rejects.toMatchObject({ code: 'P2002' });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 });

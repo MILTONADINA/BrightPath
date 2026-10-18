@@ -105,7 +105,7 @@ async function baseSchema({ defaultAcl = true } = {}) {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       tenant_id uuid NOT NULL,
       book_id uuid NOT NULL REFERENCES public.library_books(id) ON DELETE CASCADE,
-      borrower_type varchar(16) NOT NULL, borrower_id uuid NOT NULL,
+      borrower_type varchar(50) NOT NULL, borrower_id uuid NOT NULL,
       borrowed_date date NOT NULL, due_date date NOT NULL, returned_date date,
       issued_by uuid NOT NULL,
       created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
@@ -268,15 +268,17 @@ test('R23 never lets a copy that is physically out look available, and quarantin
         ('${uuid(31)}', '${ids.tenantKes}', '${ids.bookKes}', 'guest', '${ids.user2}', '2026-04-02', '2026-04-16', NULL, '${ids.user}'),
         -- a borrowing whose tenant differs from its title's tenant
         ('${uuid(32)}', '${ids.tenantUgx}', '${ids.bookKes}', 'student', '${ids.student}', '2026-04-03', '2026-04-17', NULL, '${ids.user}'),
-        ('${uuid(33)}', '${ids.tenantUgx}', '${ids.bookKes}', 'student', '${ids.student}', '2026-03-03', '2026-03-17', '2026-03-10', '${ids.user}');
+        ('${uuid(33)}', '${ids.tenantUgx}', '${ids.bookKes}', 'student', '${ids.student}', '2026-03-03', '2026-03-17', '2026-03-10', '${ids.user}'),
+        -- legacy VARCHAR(50): a 30-character free-text type must be storable
+        ('${uuid(35)}', '${ids.tenantKes}', '${ids.bookKes}', 'visiting_external_researcher', '${ids.user2}', '2026-04-04', '2026-04-18', NULL, '${ids.user}');
       INSERT INTO public.library_fines (id, tenant_id, borrowing_id, student_id, amount, status)
       VALUES ('${uuid(34)}', '${ids.tenantKes}', '${uuid(33)}', '${ids.student}', 4.00, 'pending');
     `);
     await db.exec(migration);
-    // Two open KES borrowings (one student, one guest): two copies are ON_LOAN.
+    // Three open KES borrowings (student, guest, 28-char type): three copies are ON_LOAN.
     assert.deepEqual(
       (await rows(db, `SELECT custody_state FROM public.library_copies WHERE title_id = '${ids.bookKes}' ORDER BY copy_identifier`)).map((c) => c.custody_state),
-      ['ON_LOAN', 'ON_LOAN', 'AVAILABLE'],
+      ['ON_LOAN', 'ON_LOAN', 'ON_LOAN'],
     );
     // Only the supported borrower becomes a loan; the guest borrowing is quarantined.
     assert.deepEqual(
@@ -284,11 +286,12 @@ test('R23 never lets a copy that is physically out look available, and quarantin
       [{ id: uuid(1) }],
     );
     assert.deepEqual(
-      await rows(db, `SELECT source_table, source_id::text, reason, organization_id::text FROM public.library_backfill_quarantine WHERE source_id IN ('${uuid(31)}', '${uuid(32)}', '${uuid(34)}') ORDER BY source_id`),
+      await rows(db, `SELECT source_table, source_id::text, reason, organization_id::text FROM public.library_backfill_quarantine WHERE source_id IN ('${uuid(31)}', '${uuid(32)}', '${uuid(34)}', '${uuid(35)}') ORDER BY source_id`),
       [
         { source_table: 'library_borrowings', source_id: uuid(31), reason: 'borrower_type_unsupported', organization_id: ids.schoolA },
         { source_table: 'library_borrowings', source_id: uuid(32), reason: 'title_unresolved', organization_id: null },
         { source_table: 'library_fines', source_id: uuid(34), reason: 'borrowing_unresolved', organization_id: null },
+        { source_table: 'library_borrowings', source_id: uuid(35), reason: 'borrower_type_unsupported', organization_id: ids.schoolA },
       ],
     );
     // A legacy row maps to at most one loan and one obligation.

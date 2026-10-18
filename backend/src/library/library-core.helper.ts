@@ -9,7 +9,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
-import { requireAppliedSchema } from '../common/pending-schema.helper';
+import {
+  PendingMigrationException,
+  requireAppliedSchema,
+} from '../common/pending-schema.helper';
 import { isTransientTransactionConflict } from '../common/pg-error.util';
 import { planIntentReplay } from '../common/graph-library-policy-helper';
 import {
@@ -33,6 +36,34 @@ export const LIBRARY_SYSTEM_ACTOR_ID = '00000000-0000-0000-0000-000000000000';
 export const LIBRARY_FEATURE =
   'The library catalogue, custody and fine service';
 export const LIBRARY_MIGRATION = '20261009002300_bpa_library.sql';
+/** Replaces the tenant-only intent keys with (tenant, school, intent) keys. */
+export const LIBRARY_INTENT_SCOPE_MIGRATION =
+  '20261019130000_library_intent_school_scope.sql';
+
+/**
+ * A key mismatch is a constraint violation, not a missing relation, so
+ * `requireAppliedSchema` cannot see it. When a unique violation cannot be
+ * explained by a same-school replay, probe whether the ledger key is school
+ * scoped; if it is not, the deployment lacks the intent-scope migration.
+ */
+async function assertIntentKeySchoolScoped(
+  prisma: PrismaService,
+): Promise<void> {
+  const rows = await prisma.$queryRaw<Array<{ ok: number }>>(Prisma.sql`
+    SELECT 1 AS ok
+      FROM pg_constraint c
+      JOIN pg_class t ON t.oid = c.conrelid
+      JOIN pg_namespace n ON n.oid = t.relnamespace
+      JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY (c.conkey)
+     WHERE n.nspname = 'public' AND t.relname = 'library_intents'
+       AND c.contype = 'p' AND a.attname = 'organization_id'`);
+  if (rows.length === 0) {
+    throw new PendingMigrationException(
+      LIBRARY_FEATURE,
+      LIBRARY_INTENT_SCOPE_MIGRATION,
+    );
+  }
+}
 
 export interface LibraryActor {
   readonly tenantId: string;
@@ -259,6 +290,7 @@ export function libraryIntent<T>(
               // A concurrent request with the same intent committed first.
               const raced = await replay();
               if (raced !== null) return raced;
+              await assertIntentKeySchoolScoped(prisma);
               throw error;
             }
             if (!isTransientTransactionConflict(error)) throw error;

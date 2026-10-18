@@ -96,7 +96,7 @@ export class UnavailableLibraryFineLedger implements LibraryFineLedgerPort {
 //     rather than dying with the transaction mid-call.
 //  3. the intent id as the ledger's idempotency key, so the caller's retry
 //     replays the same effect and converges instead of posting a second one.
-//  4. the effect's BINDING (what was asked of the ledger) written in that same
+//  4. the effect's BINDING plus the actor and complete semantic request in that same
 //     fact. A lost acknowledgement rolls the transaction - and the intent digest
 //     with it - back, while the ledger may already hold the effect. The fact is
 //     therefore what stops the same intent being re-used for different content
@@ -125,6 +125,9 @@ export class LibraryLedgerTimeoutException extends ServiceUnavailableException {
 
 /** What the call asks of the ledger: scalars only, so it is journaled verbatim. */
 export type LibraryLedgerBinding = Record<string, string | number>;
+
+/** Reuse the full intent context so non-ledger fields survive rollback too. */
+type LibraryLedgerContext = LibraryCtx & { operation: string; input: unknown };
 
 const EFFECT_RESOURCE = 'library_ledger_effect';
 /** Journal rows per page; every matching row is read, page by page, never a prefix. */
@@ -301,14 +304,21 @@ export async function unresolvedLedgerMinor(
 
 export async function callLedger<T>(
   prisma: PrismaService,
-  ctx: LibraryCtx,
+  ctx: LibraryLedgerContext,
   effect: LibraryLedgerEffect,
   binding: LibraryLedgerBinding,
   call: () => Promise<T>,
 ): Promise<T> {
-  const bindingDigest = idempotencyFingerprint('brightpath-library-ledger-v1', {
+  // The intent row rolls back on uncertainty. Its unique school-scoped key
+  // serializes attempts until commit/rollback; this independent journal keeps
+  // the complete request bound after rollback, before any next ledger call.
+  // Older unresolved v1 facts cannot prove this binding and fail closed.
+  const bindingDigest = idempotencyFingerprint('brightpath-library-ledger-v2', {
     effect,
     binding,
+    actorId: ctx.actor.userId,
+    operation: ctx.operation,
+    input: ctx.input,
   });
   await assertNoDivergentEffect(prisma, ctx, bindingDigest);
   try {

@@ -258,23 +258,22 @@ export function assessLibraryFine(
     );
     const source = await resolveFineSource(prisma, actor, dto, scope);
     const organizationId = source.organizationId;
-    const ctx = { actor, organizationId, intentId: dto.intent_id };
-    const intent = libraryIntent(
-      prisma,
-      {
-        ...ctx,
-        operation: 'library.fine.assess',
-        input: {
-          source_kind: dto.source_kind,
-          source_id: dto.source_id,
-          amount_minor: dto.amount_minor,
-          currency: dto.currency,
-          policy_version: dto.policy_version,
-          reason: dto.reason,
-        },
+    const ctx = {
+      actor,
+      organizationId,
+      intentId: dto.intent_id,
+      operation: 'library.fine.assess',
+      input: {
+        source_kind: dto.source_kind,
+        source_id: dto.source_id,
+        amount_minor: dto.amount_minor,
+        currency: dto.currency,
+        policy_version: dto.policy_version,
+        reason: dto.reason,
       },
-      (client, id) =>
-        readObligation(client, actor.tenantId, organizationId, id),
+    };
+    const intent = libraryIntent(prisma, ctx, (client, id) =>
+      readObligation(client, actor.tenantId, organizationId, id),
     );
     // A retry returns the obligation it created, whatever headroom is left now.
     const first = await intent.replay();

@@ -39,6 +39,8 @@ function journalPrisma(rows: Row[]) {
 
 const ctx = (organizationId: string) => ({
   actor: { tenantId: TENANT, userId: ACTOR },
+  operation: 'library.appeal.decide',
+  input: { fineId: 'fine-1', decision: 'UPHOLD', reasoning: 'Reviewed' },
   organizationId,
   intentId: INTENT,
 });

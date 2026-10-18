@@ -1345,6 +1345,122 @@ describe('Library D4 joined journey', () => {
       expect(ledger.postObligation).toHaveBeenCalledTimes(2);
     });
 
+    it.each(['actor', 'reason', 'actor and reason'])(
+      'preserves the original assessment %s after a lost ledger acknowledgement',
+      async (change) => {
+        jest
+          .spyOn(Logger.prototype, 'error')
+          .mockImplementation(() => undefined);
+        const request = {
+          intent_id: intent(),
+          reason: 'Original assessment reason',
+        };
+        ledger.postObligation.mockRejectedValueOnce(
+          new Error('lost acknowledgement'),
+        );
+        await expect(assess(dual, request)).rejects.toThrow(
+          'lost acknowledgement',
+        );
+        expect(rowsOf('library_intents')).toHaveLength(0);
+        expect(facts('library.ledger.pending')).toHaveLength(1);
+
+        await expect(
+          assess(change.includes('actor') ? librarian : dual, {
+            ...request,
+            reason: change.includes('reason')
+              ? 'Replacement reason'
+              : request.reason,
+          }),
+        ).rejects.toMatchObject({
+          response: { code: 'LIBRARY.INTENT.REUSED' },
+        });
+        expect(rowsOf('library_fine_obligations')).toHaveLength(0);
+        expect(ledger.postObligation).toHaveBeenCalledTimes(1);
+
+        const fine = await assess(dual, request);
+        expect(rowsOf('library_fine_obligations')[0]).toMatchObject({
+          assessed_by: DUAL,
+          reason: request.reason,
+        });
+        await appeal(learner, fine.id);
+        await expect(decide(dual, fine.id, 'UPHOLD')).rejects.toMatchObject({
+          response: { code: 'LIBRARY.APPEAL.ASSESSOR_CANNOT_DECIDE' },
+        });
+      },
+    );
+
+    it('preserves appeal reasoning across an unknown hold outcome', async () => {
+      jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      const fine = await assess(librarian);
+      const request = {
+        intent_id: intent(),
+        reasoning: 'Original borrower statement',
+      };
+      ledger.holdCollection.mockRejectedValueOnce(
+        new Error('lost hold acknowledgement'),
+      );
+      await expect(
+        fileLibraryFineAppeal(prisma, ledger, learner, fine.id, request),
+      ).rejects.toThrow('lost hold acknowledgement');
+      expect(rowsOf('library_fine_appeals')).toHaveLength(0);
+      await expect(
+        fileLibraryFineAppeal(prisma, ledger, learner, fine.id, {
+          ...request,
+          reasoning: 'Replacement borrower statement',
+        }),
+      ).rejects.toMatchObject({ response: { code: 'LIBRARY.INTENT.REUSED' } });
+      expect(rowsOf('library_fine_appeals')).toHaveLength(0);
+      await fileLibraryFineAppeal(prisma, ledger, learner, fine.id, request);
+      expect(rowsOf('library_fine_appeals')[0]).toMatchObject({
+        filed_by: LEARNER_USER,
+        reasoning: request.reasoning,
+      });
+    });
+
+    it.each(['UPHOLD', 'REVERSE'] as const)(
+      'preserves the decider and reasoning across an unknown %s outcome',
+      async (decision) => {
+        jest
+          .spyOn(Logger.prototype, 'error')
+          .mockImplementation(() => undefined);
+        const fine = await assess(librarian);
+        await appeal(learner, fine.id);
+        const request = {
+          intent_id: intent(),
+          decision,
+          reasoning: 'Original decision reasoning',
+        };
+        const effect =
+          decision === 'UPHOLD' ? ledger.releaseHold : ledger.reverseObligation;
+        effect.mockRejectedValueOnce(
+          new Error('lost decision acknowledgement'),
+        );
+        await expect(
+          decideLibraryFineAppeal(prisma, ledger, head, fine.id, request),
+        ).rejects.toThrow('lost decision acknowledgement');
+        for (const [reviewer, reasoning] of [
+          [dual, request.reasoning],
+          [head, 'Replacement decision reasoning'],
+        ] as const) {
+          await expect(
+            decideLibraryFineAppeal(prisma, ledger, reviewer, fine.id, {
+              ...request,
+              reasoning,
+            }),
+          ).rejects.toMatchObject({
+            response: { code: 'LIBRARY.INTENT.REUSED' },
+          });
+          expect(rowsOf('library_fine_appeals')[0].state).toBe('OPEN');
+        }
+        await decideLibraryFineAppeal(prisma, ledger, head, fine.id, request);
+        expect(rowsOf('library_fine_appeals')[0]).toMatchObject({
+          state: 'DECIDED',
+          decided_by: HEAD,
+          decision_reasoning: request.reasoning,
+        });
+      },
+    );
+
     it('allows changed content once the ledger itself refused the first attempt', async () => {
       const intentId = intent();
       ledger.postObligation.mockRejectedValueOnce(

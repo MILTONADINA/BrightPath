@@ -84,15 +84,15 @@ export function fileLibraryFineAppeal(
       );
     }
     const organizationId = fine.organization_id;
-    const ctx = { actor, organizationId, intentId: dto.intent_id };
-    const intent = libraryIntent(
-      prisma,
-      {
-        ...ctx,
-        operation: 'library.appeal.file',
-        input: { fineId, reasoning: dto.reasoning },
-      },
-      (client, id) => readAppeal(client, actor.tenantId, organizationId, id),
+    const ctx = {
+      actor,
+      organizationId,
+      intentId: dto.intent_id,
+      operation: 'library.appeal.file',
+      input: { fineId, reasoning: dto.reasoning },
+    };
+    const intent = libraryIntent(prisma, ctx, (client, id) =>
+      readAppeal(client, actor.tenantId, organizationId, id),
     );
     // A retry returns the appeal it filed even after the window has closed.
     const first = await intent.replay();

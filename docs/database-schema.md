@@ -250,13 +250,29 @@ Academic performance tracking.
 ### Library (BPA-LIBRARY, feature 23)
 
 Copy-level custody, derived availability, licences, reservations, loans, losses,
-policy-versioned fines and appeals. Delivered by
-`supabase/migrations/20261009002300_bpa_library.sql` (expand only; queued, not yet
-applied to any deployment - every query on these tables runs inside
-`requireAppliedSchema`, so a deployment without the migration answers a 503 naming
-it). The legacy `library_books`, `library_borrowings` and `library_fines` tables
-are unchanged and keep working for the dual-read period; `library_reservations` is
-extended in place.
+policy-versioned fines and appeals. The migration chain is:
+
+- `supabase/migrations/20261009002300_bpa_library.sql`: base schema, legacy
+  backfill and restricted write grants.
+- `supabase/migrations/20261017120000_library_fine_appeal_reversal_ref_check.sql`:
+  a reversed decision requires a non-blank correction ledger reference.
+- `supabase/migrations/20261018120000_library_fine_decided_freeze.sql`: freezes
+  decided appeals and the fine's amount, currency, policy version and ledger reference.
+- `supabase/migrations/20261019120000_library_integrity_hardening.sql`: also
+  freezes the assessor, adds the scoped loan/quarantine foreign keys and records
+  the base migration's rollback restoration steps.
+- `supabase/migrations/20261019130000_library_intent_school_scope.sql`: scopes
+  intent keys and effect-table uniqueness to `(tenant_id, organization_id, intent_id)`.
+- `supabase/migrations/20261019140000_library_legacy_fine_loan_link.sql`: repairs
+  legacy obligations to name their new loan when one exists.
+
+These files are queued, not deployment evidence. Library access uses
+`requireAppliedSchema` to report a missing base schema as a 503 naming the base
+migration; the intent-key probe separately detects the missing school-scope
+migration on an unexplained unique violation. The legacy `library_books`,
+`library_borrowings` and `library_fines` data remain for the dual-read period;
+the base migration removes their tenant-only write policies and
+`library_reservations` is extended in place.
 
 **Scope and access (every table below).** Each row carries `tenant_id` and the
 ADR-006 leaf `organization_id`, both `NOT NULL` (the one exception is the legacy
@@ -275,14 +291,14 @@ backend adds its own tenant and school predicate to every query.
 | `library_titles` | Bibliographic record only (no stock, availability or rights column) | `version >= 1`; unique `(tenant_id, legacy_book_id)` where set; keyset index `(tenant_id, organization_id, created_at DESC, id)` |
 | `library_copies` | One individually identified physical copy; `custody_state` + `version` are the compare-and-set pair | unique `(tenant_id, organization_id, copy_identifier)` (upper-case `A-Z0-9._/-`); state in `AVAILABLE, RESERVED, ON_LOAN, LOST, RETIRED`; `retired_at` set iff `RETIRED` |
 | `library_licences` | A digital entitlement (never implied by a title or a copy) | `concurrency_limit` 1..100000; `expires_at` timestamptz; non-blank `entitlement_ref` |
-| `library_custody_transitions` | Append-only custody history; a losing claim is kept as `CONFLICTED` with its reason | unique `(tenant_id, intent_id)`; unique `(tenant_id, target_kind, target_id, resulting_version)` where `COMMITTED`; event in `REGISTER, RESERVE, RELEASE, LOAN, RETURN, LOSS, CORRECTION, RETIRE`; UPDATE rejected by trigger |
-| `library_reservations` | Extended in place: a claim row (`target_kind` set) reuses `status`, `expiry_date`, `student_id`/`staff_id` and adds `organization_id`, `target_kind`, `target_id`, `intent_id` | `organization_id` is NULLABLE only because legacy hold rows predate it; a claim row must name its school (shape check); unique active claim per copy; unique `(tenant_id, intent_id)` |
-| `library_loans` | A committed borrower/copy custody | partial unique `(tenant_id, organization_id, copy_id)` where `returned_at IS NULL` (at most one open loan per copy); unique `(tenant_id, intent_id)` and `(tenant_id, return_intent_id)` |
+| `library_custody_transitions` | Append-only custody history; a losing claim is kept as `CONFLICTED` with its reason | unique `(tenant_id, organization_id, intent_id)`; unique `(tenant_id, target_kind, target_id, resulting_version)` where `COMMITTED`; event in `REGISTER, RESERVE, RELEASE, LOAN, RETURN, LOSS, CORRECTION, RETIRE`; UPDATE rejected by trigger |
+| `library_reservations` | Extended in place: a claim row (`target_kind` set) reuses `status`, `expiry_date`, `student_id`/`staff_id` and adds `organization_id`, `target_kind`, `target_id`, `intent_id` | `organization_id` is NULLABLE only because legacy hold rows predate it; a claim row must name its school (shape check); unique active claim per copy; unique `(tenant_id, organization_id, intent_id)` |
+| `library_loans` | A committed borrower/copy custody | partial unique `(tenant_id, organization_id, copy_id)` where `returned_at IS NULL` (at most one open loan per copy); unique `(tenant_id, organization_id, intent_id)` and `(tenant_id, organization_id, return_intent_id)` |
 | `library_losses`, `library_loss_versions` | A loss is a versioned custody fact; a correction appends a version that keeps the prior custody evidence | `reviewed_by <> recorded_by`; version chain `supersedes_version = version - 1`; `library_loss_versions` UPDATE rejected by trigger |
 | `library_fine_policy_versions` | School-signed (LB-07), immutable policy versions; BrightPath ships no default | unique `(tenant_id, organization_id, policy_version)`; UPDATE rejected by trigger |
-| `library_fine_obligations` | One exact-money obligation: `amount_minor` (integer minor units) + `currency` + `policy_version` + `ledger_ref` | `amount_minor` 1..2000000000; state in `ASSESSED, DISPUTED, REVERSED`; unique `(tenant_id, intent_id)`; `amount_minor`, `currency`, `policy_version`, `ledger_ref` and `assessed_by` are frozen by trigger; `(tenant_id, organization_id, loan_id)` references `library_loans` |
-| `library_fine_appeals` | A dispute and its reasoned decision; the disputed value is preserved verbatim | one `OPEN` appeal per fine; a trigger rejects a decider who is the assessor |
-| `library_intents` | The durable intent ledger: a retry reproduces the first effect, the same intent for a different request is a conflict | primary key `(tenant_id, intent_id)`; `digest` is a SHA-256 hex |
+| `library_fine_obligations` | One exact-money obligation: `amount_minor` (integer minor units) + `currency` + `policy_version` + `ledger_ref` | `amount_minor` 1..2000000000; state in `ASSESSED, DISPUTED, REVERSED`; unique `(tenant_id, organization_id, intent_id)`; `amount_minor`, `currency`, `policy_version`, `ledger_ref` and `assessed_by` are frozen by trigger; `(tenant_id, organization_id, loan_id)` references `library_loans` |
+| `library_fine_appeals` | A dispute and its reasoned decision; the disputed value is preserved verbatim | one `OPEN` appeal per fine; a trigger rejects a decider who is the assessor; a `DECIDED` appeal is immutable; a reversed decision requires a non-blank correction ledger reference |
+| `library_intents` | The durable intent ledger: a retry reproduces the first effect, the same intent for a different request is a conflict | primary key `(tenant_id, organization_id, intent_id)`; `digest` is a SHA-256 hex |
 | `library_backfill_quarantine` | A legacy row whose school or currency could not be resolved, recorded for review and never defaulted (`organization_id` NULL only here, meaning "unresolved") | unique `(source_table, source_id)`; `(tenant_id, organization_id)` references `organizations` |
 
 **Backfill (rollout step 2).** One title per legacy book (keeping the book id as
@@ -291,6 +307,14 @@ backend adds its own tenant and school predicate to every query.
 legacy fines as obligations in the tenant currency using the exponent-aware ISO 4217
 table (KES 12.50 -> 1250, UGX 5000 -> 5000). A pending fine whose tenant currency is
 not a three-letter code is quarantined.
+
+**Fine source identity.** For a `LOAN` obligation with `loan_id IS NOT NULL`,
+`source_id = loan_id = library_loans.id`; this includes repaired legacy fines
+whose open borrowing became a loan. A legacy `LOAN` obligation with
+`loan_id IS NULL` and `legacy_fine_id IS NOT NULL` belongs to an already-returned
+borrowing: no new loan exists, so `source_id` remains the legacy
+`library_borrowings.id`, never a new loan id. A `LOSS` obligation instead names
+`library_losses.id` in `source_id`.
 
 **Legacy fine disposition.** A backfilled legacy fine is an `ASSESSED` obligation
 under the marker policy `legacy_policy`, which has no `library_fine_policy_versions`
@@ -328,8 +352,14 @@ holds are policy values the school signs (LB-07), and BrightPath invents neither
 is no per-borrower limit yet, so no release profile may enable self-service
 reservations until a signed value replaces the ceilings and a limit exists.
 
-**Rollback.** The migration ends with a rehearsed rollback block that drops everything
-it adds in dependency order (nothing in the legacy tables is dropped or rewritten).
+**Rollback.** The base file's commented rollback block removes its added schema;
+it is not a complete rollback of this feature. Each follow-up file records its
+own reversal. The integrity-hardening file additionally documents restoration of
+the legacy write policies removed by the base file and cleanup of the follow-up
+triggers/functions. Restoring tenant-only intent keys is valid only while no two
+schools in a tenant share an intent id. The legacy fine-link repair has a separate
+data reversal. Review the entire chain and its data prerequisites before any
+rollback; the base block alone does not undo all six migrations.
 
 ---
 

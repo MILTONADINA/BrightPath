@@ -83,15 +83,15 @@ export function decideLibraryFineAppeal(
       throw libraryNotFound('library.appeal.decide', actor, 'Fine not found');
     }
     const organizationId = fine.organization_id;
-    const ctx = { actor, organizationId, intentId: dto.intent_id };
-    const intent = libraryIntent(
-      prisma,
-      {
-        ...ctx,
-        operation: 'library.appeal.decide',
-        input: { fineId, decision: dto.decision, reasoning: dto.reasoning },
-      },
-      (client, id) => readAppeal(client, actor.tenantId, organizationId, id),
+    const ctx = {
+      actor,
+      organizationId,
+      intentId: dto.intent_id,
+      operation: 'library.appeal.decide',
+      input: { fineId, decision: dto.decision, reasoning: dto.reasoning },
+    };
+    const intent = libraryIntent(prisma, ctx, (client, id) =>
+      readAppeal(client, actor.tenantId, organizationId, id),
     );
     // A retry returns the decision already made, not "no open appeal".
     const first = await intent.replay();

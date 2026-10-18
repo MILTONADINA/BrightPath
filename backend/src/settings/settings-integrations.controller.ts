@@ -34,7 +34,6 @@ export class SettingsIntegrationsController {
   @Get('integrations/sms')
   @ApiOperation({ summary: 'Get SMS integration settings' })
   @ApiResponse({ status: 200, description: 'SMS settings returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findSmsSettings(@Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
@@ -48,7 +47,6 @@ export class SettingsIntegrationsController {
   @ApiOperation({ summary: 'Create or update SMS integration settings' })
   @ApiResponse({ status: 201, description: 'SMS settings saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertSmsSettings(@Body() data: UpsertSmsSettingsDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
@@ -63,7 +61,6 @@ export class SettingsIntegrationsController {
   @Get('integrations/mpesa')
   @ApiOperation({ summary: 'Get M-Pesa integration settings' })
   @ApiResponse({ status: 200, description: 'M-Pesa settings returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findMpesaSettings(@Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
@@ -77,7 +74,6 @@ export class SettingsIntegrationsController {
   @ApiOperation({ summary: 'Create or update M-Pesa integration settings' })
   @ApiResponse({ status: 201, description: 'M-Pesa settings saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertMpesaSettings(
     @Body() data: UpsertMpesaSettingsDto,
@@ -95,7 +91,6 @@ export class SettingsIntegrationsController {
   @Get('integrations/whatsapp')
   @ApiOperation({ summary: 'Get WhatsApp integration settings' })
   @ApiResponse({ status: 200, description: 'WhatsApp settings returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findWhatsappSettings(@Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
@@ -109,7 +104,6 @@ export class SettingsIntegrationsController {
   @ApiOperation({ summary: 'Create or update WhatsApp integration settings' })
   @ApiResponse({ status: 201, description: 'WhatsApp settings saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertWhatsappSettings(
     @Body() data: UpsertWhatsappSettingsDto,

@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiTags,
+  ApiOkResponse,
+  ApiCreatedResponse,
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
@@ -68,6 +70,7 @@ export class SettingsIntegrationsExtController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('role-descriptions')
+  @ApiOkResponse({ description: 'Role hierarchy reference returned' })
   @Roles(...REFERENCE_ROLES)
   @ApiOperation({ summary: 'Role hierarchy reference documentation' })
   roleDescriptions() {
@@ -78,6 +81,7 @@ export class SettingsIntegrationsExtController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/email')
+  @ApiOkResponse({ description: 'Email settings returned' })
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Get email/SMTP integration settings' })
   findEmailSettings(@Req() req: AuthenticatedRequest) {
@@ -88,6 +92,7 @@ export class SettingsIntegrationsExtController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/email')
+  @ApiCreatedResponse({ description: 'Email settings saved' })
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Create or update email/SMTP integration settings' })
   upsertEmailSettings(
@@ -101,6 +106,7 @@ export class SettingsIntegrationsExtController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/email/test')
+  @ApiCreatedResponse({ description: 'SMTP configuration validated' })
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Validate an SMTP configuration (no mail is sent)' })
   testEmailConnection(@Body() dto: TestEmailConnectionDto) {
@@ -111,6 +117,7 @@ export class SettingsIntegrationsExtController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/sso')
+  @ApiOkResponse({ description: 'SSO settings returned' })
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Get SSO (OAuth/SAML) integration settings' })
   findSsoSettings(@Req() req: AuthenticatedRequest) {
@@ -121,6 +128,7 @@ export class SettingsIntegrationsExtController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/sso')
+  @ApiCreatedResponse({ description: 'SSO settings saved' })
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Create or update SSO integration settings' })
   upsertSsoSettings(

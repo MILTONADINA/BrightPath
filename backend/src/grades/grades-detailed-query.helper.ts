@@ -24,7 +24,10 @@ export function getDetailedStudentGrades(
   if (!roles?.length) {
     throw new ForbiddenException('Grade read roles required');
   }
-  const caller: GradeReadCaller = { userId: requireActorId(req.user.sub), roles };
+  const caller: GradeReadCaller = {
+    userId: requireActorId(req.user.sub),
+    roles,
+  };
   return service.findByStudent(
     studentId,
     tenantId,

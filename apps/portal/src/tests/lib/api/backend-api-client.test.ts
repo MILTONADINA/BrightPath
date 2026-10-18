@@ -529,7 +529,14 @@ describe('api/backend-api-client', () => {
     const denial = {
       response: {
         status: 402,
-        data: { statusCode: 402, error: 'Payment Required' },
+        data: { success: false, error: { code: 'SUBSCRIPTION.INACTIVE', message: 'inactive' } },
+      },
+      config: { headers: {} },
+    };
+    const insufficientFunds = {
+      response: {
+        status: 402,
+        data: { success: false, error: { code: 'PAYMENT.INSUFFICIENT_FUNDS', message: 'declined' } },
       },
       config: { headers: {} },
     };
@@ -568,6 +575,19 @@ describe('api/backend-api-client', () => {
         expect(assign).not.toHaveBeenCalled();
       },
     );
+
+    it('does NOT redirect for a 402 that is not the subscription denial (insufficient funds)', async () => {
+      const adapter = vi.fn().mockRejectedValue(insufficientFunds);
+      await expect(backendApi.post('/payments', {}, { adapter })).rejects.toBe(insufficientFunds);
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('does NOT redirect for a 402 with no machine code', async () => {
+      const bare = { response: { status: 402, data: {} }, config: { headers: {} } };
+      const adapter = vi.fn().mockRejectedValue(bare);
+      await expect(backendApi.get('/students', { adapter })).rejects.toBe(bare);
+      expect(assign).not.toHaveBeenCalled();
+    });
 
     it('does not redirect for other statuses', async () => {
       const err = { response: { status: 404, data: {} }, config: { headers: {} } };

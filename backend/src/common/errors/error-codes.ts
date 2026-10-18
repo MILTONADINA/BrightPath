@@ -42,6 +42,9 @@ export enum ErrorCode {
   PAYMENT_DUPLICATE = 'PAYMENT.DUPLICATE',
   PAYMENT_INVALID_AMOUNT = 'PAYMENT.INVALID_AMOUNT',
 
+  // Subscription (SubscriptionGuard denial of a lapsed tenant)
+  SUBSCRIPTION_INACTIVE = 'SUBSCRIPTION.INACTIVE',
+
   // Quota / Entitlements
   QUOTA_EXCEEDED = 'QUOTA.EXCEEDED',
   QUOTA_STUDENTS_LIMIT = 'QUOTA.STUDENTS_LIMIT',
@@ -115,6 +118,7 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.PAYMENT_GATEWAY_ERROR]: 502,
   [ErrorCode.PAYMENT_DUPLICATE]: 409,
   [ErrorCode.PAYMENT_INVALID_AMOUNT]: 400,
+  [ErrorCode.SUBSCRIPTION_INACTIVE]: 402,
   [ErrorCode.QUOTA_EXCEEDED]: 403,
   [ErrorCode.QUOTA_STUDENTS_LIMIT]: 403,
   [ErrorCode.QUOTA_STAFF_LIMIT]: 403,

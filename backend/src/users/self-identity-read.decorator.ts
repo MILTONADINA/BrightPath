@@ -1,4 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
+import { ApiExtension } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { AllowPasswordChange } from '../auth/allow-password-change.decorator';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
@@ -13,7 +14,15 @@ import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
  * - @AllowPasswordChange() / @AllowWithoutMfa(): the same reachability the
  *   shell already required under a forced password change or MFA block.
  *
+ * OpenAPI: `x-subscription-guard-exempt` states that the operation never returns
+ * the 402 SUBSCRIPTION.INACTIVE denial documented on the API description.
+ *
  * Never apply this to an endpoint that returns tenant business data.
  */
 export const SelfIdentityRead = () =>
-  applyDecorators(SkipSubscription(), AllowPasswordChange(), AllowWithoutMfa());
+  applyDecorators(
+    SkipSubscription(),
+    AllowPasswordChange(),
+    AllowWithoutMfa(),
+    ApiExtension('x-subscription-guard-exempt', true),
+  );

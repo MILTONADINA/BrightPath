@@ -73,7 +73,7 @@ function hasCanonicalMfaError(error: unknown): boolean {
         (envelopeError as { code?: unknown }).code === 'MFA_REQUIRED';
 }
 
-// SubscriptionGuard denies a lapsed tenant with HTTP 402 Payment Required.
+// SubscriptionGuard denies a lapsed tenant with HTTP 402 + code SUBSCRIPTION.INACTIVE.
 // Billing pages and the explanation page make their own calls, so never
 // redirect away from them (avoids loops).
 const SUBSCRIPTION_SAFE_PATHS = [
@@ -87,9 +87,19 @@ function redirectToSubscriptionRequired(): void {
     window.location.assign('/subscription-required');
 }
 
-function isPaymentRequired(error: unknown): boolean {
-    return typeof error === 'object' && error !== null &&
-        (error as { response?: { status?: number } }).response?.status === 402;
+// 402 is not unique to SubscriptionGuard (a declined fee payment is also 402,
+// PAYMENT.INSUFFICIENT_FUNDS), so match the guard's stable envelope code only.
+const SUBSCRIPTION_INACTIVE_CODE = 'SUBSCRIPTION.INACTIVE';
+
+function isSubscriptionInactive(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) return false;
+    const response = (error as { response?: { status?: number; data?: unknown } }).response;
+    if (response?.status !== 402 || typeof response.data !== 'object' || response.data === null) {
+        return false;
+    }
+    const envelopeError = (response.data as { error?: unknown }).error;
+    return typeof envelopeError === 'object' && envelopeError !== null &&
+        (envelopeError as { code?: unknown }).code === SUBSCRIPTION_INACTIVE_CODE;
 }
 
 export const backendApi = createAuthenticatedApiClient({
@@ -157,7 +167,7 @@ backendApi.interceptors.response.use(
     (response) => response,
     (error: unknown) => {
         if (hasCanonicalMfaError(error)) redirectToMfa();
-        if (isPaymentRequired(error)) redirectToSubscriptionRequired();
+        if (isSubscriptionInactive(error)) redirectToSubscriptionRequired();
         return Promise.reject(error);
     },
 );

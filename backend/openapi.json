@@ -24628,18 +24628,12 @@
             }
           },
           {
-            "name": "limit",
+            "name": "termId",
             "required": false,
             "in": "query",
             "schema": {
-              "maximum": 100
+              "format": "uuid"
             }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {}
           },
           {
             "name": "learnerOnly",
@@ -24648,11 +24642,17 @@
             "schema": {}
           },
           {
-            "name": "termId",
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
             "required": false,
             "in": "query",
             "schema": {
-              "format": "uuid"
+              "maximum": 100
             }
           }
         ],
@@ -24688,6 +24688,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Malformed studentId, termId, page or limit (mapped from a Prisma validation error)"
+          },
+          "403": {
+            "description": "Tenant context or grade read roles missing, or the caller may not read this student"
+          },
+          "404": {
+            "description": "Student not found in this tenant"
           }
         },
         "security": [
@@ -75872,6 +75881,35 @@
             "type": "string",
             "format": "date-time"
           },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "passing_marks": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal(5,2) serialized as a JSON string."
+          },
+          "date": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
           "terms": {
             "nullable": true,
             "type": "object",
@@ -75973,6 +76011,12 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Always null: the query excludes soft-deleted grades."
           },
           "subjects": {
             "$ref": "#/components/schemas/StudentGradeSubjectDto"

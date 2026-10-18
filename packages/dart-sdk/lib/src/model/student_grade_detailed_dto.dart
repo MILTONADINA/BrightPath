@@ -32,6 +32,7 @@ part 'student_grade_detailed_dto.g.dart';
 /// * [verifiedAt]
 /// * [createdAt]
 /// * [updatedAt]
+/// * [deletedAt] - Always null: the query excludes soft-deleted grades.
 /// * [subjects]
 /// * [assessments]
 @BuiltValue()
@@ -95,6 +96,10 @@ abstract class StudentGradeDetailedDto
 
   @BuiltValueField(wireName: r'updated_at')
   DateTime get updatedAt;
+
+  /// Always null: the query excludes soft-deleted grades.
+  @BuiltValueField(wireName: r'deleted_at')
+  DateTime? get deletedAt;
 
   @BuiltValueField(wireName: r'subjects')
   StudentGradeSubjectDto get subjects;
@@ -239,6 +244,13 @@ class _$StudentGradeDetailedDtoSerializer
       object.updatedAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.deletedAt != null) {
+      yield r'deleted_at';
+      yield serializers.serialize(
+        object.deletedAt,
+        specifiedType: const FullType.nullable(DateTime),
+      );
+    }
     yield r'subjects';
     yield serializers.serialize(
       object.subjects,
@@ -414,6 +426,14 @@ class _$StudentGradeDetailedDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.updatedAt = valueDes;
+          break;
+        case r'deleted_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.deletedAt = valueDes;
           break;
         case r'subjects':
           final valueDes = serializers.deserialize(

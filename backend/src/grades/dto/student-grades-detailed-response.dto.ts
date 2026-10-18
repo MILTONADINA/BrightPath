@@ -50,6 +50,22 @@ export class StudentGradeAssessmentDto {
   workflow_status!: string | null;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
   @ApiProperty({ format: 'date-time' }) updated_at!: string;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })
+  class_section_id!: string | null;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })
+  course_id!: string | null;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })
+  subject_id!: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'Decimal(5,2) serialized as a JSON string.',
+  })
+  passing_marks!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String, format: 'date-time' })
+  date!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) description!:
+    string | null;
   @ApiPropertyOptional({ type: StudentGradeTermDto, nullable: true })
   terms!: StudentGradeTermDto | null;
 }
@@ -87,6 +103,13 @@ export class StudentGradeDetailedDto {
   verified_at!: string | null;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
   @ApiProperty({ format: 'date-time' }) updated_at!: string;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    format: 'date-time',
+    description: 'Always null: the query excludes soft-deleted grades.',
+  })
+  deleted_at!: string | null;
   @ApiProperty({ type: StudentGradeSubjectDto })
   subjects!: StudentGradeSubjectDto;
   @ApiProperty({ type: StudentGradeAssessmentDto })

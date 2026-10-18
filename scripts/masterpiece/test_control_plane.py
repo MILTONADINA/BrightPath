@@ -3642,6 +3642,29 @@ class ControlPlaneTests(unittest.TestCase):
         with self.assertRaisesRegex(control.ContractError, "stale after a non-control source edit"):
             control.validate_reconciliation(fixture.wrapper, fixture.root)
 
+    def test_roll_forward_survives_shared_temp_dir_churn(self) -> None:
+        """Another process creating/removing files in the shared temp dir must
+        not trip the staging root's parent-identity check."""
+        fixture = TransitionFixture(self.base)
+        real_atomic_bytes = control.atomic_bytes
+        churned: list[int] = []
+
+        def churn_then_write(path: Path | str, value: bytes) -> None:
+            shared = Path(tempfile.gettempdir())
+            for _ in range(3):
+                foreign = shared / f"foreign-process-{len(churned)}.tmp"
+                foreign.write_text("other process\n")
+                foreign.unlink()
+                churned.append(1)
+            real_atomic_bytes(path, value)
+
+        with mock.patch.object(control, "atomic_bytes", churn_then_write):
+            wrapper = fixture.roll_forward()
+
+        self.assertTrue(churned)
+        self.assertEqual(wrapper["kind"], "RECONCILIATION_ROLL_FORWARD")
+        control.validate_reconciliation(fixture.wrapper, fixture.root)
+
     def test_archive_import_is_provenance_bound_but_never_terminal(self) -> None:
         fixture = LaneFixture(self.base)
         drafts = self.base / "drafts"

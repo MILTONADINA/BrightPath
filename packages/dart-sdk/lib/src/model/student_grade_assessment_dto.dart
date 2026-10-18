@@ -25,6 +25,12 @@ part 'student_grade_assessment_dto.g.dart';
 /// * [workflowStatus]
 /// * [createdAt]
 /// * [updatedAt]
+/// * [classSectionId]
+/// * [courseId]
+/// * [subjectId]
+/// * [passingMarks] - Decimal(5,2) serialized as a JSON string.
+/// * [date]
+/// * [description]
 /// * [terms]
 @BuiltValue()
 abstract class StudentGradeAssessmentDto
@@ -69,6 +75,25 @@ abstract class StudentGradeAssessmentDto
 
   @BuiltValueField(wireName: r'updated_at')
   DateTime get updatedAt;
+
+  @BuiltValueField(wireName: r'class_section_id')
+  String? get classSectionId;
+
+  @BuiltValueField(wireName: r'course_id')
+  String? get courseId;
+
+  @BuiltValueField(wireName: r'subject_id')
+  String? get subjectId;
+
+  /// Decimal(5,2) serialized as a JSON string.
+  @BuiltValueField(wireName: r'passing_marks')
+  String? get passingMarks;
+
+  @BuiltValueField(wireName: r'date')
+  DateTime? get date;
+
+  @BuiltValueField(wireName: r'description')
+  String? get description;
 
   @BuiltValueField(wireName: r'terms')
   StudentGradeTermDto? get terms;
@@ -178,6 +203,48 @@ class _$StudentGradeAssessmentDtoSerializer
       object.updatedAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.classSectionId != null) {
+      yield r'class_section_id';
+      yield serializers.serialize(
+        object.classSectionId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.courseId != null) {
+      yield r'course_id';
+      yield serializers.serialize(
+        object.courseId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.subjectId != null) {
+      yield r'subject_id';
+      yield serializers.serialize(
+        object.subjectId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.passingMarks != null) {
+      yield r'passing_marks';
+      yield serializers.serialize(
+        object.passingMarks,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.date != null) {
+      yield r'date';
+      yield serializers.serialize(
+        object.date,
+        specifiedType: const FullType.nullable(DateTime),
+      );
+    }
+    if (object.description != null) {
+      yield r'description';
+      yield serializers.serialize(
+        object.description,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     if (object.terms != null) {
       yield r'terms';
       yield serializers.serialize(
@@ -307,6 +374,54 @@ class _$StudentGradeAssessmentDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.updatedAt = valueDes;
+          break;
+        case r'class_section_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.classSectionId = valueDes;
+          break;
+        case r'course_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.courseId = valueDes;
+          break;
+        case r'subject_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.subjectId = valueDes;
+          break;
+        case r'passing_marks':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.passingMarks = valueDes;
+          break;
+        case r'date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.date = valueDes;
+          break;
+        case r'description':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.description = valueDes;
           break;
         case r'terms':
           final valueDes = serializers.deserialize(

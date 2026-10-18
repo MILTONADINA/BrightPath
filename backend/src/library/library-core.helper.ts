@@ -175,7 +175,11 @@ export function libraryIntent<T>(
     actorId: ctx.actor.userId,
     digest,
   };
-  const key = { tenant_id: tenantId, intent_id: ctx.intentId };
+  const key = {
+    tenant_id: tenantId,
+    organization_id: ctx.organizationId,
+    intent_id: ctx.intentId,
+  };
 
   const replay = (): Promise<T | null> => {
     return requireAppliedSchema(

@@ -37,6 +37,11 @@ const hardeningMigration = await readFile(
   'utf8',
 );
 
+const intentScopeMigration = await readFile(
+  join(here, '..', '20261019130000_library_intent_school_scope.sql'),
+  'utf8',
+);
+
 const ids = {
   tenantKes: '20000000-0000-4000-8000-000000000001',
   tenantUgx: '20000000-0000-4000-8000-000000000002',
@@ -789,6 +794,36 @@ test('R23 follow-up: stored rows that already violate the new keys do not fail t
           'KES', '2026-T1', 'LED-NEW', 'ASSESSED', '${ids.user}', '${uuid(994)}')`),
       '23503',
     );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 follow-up: an intent id belongs to one school, so a second school never collides with it, and the migration re-applies', async () => {
+  const db = await migrated();
+  try {
+    await db.exec(freezeMigration);
+    await db.exec(hardeningMigration);
+    await db.exec(intentScopeMigration);
+    await db.exec(intentScopeMigration); // re-runnable
+    const intent = (organization, n) => `INSERT INTO public.library_intents
+      (tenant_id, organization_id, intent_id, operation, actor_id, digest)
+      VALUES ('${ids.tenantKes}', '${organization}', '${uuid(n)}', 'TEST', '${ids.user}', repeat('a', 64))`;
+    assert.equal(await code(db, intent(ids.schoolA, 1500)), null);
+    assert.equal(await code(db, intent(ids.schoolA, 1500)), '23505'); // the same school still collides
+    assert.equal(await code(db, intent(ids.schoolB, 1500)), null); // another school does not
+
+    const keyed = await rows(db, `SELECT c.conname, pg_get_constraintdef(c.oid) AS def FROM pg_constraint c
+      WHERE c.conname = ANY($1) ORDER BY c.conname`, [[
+      'library_intents_pkey', 'library_custody_transitions_intent_key', 'library_loans_intent_key',
+      'library_loss_versions_intent_key', 'library_fine_obligations_intent_key', 'library_fine_appeals_filed_intent_key',
+    ]]);
+    assert.equal(keyed.length, 6);
+    for (const { conname, def } of keyed) assert.match(def, /\(tenant_id, organization_id, \w*intent_id\)/, conname);
+    const indexes = await rows(db, `SELECT indexname, indexdef FROM pg_indexes
+      WHERE indexname IN ('library_reservations_tenant_intent_key', 'library_loans_return_intent_key', 'library_fine_appeals_decision_intent_key')`);
+    assert.equal(indexes.length, 3);
+    for (const { indexname, indexdef } of indexes) assert.match(indexdef, /\(tenant_id, organization_id, \w*intent_id\)/, indexname);
   } finally {
     await db.close();
   }

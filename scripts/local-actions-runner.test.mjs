@@ -17,7 +17,11 @@ function sandbox({ docker, gh }) {
     writeFileSync(f, `#!/bin/bash\n${body}\n`);
     chmodSync(f, 0o755);
   };
-  put('docker', docker);
+  // The script creates/removes job workdirs through a throwaway `docker run
+  // --entrypoint sh ... -c <script> vm_sh <args>`; run that script locally.
+  const vmShim =
+    'for a in "$@"; do if [ "$a" = --entrypoint ]; then while [ "$1" != -c ]; do shift; done; shift; exec sh -c "$@"; fi; done\n';
+  put('docker', vmShim + docker);
   put('gh', gh);
   put('colima', 'exit 0');
   const env = {
@@ -34,12 +38,12 @@ function bash(code, env) {
   return spawnSync('bash', ['-c', `source ${SCRIPT}; ${code}`], { env, encoding: 'utf8' });
 }
 
-test('BP_RUNNER_BASE overrides the macOS-only default workdir root', () => {
+test('BP_RUNNER_BASE overrides the default workdir root (on the VM disk)', () => {
   const sb = sandbox({ docker: 'exit 0', gh: 'exit 0' });
   const r = bash('echo "$BASE"', sb.env);
   assert.equal(r.stdout.trim(), join(sb.dir, 'base'));
   const d = bash('echo "$BASE"', { ...sb.env, BP_RUNNER_BASE: '' });
-  assert.equal(d.stdout.trim(), '/private/tmp/bp-runner');
+  assert.equal(d.stdout.trim(), '/var/lib/bp-runner');
 });
 
 test('supervisor_pid rejects a non-numeric or negative pid file', () => {
@@ -160,7 +164,7 @@ test('stop deregisters stale offline bp-local runners', () => {
   assert.match(readFileSync(`${sb.env.DOCKER_LOG}.gh`, 'utf8'), /-X DELETE repos\/.*\/actions\/runners\/4242/);
 });
 
-test('pid files live in the state dir, outside the shared BASE', () => {
+test('pid files live in the host state dir, outside the VM workdir root BASE', () => {
   const sb = sandbox({ docker: 'exit 0', gh: 'exit 0' });
   const r = bash('pidfile 1; echo "$BASE"', sb.env);
   const [pf, base] = r.stdout.trim().split('\n');
@@ -232,7 +236,7 @@ test('TERM landing right after the docker run fork still stops the supervisor', 
   // can run before the parent records child=$!: no child, no container yet.
   const child = inShell(
     sb,
-    `docker() { if [ "$1" = run ]; then builtin kill -TERM $$; exec sh -c 'echo $$ >"${pidf}"; exec sleep 30'; fi; return 0; }`,
+    `docker() { if [ "$1" = run ] && [[ "$*" != *--entrypoint* ]]; then builtin kill -TERM $$; exec sh -c 'echo $$ >"${pidf}"; exec sleep 30'; fi; return 0; }`,
   );
   const exited = await Promise.race([
     waitExit(child).then(() => true),
@@ -262,4 +266,47 @@ test('runbook lists every apt package the Dockerfile installs', () => {
   const pkgs = block.split('\n').map((l) => l.replace(/\\$/, '').trim()).filter((l) => /^[a-z0-9][a-z0-9+.-]*$/.test(l));
   assert.ok(pkgs.length >= 15);
   for (const p of pkgs) assert.ok(doc.includes('`' + p + '`'), `runbook missing ${p}`);
+});
+
+// ensure_vm: colima stub whose `ssh` prints the given share lines.
+function vmSandbox(shares, start = 'exit 0') {
+  const sb = sandbox({ docker: 'exit 0', gh: 'exit 0' });
+  const f = join(sb.dir, 'bin', 'colima');
+  writeFileSync(
+    f,
+    `#!/bin/bash\necho \"$@\" >>\"$DOCKER_LOG.colima\"\ncase \"$1\" in ssh) printf '%s' '${shares}';; start) ${start};; esac\nexit 0\n`,
+  );
+  chmodSync(f, 0o755);
+  return sb;
+}
+
+test('ensure_vm accepts a VM with no host share', () => {
+  const sb = vmSandbox('');
+  const r = bash('ensure_vm && echo OK', sb.env);
+  assert.match(r.stdout, /OK/, r.stderr);
+});
+
+test('ensure_vm refuses ANY host share, including the old BASE-only share', () => {
+  for (const shares of ['/private/tmp/bp-runner', '/Users/milto', '/private/tmp/bp-runner\n/Users/milto']) {
+    const sb = vmSandbox(shares);
+    const r = bash('ensure_vm; echo "rc=$?"', sb.env);
+    assert.doesNotMatch(r.stdout, /rc=0/);
+    assert.match(r.stderr, /refusing: .* has host shares .* expected none/);
+    assert.match(r.stderr, /recreate it without shares/);
+  }
+});
+
+test('a new VM is created without any --mount share', () => {
+  const sb = vmSandbox('', 'exit 1');
+  // status fails (exit 1 is only for start); make status fail via a dedicated stub
+  const f = join(sb.dir, 'bin', 'colima');
+  writeFileSync(
+    f,
+    '#!/bin/bash\necho "$@" >>"$DOCKER_LOG.colima"\ncase "$1" in status) exit 1;; esac\nexit 0\n',
+  );
+  chmodSync(f, 0o755);
+  bash('ensure_vm', sb.env);
+  const log = readFileSync(`${sb.env.DOCKER_LOG}.colima`, 'utf8');
+  assert.match(log, /^start .*--mount none/m);
+  assert.doesNotMatch(log, /--mount \//);
 });

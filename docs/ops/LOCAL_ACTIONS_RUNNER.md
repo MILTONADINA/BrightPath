@@ -43,8 +43,10 @@ Docker Desktop is not required and is not used.
     scripts/ops/local-actions-runner.sh status      # supervisors, containers, GitHub state
 
 Each slot is a host-side supervisor loop. Its pid file and log live in
-`~/.local/state/bp-runner/` (override: `BP_RUNNER_STATE`), deliberately outside
-`/private/tmp/bp-runner/` (override: `BP_RUNNER_BASE`, meant only for the supervisor spec on Linux), which the VM mounts writable. `stop` and `status`
+`~/.local/state/bp-runner/` (override: `BP_RUNNER_STATE`) on the host, entirely
+outside the VM. Job workdirs live on the VM's own disk under `/var/lib/bp-runner/`
+(override: `BP_RUNNER_BASE`, a path inside the VM; the supervisor spec points it at
+a host temp dir). `stop` and `status`
 trust a pid file only if it holds digits and that process is this script's
 `supervise` loop. Container output (for example an image that crashes at
 startup) goes to the same log. Per iteration it:
@@ -54,18 +56,21 @@ startup) goes to the same log. Per iteration it:
    never written to a host file, passed to Docker by environment, not argv;
    the Docker daemon in the VM does keep container environment in its container
    config for the container's lifetime, see Security model);
-2. creates a fresh workdir `/private/tmp/bp-runner/<slot>/<uuid>`;
+2. creates a fresh workdir `/var/lib/bp-runner/<slot>/<uuid>` on the VM's disk,
+   through a throwaway `docker run --entrypoint sh` against the VM daemon (the
+   runner image is root; no host share and no sudo involved);
 3. runs `docker run --rm -e EPHEMERAL=1 -e RUNNER_TOKEN ...` with that workdir
    mounted at the same path (so container jobs and service containers resolve
-   workspace paths on the host). The runner takes one job, deregisters and the
+   workspace paths on the VM daemon). The runner takes one job, deregisters and the
    container exits;
-4. deletes the workdir and loops.
+4. deletes the workdir (again via a throwaway container in the VM) and loops.
 
 Errors back off exponentially from 5 s to 300 s (token minting failures, and
 containers that die in under 30 s). There is no persistent config volume and no
 `--restart`. Resource caps default to `--memory 10g` and `--cpus 6`; override
 with `BP_RUNNER_MEMORY` and `BP_RUNNER_CPUS`. Slots run inside the `bp-ci` colima
-VM. The first `start` creates it with 8 CPUs, 24 GB memory and a 120 GB disk;
+VM. The first `start` creates it with 8 CPUs, 24 GB memory, a 120 GB disk and
+`--mount none` (no host share of any kind);
 override with `BP_RUNNER_VM_CPUS` and `BP_RUNNER_VM_MEMORY` (GB, no unit), and
 rename the profile with `BP_RUNNER_VM`. These apply only while the VM does not
 exist; to resize, delete the VM (see Reverting) so `start` recreates it. Size
@@ -78,6 +83,19 @@ Migrating from the old persistent runner: it lived in Docker Desktop and was
 also named `bp-runner-1`. The `bp-ci` VM is a separate daemon, so there is no
 name conflict; remove the old container and its `bp-runner-config` volume from
 Docker Desktop once so its runner does not stay registered and offline.
+
+Why the workdir is not on a host share: with the old layout (`/private/tmp/bp-runner`
+shared into the VM over virtiofs) `actions/setup-node` failed untarring Node
+(`tar: bin/npm: Cannot open: Permission denied`, likewise `bin/npx`,
+`bin/corepack`; the tarball's symlinks). Reproduced 2026-10-18 in the VM: extracting
+a tarball containing a symlink on the share fails for both root and uid 1001, and
+succeeds on the VM disk. (A bare `ln -s a b` on the share does succeed as root; it is
+`tar`'s symlink extraction that is refused.)
+
+Migrating an existing `bp-ci` VM: it was created with a `--mount` of
+`/private/tmp/bp-runner`, so `start` now exits 3 until it is recreated. Run `stop`,
+then remove the VM (the two colima commands under Reverting, step 5), then `start`.
+Runner images are lost with the VM and rebuilt by `start`.
 
 ## Switching: `BP_LINUX_RUNNER`
 
@@ -141,7 +159,7 @@ Three decisions, accepted by the CTO:
    installs, files outside the workspace) do not survive to the next job. That is
    all this guarantees: images, volumes, networks and containers a job creates
    through docker.sock persist in the `bp-ci` VM, and files written under
-   `/private/tmp/bp-runner` outside the job's own workdir persist on the host
+   `/var/lib/bp-runner` outside the job's own workdir persist on the VM disk
    (see the shared-directory note below).
 3. **Jobs run in a dedicated colima VM, never in Docker Desktop.** Runner
    containers get the docker.sock of that VM (needed for `services:` containers
@@ -150,10 +168,11 @@ Three decisions, accepted by the CTO:
    `/Users` with its VM by default: a job holding its socket could run
    `docker run -v /Users/<you>:/h` and read `~/.config/gh` (an admin token),
    `.env` files and everything else in the home directory. The `bp-ci` colima VM
-   mounts ONLY `/private/tmp/bp-runner`, and `start` refuses to launch slots
-   unless that is the VM's sole host share (checked from `/proc/mounts`; an empty
-   `/Users` directory that docker auto-creates for a missing bind source is not a
-   share). Verified 2026-10-17: a container in the VM that bind-mounts
+   has NO host share (created with `--mount none`), and `start` refuses to launch
+   slots (exit 3, printing how to recreate the VM) if `/proc/mounts` shows ANY
+   virtiofs, 9p or sshfs mount; an empty `/Users` directory that docker auto-creates
+   for a missing bind source is not a share. (Before 2026-10-18 the one permitted
+   share was the workdir root; that was dropped, see the symlink note above.) Verified 2026-10-17: a container in the VM that bind-mounts
    `/Users/milto` sees an empty directory. The VM is started with
    `--activate=false` so it never becomes the default Docker context for other
    tooling. Never add host mounts to the `bp-ci` profile.
@@ -169,10 +188,10 @@ therefore `docker inspect` the sibling slots' containers and read their
 `RUNNER_TOKEN`. Treat a compromised job as able to obtain registration tokens
 (valid for one hour) and so to register a rogue runner for the repo.
 
-The writable shared directory `/private/tmp/bp-runner` is also visible to such a
-job: it can read or tamper with other slots' workdirs (source checkouts, caches,
-artifacts) while they run. Supervisor pid files and logs are kept out of that
-directory, and the scripts verify a pid before signalling it, so a job cannot
+The VM-local directory `/var/lib/bp-runner` is also visible to such a job: it can
+read or tamper with other slots' workdirs (source checkouts, caches, artifacts)
+while they run. Supervisor pid files and logs live on the host and are not
+reachable from the VM at all, and the scripts verify a pid before signalling it, so a job cannot
 make `stop` signal arbitrary host processes. Slots are isolated from each other
 only by being ephemeral, not by any boundary against a job with docker.sock.
 
@@ -215,20 +234,21 @@ installed, see Prerequisites; `start` boots the `bp-ci` VM itself):
       </dict>
       <key>RunAtLoad</key><true/>
       <key>AbandonProcessGroup</key><true/>
-      <key>StandardOutPath</key><string>/private/tmp/bp-runner/launchd.log</string>
-      <key>StandardErrorPath</key><string>/private/tmp/bp-runner/launchd.log</string>
+      <key>StandardOutPath</key><string>/Users/milto/.local/state/bp-runner/launchd.log</string>
+      <key>StandardErrorPath</key><string>/Users/milto/.local/state/bp-runner/launchd.log</string>
     </dict>
     </plist>
 
     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.brightpath.actions-runner.plist
 
 `start` returns after launching the detached supervisors, hence
-`AbandonProcessGroup`. `/private/tmp` can be cleared on reboot; `start` recreates it. After a reboot
+`AbandonProcessGroup`. Create `~/.local/state/bp-runner` once before bootstrapping
+(launchd opens the log before `start` runs). After a reboot
 the VM and supervisors are down; `stop` still works (it tolerates an unreachable
 Docker daemon) and removes stale offline runners.
 `start` fails if `colima`, `docker` or `gh` is not on the agent's PATH, if `gh`
 is not authenticated, if the VM cannot boot, or if the `bp-ci` VM has any host
-share other than `/private/tmp/bp-runner` (exit 3); read `launchd.log`. Once
+host share at all (exit 3); read `launchd.log`. Once
 running, the supervisors back off and retry through a VM or Docker restart.
 
 ## Capacity notes
@@ -253,7 +273,7 @@ running, the supervisors back off and retry through a VM or Docker restart.
 4. `scripts/ops/local-actions-runner.sh stop` (deregisters the runners).
 5. Remove the VM, with its `bp-actions-runner:*` images and containers:
    `colima stop --profile bp-ci`, then `colima delete --profile bp-ci`.
-6. Optional: delete `/private/tmp/bp-runner` and `~/.local/state/bp-runner`.
+6. Optional: delete `~/.local/state/bp-runner`. Job workdirs vanish with the VM.
 
 The workflow edits can stay; with the variable unset they behave as before. The
 secret-bearing job pins are permanent and correct either way. The governance guard

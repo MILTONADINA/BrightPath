@@ -9,11 +9,12 @@
 #
 # Each slot is a host-side supervisor loop. Per iteration it mints a registration
 # token, runs ONE job in a fresh container (docker run --rm, EPHEMERAL=1), removes
-# the per-job workdir, and loops. Errors back off exponentially (5s .. 300s).
+# the per-job workdir (on the VM's own disk), and loops. Errors back off
+# exponentially (5s .. 300s).
 #
 # Env overrides: BP_RUNNER_MEMORY (default 10g), BP_RUNNER_CPUS (default 6),
 # BP_RUNNER_STATE (pid/log dir, default ~/.local/state/bp-runner),
-# BP_RUNNER_BASE (workdir root, default /private/tmp/bp-runner),
+# BP_RUNNER_BASE (job workdir root INSIDE the VM, default /var/lib/bp-runner),
 # BP_RUNNER_VM (colima profile, default bp-ci), BP_RUNNER_VM_CPUS (8),
 # BP_RUNNER_VM_MEMORY (GiB, 24).
 # Needs: colima, the docker CLI and an authenticated `gh` with admin on the repo.
@@ -24,10 +25,12 @@
 set -euo pipefail
 
 REPO="MILTONADINA/BrightPath"
-# Override (BP_RUNNER_BASE) exists for the spec on Linux, where /private is not creatable.
-BASE="${BP_RUNNER_BASE:-/private/tmp/bp-runner}"
-# Supervisor pid files and logs live OUTSIDE ${BASE}: the VM mounts ${BASE}
-# writable, so a job holding docker.sock could otherwise rewrite a pid file.
+# Job workdirs live on the VM's OWN disk, never on a host share: symlink creation
+# on the virtiofs share is refused (actions/setup-node could not untar node).
+# The spec overrides BP_RUNNER_BASE to a host temp dir.
+BASE="${BP_RUNNER_BASE:-/var/lib/bp-runner}"
+# Supervisor pid files and logs live on the HOST, outside the VM entirely, so a job
+# holding docker.sock could never rewrite a pid file.
 STATE="${BP_RUNNER_STATE:-${HOME}/.local/state/bp-runner}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTEXT="${HERE}/runner"
@@ -38,29 +41,44 @@ BACKOFF_MAX=300
 
 # Jobs run inside a DEDICATED colima VM, never Docker Desktop. Runner containers
 # get that VM's docker.sock (needed for services: and docker steps), so a job can
-# reach the VM's root, but the VM mounts ONLY ${BASE}: no /Users, no ~/.config/gh,
-# no .env files. Docker Desktop shares /Users by default, which is why it is not used.
+# reach the VM's root, but the VM has NO host share at all: no /Users, no
+# ~/.config/gh, no .env files. Docker Desktop shares /Users by default, which is
+# why it is not used.
 VM_PROFILE="${BP_RUNNER_VM:-bp-ci}"
 VM_CPUS="${BP_RUNNER_VM_CPUS:-8}"
 VM_MEMORY="${BP_RUNNER_VM_MEMORY:-24}"
 export DOCKER_HOST="unix://${HOME}/.colima/${VM_PROFILE}/docker.sock"
 
 ensure_vm() {
-  mkdir -p "$BASE" "$STATE"
+  mkdir -p "$STATE"
   if ! colima status --profile "$VM_PROFILE" >/dev/null 2>&1; then
+    # `--mount none` disables colima's default home-directory share.
     colima start --profile "$VM_PROFILE" --vm-type vz --cpu "$VM_CPUS" \
-      --memory "$VM_MEMORY" --disk 120 --mount "${BASE}:w" --activate=false
+      --memory "$VM_MEMORY" --disk 120 --mount none --activate=false
   fi
-  # Refuse to run jobs unless the VM's ONLY host share is ${BASE} (an empty /Users
-  # directory can exist: docker creates missing bind sources; only mounts matter).
+  # Refuse to run jobs if the VM has ANY host share (an empty /Users directory can
+  # exist: docker creates missing bind sources; only mounts matter).
   local shares
-  shares="$(cd "$BASE" && colima ssh --profile "$VM_PROFILE" -- \
+  shares="$(cd / && colima ssh --profile "$VM_PROFILE" -- \
     grep -E ' (virtiofs|9p|fuse\.sshfs) ' /proc/mounts | cut -d' ' -f2 | sort -u)"
-  if [ "$shares" != "$BASE" ]; then
-    echo "refusing: ${VM_PROFILE} VM host shares are [${shares//$'\n'/ }], expected only ${BASE}" >&2
+  if [ -n "$shares" ]; then
+    echo "refusing: ${VM_PROFILE} VM has host shares [${shares//$'\n'/ }], expected none" >&2
+    echo "recreate it without shares: run '$0 stop', then remove the ${VM_PROFILE}" \
+      "VM with colima (stop, then delete, --profile ${VM_PROFILE}) and run start again" \
+      "(start creates the VM with --mount none)" >&2
     exit 3
   fi
 }
+
+# Run a short sh script on the VM's own disk via a throwaway container against the
+# VM daemon (no host share, no sudo): vm_sh <script> [args...]; args are $1.. in it.
+vm_sh() {
+  local script="$1"; shift
+  docker run --rm --network none --entrypoint sh -v "${BASE}:${BASE}" \
+    "$(image_tag)" -c "$script" vm_sh "$@"
+}
+vm_mkdir() { vm_sh "mkdir -p \"\$1\"" "$1"; }
+vm_rmdir() { vm_sh "find \"\$1\" -delete" "$1"; }
 
 # Prints the leading comment block (stops at the first non-comment line).
 usage() { sed -n '2,/^[^#]/{/^#/p;}' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
@@ -119,17 +137,22 @@ supervise() {
   trap on_term TERM INT
   while [ "$stopping" = 0 ]; do
     jobdir="${BASE}/${slot}/$(uuidgen | tr '[:upper:]' '[:lower:]')"
-    mkdir -p "$jobdir"
+    if ! vm_mkdir "$jobdir"; then
+      echo "slot ${slot}: could not create ${jobdir} in the VM; retry in ${backoff}s" >&2
+      sleep "$backoff" & wait $! || true
+      backoff="$(next_backoff "$backoff")"
+      continue
+    fi
     if ! token="$(gh api -X POST "repos/${REPO}/actions/runners/registration-token" --jq .token 2>/dev/null)" \
         || [ -z "$token" ]; then
       echo "slot ${slot}: could not mint a registration token; retry in ${backoff}s" >&2
-      find "$jobdir" -delete
+      vm_rmdir "$jobdir" 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir}; leaked" >&2
       sleep "$backoff" & wait $! || true
       backoff="$(next_backoff "$backoff")"
       continue
     fi
     # A TERM that arrived while minting only runs the trap after gh returned.
-    if [ "$stopping" = 1 ]; then find "$jobdir" -delete 2>/dev/null || true; break; fi
+    if [ "$stopping" = 1 ]; then vm_rmdir "$jobdir" 2>/dev/null || true; break; fi
     began="$(date +%s)"
     # Token lives only in this command's environment.
     RUNNER_TOKEN="$token" docker run --rm \
@@ -160,7 +183,7 @@ supervise() {
     wait "$child" || status=$?
     # Never let a later on_term signal this (soon recycled) pid.
     child=""
-    find "$jobdir" -delete 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir}; leaked" >&2
+    vm_rmdir "$jobdir" 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir}; leaked" >&2
     if [ "$stopping" = 1 ]; then break; fi
     if [ "$status" != 0 ] && [ $(($(date +%s) - began)) -lt 30 ]; then
       echo "slot ${slot}: container exited ${status} after <30s; retry in ${backoff}s" >&2
@@ -176,7 +199,7 @@ supervise() {
 start_slot() {
   local slot="$1" pid
   if pid="$(supervisor_pid "$slot")"; then echo "slot ${slot} already supervised (pid ${pid})"; return; fi
-  mkdir -p "${BASE}/${slot}" "$STATE"
+  mkdir -p "$STATE"
   nohup "$0" supervise "$slot" >>"${STATE}/supervisor-${slot}.log" 2>&1 &
   echo $! >"$(pidfile "$slot")"
   echo "started slot ${slot} (runner bp-local-${slot}, pid $!, ${CPUS} cpus, ${MEMORY})"
@@ -233,7 +256,6 @@ case "$cmd" in
   start)
     n="${2:-1}"
     [[ "$n" =~ ^[1-9][0-9]*$ ]] || { echo "slot count must be a positive integer" >&2; exit 2; }
-    mkdir -p "$BASE"
     ensure_vm
     ensure_image
     for ((i = 1; i <= n; i++)); do start_slot "$i"; done ;;

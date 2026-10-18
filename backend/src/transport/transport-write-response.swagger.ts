@@ -10,6 +10,7 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { AssignmentPageResponseDto } from './dto/transport.dto';
+import { TransportAssignmentRowDto } from './dto/transport-delete-response.dto';
 import { TransportRouteStopRowDto } from './dto/transport-read-response.dto';
 import { TransportDriverVehicleAssignmentRowDto } from './dto/transport-fleet-response.dto';
 import {
@@ -108,7 +109,10 @@ export const RouteStopResponse = (
 /** DELETE /transport/assignments/:id */
 export const TransportRemoveAssignmentResponse = (): MethodDecorator =>
   applyDecorators(
-    ApiOkResponse({ description: 'Student removed from route' }),
+    ApiOkResponse({
+      description: 'Student removed from route',
+      type: TransportAssignmentRowDto,
+    }),
     TransportByIdErrors('Assignment'),
   );
 

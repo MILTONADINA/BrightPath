@@ -10,6 +10,7 @@ import {
   TRANSPORT_OUTAGE,
   TRANSPORT_REFUSALS,
 } from '../common/graph-transport-policy-helper';
+import { TransportDeleteResultDto } from './dto/transport-delete-response.dto';
 import { REFUSAL_MESSAGES } from './transport-core.helper';
 
 /** The refusals that answer 409 (the 403/404 ones are not conflicts). */
@@ -72,13 +73,13 @@ export function TransportConflictResponse(
   });
 }
 
-/** 200 with a description, plus the 409 a delete refuses with while history still references the row. */
+/** 200 with the `{ count }` delete result, plus the 409 a delete refuses with while history still references the row. */
 export function TransportDeleteResponse(
   description: string,
   ...blockers: TransportConflictReason[]
 ): MethodDecorator {
   return applyDecorators(
-    ApiOkResponse({ description }),
+    ApiOkResponse({ description, type: TransportDeleteResultDto }),
     TransportConflictResponse(...blockers),
   );
 }

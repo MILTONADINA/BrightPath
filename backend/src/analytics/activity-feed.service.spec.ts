@@ -131,7 +131,7 @@ describe('ActivityFeedService', () => {
       expect(result.data[0]).toEqual(
         expect.objectContaining({
           tenant_id: 'tenant-1',
-          user_id: '',
+          user_id: null,
           entity_id: '',
           details: undefined,
         }),

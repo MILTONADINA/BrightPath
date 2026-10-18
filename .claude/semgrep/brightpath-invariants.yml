@@ -686,7 +686,7 @@ rules:
               - pattern: $X || ``
           - metavariable-regex:
               metavariable: $X
-              regex: '^(.*[.?!])?([tT]enant_?[iI]d|sub|userId|actorId)$'
+              regex: '^(.*[.?!])?([tT]enant_?[iI]d|sub|userId|actorId|actor_id|user_id)$'
       # Object-literal coercion: { tenantId: '' }, { userId: "" }.
       - patterns:
           - pattern-either:

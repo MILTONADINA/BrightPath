@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface ActivityFeedItem {
   id: string;
   tenant_id: string;
-  user_id: string;
+  user_id: string | null;
   action: string;
   entity_type: string;
   entity_id: string;
@@ -93,7 +93,7 @@ export class TeacherActivityService {
     return {
       id: row.id,
       tenant_id: tenantId,
-      user_id: row.user_id ?? '',
+      user_id: row.user_id,
       action: row.action,
       entity_type: row.resource_type,
       entity_id: row.resource_id ?? '',

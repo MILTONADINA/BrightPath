@@ -1268,6 +1268,8 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+echo "     INV-CONTRACT-030: the exact-GET health-probe throttling exemption is proven by"
+echo "     app-throttler.guard.spec.ts inside the canonical backend run this receipt binds."
 # Uses a fake Docker binary and temporary Git repositories. It proves live
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
@@ -1711,7 +1713,7 @@ node scripts/check-dto-column-bounds.mjs --selftest && node scripts/check-dto-co
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[43] Shipped code may depend only on the applied database schema."
-echo "     INV-CONTRACT-008 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
+echo "     INV-CONTRACT-008 / INV-CONTRACT-031 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
 echo "     raw-SQL custom-function/table, Prisma delegate/column references resolve against"
 echo "     APPLIED DDL with qualifier-independent parsers. Pending test doubles"
 echo "     are labelled as undeployed; every known blocker is ratcheted."

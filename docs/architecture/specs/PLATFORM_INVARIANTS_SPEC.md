@@ -3465,7 +3465,7 @@ message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
 
-### INV-CONTRACT-029 — Health probes MUST bypass throttling only on exact GET paths
+### INV-CONTRACT-030 — Health probes MUST bypass throttling only on exact GET paths
 
 **Applies to:** backend HTTP health probes and request throttling
 
@@ -3482,9 +3482,10 @@ bursts, while broad prefix exemptions would let unrelated routes bypass their
 configured abuse limits.
 
 **Enforced by:** exact-path and method cases in
-`backend/src/common/guards/app-throttler.guard.spec.ts`.
+`backend/src/common/guards/app-throttler.guard.spec.ts`, which runs in the
+canonical backend verification gate `[28]`.
 
-### INV-CONTRACT-030 — A soft-deleted row MUST be invisible to every backend read and write path of its model
+### INV-CONTRACT-031 — A soft-deleted row MUST be invisible to every backend read and write path of its model
 
 **Applies to:** backend (Prisma `assessments` model; any model that adopts
 `deleted_at` tombstones)
@@ -3499,7 +3500,9 @@ become a live-row tombstone, and an operation that cannot honour the predicate
 MUST be refused loudly. Reads of the model THROUGH OTHER models' relations are
 not filtered; that is safe only because the delete precondition refuses to
 tombstone an assessment that still has grades (counting tombstoned grades too),
-so no live related row can point at a tombstoned assessment. RLS does NOT
+so no live related row can point at a tombstoned assessment. A relation FILTER
+that qualifies another model by assessment existence (`assessments: { some }`)
+bypasses the proxy and MUST carry `deleted_at: null` itself. RLS does NOT
 filter `deleted_at`: the backend is canonical and Prisma uses `service_role`,
 which bypasses RLS, so the predicate cannot be delegated to the database.
 
@@ -3516,12 +3519,13 @@ with no written clause behind it.
 **Enforced by:** the central Prisma proxy `applyAssessmentSoftDelete` (applied
 in the `PrismaService` constructor), whose presence and shape are checked by the
 schema-deps guard
-`scripts/check-applied-schema-deps.mjs` (`assessmentPrismaProxyIsGuarded` and its
+`scripts/check-applied-schema-deps.mjs` at gate `[43]` (`assessmentPrismaProxyIsGuarded` and its
 selftest, which refuses an unwrapped client and a bare unproxied
 `PrismaClient`); and the specs
 `backend/src/assessments/assessment-soft-delete.proxy.spec.ts`,
 `backend/src/assessments/assessment-soft-delete-reads.spec.ts` and
-`backend/src/assessments/assessment-delete-guard.spec.ts`.
+`backend/src/assessments/assessment-delete-guard.spec.ts`, plus the relation-filter
+case in `backend/src/hod/hod-analytics.service.spec.ts`.
 
 ---
 

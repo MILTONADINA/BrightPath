@@ -20,7 +20,7 @@ export function deadExitCaptures(src) {
   const hits = [];
   let errexitOff = false;
   src.split('\n').forEach((line, i) => {
-    if (/^\s*-?\s*name:/.test(line)) errexitOff = false;
+    if (/^\s*-\s/.test(line) || /^\s*(?:name|run):/.test(line)) errexitOff = false;
     if (ERREXIT_OFF.test(line)) errexitOff = true;
     else if (ERREXIT_ON.test(line)) errexitOff = false;
     const code = line.replace(/^\s*#.*$/, '');
@@ -56,6 +56,8 @@ check('detector accepts set +e regions and resets at the next step', () => {
   assert.deepEqual(deadExitCaptures('run: |\n  set +e\n  node x\n  rc=$?\n  set -e\n'), []);
   assert.deepEqual(deadExitCaptures('run: |\n  set +e\n  node x\n  set -e\n  rc=$?\n'), [5]);
   assert.deepEqual(deadExitCaptures('- name: a\n  run: |\n    set +e\n- name: b\n  run: |\n    node x\n    rc=$?\n'), [7]);
+  assert.deepEqual(deadExitCaptures('- name: a\n  run: |\n    set +e\n- uses: x\n- run: |\n    node x\n    rc=$?\n'), [7]);
+  assert.deepEqual(deadExitCaptures('- name: a\n  run: |\n    set +e\n- run: |\n    node x\n    rc=$?\n'), [6]);
 });
 
 // pr-spec-contract.yml is a digest-pinned trust root (scripts/test-verification-workflow-guards.py);

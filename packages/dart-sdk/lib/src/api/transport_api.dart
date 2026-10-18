@@ -30,6 +30,7 @@ import 'package:brightpath_api/src/model/transport_assignments_controller_list_i
 import 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
 import 'package:brightpath_api/src/model/transport_controller_delete_vehicle200_response.dart';
 import 'package:brightpath_api/src/model/transport_controller_find_all_vehicles200_response.dart';
+import 'package:brightpath_api/src/model/transport_controller_find_vehicle200_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_route201_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_vehicle201_response.dart';
 import 'package:brightpath_api/src/model/transport_drivers_controller_create_driver201_response.dart';
@@ -786,9 +787,9 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [TransportCreationControllerCreateVehicle201Response] as data
+  /// Returns a [Future] containing a [Response] with a [TransportControllerFindVehicle200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<TransportCreationControllerCreateVehicle201Response>>
+  Future<Response<TransportControllerFindVehicle200Response>>
   transportControllerFindVehicle({
     required String id,
     CancelToken? cancelToken,
@@ -824,7 +825,7 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    TransportCreationControllerCreateVehicle201Response? _responseData;
+    TransportControllerFindVehicle200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -833,9 +834,9 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportCreationControllerCreateVehicle201Response,
+                TransportControllerFindVehicle200Response,
               ),
-            ) as TransportCreationControllerCreateVehicle201Response;
+            ) as TransportControllerFindVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -846,7 +847,7 @@ class TransportApi {
       );
     }
 
-    return Response<TransportCreationControllerCreateVehicle201Response>(
+    return Response<TransportControllerFindVehicle200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

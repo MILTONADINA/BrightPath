@@ -111,7 +111,7 @@ export function InviteUserWizard({
           ))}
         </Box>
 
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={(e) => { void handleSubmit(onSubmit)(e); }}>
           {step === 1 && (
             <InviteStepBasicInfo register={register} errors={errors} />
           )}

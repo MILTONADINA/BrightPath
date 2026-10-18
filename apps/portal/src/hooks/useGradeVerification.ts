@@ -25,7 +25,7 @@ export function useVerifyAsHOD() {
       await logGradeVerification(assessmentId, "hod", "Assessment");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessments"] });
       toast.success("Assessment verified as HOD");
     },
     onError: (error: Error) => {
@@ -52,7 +52,7 @@ export function useVerifyAsExamOfficer() {
       await logGradeVerification(assessmentId, "exam_officer", "Assessment");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessments"] });
       toast.success("Assessment verified by Exam Officer");
     },
     onError: (error: Error) => {
@@ -79,7 +79,7 @@ export function useReleaseGrades() {
       await logGradeRelease(assessmentId, "Assessment");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessments"] });
       toast.success("Grades released to students");
     },
     onError: (error: Error) => {
@@ -115,7 +115,7 @@ export function useRejectAssessment() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessments"] });
       toast.success("Assessment returned to teacher");
     },
     onError: (error: Error) => {

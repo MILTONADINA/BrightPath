@@ -33,7 +33,7 @@ export function StaffFormValidated({
   });
 
   return (
-    <Box component="form" onSubmit={form.handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box component="form" onSubmit={(e) => { void form.handleSubmit(e); /* useValidatedForm.handleSubmit catches and toasts submit errors */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label htmlFor="full_name">Full name *</Label>
         <Input

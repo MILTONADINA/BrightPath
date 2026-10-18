@@ -106,7 +106,7 @@ export function useCreateFeeReminderRule() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
+      void queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
       toast.success("Fee reminder rule created");
     },
     onError: (error: Error) => {
@@ -142,7 +142,7 @@ export function useUpdateFeeReminderRule() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
+      void queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
       toast.success("Fee reminder rule updated");
     },
     onError: (error: Error) => {
@@ -175,7 +175,7 @@ export function useDeleteFeeReminderRule() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
+      void queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
       toast.success("Fee reminder rule deleted");
     },
     onError: (error: Error) => {
@@ -214,7 +214,7 @@ export function useToggleFeeReminderRule() {
       return result;
     },
     onSuccess: (_, { is_active }) => {
-      queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
+      void queryClient.invalidateQueries({ queryKey: ["fee-reminder-rules"] });
       toast.success(is_active ? "Rule activated" : "Rule deactivated");
     },
     onError: (error: Error) => {

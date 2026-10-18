@@ -78,7 +78,7 @@ export default function CompetencyUnits() {
       unit.title?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!formData.program_id) {
       toast.error("Please select a program");
       return;
@@ -264,7 +264,7 @@ export default function CompetencyUnits() {
         formData={formData}
         onFormDataChange={setFormData}
         programs={programs?.map((p) => ({ id: p.id, name: p.name })) ?? []}
-        onSubmit={handleCreate}
+        onSubmit={() => handleCreate()}
         isPending={createMutation.isPending || updateMutation.isPending}
       />
 

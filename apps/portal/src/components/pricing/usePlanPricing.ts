@@ -62,7 +62,7 @@ export function usePlanPricing() {
       .flatMap(([key]) => featurePricing[key]?.name ?? []);
     const price = calculatePrice();
 
-    navigate("/school-admin/signup", {
+    void navigate("/school-admin/signup", { // void: router navigation does not reject unhandled
       state: {
         customPlan: {
           type: planType,

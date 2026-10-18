@@ -219,19 +219,25 @@ EXPECTED_BRANCH_CHECKS = tuple(
 # Exact reviewed job semantics. External action versions are normalized but
 # action identities are retained, so Dependabot may update only an action ref;
 # any trigger/permission/job/step/run/mask change requires root maintenance.
+# Digests cover each job's runs-on: the dev merge (#306) moved these jobs to the
+# vars.BP_LINUX_RUNNER expression, and the local-gates-mirror semgrep install
+# to a venv (the runner image has no pipx), so they were re-derived here.
+# Enforcement machinery and OpenAPI spec freshness were re-derived again when their
+# proof steps moved to `rc=0; out=$(...) || rc=$?`: under `bash -e` the old
+# `out=$(...)` then `rc=$?` exited silently before printing the failing proof.
 EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "23efbae1ae29605174d3ec1705d3064c3424b0572ce1385ba4eb09315bb36959",
-    "Edge functions (Deno)": "c1c8fa16fc4601a4c4c9e0770ae2e93d1110f1f11d65e341c254a543a38434a5",
-    "OpenAPI spec freshness": "fdf67a6aedc25448951de1f2f80fa766ab4f78be727a58f9b4645e2f89a2d8ba",
-    "God-file line limits": "2d19ce5f794f9891ff84e2e5835d0b454bd10aa4c6a1d01a5c4991df97b67863",
-    "No unbounded Prisma queries": "eb29e73a547c98a902d9de7770987b6714ec682dc5a8eb9863819f908e9a8993",
-    "sast-semgrep": "a16bd6df7d17de804e81801ba61c7a62495bb321800470012dfe4db9ec95938e",
-    "Secret & Credential Scanning": "e3d7ce0c2e4d5caaeb92b46d95b5bc700c7109ff872069fe40fc2e81de299380",
-    "Scan for secrets": "3c85d3947c5721350d8383b4b09599db97cf8c92755492b9527df2f5c718cb22",
-    "Enforcement machinery": "72dd9c537f7dc6503a5e197bbcd197d7d0a4dbc556978ad6db4c8edba2d634ab",
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "9ec289df3d42e5d25f91c17beca6f63323b9543cf308a523a708f8657e2af328",
+    "Edge functions (Deno)": "6e52df4ab197d3f200f4066e027c4647c644f6b1ea6094e0378a1be055ef1865",
+    "OpenAPI spec freshness": "0bc40fc28ddc217e6eacfa3f36cc1eba064b844e5821714243f75a5092cdd1e3",
+    "God-file line limits": "d29606c5c8ae3078cd79df6a88efb450ce031ac51fc4ec97371335f6586d9dfe",
+    "No unbounded Prisma queries": "ba1831a6591597e2777b3b6b71633cb1cbf06416421799724b401c007c1d6604",
+    "sast-semgrep": "a4b26451ff74bd64a2c73053cea4f4df2b494d4b63092137f0e8fcc38d4b0c55",
+    "Secret & Credential Scanning": "59ac17e90f2a947872aa92358caca34de29ea595984b3fedfc419853fdbfb487",
+    "Scan for secrets": "7edcb950695e2ea1645f4bbfc3c1291db31877b5a918483ba863aeec1edf6f63",
+    "Enforcement machinery": "e50379976e6e0b0588b6012a16710e2a3a9a2bdea59a56b4c212c85e1be98986",
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (

@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect } from "react";
+import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
 import CloseIcon from "@mui/icons-material/Close";
 import { Button } from "@/components/ui/button";
@@ -86,9 +87,11 @@ export function CookieConsent() {
 
     // Initialize Sentry only if analytics consented
     if (prefs.analytics && import.meta.env.PROD) {
-      import('@/lib/monitoring/sentry').then(({ initSentry }) => {
-        initSentry();
-      });
+      import('@/lib/monitoring/sentry')
+        .then(({ initSentry }) => initSentry())
+        .catch((error: unknown) => {
+          prodConsole.error('Failed to initialize Sentry after consent:', error);
+        });
     }
   };
 

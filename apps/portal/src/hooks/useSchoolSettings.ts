@@ -1,6 +1,6 @@
 /**
  * School Settings Hooks
- * 
+ *
  * Hooks for the SchoolSettings admin page
  */
 
@@ -49,9 +49,9 @@ export function useUpdateSchoolProfile() {
   return useMutation({
     mutationFn: async (data: Partial<SchoolProfileData>) => {
       if (!profile?.tenant_id || !profile?.school_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "update", "school_profile", profile.school_id);
-      
+
       const result = await updateSchoolProfile(profile.school_id, data);
 
       await logAuditEvent({
@@ -65,7 +65,7 @@ export function useUpdateSchoolProfile() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["school-profile", profile?.school_id] });
+      void queryClient.invalidateQueries({ queryKey: ["school-profile", profile?.school_id] });
       toast.success("School profile settings saved successfully");
     },
     onError: (error: Error) => {
@@ -124,9 +124,9 @@ export function useSaveCommunicationSettings() {
   return useMutation({
     mutationFn: async (settings: CommunicationSettings) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "update", "communication_settings");
-      
+
       const result = await saveCommunicationSettings(profile.tenant_id, settings);
 
       await logAuditEvent({
@@ -140,7 +140,7 @@ export function useSaveCommunicationSettings() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["communication-settings", profile?.tenant_id] });
+      void queryClient.invalidateQueries({ queryKey: ["communication-settings", profile?.tenant_id] });
       toast.success("Communication channel settings saved successfully");
     },
     onError: (error: Error) => {
@@ -172,9 +172,9 @@ export function useSaveTenantConfig() {
   return useMutation({
     mutationFn: async (config: Record<string, unknown>) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "update", "tenant_config");
-      
+
       const result = await saveTenantConfig(profile.tenant_id, config);
 
       await logAuditEvent({
@@ -188,7 +188,7 @@ export function useSaveTenantConfig() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenant-config", profile?.tenant_id] });
+      void queryClient.invalidateQueries({ queryKey: ["tenant-config", profile?.tenant_id] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to save settings: ${error.message}`);

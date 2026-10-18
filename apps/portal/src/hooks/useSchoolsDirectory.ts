@@ -56,7 +56,7 @@ export function useSchoolsDirectory() {
       return await createSchool(organizationId, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success("School created successfully");
       setIsAddDialogOpen(false);
       setFormData({ ...emptyFormData });
@@ -73,7 +73,7 @@ export function useSchoolsDirectory() {
       return await updateSchool(id, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success("School updated successfully");
       setIsEditDialogOpen(false);
       setSelectedSchool(null);
@@ -89,7 +89,7 @@ export function useSchoolsDirectory() {
       return await suspendSchool(id, isSuspend);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success(`School ${variables.suspend ? "suspended" : "reactivated"} successfully`);
       setIsSuspendDialogOpen(false);
       setSelectedSchool(null);

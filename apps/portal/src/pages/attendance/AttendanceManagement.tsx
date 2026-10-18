@@ -34,7 +34,7 @@ const AttendanceManagement = () => {
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant="outline"
-                onClick={() => navigate("/attendance/tracker")}
+                onClick={() => { void navigate("/attendance/tracker"); }}
               >
                 <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 View Records

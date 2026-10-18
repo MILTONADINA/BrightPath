@@ -94,7 +94,7 @@ export function useCreateCalendarEvent() {
       } satisfies CalendarEvent;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
+      void queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
       toast.success('Event created successfully');
     },
     onError: (error: Error) =>
@@ -150,7 +150,7 @@ export function useUpdateCalendarEvent() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
+      void queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
       toast.success('Event updated successfully');
     },
     onError: (error: Error) =>
@@ -177,7 +177,7 @@ export function useDeleteCalendarEvent() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
+      void queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
       toast.success('Event deleted successfully');
     },
     onError: (error: Error) =>

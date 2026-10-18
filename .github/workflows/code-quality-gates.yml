@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   local-gates-mirror:
     name: Local gates (mirror of scripts/ci-local-gates.sh)
@@ -21,7 +27,7 @@ jobs:
     # the rest are shell/python only. Gates that already have their own job here
     # (god-files, unbounded-queries) simply run twice, which is cheap and keeps
     # one authoritative script.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,7 +70,11 @@ jobs:
       # exporting SEMGREP_REQUIRED so the skip branch is fatal, is what makes
       # the gate real on the push path (INV-VERIFY-007).
       - name: Install semgrep (gate [8] scans nothing without it)
-        run: pipx install semgrep
+        # A venv instead of pipx: the self-hosted runner image ships no pipx.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
       - name: Run the gate script
         env:
           SEMGREP_REQUIRED: '1'
@@ -95,7 +105,7 @@ jobs:
     # the schema, and one pinned to a migration filename that was renumbered.
     # A suite nothing runs reads as coverage while protecting nothing, so it
     # gates here now.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
@@ -145,7 +155,7 @@ jobs:
     # Regenerate from the current tree and compare bytes. A changed-file
     # heuristic is insufficient: an unrelated edit to backend/openapi.json can
     # otherwise hide a stale route or DTO contract.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v7
@@ -156,8 +166,8 @@ jobs:
       - name: Prove the freshness guard fails closed
         run: |
           set -uo pipefail
-          out=$(node --test --test-reporter=tap scripts/check-openapi-freshness.test.mjs 2>&1)
-          rc=$?
+          rc=0
+          out=$(node --test --test-reporter=tap scripts/check-openapi-freshness.test.mjs 2>&1) || rc=$?
           printf '%s\n' "$out"
           tests=$(printf '%s\n' "$out" | awk '/^# tests [0-9]+$/ { print $3 }' | tail -1)
           pass=$(printf '%s\n' "$out" | awk '/^# pass [0-9]+$/ { print $3 }' | tail -1)
@@ -172,7 +182,7 @@ jobs:
 
   god-files:
     name: God-file line limits
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       # INV-VERIFY-012/013: the old four `find | awk` steps passed when any
@@ -185,7 +195,7 @@ jobs:
 
   unbounded-queries:
     name: No unbounded Prisma queries
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       # INV-VERIFY-012/013: prove the absence assertion can observe a canary,
@@ -196,3 +206,18 @@ jobs:
         run: python3 scripts/test_code_quality_subgates.py
       - name: Scan for findMany without a top-level take
         run: python3 scripts/code-quality-subgates.py unbounded-queries
+
+  runner-supervisor-spec:
+    # Regression guard for scripts/ops/local-actions-runner.sh (token never in
+    # argv, workdir removal, backoff, `stop` deregistering). No secrets: the
+    # spec fakes docker/gh/colima on PATH.
+    name: Runner supervisor spec
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Syntax-check the supervisor script
+        run: bash -n scripts/ops/local-actions-runner.sh
+      - name: Run the supervisor spec
+        run: node --test scripts/local-actions-runner.test.mjs

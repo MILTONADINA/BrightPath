@@ -125,7 +125,7 @@ export function AttendanceSessionsTab() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => navigate(`/attendance/session/${session.id}`)}
+                            onClick={() => { void navigate(`/attendance/session/${session.id}`); /* navigate result is handled by the router */ }}
                             sx={{ height: { md: 36 }, width: { md: 36 } }}
                             aria-label="View attendance session"
                           >
@@ -134,7 +134,7 @@ export function AttendanceSessionsTab() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => handleDelete(session.id)}
+                            onClick={() => { void handleDelete(session.id); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                             sx={{ height: { md: 36 }, width: { md: 36 } }}
                             aria-label="Delete attendance session"
                           >
@@ -160,6 +160,7 @@ export function AttendanceSessionsTab() {
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

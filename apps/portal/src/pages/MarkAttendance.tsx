@@ -21,6 +21,7 @@ import { AttendanceTable, AttendanceStatsCards } from "./MarkAttendanceTable";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { useStableTenantDay } from "@/hooks/useStableTenantDay";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { toast } from "sonner";
 import { MarkAttendanceReadFailure } from "./MarkAttendanceLoadState";
 import { type AttendanceDraft, type AttendanceDraftStatus, hydrateAttendanceDraft, isAttendanceDraftComplete } from "./attendance-marking-guard";
 
@@ -161,7 +162,7 @@ const MarkAttendance = () => {
     return (
       <MarkAttendanceReadFailure
         kind="attendance"
-        onBack={() => navigate("/attendance/tracker")}
+        onBack={() => void navigate("/attendance/tracker")}
         onRetry={() => void refetchAttendance()}
       />
     );
@@ -171,7 +172,7 @@ const MarkAttendance = () => {
     return (
       <MarkAttendanceReadFailure
         kind="roster"
-        onBack={() => navigate("/attendance/tracker")}
+        onBack={() => void navigate("/attendance/tracker")}
         onRetry={() => void refetchEnrollments()}
       />
     );
@@ -181,7 +182,7 @@ const MarkAttendance = () => {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Button variant="outline" onClick={() => navigate("/attendance/tracker")}>
+          <Button variant="outline" onClick={() => void navigate("/attendance/tracker")}>
             <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Back
           </Button>
@@ -212,7 +213,7 @@ const MarkAttendance = () => {
         {/* Header */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Button variant="outline" size="icon" onClick={() => navigate("/attendance/tracker")} aria-label="Go back to attendance">
+            <Button variant="outline" size="icon" onClick={() => void navigate("/attendance/tracker")} aria-label="Go back to attendance">
               <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
             </Button>
             <div>
@@ -235,7 +236,7 @@ const MarkAttendance = () => {
                 {pendingCount} pending
               </Badge>
             )}
-            <Button onClick={handleSave} disabled={isCreating || !attendanceComplete} sx={{ minHeight: '44px' }}>
+            <Button onClick={() => { Promise.resolve(handleSave()).catch((error: unknown) => { toast.error(error instanceof Error ? error.message : "Failed to save attendance"); }); }} disabled={isCreating || !attendanceComplete} sx={{ minHeight: '44px' }}>
               <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {isCreating ? "Saving..." : "Save Attendance"}
             </Button>
@@ -289,7 +290,7 @@ const MarkAttendance = () => {
       <ConflictResolutionDialog
         open={conflictDialogOpen}
         onClose={() => setConflictDialogOpen(false)}
-        onResolve={handleConflictResolution}
+        onResolve={(resolution, merged) => { Promise.resolve(handleConflictResolution(resolution, merged)).catch(() => { toast.error("Failed to resolve the attendance conflict"); }); }}
         conflictData={conflictData}
       />
     </DashboardLayout>

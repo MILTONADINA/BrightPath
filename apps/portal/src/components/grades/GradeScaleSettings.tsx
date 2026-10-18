@@ -69,10 +69,10 @@ export function GradeScaleSettings() {
           is_active: true,
         }))
       );
-      
+
       toast.success("Grade scale saved successfully");
     } catch (error) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
+      await import('@/lib/production-logger').then(({ prodConsole }) => {
         prodConsole.error('Failed to save grade scale:', error);
       });
       toast.error("Failed to save grade scale");
@@ -94,7 +94,7 @@ export function GradeScaleSettings() {
               <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add Grade
             </Button>
-            <Button onClick={handleSave}>
+            <Button onClick={() => { void handleSave(); /* handleSave catches its own errors */ }}>
               <SaveIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Save Changes
             </Button>

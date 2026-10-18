@@ -69,12 +69,12 @@ export function RequestPrincipalTransfer({
         description:
           "Your request has been sent to platform administrators for review.",
       });
-      queryClient.invalidateQueries({
-        queryKey: ["principal-transfer-requests"],
-      });
       setOpen(false);
       setSelectedUserId("");
       setReason("");
+      void queryClient.invalidateQueries({
+        queryKey: ["principal-transfer-requests"],
+      });
     },
     onError: (error: unknown) => {
       toast({

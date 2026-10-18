@@ -124,7 +124,7 @@ export function SMSIntegration({
       // Use Edge Function for secure credential storage
       await backendApi.post("/integrations/credentials", {
         type: "sms",
-        provider: "africas_talking", 
+        provider: "africas_talking",
         credentials: {
           apiKey: data.apiKey,
           senderId: data.senderId,
@@ -159,7 +159,7 @@ export function SMSIntegration({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
             <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
@@ -249,7 +249,7 @@ export function SMSIntegration({
             <Button
               type="button"
               variant="outline"
-              onClick={handleSubmit(onTest)}
+              onClick={(e) => { void handleSubmit(onTest)(e); }}
               disabled={isTesting}
             >
               {isTesting && <CircularProgress size={16} sx={{ mr: 1 }} />}

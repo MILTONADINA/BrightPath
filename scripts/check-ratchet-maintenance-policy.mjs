@@ -118,6 +118,9 @@ const REGISTRY = Object.freeze({
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
     proposalModes: ['--snapshot-head'], proposalProof: PROPOSAL_PROOF,
   },
+  'scripts/portal-floating-promises-ratchet.mjs': {
+    strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
+  },
   'scripts/portal-typecheck-diagnostics.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchetBundle', modes: ['update-pair'],
   },

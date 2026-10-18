@@ -101,7 +101,7 @@ export function UpcomingEventsCard() {
 
   const handleEventClick = (eventId: string) => {
     // Navigate to calendar with event highlighted
-    navigate(`/calendar?event=${eventId}`);
+    void navigate(`/calendar?event=${eventId}`); // void: router navigation does not reject unhandled
   };
 
   return (
@@ -118,11 +118,11 @@ export function UpcomingEventsCard() {
               <Box component="p" sx={{ fontSize: { lg: '0.875rem' }, color: 'text.secondary' }}>
                 No upcoming events
               </Box>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="sm"
                 sx={{ minHeight: { lg: '36px' }, fontSize: { lg: '0.875rem' }, px: { md: 2 } }}
-                onClick={() => navigate("/calendar")}
+                onClick={() => { void navigate("/calendar"); /* void: router navigation does not reject unhandled */ }}
               >
                 View Calendar
               </Button>
@@ -173,10 +173,10 @@ export function UpcomingEventsCard() {
                 </Box>
               ))}
 
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 sx={{ width: '100%', minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
-                onClick={() => navigate("/calendar")}
+                onClick={() => { void navigate("/calendar"); /* void: router navigation does not reject unhandled */ }}
               >
                 View All Events
                 <ArrowForwardIcon sx={{ ml: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />

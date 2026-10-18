@@ -19,7 +19,7 @@ export const useStudents = (params: StudentsListParams = {}) => {
       const result = await fetchStudents(params);
       return result.students;
     },
-    // Remove enabled check or verify if organizationId/tenantId is required. 
+    // Remove enabled check or verify if organizationId/tenantId is required.
     // fetchStudents handles empty params safely.
   });
 };
@@ -46,7 +46,7 @@ export const useCreateStudent = () => {
       return created;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
+      void queryClient.invalidateQueries({ queryKey: ['students'] });
     },
   });
 };
@@ -61,8 +61,10 @@ export const useUpdateStudent = () => {
       return updated;
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-      queryClient.invalidateQueries({ queryKey: ['students', variables.id] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['students'] }),
+        queryClient.invalidateQueries({ queryKey: ['students', variables.id] }),
+      ]);
     },
   });
 };
@@ -75,7 +77,7 @@ export const useDeleteStudent = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
+      void queryClient.invalidateQueries({ queryKey: ['students'] });
     },
   });
 };

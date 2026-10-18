@@ -5,6 +5,8 @@
 
 import { Button } from "@/components/ui/button";
 import WarningIcon from "@mui/icons-material/Warning";
+import { prodConsole } from "@/lib/production-logger";
+import { reportActionError } from "@/components/shared/guardAction";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +25,11 @@ interface ConfirmationDialogProps {
   cancelText?: string;
   variant?: "default" | "destructive";
   onConfirm: () => void | Promise<void>;
+  /**
+   * Set when onConfirm's rejection has already been shown to the user (e.g. the
+   * mutation's onError toasts). The dialog then logs and stays open without a second toast.
+   */
+  errorReported?: boolean;
 }
 
 export function ConfirmationDialog({
@@ -34,10 +41,19 @@ export function ConfirmationDialog({
   cancelText = "Cancel",
   variant = "default",
   onConfirm,
+  errorReported = false,
 }: ConfirmationDialogProps) {
   const handleConfirm = async () => {
-    await onConfirm();
-    onOpenChange(false);
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } catch (error) {
+      if (errorReported) {
+        prodConsole.error("Confirmed action failed", error);
+      } else {
+        reportActionError(error);
+      }
+    }
   };
 
   return (
@@ -70,7 +86,7 @@ export function ConfirmationDialog({
           <Button
             type="button"
             variant={variant === "destructive" ? "destructive" : "default"}
-            onClick={handleConfirm}
+            onClick={() => { void handleConfirm(); /* handleConfirm catches and reports its own errors */ }}
           >
             {confirmText}
           </Button>

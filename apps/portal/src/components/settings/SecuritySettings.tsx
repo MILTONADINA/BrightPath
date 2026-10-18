@@ -49,7 +49,7 @@ export function SecuritySettings() {
     }
   }, [dbSettings]);
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!user || !profile) {
       toast.error('User not authenticated');
       return;

@@ -77,7 +77,7 @@ export function UserGuideSection() {
         </Box>
 
         <Button
-          onClick={handleDownloadGuide}
+          onClick={() => { void handleDownloadGuide(); }}
           disabled={isGenerating}
           sx={{ width: '100%' }}
           size="lg"

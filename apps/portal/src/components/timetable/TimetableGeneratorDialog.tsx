@@ -171,16 +171,16 @@ export function TimetableGeneratorDialog({
             Cancel
           </Button>
           {!generationResult ? (
-            <Button onClick={handleGenerate} disabled={isGenerating || !config.termId}>
+            <Button onClick={() => { void handleGenerate(); }} disabled={isGenerating || !config.termId}>
               {isGenerating && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Generate Timetable
             </Button>
           ) : (
             <>
-              <Button variant="outline" onClick={handleGenerate} disabled={isGenerating}>
+              <Button variant="outline" onClick={() => { void handleGenerate(); }} disabled={isGenerating}>
                 Regenerate
               </Button>
-              <Button onClick={handleSave} disabled={!generationResult.success}>
+              <Button onClick={() => { void handleSave(); }} disabled={!generationResult.success}>
                 Save Timetable
               </Button>
             </>

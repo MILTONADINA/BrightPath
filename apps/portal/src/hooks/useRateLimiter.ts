@@ -5,6 +5,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { rateLimiter } from '@/lib/rate-limiter-client';
 import { toast } from 'sonner';
+import { prodConsole } from '@/lib/production-logger';
 
 interface UseRateLimiterOptions {
   key: string;
@@ -21,11 +22,16 @@ export function useRateLimiter(options: UseRateLimiterOptions) {
   useEffect(() => {
     let isMounted = true;
 
-    rateLimiter.getRemaining(key, maxRequests).then((remaining) => {
-      if (isMounted) {
-        setRemaining(remaining);
-      }
-    });
+    rateLimiter
+      .getRemaining(key, maxRequests)
+      .then((remaining) => {
+        if (isMounted) {
+          setRemaining(remaining);
+        }
+      })
+      .catch((error: unknown) => {
+        prodConsole.error('Failed to read remaining rate limit:', error);
+      });
 
     return () => {
       isMounted = false;

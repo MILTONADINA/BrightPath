@@ -28,8 +28,8 @@ export function useInitiateAirtelPayment() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
       if (data?.success) {
         toast.success("Airtel Money payment request sent! Please check your phone.");
       } else {

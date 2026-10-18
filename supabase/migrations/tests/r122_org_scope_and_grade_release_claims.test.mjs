@@ -47,7 +47,7 @@ async function setup({
       id uuid PRIMARY KEY,
       tenant_id uuid NOT NULL REFERENCES public.tenants(id)
     );
-    CREATE TABLE public.public_users (id uuid PRIMARY KEY);
+    CREATE TABLE public.users (id uuid PRIMARY KEY);
     CREATE TABLE public.profiles (
       id uuid PRIMARY KEY,
       tenant_id uuid,
@@ -109,7 +109,7 @@ async function setup({
       ('${ids.schoolA}', '${ids.tenantA}'),
       ('${ids.schoolB}', '${ids.tenantA}'),
       ('${ids.schoolC}', '${ids.tenantB}');
-    INSERT INTO public.public_users VALUES
+    INSERT INTO public.users VALUES
       ('${ids.adminA}'),
       ('${ids.target}'),
       ('${ids.recipient}'),

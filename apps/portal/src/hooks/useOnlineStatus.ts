@@ -16,6 +16,8 @@ export function useOnlineStatus() {
                             sync: { register: (tag: string) => Promise<void> };
                         }).sync.register('sync-pending-operations');
                     }
+                }).catch(() => {
+                    // Background sync is best-effort; queued work is retried by the app-level sync
                 });
             }
         };

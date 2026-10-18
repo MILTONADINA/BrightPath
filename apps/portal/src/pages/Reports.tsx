@@ -38,9 +38,9 @@ const Reports = () => {
     if (!selectedStudent) return;
     // Match the key TermReportCard registers: ["student-report", id, termId]
     // where termId is exactly the selectedTerm prop it receives.
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: ["student-report", selectedStudent, selectedTerm],
-    });
+    }); // void: invalidateQueries does not reject by default
   };
 
   // Fetch students

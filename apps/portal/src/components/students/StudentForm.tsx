@@ -77,7 +77,7 @@ export function StudentForm({
 
     return (
         <Form {...form}>
-            <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {/* Personal Information */}
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Personal Information</Box>

@@ -15,7 +15,7 @@ export class WebSocketClient {
 
   async connect() {
     if (this.ws?.readyState === WebSocket.OPEN) return;
-    
+
     try {
       this.ws = new WebSocket(this.url);
 
@@ -36,8 +36,10 @@ export class WebSocketClient {
       this.ws.onerror = (event) => {
         import('./production-logger').then(({ prodConsole }) => {
           prodConsole.error('WebSocket error:', event);
+        }).catch(() => {
+          // Logger failed to load; nothing further to report
         });
-        this.listeners.forEach((callback) => 
+        this.listeners.forEach((callback) =>
           callback({ type: "error", message: "WebSocket connection error" })
         );
       };
@@ -55,7 +57,7 @@ export class WebSocketClient {
 
   private attemptReconnect() {
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      this.listeners.forEach((callback) => 
+      this.listeners.forEach((callback) =>
         callback({ type: "max_reconnects_reached" })
       );
       return;
@@ -66,7 +68,7 @@ export class WebSocketClient {
 
     this.reconnectTimeoutId = setTimeout(() => {
       this.reconnectTimeoutId = null;
-      this.connect();
+      void this.connect(); // connect catches its own errors, so it cannot reject unhandled
     }, delay);
   }
 

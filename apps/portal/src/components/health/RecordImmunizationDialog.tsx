@@ -217,7 +217,7 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button
-                        onClick={handleSubmit}
+                        onClick={() => { void handleSubmit(); }}
                         disabled={
                             recordMutation.isPending ||
                             !formData.student_id ||

@@ -51,7 +51,7 @@ export default function AuditLogs() {
                 <TableRow>
                   <TableCell colSpan={6} sx={{ textAlign: 'center', color: 'error.main' }}>
                     Couldn't load audit logs. {(error as Error)?.message || "Please try again."}{" "}
-                    <Box component="button" type="button" onClick={() => refetch()} sx={{ ml: 1, color: 'primary.main', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>
+                    <Box component="button" type="button" onClick={() => void refetch()} sx={{ ml: 1, color: 'primary.main', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>
                       Retry
                     </Box>
                   </TableCell>

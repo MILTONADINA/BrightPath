@@ -92,37 +92,41 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
   const { mutate: createStudent, isPending: isCreating } = useCreateStudent();
 
   const onSubmit = async (values: AddStudentFormValues) => {
-    if (!profile?.school_id) {
-      toast({
-        title: 'Error',
-        description: 'You must have a school assigned to add students. Contact your administrator.',
-        variant: 'destructive',
+    try {
+      if (!profile?.school_id) {
+        toast({
+          title: 'Error',
+          description: 'You must have a school assigned to add students. Contact your administrator.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const quotaStatus = await checkQuota(QUOTA_KEYS.MAX_STUDENTS, 1, {
+        showToast: true,
+        customMessage: "You've reached your student limit. Upgrade your plan to add more students.",
       });
-      return;
+
+      if (!quotaStatus.allowed) return;
+
+      // Map the form to the exact CreateStudentDto whitelist. organization_id /
+      // tenant_id are derived server-side from the authenticated user, so they
+      // are intentionally not sent. Raw form keys (full_name, guardian_name,
+      // medical_info) are rejected by the backend — toCreateStudentInput drops
+      // and translates them.
+      createStudent(toCreateStudentInput(values), {
+        onSuccess: () => {
+          toast({ title: 'Success', description: 'Student added successfully' });
+          form.reset(studentDefaults(isTenantConfigLoading ? '' : tenantToday(locale.timezone)));
+          onOpenChange(false);
+        },
+        onError: (_error) => {
+          // toast handling is already in the hook
+        },
+      });
+    } catch (error: unknown) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to add student', variant: 'destructive' });
     }
-
-    const quotaStatus = await checkQuota(QUOTA_KEYS.MAX_STUDENTS, 1, {
-      showToast: true,
-      customMessage: "You've reached your student limit. Upgrade your plan to add more students.",
-    });
-
-    if (!quotaStatus.allowed) return;
-
-    // Map the form to the exact CreateStudentDto whitelist. organization_id /
-    // tenant_id are derived server-side from the authenticated user, so they
-    // are intentionally not sent. Raw form keys (full_name, guardian_name,
-    // medical_info) are rejected by the backend — toCreateStudentInput drops
-    // and translates them.
-    createStudent(toCreateStudentInput(values), {
-      onSuccess: () => {
-        toast({ title: 'Success', description: 'Student added successfully' });
-        form.reset(studentDefaults(isTenantConfigLoading ? '' : tenantToday(locale.timezone)));
-        onOpenChange(false);
-      },
-      onError: (_error) => {
-        // toast handling is already in the hook
-      },
-    });
   };
 
   return (
@@ -136,7 +140,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
         <Form {...form}>
           <Box
             component="form"
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }}
             sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}
           >
             {/* Student Information */}

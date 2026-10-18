@@ -31,12 +31,18 @@ export function useNetworkStatus() {
 
     // Update pending count
     const updatePendingCount = async () => {
-      const count = await offlineQueue.getPendingCount();
-      setPendingRequests(count);
+      try {
+        const count = await offlineQueue.getPendingCount();
+        setPendingRequests(count);
+      } catch (error) {
+        prodConsole.error('Failed to read pending offline request count:', error);
+      }
     };
 
-    updatePendingCount();
-    const interval = setInterval(updatePendingCount, 5000);
+    void updatePendingCount(); // updatePendingCount catches its own errors
+    const interval = setInterval(() => {
+      void updatePendingCount(); // updatePendingCount catches its own errors
+    }, 5000);
 
     return () => {
       window.removeEventListener('online', handleOnline);
@@ -73,7 +79,7 @@ export function useOfflineRequest() {
     } else {
       // Offline - queue request
       await offlineQueue.addRequest(url, options);
-      
+
       // Try to return cached data if available
       const cached = await offlineQueue.getCachedData<T>(url);
       return cached;
@@ -90,11 +96,16 @@ export function useCachedData<T = unknown>(key: string, ttlSeconds: number = 360
 
   useEffect(() => {
     const loadCached = async () => {
-      const cached = await offlineQueue.getCachedData<T>(key);
-      setData(cached);
-      setLoading(false);
+      try {
+        const cached = await offlineQueue.getCachedData<T>(key);
+        setData(cached);
+      } catch (error) {
+        prodConsole.error('Failed to load cached data:', error);
+      } finally {
+        setLoading(false);
+      }
     };
-    loadCached();
+    void loadCached(); // loadCached catches its own errors
   }, [key]);
 
   const updateCache = async (newData: T) => {
@@ -114,7 +125,7 @@ export function useNetworkQuality() {
   useEffect(() => {
     const nav = navigator as NavigatorWithConnection;
     const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
-    
+
     if (!connection) return;
 
     const updateQuality = () => {

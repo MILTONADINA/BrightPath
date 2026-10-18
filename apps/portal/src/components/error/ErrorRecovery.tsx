@@ -41,9 +41,9 @@ export function ErrorRecovery({
           maxRetries: 3,
           retryDelay: 1000,
           exponentialBackoff: true,
-          onRetry: async (attempt) => {
+          onRetry: (attempt) => {
             // Retry attempt logged internally by retryWithBackoff
-            await import("@/lib/production-logger")
+            import("@/lib/production-logger")
               .then(({ prodConsole }) => {
                 prodConsole.warn(`[ErrorRecovery] Retry attempt ${attempt}...`);
               })
@@ -81,7 +81,7 @@ export function ErrorRecovery({
             <Button
               variant="outline"
               size="sm"
-              onClick={handleRetry}
+              onClick={() => { void handleRetry(); }}
               disabled={isRetrying}
             >
               {isRetrying ? (

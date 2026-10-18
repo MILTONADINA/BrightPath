@@ -70,7 +70,7 @@ export function useSaveResearchProject(isEditing = false) {
   return useMutation({
     mutationFn: async ({ data, existingId }: { data: ResearchProjectInput; existingId?: string }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       const action = existingId ? "update" : "create";
       await requirePermission(profile.id, action, "research_project", existingId);
 
@@ -88,7 +88,7 @@ export function useSaveResearchProject(isEditing = false) {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["research-projects"] });
+      void queryClient.invalidateQueries({ queryKey: ["research-projects"] });
       toast.success(isEditing ? "Project updated" : "Project created");
     },
     onError: (error: Error) => {
@@ -106,8 +106,8 @@ export function useDeleteResearchProject() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      // Note: Delete usually requires fetching the item first to check permissions or tenant_id, 
-      // but here we assume deleteResearchProject handles RLS or basic checks. 
+      // Note: Delete usually requires fetching the item first to check permissions or tenant_id,
+      // but here we assume deleteResearchProject handles RLS or basic checks.
       // We still do optimistic permission check if we had tenant_id in context easily accessible for "requirePermission",
       // but hook context "profile" might be null if not carefully checked.
       // Assuming profile is present since this is an admin hook.
@@ -128,7 +128,7 @@ export function useDeleteResearchProject() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["research-projects"] });
+      void queryClient.invalidateQueries({ queryKey: ["research-projects"] });
       toast.success("Project deleted");
     },
     onError: (error: Error) => {

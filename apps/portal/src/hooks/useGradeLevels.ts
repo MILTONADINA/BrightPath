@@ -74,7 +74,7 @@ export function useGradeLevels() {
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['grade-levels'] });
+            void queryClient.invalidateQueries({ queryKey: ['grade-levels'] });
             toast.success('Grade level created successfully');
         },
         onError: (error: Error) => {
@@ -102,7 +102,7 @@ export function useGradeLevels() {
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['grade-levels'] });
+            void queryClient.invalidateQueries({ queryKey: ['grade-levels'] });
             toast.success('Grade level updated successfully');
         },
         onError: (error: Error) => {
@@ -128,7 +128,7 @@ export function useGradeLevels() {
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['grade-levels'] });
+            void queryClient.invalidateQueries({ queryKey: ['grade-levels'] });
             toast.success('Grade level deleted successfully');
         },
         onError: (error: Error) => {

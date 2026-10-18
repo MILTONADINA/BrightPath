@@ -149,7 +149,7 @@ export default function AdminDashboard() {
               <Button
                 variant="outlined"
                 startIcon={<PersonAddIcon />}
-                onClick={() => navigate("/students?action=new")}
+                onClick={() => { void navigate("/students?action=new"); /* navigate result is handled by the router */ }}
                 sx={{ textTransform: "none", justifyContent: "flex-start" }}
               >
                 Add Student
@@ -157,7 +157,7 @@ export default function AdminDashboard() {
               <Button
                 variant="outlined"
                 startIcon={<PeopleIcon />}
-                onClick={() => navigate("/staff?action=invite")}
+                onClick={() => { void navigate("/staff?action=invite"); /* navigate result is handled by the router */ }}
                 sx={{ textTransform: "none", justifyContent: "flex-start" }}
               >
                 Invite Staff
@@ -165,7 +165,7 @@ export default function AdminDashboard() {
               <Button
                 variant="outlined"
                 startIcon={<MenuBookIcon />}
-                onClick={() => navigate("/settings")}
+                onClick={() => { void navigate("/settings"); /* navigate result is handled by the router */ }}
                 sx={{ textTransform: "none", justifyContent: "flex-start" }}
               >
                 School Settings

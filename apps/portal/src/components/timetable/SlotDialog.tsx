@@ -127,7 +127,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
               : "Add a new slot to the timetable. The system will check for conflicts."}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => { void handleSubmit(e); }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             <Alert>
               <ErrorIcon sx={{ height: 16, width: 16 }} />

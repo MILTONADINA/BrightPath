@@ -1,6 +1,6 @@
 /**
  * Integrations/M-Pesa Hooks
- * 
+ *
  * React Query hooks for M-Pesa configuration
  */
 
@@ -41,7 +41,7 @@ export function useSaveMpesaSettings() {
     return useMutation({
         mutationFn: async (params: { formData: MpesaFormData; existingId?: string }) => {
             if (!profile?.tenant_id || !profile?.id) throw new Error('Tenant information not found');
-            
+
             await requirePermission(profile.id, "update", "mpesa_settings");
 
             await saveMpesaSettings(profile.tenant_id, params.formData, params.existingId);
@@ -56,7 +56,7 @@ export function useSaveMpesaSettings() {
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['mpesa-settings'] });
+            void queryClient.invalidateQueries({ queryKey: ['mpesa-settings'] });
             toast.success('M-Pesa configuration saved successfully');
         },
         onError: (error: Error) => {
@@ -120,9 +120,9 @@ export function useSaveBankAccountSettings() {
         mutationFn: async (data: BankAccountSettings) => {
              if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
              await requirePermission(profile.id, "update", "bank_account_settings");
-             
+
              await saveBankAccountSettings({ ...data, tenant_id: profile.tenant_id });
-             
+
              await logAuditEvent({
                 userId: profile.id,
                 tenantId: profile.tenant_id,
@@ -133,7 +133,7 @@ export function useSaveBankAccountSettings() {
              });
         },
         onSuccess: () => {
-             queryClient.invalidateQueries({ queryKey: ['bank-account-settings'] });
+             void queryClient.invalidateQueries({ queryKey: ['bank-account-settings'] });
              toast.success('Bank account settings saved');
         },
         onError: (error: Error) => {
@@ -169,7 +169,7 @@ export function useSyncClassroomCourses() {
             await syncClassroomCourses(courses, profile.tenant_id);
         },
         onSuccess: () => {
-             queryClient.invalidateQueries({ queryKey: ['classes'] });
+             void queryClient.invalidateQueries({ queryKey: ['classes'] });
         }
     });
 }

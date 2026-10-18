@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import { visuallyHidden } from "@mui/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { UNIVERSAL_AUTHENTICATED_ROUTES } from "@/hooks/useCapabilities/capability-route-policy";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { SetupWizard } from "@/components/auth/SetupWizard";
@@ -220,9 +221,10 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   // - /help, /terms, /privacy — informational pages
   // - /setup-required — setup instructions
   // - /dashboard — generic landing (role-specific content handled inside)
+  // - /subscription-required — billing state shown on a 402 subscription denial
   // - /security/mfa — mandatory MFA setup must remain reachable before MFA is enabled
   const currentPath = location.pathname;
-  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard", "/security/mfa"];
+  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard", "/security/mfa", "/subscription-required", ...UNIVERSAL_AUTHENTICATED_ROUTES];
   const isUniversalPath = universalPaths.some((path) =>
     currentPath === path || currentPath.startsWith(path + "/")
   );
@@ -232,14 +234,14 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     if (!hasAccess) {
       // Log unauthorized access attempt for security audit
       if (user?.id) {
-        try {
-          logUnauthorizedAccess(user.id, currentPath, "route_access");
-        } catch (error) {
-          prodConsole.error(
-            "[ProtectedRoute] Failed to log unauthorized access:",
-            error
-          );
-        }
+        logUnauthorizedAccess(user.id, currentPath, "route_access").catch(
+          (error: unknown) => {
+            prodConsole.error(
+              "[ProtectedRoute] Failed to log unauthorized access:",
+              error
+            );
+          }
+        );
       }
 
       const homeRoute = getHomeRoute();

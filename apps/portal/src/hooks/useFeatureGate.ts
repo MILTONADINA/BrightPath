@@ -10,6 +10,7 @@ import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/feature
 import { isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";
 import { checkQuota } from "@/lib/features/usageTracking";
 import { useTenantPlan } from "@/hooks/usePlanGating";
+import { prodConsole } from "@/lib/production-logger";
 
 export interface FeatureAccessResult {
   allowed: boolean;
@@ -115,7 +116,6 @@ export function useFeatureGate(
           loading: false,
         });
       } catch (error) {
-        const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Error checking feature access:", error);
         setResult({
           allowed: false,
@@ -125,7 +125,9 @@ export function useFeatureGate(
       }
     }
 
-    checkAccess();
+    checkAccess().catch((error: unknown) => {
+      prodConsole.error("Unexpected error checking feature access:", error);
+    });
   }, [featureId, profile, tenantPlan, checkUsage, currentUsage]);
 
   return result;
@@ -163,7 +165,9 @@ export function useMultipleFeatureGates(featureIds: string[]): Record<string, bo
       setResults(Object.fromEntries(checks));
     }
 
-    checkAll();
+    checkAll().catch((error: unknown) => {
+      prodConsole.error("Error checking feature access for multiple features:", error);
+    });
   }, [featureIds, profile, tenantPlan]);
 
   return results;

@@ -109,7 +109,7 @@ export default function FinanceDashboard() {
       accessorKey: "invoice_number",
       header: "Invoice #",
       cell: ({ row }: { row: { original: InvoiceRow } }) => (
-        <Button variant="link" sx={{ height: 'auto', p: 0, fontFamily: 'monospace', fontSize: '0.875rem' }} onClick={() => navigate(`/finance/invoices`)}>
+        <Button variant="link" sx={{ height: 'auto', p: 0, fontFamily: 'monospace', fontSize: '0.875rem' }} onClick={() => { void navigate(`/finance/invoices`); /* navigate result is handled by the router */ }}>
           {row.original.invoice_number}
         </Button>
       ),
@@ -151,7 +151,7 @@ export default function FinanceDashboard() {
               <CardTitle>Recent Invoices</CardTitle>
               <CardDescription>Latest invoices and their payment status</CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => navigate("/finance/invoices")}>
+            <Button variant="outline" size="sm" onClick={() => { void navigate("/finance/invoices"); /* navigate result is handled by the router */ }}>
               View All <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
           </Box>
@@ -165,15 +165,15 @@ export default function FinanceDashboard() {
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
               <p>No invoices yet</p>
-              <Button variant="outline" sx={{ mt: 2 }} onClick={() => navigate("/finance/invoices?action=create")}>Create Your First Invoice</Button>
+              <Button variant="outline" sx={{ mt: 2 }} onClick={() => { void navigate("/finance/invoices?action=create"); /* navigate result is handled by the router */ }}>Create Your First Invoice</Button>
             </Box>
           )}
         </CardContent>
       </Card>
 
-      <RecentPaymentsCard payments={recentPaymentsData} error={paymentsError} onViewAll={() => navigate("/finance/payments")} />
+      <RecentPaymentsCard payments={recentPaymentsData} error={paymentsError} onViewAll={() => { void navigate("/finance/payments"); /* navigate result is handled by the router */ }} />
 
-      <FinanceQuickActions onNavigate={navigate} />
+      <FinanceQuickActions onNavigate={(to) => { void navigate(to); /* navigate result is handled by the router */ }} />
     </Box>
   );
 }

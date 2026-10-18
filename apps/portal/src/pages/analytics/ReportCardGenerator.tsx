@@ -232,7 +232,7 @@ export default function ReportCardGenerator() {
           </div>
 
           <Button
-            onClick={handleGenerateReports}
+            onClick={() => { void handleGenerateReports(); }}
             disabled={generating || !selectedClass || !selectedTerm}
             sx={{ width: '100%' }}
           >

@@ -80,11 +80,11 @@ export function EnrollStudentDialog({
     // Filter students based on search and exclude already enrolled
     const filteredStudents = useMemo(() => {
         if (!students) return [];
-        
+
         return students.filter((student) => {
             // Exclude already enrolled students
             if (enrolledStudentIds.has(student.id)) return false;
-            
+
             // Search filter
             if (searchQuery) {
                 const search = searchQuery.toLowerCase();
@@ -92,7 +92,7 @@ export function EnrollStudentDialog({
                 const admNo = (student.admission_number || '').toLowerCase();
                 return fullName.includes(search) || admNo.includes(search);
             }
-            
+
             return true;
         });
     }, [students, searchQuery, enrolledStudentIds]);
@@ -278,7 +278,7 @@ export function EnrollStudentDialog({
                             Cancel
                         </Button>
                         <Button
-                            onClick={handleEnroll}
+                            onClick={() => { void handleEnroll(); }}
                             disabled={enrollMutation.isPending || selectedStudents.length === 0 || !currentAcademicYearId}
                         >
                             {enrollMutation.isPending && (

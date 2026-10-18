@@ -109,7 +109,7 @@ export default function StudentDetails() {
     <DashboardLayout>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back">
+          <Button variant="ghost" size="icon" onClick={() => void navigate(-1)} aria-label="Back">
             <ArrowBackIcon sx={{ height: 16, width: 16 }} />
           </Button>
           <div>
@@ -127,7 +127,7 @@ export default function StudentDetails() {
             <CardContent sx={{ p: 4, textAlign: "center", color: "error.main" }}>
               Could not load this student. {(studentQuery.error as Error)?.message || "They may not exist or you may not have access."}
               <Box sx={{ mt: 2 }}>
-                <Button variant="outline" onClick={() => studentQuery.refetch()}>Retry</Button>
+                <Button variant="outline" onClick={() => void studentQuery.refetch()}>Retry</Button>
               </Box>
             </CardContent>
           </Card>

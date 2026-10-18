@@ -55,8 +55,8 @@ export function GradeRejectionDialog({
     try {
       await rejectAssessmentWithNotification(assessmentId, reason);
 
-      queryClient.invalidateQueries({ queryKey: ["assessments"] });
-      queryClient.invalidateQueries({ queryKey: ["grades"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["grades"] });
 
       toast({
         title: "Grades rejected",
@@ -120,7 +120,7 @@ export function GradeRejectionDialog({
             Cancel
           </Button>
           <Button
-            onClick={handleReject}
+            onClick={() => { void handleReject(); /* handleReject catches its own errors */ }}
             disabled={!reason.trim() || isSubmitting}
             variant="destructive"
           >

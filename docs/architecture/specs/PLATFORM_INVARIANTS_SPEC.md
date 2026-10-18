@@ -805,6 +805,49 @@ adjacent PostgreSQL counts beyond `Number.MAX_SAFE_INTEGER`.
 integer flow sweep and an adjacent-beyond-safe-integer mutation before this
 clause may be recorded as conforming.
 
+### INV-TRUTH-027 — Every promise in portal production code MUST be accounted for
+
+**Applies to:** portal
+
+**Normative:** Every promise-valued expression in portal production source
+(`apps/portal/src`, excluding tests and generated Supabase files) MUST be
+awaited, returned, explicitly handled (`.catch`, or `.then` with a rejection
+handler), or explicitly discarded with the `void` operator. A `void` discard SHOULD carry a
+comment stating why discarding the outcome is safe when that is not evident
+from the callee (for example a TanStack invalidation or a navigation); the gate
+does not enforce the comment. A promise MUST NOT be
+passed where a void-returning callback is expected, or used as a condition,
+unless its rejection is handled. The type-aware ESLint rules
+`@typescript-eslint/no-floating-promises` (`ignoreVoid`) and
+`@typescript-eslint/no-misused-promises` enforce this in
+`apps/portal/eslint.config.js`. Existing violations are shrink-only debt held as
+a multiset of file + rule + normalized source-line fingerprints in
+`apps/portal/.floating-promises-baseline.json`; a removed site MUST NOT offset a
+new one, and a baseline MUST NOT grow. JSX handler attributes
+(`checksVoidReturn.attributes`) are checked at full strength: the portal config
+sets `no-misused-promises` to `error` with no carve-out.
+
+**Falsified by:** a bare `queryClient.invalidateQueries(...)` or `navigate(...)`
+statement in portal production code, a `void` over a mutation or API write whose
+failure is neither handled nor surfaced, a
+planted floating promise that the gate does not report, or a new site masked by
+a fixed one elsewhere.
+
+**Why:** An unhandled rejection in the portal is a silent UI failure: the user
+sees a stale list or a page that never navigated, with nothing logged against the
+action. A measurement of the portal at the time of this clause found 1,931
+floating and misused-promise sites in total (many of them `invalidateQueries`
+and `navigate`), with no rule to stop the count rising; the backend
+already enforces the same rule through `lint:ci --max-warnings=0`. The portal
+`typecheck` gate cannot substitute, because its solution tsconfig lists no files.
+
+**Enforced by:** `scripts/portal-floating-promises-ratchet.mjs` (gate `[59]`),
+whose `--selftest` plants a floating promise in a temp copy and proves the gate
+fails, then passes once it is restored.
+
+**Limits:** The gate proves promises are accounted for, not that a `void` reason
+is true or that the handling shows the user a failure (see `INV-TRUTH-009`).
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units
@@ -5378,7 +5421,10 @@ known platform trust boundary for an unproved outage/interception policy.
 
 **Enforced by:** `scripts/check-flutter-transport-trust.mjs` and its positive,
 negative, missing-input and empty-walk mutation proofs in
-`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; runtime endpoint
+`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; the walk skips
+only an untracked symlink that git ignores (a tracked symlink is always
+inspected even when it matches `.gitignore`, and an unanswerable ignore query
+refuses); runtime endpoint
 and untouched-adapter preservation coverage in
 `apps/flutter/test/core/api/api_endpoint_test.dart`,
 `apps/flutter/test/core/api/api_client_coverage2_test.dart`, and
@@ -5603,6 +5649,15 @@ including security scanners and artifact-budget probes, MUST propagate its
 failure; missing or malformed measurement inputs MUST fail closed; and an
 aggregate status job MUST require every job it presents as blocking. A workflow
 file that cannot parse never runs at all.
+A blocking step MUST also report its own failure. Under GitHub's `bash -e` a
+`$?` read after a failing command is dead, so a capture MUST be written
+`rc=0; out=$(cmd) || rc=$?`.
+One disclosed exception: `pr-spec-contract.yml` is the trust root, pinned by an
+owner-reviewed digest, and still holds a dead `rc=$?` read. It runs under
+`set -uo pipefail`, so the step still exits non-zero and fails closed but loses
+its failure output. `scripts/workflow-exit-capture.test.mjs` names it in
+`TRUST_ROOT_EXCEPTIONS` and must drop it with the next owner-reviewed digest
+update.
 The Flutter application analysis gate MUST enforce the `VERIFICATION.md` F1
 criterion: zero errors, warnings, and information diagnostics. Severity flags,
 shell wrappers, and conditional execution MUST NOT turn any of these findings
@@ -5610,8 +5665,9 @@ or an analyzer crash into success; a genuinely clean analysis MUST pass.
 
 **Falsified by:** an invalid workflow; a required command absent, filtered,
 conditional, failure-masked, or allowed to continue; a malformed or missing
-input reported green; or an aggregate success job that can run without a
-declared blocking dependency succeeding.
+input reported green; an aggregate success job that can run without a
+declared blocking dependency succeeding; or a failing step that exits without
+printing which proof failed and its output.
 
 **Why:** the branch-protection workflow requested
 `administration: read`, which is not a grantable permission, so the file was
@@ -5627,6 +5683,8 @@ aggregate failure paths are executed by
 Flutter analysis severity and exit propagation across Flutter CI, Android CI,
 iOS CI, and the local mirror are exercised by
 `scripts/test-flutter-workflow-guards.sh` at gate `[22]`.
+Dead `$?` captures across every workflow are rejected by
+`scripts/workflow-exit-capture.test.mjs` (workflow-guard-tests).
 
 ### INV-VERIFY-008 — The local gate script MUST actually mirror CI
 
@@ -6390,7 +6448,10 @@ and 21 terminal outputs containing 66 candidate findings. The lane importer
 covered the distinct 469-candidate lane set, so treating that set as exhaustive
 would lose real detector output and could manufacture a clean recovery.
 
-**Enforced by:** the live `scripts/masterpiece/reachability.py --check`, its
+**Enforced by:** the live `scripts/masterpiece/reachability.py --check`, whose
+denominator is the git source inventory (`git ls-files --cached --others
+--exclude-standard`: every tracked file counts, git-ignored untracked files do
+not, and an inventory failure aborts instead of widening the set), its
 omission/extra/non-writing proofs in `scripts/masterpiece/test_reachability.py`,
 `scripts/masterpiece/test_control_plane.py`, and
 `scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
@@ -7350,9 +7411,44 @@ impersonate a required context. Reachability MUST be parsed from a real YAML
 AST; quoted job IDs, comments, and flow mappings MUST NOT evade it. Required
 job semantics MUST be exactly allowlisted (normalizing only an existing
 external action's version) so `||`, `set +e`, pipeline, unpropagated-status, or
-unreviewed `if !` masks cannot be introduced.
+unreviewed `if !` masks cannot be introduced. The one sanctioned `||` is the
+INV-VERIFY-007 capture `rc=0; out=$(cmd) || rc=$?` whose `$rc` is then
+tested and fails the step; it is admitted only through the re-derived digest of each job
+that carries it.
 Those two jobs MUST reject job or step conditionals and `continue-on-error`
-masks.
+masks. Those two jobs MUST run on the declared runner variable, exactly
+`${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}`, which defaults to
+GitHub-hosted `ubuntu-latest` when `BP_LINUX_RUNNER` is unset; a hard-coded
+label or any other expression MUST be rejected. No secret-bearing or privileged
+job may run on the shared self-hosted runner: a job that declares `environment:`,
+lives in a `pull_request_target`, `workflow_run` or `issue_comment` workflow,
+lives in a `deploy-*`, `backup-database`, `branch-protection-check` or
+`pr-spec-contract` workflow, reads `needs.<id>.outputs` of a job whose
+`outputs:` expose a secret, uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any spelling
+(`secrets.X`, `secrets['X']`, `toJSON(secrets)`, a bare `secrets`, a `secrets:`
+block or `secrets: inherit`), or requests `id-token: write` or `write-all`
+permissions MUST declare `runs-on` as exactly
+`ubuntu-latest` (GitHub-hosted `macos-latest` is also admitted); a reusable
+workflow call that is privileged by any rule other than the workflow name makes
+every job of the callee, transitively, privileged, and a remote callee is
+rejected; the source check
+rejects every other value, including `BP_LINUX_RUNNER` and matrix or expression
+values. Full semantic allowlisting of every required job is still needed before final governance
+admission.
+
+The local runner supervisor `scripts/ops/local-actions-runner.sh` that serves
+`BP_LINUX_RUNNER` MUST keep these invariants, proven by the
+`Runner supervisor spec` job: the registration token MUST reach the runner
+container only through its environment and MUST NOT appear in argv, logs or on
+host disk; each job workdir MUST be removed after the job; a failing token mint
+MUST back off (doubling, capped at 300 seconds) and leave no workdir behind;
+`stop` MUST deregister stale offline `bp-local-*` runners; and the runner VM
+MUST NOT expose any host share and MUST be refused when its mount table is
+unreadable. Only PR runs MAY share a concurrency group on that runner; every
+push, schedule or dispatch run MUST get its own group so none is dropped from
+the pending slot, with one disclosed exception: `backend-deploy.yml` keeps a
+per-ref group so deploys stay serialised per ref
+(`scripts/workflow-concurrency-policy.test.mjs`, `EXCEPTIONS`).
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
@@ -7519,7 +7615,7 @@ passed the same specification gates. Requiring linear history plus squash or
 rebase on both permanent branches also made a second promotion/reconciliation
 cycle impossible because the first promotion discarded shared commit identity.
 
-**Enforced by:** `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and
@@ -7538,7 +7634,13 @@ The bootstrap additionally enforces the source contract through
 `scripts/check-governance-bootstrap-source.test.mjs`, and the two-cycle graph
 behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/run-governance-bootstrap-proof.mjs` in the unfiltered
-`.github/workflows/gate-integrity.yml`. Live owner-controlled App, secret,
+`.github/workflows/gate-integrity.yml`. The runner-placement rule in
+`scripts/privileged-runner-rule.mjs` is applied by
+`scripts/check-governance-bootstrap-source.mjs` and proven by
+`scripts/check-governance-bootstrap-source.test.mjs`; the runner supervisor
+invariants in `scripts/ops/local-actions-runner.sh` are proven by
+`scripts/local-actions-runner.test.mjs` through the `Runner supervisor spec` job
+in `.github/workflows/code-quality-gates.yml`. Live owner-controlled App, secret,
 ruleset and branch transitions require separate observation; source checks
 do not grant approval or establish production readiness.
 

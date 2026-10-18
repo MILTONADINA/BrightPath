@@ -126,7 +126,7 @@ export function PaymentsTab() {
                     {payment.students?.id ? (
                       <Button
                         variant="ghost"
-                        onClick={() => navigate(`/students/${payment.students?.id}/details`)}
+                        onClick={() => { void navigate(`/students/${payment.students?.id}/details`); }}
                         sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                       >
                         {[payment.students.first_name, payment.students.last_name].filter(Boolean).join(" ") || "N/A"}

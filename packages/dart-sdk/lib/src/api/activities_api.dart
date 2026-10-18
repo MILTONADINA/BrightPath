@@ -224,10 +224,10 @@ class ActivitiesApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> activitiesControllerFindAllActivities({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? category,
     String? status,
@@ -257,7 +257,7 @@ class ActivitiesApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -272,7 +272,7 @@ class ActivitiesApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -1007,10 +1007,10 @@ class ActivitiesApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> activitiesParticipationControllerFindParticipation({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? activityId,
     String? studentId,
@@ -1041,7 +1041,7 @@ class ActivitiesApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -1056,7 +1056,7 @@ class ActivitiesApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -1399,10 +1399,10 @@ class ActivitiesApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> activitiesSessionsControllerFindSessions({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? activityId,
     String? fromDate,
@@ -1433,7 +1433,7 @@ class ActivitiesApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -1448,7 +1448,7 @@ class ActivitiesApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,

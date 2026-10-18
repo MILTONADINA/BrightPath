@@ -28,6 +28,7 @@ import 'package:brightpath_api/src/model/library_controller_create_title201_resp
 import 'package:brightpath_api/src/model/library_controller_find_all_books200_response.dart';
 import 'package:brightpath_api/src/model/library_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/library_controller_register_copy201_response.dart';
+import 'package:brightpath_api/src/model/library_error_response_dto.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_assess_fine201_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_file_appeal201_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_find_fines200_response.dart';
@@ -339,8 +340,8 @@ class LibraryApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCirculationControllerFindBorrowings200Response>>
   libraryCirculationControllerFindBorrowings({
-    num? limit = 25,
-    num? page,
+    int? limit = 25,
+    int? page,
     String? borrowerId,
     String? bookId,
     String? borrowerType,
@@ -370,10 +371,10 @@ class LibraryApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (borrowerId != null)
         r'borrowerId': encodeQueryParameter(
           _serializers,
@@ -967,8 +968,8 @@ class LibraryApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryControllerFindAllBooks200Response>>
   libraryControllerFindAllBooks({
-    num? limit = 25,
-    num? page,
+    int? limit = 25,
+    int? page,
     String? category,
     String? available,
     String? search,
@@ -997,10 +998,10 @@ class LibraryApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (category != null)
         r'category': encodeQueryParameter(
           _serializers,
@@ -1898,8 +1899,8 @@ class LibraryApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryFinesControllerFindFines200Response>>
   libraryFinesControllerFindFines({
-    num? limit = 25,
-    num? page,
+    int? limit = 25,
+    int? page,
     String? studentId,
     String? status,
     CancelToken? cancelToken,
@@ -1927,10 +1928,10 @@ class LibraryApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (studentId != null)
         r'studentId': encodeQueryParameter(
           _serializers,
@@ -2635,7 +2636,7 @@ class LibraryApi {
   Future<Response<LibraryStudentControllerFindReservations200Response>>
   libraryStudentControllerFindReservations({
     String? cursor,
-    num? limit = 25,
+    int? limit = 25,
     String? studentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2668,7 +2669,7 @@ class LibraryApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (studentId != null)
         r'studentId': encodeQueryParameter(
@@ -2740,8 +2741,8 @@ class LibraryApi {
   Future<Response<LibraryCirculationControllerFindBorrowings200Response>>
   libraryStudentControllerFindStudentBorrowings({
     required String studentId,
-    num? limit = 25,
-    num? page,
+    int? limit = 25,
+    int? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2776,10 +2777,10 @@ class LibraryApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2845,7 +2846,7 @@ class LibraryApi {
   Future<Response<LibraryStudentControllerListTitles200Response>>
   libraryStudentControllerListTitles({
     String? cursor,
-    num? limit = 25,
+    int? limit = 25,
     String? search,
     String? category,
     CancelToken? cancelToken,
@@ -2879,7 +2880,7 @@ class LibraryApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (search != null)
         r'search': encodeQueryParameter(

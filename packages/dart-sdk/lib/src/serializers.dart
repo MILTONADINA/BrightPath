@@ -505,6 +505,8 @@ import 'package:brightpath_api/src/model/library_controller_get_stats200_respons
 import 'package:brightpath_api/src/model/library_controller_register_copy201_response.dart';
 import 'package:brightpath_api/src/model/library_copy_response_dto.dart';
 import 'package:brightpath_api/src/model/library_cursor_meta_dto.dart';
+import 'package:brightpath_api/src/model/library_error_response_dto.dart';
+import 'package:brightpath_api/src/model/library_error_response_dto_message.dart';
 import 'package:brightpath_api/src/model/library_fine_appeal_response_dto.dart';
 import 'package:brightpath_api/src/model/library_fine_obligation_response_dto.dart';
 import 'package:brightpath_api/src/model/library_fine_page_response_dto.dart';
@@ -1508,6 +1510,8 @@ part 'serializers.g.dart';
   LibraryControllerRegisterCopy201Response,
   LibraryCopyResponseDto,
   LibraryCursorMetaDto,
+  LibraryErrorResponseDto,
+  LibraryErrorResponseDtoMessage,
   LibraryFineAppealResponseDto,
   LibraryFineObligationResponseDto,
   LibraryFinePageResponseDto,

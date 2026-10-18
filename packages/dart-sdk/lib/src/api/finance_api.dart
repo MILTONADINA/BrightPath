@@ -2425,10 +2425,10 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeFeeStructuresControllerFindAllFeeStructures({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? academicYearId,
     String? gradeLevelId,
@@ -2457,7 +2457,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -2472,7 +2472,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -3805,10 +3805,10 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeHouseholdsControllerList({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3835,7 +3835,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -3850,7 +3850,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -4615,10 +4615,10 @@ class FinanceApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<FinanceInvoicesControllerFindAllInvoices200Response>>
   financeInvoicesControllerFindAllInvoices({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? studentId,
     String? status,
@@ -4650,7 +4650,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -4665,7 +4665,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -6138,10 +6138,10 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financePaymentGatewaysControllerListTransactions({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? status,
     String? invoiceId,
@@ -6170,7 +6170,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -6185,7 +6185,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -6394,10 +6394,10 @@ class FinanceApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<FinancePaymentsControllerFindAllPayments200Response>>
   financePaymentsControllerFindAllPayments({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? studentId,
     String? status,
@@ -6429,7 +6429,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -6444,7 +6444,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -7196,10 +7196,10 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financePaymentsExtraControllerUnreconciledPayments({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -7226,7 +7226,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -7241,7 +7241,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -8412,10 +8412,10 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeReconciliationCandidatesControllerUnmatched({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -8442,7 +8442,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -8457,7 +8457,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -8497,10 +8497,10 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeReconciliationCandidatesControllerUnpaid({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -8527,7 +8527,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -8542,7 +8542,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -9665,10 +9665,10 @@ class FinanceApi {
   Future<Response<FinanceReportsControllerReportByTerm200Response>>
   financeReportsControllerReportByTerm({
     required String termId,
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -9695,7 +9695,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -9710,7 +9710,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -10102,10 +10102,10 @@ class FinanceApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeStudentFinanceControllerGetStudentInvoices({
     required String studentId,
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -10141,7 +10141,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -10156,7 +10156,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -10425,10 +10425,10 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeStudentsControllerListBasic({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -10455,7 +10455,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -10470,7 +10470,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -10511,10 +10511,10 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeStudentsControllerListForStatements({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? schoolId,
     CancelToken? cancelToken,
@@ -10542,7 +10542,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -10557,7 +10557,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -10752,10 +10752,10 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeSubscriptionReadsControllerInvoices({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -10782,7 +10782,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -10797,7 +10797,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,
@@ -10838,10 +10838,10 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeSubscriptionReadsControllerPayments({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? status,
     CancelToken? cancelToken,
@@ -10869,7 +10869,7 @@ class FinanceApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -10884,7 +10884,7 @@ class FinanceApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,

@@ -531,10 +531,10 @@ class StudentsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> studentsControllerFindAll({
-    num? limit = 25,
+    int? limit = 25,
     String? after,
     String? before,
-    num? page,
+    int? page,
     String? sort,
     String? search,
     String? status,
@@ -564,7 +564,7 @@ class StudentsApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
         ),
       if (after != null)
         r'after': encodeQueryParameter(
@@ -579,7 +579,7 @@ class StudentsApi {
           const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort': encodeQueryParameter(
           _serializers,

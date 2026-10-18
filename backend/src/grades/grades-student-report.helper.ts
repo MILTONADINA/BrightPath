@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { learnerGradeVisibilitySql } from './grades-learner-visibility.helper';
+import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
 
 /**
  * DB-side aggregation for the per-student grade card / subject-performance
@@ -28,7 +28,8 @@ export function queryGradeCardAverages(
   studentId: string,
   learnerOnly = false,
 ) {
-  return prisma.$queryRaw<GradeCardRow[]>(Prisma.sql`
+  return requireAssessmentSoftDeleteSchema(() =>
+    prisma.$queryRaw<GradeCardRow[]>(Prisma.sql`
     SELECT g.subject_id AS subject_id,
            COALESCE(s.name, 'Subject') AS name,
            AVG(${PCT}) AS avg_pct
@@ -42,9 +43,28 @@ export function queryGradeCardAverages(
     WHERE g.tenant_id = ${tenantId}::uuid
       AND g.deleted_at IS NULL
       AND g.student_id = ${studentId}::uuid
-      AND ${learnerGradeVisibilitySql(learnerOnly)}
+      AND EXISTS (
+        SELECT 1 FROM assessments a
+        WHERE a.id = g.assessment_id
+          AND a.tenant_id = g.tenant_id
+          AND a.deleted_at IS NULL
+      )
+      AND ${
+        learnerOnly
+          ? Prisma.sql`(
+        g.verified_at IS NOT NULL OR EXISTS (
+          SELECT 1 FROM assessments a
+          WHERE a.id = g.assessment_id
+            AND a.tenant_id = g.tenant_id
+            AND a.deleted_at IS NULL
+            AND a.status = 'released'
+        )
+      )`
+          : Prisma.sql`TRUE`
+      }
     GROUP BY g.subject_id, s.name
-  `);
+  `),
+  );
 }
 
 export interface SubjectTermCell {
@@ -68,7 +88,8 @@ export function querySubjectTermCells(
   studentId: string,
   learnerOnly = false,
 ) {
-  return prisma.$queryRaw<SubjectTermCell[]>(Prisma.sql`
+  return requireAssessmentSoftDeleteSchema(() =>
+    prisma.$queryRaw<SubjectTermCell[]>(Prisma.sql`
     SELECT g.subject_id AS subject_id,
            g.term_id AS term_id,
            g.class_section_id AS class_section_id,
@@ -82,7 +103,26 @@ export function querySubjectTermCells(
     WHERE g.tenant_id = ${tenantId}::uuid
       AND g.deleted_at IS NULL
       AND g.student_id = ${studentId}::uuid
-      AND ${learnerGradeVisibilitySql(learnerOnly)}
+      AND EXISTS (
+        SELECT 1 FROM assessments a
+        WHERE a.id = g.assessment_id
+          AND a.tenant_id = g.tenant_id
+          AND a.deleted_at IS NULL
+      )
+      AND ${
+        learnerOnly
+          ? Prisma.sql`(
+        g.verified_at IS NOT NULL OR EXISTS (
+          SELECT 1 FROM assessments a
+          WHERE a.id = g.assessment_id
+            AND a.tenant_id = g.tenant_id
+            AND a.deleted_at IS NULL
+            AND a.status = 'released'
+        )
+      )`
+          : Prisma.sql`TRUE`
+      }
     GROUP BY g.subject_id, g.term_id, g.class_section_id, s.name
-  `);
+  `),
+  );
 }

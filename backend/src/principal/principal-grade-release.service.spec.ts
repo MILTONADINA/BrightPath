@@ -131,12 +131,28 @@ describe('PrincipalGradeReleaseService', () => {
         deleted_at: null,
         assessments: {
           is: {
+            deleted_at: null,
             classes: {
               is: { organization_id: { in: ['school-a', 'school-b'] } },
             },
           },
         },
       });
+    });
+  });
+
+  it('gradeStats excludes soft-deleted assessments for a tenant-wide actor', async () => {
+    withTenant();
+    mockPrisma.grades.groupBy.mockResolvedValue([]);
+    await service.gradeStats('u-1', 'term-1', {
+      tenantWide: true,
+      organizationIds: [],
+    });
+    expect(mockPrisma.grades.groupBy.mock.calls[0][0].where).toEqual({
+      tenant_id: 't-1',
+      term_id: 'term-1',
+      deleted_at: null,
+      assessments: { is: { deleted_at: null } },
     });
   });
 

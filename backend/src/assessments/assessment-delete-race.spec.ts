@@ -47,7 +47,7 @@ describe('assessment delete/grade creation serialization', () => {
               }
             : null,
         ),
-        deleteMany: jest.fn(async ({ where }: any) => {
+        updateMany: jest.fn(async ({ where }: any) => {
           if (!assessmentLockHeld) await gradeCommitted.promise;
           const count =
             assessmentExists &&
@@ -57,8 +57,6 @@ describe('assessment delete/grade creation serialization', () => {
               : 0;
           if (count === 1) {
             assessmentExists = false;
-            // Mirrors grades.assessment_id ON DELETE CASCADE.
-            grades.splice(0, grades.length);
           }
           return { count };
         }),

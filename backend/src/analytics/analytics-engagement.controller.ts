@@ -17,11 +17,9 @@ import { AuthUser } from '../auth/authenticated-request.interface';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { AnalyticsRevenueByMethodResponse } from './analytics-money-responses.swagger';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
-/**
- * Analytics Engagement Controller (split from AnalyticsMetricsController)
- * Handles attendance, finance, academic top performers, engagement, and class comparisons.
- */
+/** Attendance, finance, top performers, engagement and class comparisons. */
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
 @Controller('analytics')
@@ -134,6 +132,7 @@ export class AnalyticsEngagementController {
   }
 
   @Get('class-comparisons')
+  @ApiAssessmentUnavailable()
   @ApiOperation({ summary: 'Get class-level performance comparisons' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

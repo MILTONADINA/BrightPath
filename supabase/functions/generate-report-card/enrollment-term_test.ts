@@ -40,3 +40,14 @@ Deno.test("the enrolment read does not re-filter on the CURRENT status", () => {
   // history is retained by design.
   assertEquals(enrollmentQuery().includes('.eq("status", "enrolled")'), false);
 });
+
+Deno.test("INV-CONTRACT-031: the grades read excludes tombstoned assessments", () => {
+  const start = source.indexOf('.from("grades")');
+  assert(start >= 0, "the report card must read grades");
+  const end = source.indexOf("Student term report-card grades", start);
+  assert(end > start, "the grades read must be bounded");
+  assert(
+    source.slice(start, end).includes('.is("assessments.deleted_at", null)'),
+    "the inner-joined assessments must be live rows",
+  );
+});

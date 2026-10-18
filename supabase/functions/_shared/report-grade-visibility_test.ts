@@ -38,7 +38,7 @@ Deno.test("student report filters draft marks and remarks before projection", as
   assert(
     body.includes('from "../_shared/report-grade-visibility.ts"') &&
       body.includes("verified_at") &&
-      /assessment:assessments\([^)]*status[^)]*\)/s.test(body),
+      /assessment:assessments!inner\([^)]*status[^)]*\)/s.test(body),
     "student report must select both canonical release signals",
   );
   assert(

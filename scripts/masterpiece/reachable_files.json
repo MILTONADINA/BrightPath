@@ -5005,6 +5005,7 @@
 "backend/src/transport/transport-assign-student-input.helper.ts",
 "backend/src/transport/transport-assignment-decision.helper.ts",
 "backend/src/transport/transport-assignment-idempotency.helper.ts",
+"backend/src/transport/transport-assignment-receipt.helper.ts",
 "backend/src/transport/transport-assignment-scope.helper.ts",
 "backend/src/transport/transport-assignment.helper.ts",
 "backend/src/transport/transport-assignments.controller.ts",

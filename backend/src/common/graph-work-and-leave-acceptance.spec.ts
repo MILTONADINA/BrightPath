@@ -38,6 +38,7 @@ import {
   U2,
   actor,
   createWorld as world,
+  frozenCohort,
   intent,
   refused,
   validates,
@@ -1393,7 +1394,7 @@ describe('graph-work-and-leave acceptance', () => {
       },
       actor(HOD),
     );
-    const cohort = randomUUID();
+    const cohort = frozenCohort(w);
     const draftVersion = String(w.rows('timesheet_versions')[0].id);
     // Given a frozen payroll cohort and unapproved clock data
     // When a payroll time input is submitted from unapproved clock data
@@ -1471,7 +1472,7 @@ describe('graph-work-and-leave acceptance', () => {
       () =>
         w.wl.payroll(
           {
-            cohort_id: randomUUID(),
+            cohort_id: frozenCohort(w),
             staff_id: S1,
             source_kind: 'TIMESHEET',
             source_id: approvedId,
@@ -1618,7 +1619,7 @@ describe('graph-work-and-leave acceptance', () => {
       () =>
         w.wl.payroll(
           {
-            cohort_id: randomUUID(),
+            cohort_id: frozenCohort(w),
             staff_id: S2,
             source_kind: 'LEAVE',
             source_id: cancelledLater,
@@ -1685,7 +1686,7 @@ describe('graph-work-and-leave acceptance', () => {
     );
     const monthInput = await w.wl.payroll(
       {
-        cohort_id: randomUUID(),
+        cohort_id: frozenCohort(w),
         staff_id: S1,
         source_kind: 'TIMESHEET',
         source_id: marchVersion,

@@ -68,6 +68,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS organizations_tenant_id_id_uq
   ON public.organizations (tenant_id, id);
 CREATE UNIQUE INDEX IF NOT EXISTS staff_tenant_org_id_uq
   ON public.staff (tenant_id, organization_id, id);
+-- Work-and-leave history references the employee by (tenant, id) only: each
+-- history row keeps the leaf it was recorded under in its own organization_id
+-- column, while staff.organization_id stays free to change on a transfer.
+CREATE UNIQUE INDEX IF NOT EXISTS staff_tenant_id_id_uq
+  ON public.staff (tenant_id, id);
 CREATE UNIQUE INDEX IF NOT EXISTS staff_leave_requests_tenant_id_id_uq
   ON public.staff_leave_requests (tenant_id, id);
 
@@ -272,8 +277,8 @@ CREATE TABLE IF NOT EXISTS public.employment_term_versions (
     AND (notice_ref IS NULL OR public.wl_is_reference(notice_ref))
   ),
   CONSTRAINT employment_term_versions_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT employment_term_versions_version_uq UNIQUE (tenant_id, staff_id, version),
   CONSTRAINT employment_term_versions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT employment_term_versions_no_overlap
@@ -311,8 +316,8 @@ CREATE TABLE IF NOT EXISTS public.employment_notice_acknowledgements (
   intent_id        uuid NOT NULL,
   request_digest   text NOT NULL,
   CONSTRAINT employment_notice_ack_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT employment_notice_ack_kind_uq UNIQUE (term_version_id, kind),
   CONSTRAINT employment_notice_ack_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT employment_notice_acknowledgements_term_version_id_fk
@@ -363,8 +368,8 @@ CREATE TABLE IF NOT EXISTS public.work_schedule_versions (
         AND publish_intent_id IS NOT NULL AND publish_digest IS NOT NULL)
   ),
   CONSTRAINT work_schedule_versions_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT work_schedule_versions_version_uq UNIQUE (tenant_id, staff_id, version),
   CONSTRAINT work_schedule_versions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT work_schedule_versions_publish_intent_uq UNIQUE (tenant_id, publish_intent_id),
@@ -439,8 +444,8 @@ CREATE TABLE IF NOT EXISTS public.time_observations (
   intent_id              uuid NOT NULL,
   request_digest         text NOT NULL,
   CONSTRAINT time_observations_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT time_observations_capability_fk
     FOREIGN KEY (tenant_id, organization_id, capture_capability_id)
     REFERENCES public.capture_capabilities (tenant_id, organization_id, id),
@@ -512,8 +517,8 @@ CREATE TABLE IF NOT EXISTS public.timesheets (
   created_at       timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT timesheets_period_chk CHECK (period_end >= period_start AND period_end - period_start <= 62),
   CONSTRAINT timesheets_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT timesheets_period_uq UNIQUE (tenant_id, staff_id, period_start, period_end),
   CONSTRAINT timesheets_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT timesheets_tenant_id_id_uq UNIQUE (tenant_id, id),
@@ -545,8 +550,8 @@ CREATE TABLE IF NOT EXISTS public.timesheet_versions (
   ),
   CONSTRAINT timesheet_versions_separation_chk CHECK (approved_by IS NULL OR approved_by <> subject_user_id),
   CONSTRAINT timesheet_versions_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT timesheet_versions_version_uq UNIQUE (timesheet_id, version),
   CONSTRAINT timesheet_versions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT timesheet_versions_timesheet_id_fk
@@ -698,8 +703,8 @@ CREATE TABLE IF NOT EXISTS public.leave_request_versions (
   created_at        timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT leave_request_versions_dates_chk CHECK (end_date >= start_date),
   CONSTRAINT leave_request_versions_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT leave_request_versions_version_uq UNIQUE (leave_request_id, version),
   CONSTRAINT leave_request_versions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT leave_request_versions_leave_request_id_fk
@@ -734,8 +739,8 @@ CREATE TABLE IF NOT EXISTS public.leave_decisions (
   created_at                timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT leave_decisions_separation_chk CHECK (decided_by <> requested_by_user_id OR decision = 'CANCELLED'),
   CONSTRAINT leave_decisions_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT leave_decisions_one_per_version_uq UNIQUE (leave_request_version_id),
   CONSTRAINT leave_decisions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT leave_decisions_leave_request_id_fk
@@ -780,8 +785,8 @@ CREATE TABLE IF NOT EXISTS public.leave_balance_ledger (
   ),
   CONSTRAINT leave_balance_ledger_legacy_chk CHECK (entry_type <> 'OPENING_LEGACY' OR provenance = 'LEGACY'),
   CONSTRAINT leave_balance_ledger_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT leave_balance_ledger_intent_uq UNIQUE (tenant_id, staff_id, intent_id),
   CONSTRAINT leave_balance_ledger_policy_version_id_fk
     FOREIGN KEY (tenant_id, policy_version_id)
@@ -818,8 +823,8 @@ CREATE TABLE IF NOT EXISTS public.leave_evidence (
     AND public.wl_is_reference(evidence_ref)
   ),
   CONSTRAINT leave_evidence_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT leave_evidence_category_uq UNIQUE (leave_request_id, category),
   CONSTRAINT leave_evidence_leave_request_id_fk
     FOREIGN KEY (tenant_id, leave_request_id, organization_id, staff_id)
@@ -849,8 +854,8 @@ CREATE TABLE IF NOT EXISTS public.manual_emergency_leave_records (
   CONSTRAINT manual_emergency_leave_dates_chk CHECK (end_date >= start_date),
   CONSTRAINT manual_emergency_leave_reconciled_chk CHECK ((reconciled_request_id IS NULL) = (reconciled_at IS NULL)),
   CONSTRAINT manual_emergency_leave_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT manual_emergency_leave_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT manual_emergency_leave_records_reconciled_request_id_fk
     FOREIGN KEY (tenant_id, reconciled_request_id, organization_id, staff_id)
@@ -901,8 +906,8 @@ CREATE TABLE IF NOT EXISTS public.performance_assessments (
   current_version  integer NOT NULL DEFAULT 1 CHECK (current_version >= 1),
   created_at       timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT performance_assessments_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT performance_assessments_tenant_id_id_uq UNIQUE (tenant_id, id),
   CONSTRAINT performance_assessments_scope_uq UNIQUE (tenant_id, id, organization_id, staff_id)
 );
@@ -929,8 +934,8 @@ CREATE TABLE IF NOT EXISTS public.performance_assessment_versions (
   CONSTRAINT performance_assessment_separation_chk CHECK (assessor_user_id <> subject_user_id),
   CONSTRAINT performance_assessment_correction_chk CHECK (corrects_version IS NULL OR corrects_version < version),
   CONSTRAINT performance_assessment_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT performance_assessment_version_uq UNIQUE (assessment_id, version),
   CONSTRAINT performance_assessment_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT performance_assessment_versions_assessment_id_fk
@@ -1031,8 +1036,8 @@ CREATE TABLE IF NOT EXISTS public.performance_responses (
   request_digest      text NOT NULL,
   created_at          timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT performance_responses_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
   CONSTRAINT performance_responses_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT performance_responses_assessment_id_fk
     FOREIGN KEY (tenant_id, assessment_id, organization_id, staff_id)
@@ -1042,6 +1047,26 @@ DROP TRIGGER IF EXISTS performance_responses_guard ON public.performance_respons
 CREATE TRIGGER performance_responses_guard
   BEFORE UPDATE OR DELETE ON public.performance_responses
   FOR EACH ROW EXECUTE FUNCTION public.wl_forbid_mutation();
+
+-- ---------------------------------------------------------------------------
+-- Payroll cohort: the authoritative, tenant- and leaf-scoped target of a payroll
+-- time input. Payroll (BPA-PAYROLL) owns creating and freezing cohorts; this
+-- feature only admits inputs into a FROZEN one, so an unknown, foreign-leaf or
+-- still-open cohort id is refused (foreign key plus guard below).
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.payroll_cohorts (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id       uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
+  organization_id uuid NOT NULL,
+  status          text NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'FROZEN')),
+  frozen_at       timestamptz,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT payroll_cohorts_frozen_chk CHECK ((status = 'FROZEN') = (frozen_at IS NOT NULL)),
+  CONSTRAINT payroll_cohorts_organization_fk
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id),
+  CONSTRAINT payroll_cohorts_scope_uq UNIQUE (tenant_id, organization_id, id)
+);
 
 -- ---------------------------------------------------------------------------
 -- Payroll time input (BP-PAYROLL-TIME-INPUT-001)
@@ -1068,8 +1093,11 @@ CREATE TABLE IF NOT EXISTS public.payroll_time_inputs (
     OR (source_kind = 'LEAVE' AND source_leave_decision_id IS NOT NULL AND source_timesheet_version_id IS NULL AND unit = 'DAYS')
   ),
   CONSTRAINT payroll_time_inputs_staff_fk
-    FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id),
+    FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id),
+  CONSTRAINT payroll_time_inputs_cohort_fk
+    FOREIGN KEY (tenant_id, organization_id, cohort_id)
+    REFERENCES public.payroll_cohorts (tenant_id, organization_id, id),
   CONSTRAINT payroll_time_inputs_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT payroll_time_inputs_source_timesheet_version_id_fk
     FOREIGN KEY (tenant_id, source_timesheet_version_id, organization_id, staff_id)
@@ -1101,6 +1129,17 @@ AS $$
 DECLARE
   src_ok boolean;
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM public.payroll_cohorts c
+     WHERE c.id = NEW.cohort_id
+       AND c.tenant_id = NEW.tenant_id
+       AND c.organization_id = NEW.organization_id
+       AND c.status = 'FROZEN'
+  ) THEN
+    RAISE EXCEPTION 'payroll admits inputs only into a frozen cohort of the same tenant and leaf'
+      USING ERRCODE = 'check_violation';
+  END IF;
   IF NEW.source_kind = 'TIMESHEET' THEN
     PERFORM 1
       FROM public.timesheet_versions v
@@ -1154,6 +1193,58 @@ DROP TRIGGER IF EXISTS payroll_time_inputs_guard ON public.payroll_time_inputs;
 CREATE TRIGGER payroll_time_inputs_guard
   BEFORE UPDATE OR DELETE ON public.payroll_time_inputs
   FOR EACH ROW EXECUTE FUNCTION public.wl_forbid_mutation();
+
+-- A NEW row is recorded under the employee's CURRENT leaf. The foreign keys to
+-- staff no longer carry the leaf (a transfer must be able to move
+-- staff.organization_id past the history), so this insert-only guard keeps the
+-- rule for writes; a row already recorded keeps the leaf it was written under.
+CREATE OR REPLACE FUNCTION public.wl_staff_current_leaf_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM public.staff s
+     WHERE s.id = NEW.staff_id
+       AND s.tenant_id = NEW.tenant_id
+       AND s.organization_id = NEW.organization_id
+  ) THEN
+    RAISE EXCEPTION 'a new % row is recorded under the employee''s current leaf', TG_TABLE_NAME
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS employment_term_versions_leaf_guard ON public.employment_term_versions;
+CREATE TRIGGER employment_term_versions_leaf_guard
+  BEFORE INSERT ON public.employment_term_versions
+  FOR EACH ROW EXECUTE FUNCTION public.wl_staff_current_leaf_guard();
+DROP TRIGGER IF EXISTS work_schedule_versions_leaf_guard ON public.work_schedule_versions;
+CREATE TRIGGER work_schedule_versions_leaf_guard
+  BEFORE INSERT ON public.work_schedule_versions
+  FOR EACH ROW EXECUTE FUNCTION public.wl_staff_current_leaf_guard();
+DROP TRIGGER IF EXISTS time_observations_leaf_guard ON public.time_observations;
+CREATE TRIGGER time_observations_leaf_guard
+  BEFORE INSERT ON public.time_observations
+  FOR EACH ROW EXECUTE FUNCTION public.wl_staff_current_leaf_guard();
+DROP TRIGGER IF EXISTS timesheets_leaf_guard ON public.timesheets;
+CREATE TRIGGER timesheets_leaf_guard
+  BEFORE INSERT ON public.timesheets
+  FOR EACH ROW EXECUTE FUNCTION public.wl_staff_current_leaf_guard();
+DROP TRIGGER IF EXISTS performance_assessments_leaf_guard ON public.performance_assessments;
+CREATE TRIGGER performance_assessments_leaf_guard
+  BEFORE INSERT ON public.performance_assessments
+  FOR EACH ROW EXECUTE FUNCTION public.wl_staff_current_leaf_guard();
+DROP TRIGGER IF EXISTS manual_emergency_leave_records_leaf_guard ON public.manual_emergency_leave_records;
+CREATE TRIGGER manual_emergency_leave_records_leaf_guard
+  BEFORE INSERT ON public.manual_emergency_leave_records
+  FOR EACH ROW EXECUTE FUNCTION public.wl_staff_current_leaf_guard();
+DROP TRIGGER IF EXISTS payroll_time_inputs_leaf_guard ON public.payroll_time_inputs;
+CREATE TRIGGER payroll_time_inputs_leaf_guard
+  BEFORE INSERT ON public.payroll_time_inputs
+  FOR EACH ROW EXECUTE FUNCTION public.wl_staff_current_leaf_guard();
 
 -- ---------------------------------------------------------------------------
 -- Backfill (idempotent). Legacy balances become LEGACY ledger openings (latest
@@ -1298,6 +1389,12 @@ DROP POLICY IF EXISTS performance_responses_no_client_access ON public.performan
 CREATE POLICY performance_responses_no_client_access ON public.performance_responses
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 
+ALTER TABLE public.payroll_cohorts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.payroll_cohorts FROM anon, authenticated;
+DROP POLICY IF EXISTS payroll_cohorts_no_client_access ON public.payroll_cohorts;
+CREATE POLICY payroll_cohorts_no_client_access ON public.payroll_cohorts
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
 ALTER TABLE public.payroll_time_inputs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.payroll_time_inputs FROM anon, authenticated;
 DROP POLICY IF EXISTS payroll_time_inputs_no_client_access ON public.payroll_time_inputs;
@@ -1362,7 +1459,7 @@ ON CONFLICT (key) DO NOTHING;
 -- constraints) and replaces the policies of both legacy leave tables, all
 -- undone or noted below.
 --
---   DROP TABLE IF EXISTS public.payroll_time_inputs, public.performance_responses,
+--   DROP TABLE IF EXISTS public.payroll_time_inputs, public.payroll_cohorts, public.performance_responses,
 --     public.performance_assessment_versions, public.performance_assessments,
 --     public.performance_criteria_versions, public.manual_emergency_leave_records,
 --     public.leave_evidence, public.leave_balance_ledger, public.leave_decisions,
@@ -1394,7 +1491,8 @@ ON CONFLICT (key) DO NOTHING;
 --    value is changed.)
 --   DROP INDEX IF EXISTS public.staff_leave_requests_scope_uq,
 --     public.staff_leave_requests_tenant_id_id_uq,
---     public.staff_tenant_org_id_uq, public.organizations_tenant_id_id_uq;
+--     public.staff_tenant_id_id_uq, public.staff_tenant_org_id_uq,
+--     public.organizations_tenant_id_id_uq;
 --   (run after the tables and staff_leave_requests_scope_fk above are gone: they
 --    are the foreign-key targets of these indexes)
 --   DROP EXTENSION IF EXISTS btree_gist;

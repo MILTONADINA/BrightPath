@@ -4317,6 +4317,7 @@ model staff {
 
   @@unique([tenant_id, staff_number])
   @@unique([tenant_id, organization_id, id], map: "staff_tenant_org_id_uq")
+  @@unique([tenant_id, id], map: "staff_tenant_id_id_uq")
   @@index([created_at(sort: Desc)], map: "idx_staff_created_at")
   @@index([tenant_id, employment_status], map: "idx_staff_status")
   @@index([organization_id, employee_type], map: "idx_staff_type")
@@ -8374,6 +8375,18 @@ model performance_responses {
   created_at         DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "performance_responses_intent_uq")
+  @@schema("public")
+}
+
+model payroll_cohorts {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  status          String    @default("OPEN")
+  frozen_at       DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "payroll_cohorts_scope_uq")
   @@schema("public")
 }
 

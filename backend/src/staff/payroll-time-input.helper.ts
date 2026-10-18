@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   PAYROLL_ROLES,
   PayrollTimeInputDto,
+  WorkLeaveException,
   type WlActor,
 } from './dto/work-and-leave.dto';
 import {
@@ -77,6 +78,7 @@ export class PayrollTimeInputHelper {
                 replayed: true,
               };
             }
+            await this.assertFrozenCohort(tx, scope, dto.cohort_id);
             const source = await this.payrollSource(tx, actor, subject, dto);
             const existing = await readWorkLeaveSet(
               'payroll inputs of the employee in the cohort',
@@ -172,6 +174,29 @@ export class PayrollTimeInputHelper {
         ],
       },
     );
+  }
+
+  /**
+   * The target is an authoritative cohort of this tenant and leaf, and frozen:
+   * an unknown or foreign id is not found, an open cohort is refused.
+   */
+  private async assertFrozenCohort(
+    tx: Tx,
+    scope: { tenant_id: string; organization_id: string },
+    cohortId: string,
+  ): Promise<void> {
+    const cohort = await tx.payroll_cohorts.findFirst({
+      where: { ...scope, id: cohortId },
+      select: { status: true },
+    });
+    if (!cohort) throw this.k.notFound();
+    if (cohort.status !== 'FROZEN') {
+      throw new WorkLeaveException(
+        WL_CODES.PAYROLL_COHORT_NOT_FROZEN,
+        409,
+        'Time is admitted only into a frozen payroll cohort.',
+      );
+    }
   }
 
   private async payrollSource(

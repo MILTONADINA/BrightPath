@@ -11,6 +11,7 @@ import {
   U1,
   UT,
   actorIn,
+  frozenCohort,
   intent,
   type World,
 } from './work-and-leave-memory-db';
@@ -333,7 +334,7 @@ export const OPERATIONS: Array<[string, Call]> = [
     (w, a, i) =>
       w.wl.payroll(
         {
-          cohort_id: randomUUID(),
+          cohort_id: frozenCohort(w, 'FROZEN', i.org, undefined, i.tenant),
           staff_id: i.staff,
           source_kind: 'LEAVE',
           source_id: i.decision,

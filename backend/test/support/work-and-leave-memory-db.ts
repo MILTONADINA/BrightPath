@@ -688,6 +688,24 @@ export function createWorld(): World {
   };
 }
 
+/** Seed a payroll cohort of the leaf (frozen unless stated) and return its id. */
+export function frozenCohort(
+  w: World,
+  status: 'FROZEN' | 'OPEN' = 'FROZEN',
+  organizationId: string = O1,
+  id: string = randomUUID(),
+  tenantId: string = T,
+): string {
+  w.rows('payroll_cohorts').push({
+    id,
+    tenant_id: tenantId,
+    organization_id: organizationId,
+    status,
+    frozen_at: status === 'FROZEN' ? new Date() : null,
+  });
+  return id;
+}
+
 /** Run a call that must be refused with the given status (and code). */
 export async function refused(
   call: () => Promise<unknown>,

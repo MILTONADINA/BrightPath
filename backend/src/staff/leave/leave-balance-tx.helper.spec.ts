@@ -29,6 +29,7 @@ import {
   U1,
   actor,
   createWorld,
+  frozenCohort,
   intent,
   refused,
   uniqueError,
@@ -748,7 +749,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
       },
       actor(ADMIN),
     );
-    const cohort = randomUUID();
+    const cohort = frozenCohort(w);
     const pending = await w.leave.createRequest(
       {
         tenant_id: T,
@@ -879,7 +880,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
       () =>
         w.wl.payroll(
           {
-            cohort_id: randomUUID(),
+            cohort_id: frozenCohort(w),
             staff_id: S1,
             source_kind: 'LEAVE',
             source_id: approvedThenCancelled,

@@ -55,6 +55,7 @@ const NEW_TABLES = [
   "performance_assessments",
   "performance_assessment_versions",
   "performance_responses",
+  "payroll_cohorts",
   "payroll_time_inputs",
 ];
 const LEGACY_TABLES = ["staff_leave_requests", "staff_leave_balances"];
@@ -457,11 +458,12 @@ test("#BPA-43 employment terms: overlap is excluded, a correction supersedes fir
       `DELETE FROM public.employment_term_versions WHERE id = '${second.id}'`,
       "23000",
     );
-    // a version must name a staff member of the SAME tenant and leaf
+    // a NEW version is recorded under the employee's current leaf
     await refused(
       database,
       term(9, "2030-01-01", null, { organization_id: O2 }).sql,
-      "23503",
+      "23514",
+      /current leaf/,
     );
   });
 });
@@ -732,13 +734,24 @@ async function decide(database, staff, requestId, decision, days, expectVersion)
   return decisionId;
 }
 
+const COHORT = "ca000000-0000-0000-0000-000000000001";
+const cohort = (extra = {}) =>
+  insert("payroll_cohorts", {
+    id: COHORT,
+    tenant_id: T,
+    organization_id: O1,
+    status: "FROZEN",
+    frozen_at: "2026-04-01T00:00:00Z",
+    ...extra,
+  });
+
 const payroll = (extra) =>
   insert("payroll_time_inputs", {
     id: next(),
     tenant_id: T,
     organization_id: O1,
     staff_id: S1,
-    cohort_id: next(),
+    cohort_id: COHORT,
     policy_ref: "CALC-1",
     created_by: MGR,
     intent_id: next(),
@@ -748,6 +761,7 @@ const payroll = (extra) =>
 
 test("#BPA-43 payroll admits a leave decision only while its request still stands on it (cancel-after-approve is refused)", async () => {
   await withMigrated(async (database) => {
+    await database.exec(cohort());
     const leaveInput = (source, extra = {}) =>
       payroll({
         source_kind: "LEAVE",
@@ -790,6 +804,7 @@ test("#BPA-43 payroll admits a leave decision only while its request still stand
 
 test("#BPA-43 payroll admits only the approved CURRENT timesheet version, in minutes up to a full period", async () => {
   await withMigrated(async (database) => {
+    await database.exec(cohort());
     const sheet = next();
     const headSql = insert("timesheets", {
       id: sheet,
@@ -831,8 +846,11 @@ test("#BPA-43 payroll admits only the approved CURRENT timesheet version, in min
     // a head is created with its version 1 in one transaction, as the backend does
     await database.exec(`BEGIN; ${headSql}; ${draft.sql}; COMMIT;`);
     await database.exec(approved.sql);
-    const timesheetInput = (source, quantity = 10560) =>
+    const COHORT2 = "ca000000-0000-0000-0000-000000000003";
+    await database.exec(cohort({ id: COHORT2 }));
+    const timesheetInput = (source, quantity = 10560, cohortId = COHORT) =>
       payroll({
+        cohort_id: cohortId,
         source_kind: "TIMESHEET",
         source_timesheet_version_id: source,
         unit: "MINUTES",
@@ -844,7 +862,7 @@ test("#BPA-43 payroll admits only the approved CURRENT timesheet version, in min
     await database.exec(`UPDATE public.timesheets SET current_version = 2 WHERE id = '${sheet}'`);
     // a normal month (22 x 480 = 10,560 minutes) and a full 62-day period fit the column
     await database.exec(timesheetInput(approved.id, 10560));
-    await database.exec(timesheetInput(approved.id, 89280));
+    await database.exec(timesheetInput(approved.id, 89280, COHORT2));
     // a correction moves the head on: the approved version is superseded
     const corrected = version(3, "CORRECTED");
     await database.exec(corrected.sql);
@@ -858,6 +876,123 @@ test("#BPA-43 payroll admits only the approved CURRENT timesheet version, in min
     );
     await refused(database, version(5, "APPROVED").sql, "23514");
     await refused(database, version(6, "DRAFT", approval).sql, "23514");
+  });
+});
+
+test("#BPA-43 payroll admits an input only into a frozen cohort of the same tenant and leaf", async () => {
+  await withMigrated(async (database) => {
+    const sheet = next();
+    const draftId = next();
+    const approvedId = next();
+    const version = (id, v, state, extra = {}) =>
+      insert("timesheet_versions", {
+        id,
+        tenant_id: T,
+        organization_id: O1,
+        timesheet_id: sheet,
+        staff_id: S1,
+        subject_user_id: U1,
+        version: v,
+        state,
+        entries: "[]",
+        flags: "{}",
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+        ...extra,
+      });
+    await database.exec(
+      `BEGIN; ${insert("timesheets", {
+        id: sheet,
+        tenant_id: T,
+        organization_id: O1,
+        staff_id: S1,
+        period_start: "2026-03-02",
+        period_end: "2026-03-31",
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+      })}; ${version(draftId, 1, "DRAFT")}; COMMIT;`,
+    );
+    await database.exec(
+      version(approvedId, 2, "APPROVED", {
+        approved_by: MGR,
+        approved_at: "2026-04-02T09:00:00Z",
+      }),
+    );
+    await database.exec(`UPDATE public.timesheets SET current_version = 2 WHERE id = '${sheet}'`);
+    const input = (extra = {}) =>
+      payroll({
+        source_kind: "TIMESHEET",
+        source_timesheet_version_id: approvedId,
+        unit: "MINUTES",
+        quantity: 480,
+        ...extra,
+      });
+    // a fabricated cohort id, no cohort row at all
+    await refused(database, input(), "23514", /frozen cohort/);
+    // an OPEN cohort of the right leaf is not frozen
+    await database.exec(cohort({ status: "OPEN", frozen_at: null }));
+    await refused(database, input(), "23514", /frozen cohort/);
+    // a frozen cohort of the sibling leaf is not this leaf's cohort
+    const other = "ca000000-0000-0000-0000-000000000002";
+    await database.exec(
+      cohort({ id: other, organization_id: O2, status: "FROZEN", frozen_at: "2026-04-01T00:00:00Z" }),
+    );
+    await refused(database, input({ cohort_id: other }), "23514", /frozen cohort/);
+    // freezing the cohort admits the input
+    await database.exec(
+      `UPDATE public.payroll_cohorts SET status = 'FROZEN', frozen_at = now() WHERE id = '${COHORT}'`,
+    );
+    await database.exec(input());
+  });
+});
+
+test("#BPA-43 a staff transfer is not blocked by the work-and-leave history of the employee", async () => {
+  await withMigrated(async (database) => {
+    await database.exec(
+      insert("employment_term_versions", {
+        id: next(),
+        tenant_id: T,
+        organization_id: O1,
+        staff_id: S1,
+        version: 1,
+        effective_from: "2026-01-01",
+        effective_to: "2026-05-31",
+        reason: "Hired",
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+      }),
+    );
+    await database.exec(
+      `UPDATE public.staff SET organization_id = '${O2}' WHERE id = '${S1}'`,
+    );
+    assert.equal(
+      await scalar(
+        database,
+        `SELECT organization_id FROM public.employment_term_versions WHERE staff_id = '${S1}'`,
+      ),
+      O1,
+    );
+    const term2 = (organization_id, tenant_id = T, staff_id = S1) =>
+      insert("employment_term_versions", {
+        id: next(),
+        tenant_id,
+        organization_id,
+        staff_id,
+        version: 2,
+        effective_from: "2026-06-01",
+        reason: "Transferred",
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+      });
+    // a new row is recorded under the CURRENT leaf, never the old one
+    await refused(database, term2(O1), "23514", /current leaf/);
+    // and never against a staff row of another tenant
+    await refused(database, term2(O1, T2, S2), "23514", /current leaf/);
+    await database.exec(term2(O2));
   });
 });
 

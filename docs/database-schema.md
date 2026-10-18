@@ -278,7 +278,8 @@ are proved on PostgreSQL by `supabase/migrations/tests/bpa_work_and_leave.test.m
 | `leave_evidence` | Restricted partition: category plus a typed reference, no URL column | `wl_is_reference`; one row per category per request |
 | `manual_emergency_leave_records` | The paper procedure during an outage, minimum identity, reconciled exactly once | reconcile-once trigger; `wl_is_reference` on `paper_ref` |
 | `performance_criteria_versions`, `performance_assessments`, `performance_assessment_versions`, `performance_responses` | Published criteria, assessments with the exact criteria and source versions (each marked `verified` or not), the employee response and appeal | no foreign key to pay, promotion, discipline or termination tables; health, protected-trait and opaque-analytic sources refused; assessor differs from subject |
-| `payroll_time_inputs` | Approved, versioned time admitted into a frozen cohort; later corrections are adjustments | trigger: the source must be APPROVED and CURRENT (the head's current timesheet version, or the leave decision the request still stands on: no later decision or cancellation); one input per cohort, staff and kind unless it adjusts another |
+| `payroll_cohorts` | The authoritative, tenant- and leaf-scoped target of a payroll input; payroll (BPA-PAYROLL) creates and freezes it | status OPEN/FROZEN with a `frozen_at` CHECK; no client access |
+| `payroll_time_inputs` | Approved, versioned time admitted into a frozen cohort; later corrections are adjustments | foreign key to `payroll_cohorts` on (tenant, leaf, cohort) and a guard that the cohort is FROZEN; trigger: the source must be APPROVED and CURRENT (the head's current timesheet version, or the leave decision the request still stands on: no later decision or cancellation); one input per cohort, staff and kind unless it adjusts another |
 
 Changed legacy tables (expand only; nothing is dropped or rewritten):
 

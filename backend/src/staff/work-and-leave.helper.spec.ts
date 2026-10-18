@@ -7,7 +7,9 @@ import {
   ADMIN,
   ADMIN_X,
   HOD,
+  HOD2,
   O1,
+  O2,
   HQ,
   HRU,
   S1,
@@ -20,6 +22,7 @@ import {
   U2,
   actor,
   createWorld,
+  frozenCohort,
   intent,
   refused,
   uniqueError,
@@ -1560,6 +1563,73 @@ describe('WorkAndLeaveHelper', () => {
       );
     });
 
+    it('lets only the employee and the recorded assessor read: another manager of the same leaf sees not found', async () => {
+      const w = createWorld();
+      await setup(w);
+      const made = await w.helper.recordAssessment(actor(HOD), assess());
+
+      // HOD2 (a second head of department of O1) and the principal HQ hold
+      // manager roles on the leaf but did not record this assessment
+      await refused(
+        () => w.helper.getAssessment(actor(HOD2), made.assessment_id),
+        404,
+      );
+      await refused(
+        () => w.helper.getAssessment(actor(HQ), made.assessment_id),
+        404,
+      );
+      await expect(
+        w.helper.getAssessment(actor(HOD), made.assessment_id),
+      ).resolves.toMatchObject({ assessment_id: made.assessment_id });
+      await expect(
+        w.helper.getAssessment(actor(U1), made.assessment_id),
+      ).resolves.toMatchObject({ assessment_id: made.assessment_id });
+    });
+
+    it('recognises the employee by the legacy staff.profile_id as well as user_id', async () => {
+      const w = createWorld();
+      await setup(w);
+      // the staff row is keyed by profile_id; the head stores another user id
+      const row = w.rows('staff')[0];
+      row.user_id = randomUUID();
+      row.profile_id = U1;
+      const made = await w.helper.recordAssessment(actor(HOD), assess());
+      expect(w.rows('performance_assessments')[0].subject_user_id).not.toBe(U1);
+
+      await expect(
+        w.helper.getAssessment(actor(U1), made.assessment_id),
+      ).resolves.toMatchObject({ can_respond: true });
+      await expect(
+        w.helper.respondToAssessment(
+          actor(U1),
+          made.assessment_id,
+          'RESPONSE',
+          {
+            assessment_version: 1,
+            kind: 'RESPONSE',
+            body: 'My view',
+            intent_id: intent(),
+          },
+        ),
+      ).resolves.toMatchObject({ kind: 'RESPONSE' });
+      // a stranger is still not the employee
+      await refused(
+        () =>
+          w.helper.respondToAssessment(
+            actor(U2),
+            made.assessment_id,
+            'RESPONSE',
+            {
+              assessment_version: 1,
+              kind: 'RESPONSE',
+              body: 'Not mine',
+              intent_id: intent(),
+            },
+          ),
+        404,
+      );
+    });
+
     it('lets only the assessed employee respond; replays, conflicts and races are explicit', async () => {
       const w = createWorld();
       await setup(w);
@@ -1663,6 +1733,11 @@ describe('WorkAndLeaveHelper', () => {
 
   describe('payroll time input', () => {
     const cohort = randomUUID();
+    const createCohortWorld = (): World => {
+      const w = createWorld();
+      frozenCohort(w, 'FROZEN', O1, cohort);
+      return w;
+    };
     const input = (
       source_id: string,
       extra: Partial<D.PayrollTimeInputDto> = {},
@@ -1716,7 +1791,7 @@ describe('WorkAndLeaveHelper', () => {
     };
 
     it('replays the same intent, refuses a changed payload and returns the winner of a race', async () => {
-      const w = createWorld();
+      const w = createCohortWorld();
       const version = await approvedVersion(w);
       const dto = input(version);
       const first = await w.helper.admitPayrollTimeInput(actor(ADMIN), dto);
@@ -1754,7 +1829,7 @@ describe('WorkAndLeaveHelper', () => {
     });
 
     it('fails closed when the head of the timesheet version is missing', async () => {
-      const w = createWorld();
+      const w = createCohortWorld();
       const version = await approvedVersion(w);
       answer(w, 'timesheets', 'findFirst', null);
 
@@ -1766,7 +1841,7 @@ describe('WorkAndLeaveHelper', () => {
     });
 
     it('refuses to decide on a truncated read of the inputs already in the cohort', async () => {
-      const w = createWorld();
+      const w = createCohortWorld();
       const version = await approvedVersion(w);
       answer(
         w,
@@ -1787,8 +1862,47 @@ describe('WorkAndLeaveHelper', () => {
       expect(w.rows('payroll_time_inputs')).toEqual([]);
     });
 
+    it('admits only into a frozen payroll cohort of the same tenant and leaf', async () => {
+      const w = createCohortWorld();
+      const version = await approvedVersion(w);
+      const open = frozenCohort(w, 'OPEN');
+      const foreign = frozenCohort(w, 'FROZEN', O2);
+
+      // a fabricated cohort id and a cohort of another leaf do not exist for this caller
+      await refused(
+        () =>
+          w.helper.admitPayrollTimeInput(
+            actor(ADMIN),
+            input(version, { cohort_id: randomUUID() }),
+          ),
+        404,
+      );
+      await refused(
+        () =>
+          w.helper.admitPayrollTimeInput(
+            actor(ADMIN),
+            input(version, { cohort_id: foreign }),
+          ),
+        404,
+      );
+      // a real cohort that is not frozen yet is refused as such
+      await refused(
+        () =>
+          w.helper.admitPayrollTimeInput(
+            actor(ADMIN),
+            input(version, { cohort_id: open }),
+          ),
+        409,
+        WL_CODES.PAYROLL_COHORT_NOT_FROZEN,
+      );
+      expect(w.rows('payroll_time_inputs')).toEqual([]);
+      await expect(
+        w.helper.admitPayrollTimeInput(actor(ADMIN), input(version)),
+      ).resolves.toMatchObject({ source_kind: 'TIMESHEET' });
+    });
+
     it('refuses an unknown source, an unknown adjusted input, a source of another employee and another school', async () => {
-      const w = createWorld();
+      const w = createCohortWorld();
       const version = await approvedVersion(w);
 
       await refused(
@@ -1868,7 +1982,7 @@ describe('WorkAndLeaveHelper', () => {
     };
 
     it('reads the approved days of a leave decision, never a requested figure', async () => {
-      const w = createWorld();
+      const w = createCohortWorld();
       const decision = decided(w, { version: 2, status: 'approved' });
 
       await expect(
@@ -1880,7 +1994,7 @@ describe('WorkAndLeaveHelper', () => {
     });
 
     it('refuses a leave decision its request has moved past, or whose request cannot be read', async () => {
-      const w = createWorld();
+      const w = createCohortWorld();
       for (const head of [
         { version: 3, status: 'cancelled' }, // approved, then cancelled
         { version: 3, status: 'approved' }, // a later decision moved the head on

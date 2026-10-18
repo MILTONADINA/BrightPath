@@ -383,6 +383,27 @@ export class PerformanceAssessmentHelper {
     );
   }
 
+  /**
+   * The assessed employee: the recorded subject user, or the staff row's
+   * user_id / legacy profile_id (the shared isSelf rule), looked up by tenant.
+   */
+  private async isSubject(
+    actor: WlActor,
+    head: { staff_id: string; subject_user_id: string },
+  ): Promise<boolean> {
+    if (head.subject_user_id === actor.userId) return true;
+    const staff = await this.prisma.staff.findFirst({
+      where: { id: head.staff_id, tenant_id: actor.tenantId },
+      select: {
+        id: true,
+        organization_id: true,
+        user_id: true,
+        profile_id: true,
+      },
+    });
+    return staff !== null && isSelf(staff, actor.userId);
+  }
+
   /** The employee (or the assessor) reads the latest version and its responses. */
   async getAssessment(actor: WlActor, assessmentId: string) {
     await this.k.admit(actor);
@@ -391,11 +412,6 @@ export class PerformanceAssessmentHelper {
         where: { id: assessmentId, tenant_id: actor.tenantId },
       });
       if (!head) throw this.k.notFound();
-      // The assessor reads only while still holding a manager role on the
-      // leaf; a revoked assessor is told the assessment does not exist.
-      if (head.subject_user_id !== actor.userId) {
-        await this.k.assertManages(actor, head.organization_id, MANAGER_ROLES);
-      }
       const scope = {
         tenant_id: actor.tenantId,
         organization_id: head.organization_id,
@@ -409,6 +425,16 @@ export class PerformanceAssessmentHelper {
           },
         });
       if (!version) throw this.k.notFound();
+      // Only the assessed employee or the recorded assessor of the current
+      // version reads it, and the assessor only while still holding a manager
+      // role on the leaf. Any other manager, and a revoked assessor, is told
+      // the assessment does not exist.
+      const isSubject = await this.isSubject(actor, head);
+      if (!isSubject) {
+        if (version.assessor_user_id !== actor.userId) throw this.k.notFound();
+        await this.k.assertManages(actor, head.organization_id, MANAGER_ROLES);
+      }
+
       const criteria =
         await this.prisma.performance_criteria_versions.findFirst({
           where: { ...scope, id: version.criteria_version_id },
@@ -433,7 +459,8 @@ export class PerformanceAssessmentHelper {
           subject_user_id: version.subject_user_id,
           assessor_user_id: version.assessor_user_id,
         },
-        actor.userId,
+        // the policy view compares the viewer with the recorded subject
+        isSubject ? version.subject_user_id : actor.userId,
       );
       const responses = await readWorkLeaveSet(
         'assessment responses',
@@ -478,7 +505,7 @@ export class PerformanceAssessmentHelper {
       const head = await this.prisma.performance_assessments.findFirst({
         where: { id: assessmentId, tenant_id: actor.tenantId },
       });
-      if (!head || head.subject_user_id !== actor.userId)
+      if (!head || !(await this.isSubject(actor, head)))
         throw this.k.notFound();
       if (dto.assessment_version > head.current_version)
         throw this.k.notFound();

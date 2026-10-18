@@ -14,6 +14,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { AppRole } from '../auth/app-roles';
 import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -107,6 +108,7 @@ export class FilesController {
       dto.fileName ?? filenameFromPath,
       dto.mimeType ?? 'application/octet-stream',
       dto.sizeBytes ?? 0,
+      (req as Request & { authorizedRoles?: AppRole[] }).authorizedRoles ?? [],
     );
   }
 }

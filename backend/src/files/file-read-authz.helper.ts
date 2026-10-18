@@ -91,7 +91,7 @@ async function callerIsAttachmentParticipant(
   return carrier !== null;
 }
 
-async function callerRelatedToStudent(
+export async function callerRelatedToStudent(
   prisma: FileReadPrisma,
   tenantId: string,
   caller: FileReadCaller,

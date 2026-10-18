@@ -6,6 +6,7 @@ import { RequestUploadUrlDto, ConfirmUploadDto, FileResponseDto } from './dto';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
 import { FilesScanService } from './files-scan.service';
+import { assertMayBindStudentEntity } from './file-entity-binding-authz.helper';
 import { callerMayReadFile, FileReadCaller } from './file-read-authz.helper';
 import { FileIngestState } from './file-ingest-state';
 import { isScanClaimable } from './file-scan.helper';
@@ -36,14 +37,22 @@ export class FilesService {
 
   // ── Delegated to FilesStorageService ──
 
-  confirmUpload(
+  async confirmUpload(
     dto: ConfirmUploadDto,
     tenantId: string,
     userId: string,
     filename: string,
     mimeType: string,
     fileSize: number,
+    roles: string[] = [],
   ): Promise<FileResponseDto> {
+    await assertMayBindStudentEntity(
+      this.prisma,
+      tenantId,
+      { userId, roles },
+      dto.entityType,
+      dto.entityId,
+    );
     return this.storageService.confirmUpload(
       dto,
       tenantId,

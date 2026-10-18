@@ -98,9 +98,14 @@ next_backoff() { echo $(($1 * 2 > BACKOFF_MAX ? BACKOFF_MAX : $1 * 2)); }
 supervise() {
   local slot="$1" tag backoff="$BACKOFF_MIN" token jobdir began child status
   local stopping=0
+  child=""
   tag="$(image_tag)"
   on_term() {
     stopping=1
+    # TERM can land after the stopping check but before `docker run` has created
+    # the container, when `docker stop` finds nothing. `docker run` forwards
+    # signals to its container, so signalling the client also ends that window.
+    if [ -n "$child" ]; then kill -TERM "$child" 2>/dev/null || true; fi
     docker stop -t 60 "$(container "$slot")" >/dev/null 2>&1 || true
   }
   trap on_term TERM INT
@@ -139,7 +144,7 @@ supervise() {
     token=""
     status=0
     wait "$child" || status=$?
-    find "$jobdir" -delete 2>/dev/null || true
+    find "$jobdir" -delete 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir}; leaked" >&2
     if [ "$stopping" = 1 ]; then break; fi
     if [ "$status" != 0 ] && [ $(($(date +%s) - began)) -lt 30 ]; then
       echo "slot ${slot}: container exited ${status} after <30s; retry in ${backoff}s" >&2

@@ -132,9 +132,13 @@ Three decisions, accepted by the CTO:
    job whose `runs-on` is not exactly `ubuntu-latest` (GitHub-hosted
    `macos-latest` is also admitted for the iOS build); a matrix or expression
    `runs-on` is refused.
-2. **Runners are ephemeral**: one job per container, fresh workdir, then exit.
-   Nothing a job writes (caches, tool installs, files outside the workspace)
-   survives to the next job.
+2. **Runner containers are ephemeral**: one job per container, fresh workdir,
+   then exit. Files a job writes inside the runner container (caches, tool
+   installs, files outside the workspace) do not survive to the next job. That is
+   all this guarantees: images, volumes, networks and containers a job creates
+   through docker.sock persist in the `bp-ci` VM, and files written under
+   `/private/tmp/bp-runner` outside the job's own workdir persist on the host
+   (see the shared-directory note below).
 3. **Jobs run in a dedicated colima VM, never in Docker Desktop.** Runner
    containers get the docker.sock of that VM (needed for `services:` containers
    and docker steps such as `supabase db start` and the semgrep container), which
@@ -167,6 +171,11 @@ artifacts) while they run. Supervisor pid files and logs are kept out of that
 directory, and the scripts verify a pid before signalling it, so a job cannot
 make `stop` signal arbitrary host processes. Slots are isolated from each other
 only by being ephemeral, not by any boundary against a job with docker.sock.
+
+Runner containers use `--network host`, i.e. the `bp-ci` VM's network. Whether a
+job can reach the Mac's loopback or LAN services through the VM's NAT gateway
+has not been tested; assume it can and keep nothing unauthenticated listening
+on the Mac that you would not expose to CI.
 
 Never enable the runners for fork PRs, never make the repo public while the
 variable is set, and never register runners at org level shared with other repos.

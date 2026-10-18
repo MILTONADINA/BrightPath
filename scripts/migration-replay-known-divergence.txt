@@ -40,6 +40,10 @@ fk_mismatch public.security_audit_events(user_id)->auth.users(id) expected=[del=
 missing_index public.behavior_incidents @@index([deleted_at])  # 20260612120000_behavior_incidents_soft_delete.sql:13 states idx_behavior_incidents_deleted_at as a partial index (deleted_at) WHERE deleted_at IS NOT NULL; schema.prisma:960 has a plain @@index([deleted_at])
 missing_index public.transport_trips @@index([tenant_id,trip_date])  # 20260714091000_create_transport_trips_fuel_logs.sql:32 drops and recreates the table, :63 states idx_transport_trips_date ON (tenant_id, trip_date DESC); schema.prisma:5396 has ascending @@index([tenant_id, trip_date])
 missing_index public.academic_programs @@index([department_id]) (copy 2)  # 20260117000005_lint_fixes.sql:14 DROPs idx_academic_programs_dept; schema.prisma:230 (hosted-introspected 2026-07-14) still declares it. Owner decision: refresh schema.prisma or confirm hosted state
+column_mismatch public.alumni_event_registrations.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260403000001_add_missing_updated_at.sql:26 ADD COLUMN updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP; schema.prisma has DateTime?
+column_mismatch public.jss_practical_scores.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260403000001_add_missing_updated_at.sql:48 ADD COLUMN updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP; schema.prisma has DateTime?
+column_mismatch public.user_sessions.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260403000001_add_missing_updated_at.sql:91 ADD COLUMN updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP; schema.prisma has DateTime?
+column_mismatch public.credit_note_applications.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260403000001_add_missing_updated_at.sql:40 ADD COLUMN updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP; schema.prisma has DateTime?
 #
 # ======================================================================
 # SECTION 2 - UNKNOWN-NEEDS-HOSTED-DUMP (the only section that needs a hosted dump)
@@ -53,7 +57,6 @@ missing_index public.academic_programs @@index([department_id]) (copy 2)  # 2026
 # Every column here was made by CREATE TABLE IF NOT EXISTS / ADD COLUMN IF NOT EXISTS
 # (FK lines are NOT here: the baseline states them, so they are in Section 1) (checked against supabase/migrations: none has an ALTER COLUMN ... TYPE/SET/DROP that
 # decides it), so on hosted those statements may have been no-ops. Resolving each needs `pg_dump --schema-only` of the HOSTED db - owner-only.
-column_mismatch public.alumni_event_registrations.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
 column_mismatch public.attachment_logbooks.hours_worked expected=[Int?] actual=[Int? @default(0)]
 column_mismatch public.inventory_items.item_code expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]
 column_mismatch public.inventory_items.category expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]
@@ -63,9 +66,7 @@ column_mismatch public.inventory_items.item_name expected=[String @db.VarChar] a
 column_mismatch public.inventory_items.current_stock expected=[Decimal @default(0) @db.Decimal] actual=[Decimal @default(0) @db.Decimal(10, 2)]
 column_mismatch public.inventory_items.unit_cost expected=[Decimal? @db.Decimal] actual=[Decimal? @db.Decimal(10, 2)]
 column_mismatch public.inventory_items.supplier expected=[String? @db.VarChar] actual=[String? @db.VarChar(255)]
-column_mismatch public.jss_practical_scores.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
 column_mismatch public.student_pathway_selections.selection_date expected=[DateTime @default(now()) @db.Date] actual=[DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date]
-column_mismatch public.user_sessions.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
 column_mismatch public.visitor_logs.check_in_time expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
 column_mismatch public.visitor_logs.status expected=[String] actual=[String @default("checked_in")]
 column_mismatch public.visitor_logs.created_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
@@ -84,7 +85,6 @@ column_mismatch public.tenant_security_settings.session_timeout_minutes expected
 column_mismatch public.tenant_security_settings.lockout_duration_minutes expected=[Int? @default(15)] actual=[Int? @default(30)]
 column_mismatch public.user_security_preferences.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
 column_mismatch public.user_security_preferences.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
-column_mismatch public.credit_note_applications.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
 column_mismatch public.communications.priority expected=[String?] actual=[String? @default("normal")]
 column_mismatch public.communications.status expected=[String?] actual=[String? @default("draft")]
 column_mismatch public.subscription_invoices.amount expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(10, 2)]

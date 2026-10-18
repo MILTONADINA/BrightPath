@@ -33,6 +33,7 @@ case "$2 $3" in
   "supabase start")
     echo "$*" >>"$FAKE_LOG"
     i=0; while [ "$i" -lt "\${FAKE_APPLIED:-$FAKE_WANT}" ]; do echo "Applying migration m$i.sql..."; i=$((i+1)); done
+    [ -n "\${FAKE_NO_SEED:-}" ] || echo "Seeding data from supabase/seed.sql..."
     exit "\${FAKE_START_RC:-0}" ;;
   *)
     echo "$*" >>"$FAKE_LOG"
@@ -100,6 +101,22 @@ test('schema_migrations row count that disagrees with the files is a failure', (
   const r = run({ FAKE_RECORDED: '3' });
   assert.equal(r.status, 1, r.out);
   assert.match(r.out, /schema_migrations has '3' rows/);
+  assert.doesNotMatch(r.out, /replay ok/);
+});
+
+test('exit-0 start whose log shows no seed.sql run is a failure', () => {
+  const r = run({ FAKE_NO_SEED: '1' });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /no 'Seeding data from \.\.\.seed\.sql' line/);
+  assert.doesNotMatch(r.out, /replay ok/);
+});
+
+test('[db.seed] enabled = false in the config is a failure even if the log looks seeded', () => {
+  const cfg = join(mkdtempSync(join(tmpdir(), 'replay-cfg-')), 'config.toml');
+  writeFileSync(cfg, '[db.seed]\nenabled = false\n');
+  const r = run({ BP_REPLAY_CONFIG: cfg });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /\[db\.seed\] enabled='false'/);
   assert.doesNotMatch(r.out, /replay ok/);
 });
 

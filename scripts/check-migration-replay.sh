@@ -88,6 +88,18 @@ replay() {
     echo "REPLAY FAILED: $applied 'Applying migration' lines for $want migration files in supabase/migrations." >&2
     return 1
   fi
+  # seed.sql is part of the claimed replay: seeding must be enabled in config.toml AND the
+  # start log must show the CLI actually ran it ("Seeding data from supabase/seed.sql...").
+  local seed_on
+  seed_on=$(awk '/^\[db\.seed\]/{s=1;next} /^\[/{s=0} s && $1=="enabled"{print $3; exit}' "${BP_REPLAY_CONFIG:-supabase/config.toml}")
+  if [ "$seed_on" != "true" ] || [ ! -f supabase/seed.sql ]; then
+    echo "REPLAY FAILED: [db.seed] enabled='${seed_on:-<unset>}' (or supabase/seed.sql missing); the replay would skip seed.sql." >&2
+    return 1
+  fi
+  if ! grep -q '^Seeding data from .*seed\.sql' "$WORK/start.log"; then
+    echo "REPLAY FAILED: the start log has no 'Seeding data from ...seed.sql' line; seed.sql did not run." >&2
+    return 1
+  fi
   recorded=$(docker exec "$DB_CONTAINER" psql -U postgres -tAc "SELECT count(*) FROM supabase_migrations.schema_migrations" 2>/dev/null | tr -d '[:space:]')
   if [ "$recorded" != "$want" ]; then
     echo "REPLAY FAILED: schema_migrations has '${recorded:-<unreadable>}' rows for $want migration files." >&2

@@ -49,11 +49,12 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   by `20260731202700`); others are hosted-vs-migration divergence (tables that pre-date
   migrations, where `CREATE TABLE IF NOT EXISTS` was a no-op). Which side is right needs a
   hosted `pg_dump --schema-only`. They are listed in
-  `scripts/migration-replay-known-divergence.txt`. Section 1 (21 lines: 5 column lines, 13 `fk_mismatch` lines and 3 `missing_index` lines, each stated outright by `20260117000000_baseline.sql` (e.g. `:11025` `audit_logs_user_id_fkey ... ON DELETE SET NULL`) while `schema.prisma` disagrees; incl. `conversation_messages.client_message_id`: `20260731202700` widens it to varchar(255), `schema.prisma` still says 64) is DECIDED BY THE
+  `scripts/migration-replay-known-divergence.txt`. Section 1 (25 lines: 9 column lines, 13 `fk_mismatch` lines and 3 `missing_index` lines, each stated outright by `20260117000000_baseline.sql` (e.g. `:11025` `audit_logs_user_id_fkey ... ON DELETE SET NULL`) while `schema.prisma` disagrees; incl. `conversation_messages.client_message_id`: `20260731202700` widens it to varchar(255), `schema.prisma` still says 64) is DECIDED BY THE
   REPO: a committed migration states the target (`20260324000001` SET NOT NULL on
   `audit_logs`/`dormitory_rooms`/`hostel_rooms` `tenant_id`; `invoices.balance` is a Prisma `dbgenerated` default
-  no plain column DEFAULT can reproduce), so they need an owner decision (refresh
-  schema.prisma or confirm hosted), not a dump. Section 2 (62 column lines, none decided by an ALTER in the migrations; incl. all eight `inventory_items` lines: `20260607193100` only drops NOT NULL and sets no length or precision, and its header says the table pre-existed on hosted with a different shape) is
+  no plain column DEFAULT can reproduce; `20260403000001:26/40/48/91` state `updated_at ... NOT NULL DEFAULT CURRENT_TIMESTAMP` on
+  `alumni_event_registrations`/`credit_note_applications`/`jss_practical_scores`/`user_sessions` while `schema.prisma` has `DateTime?`), so they need an owner decision (refresh
+  schema.prisma or confirm hosted), not a dump. Section 2 (58 column lines, none decided by an ALTER in the migrations; incl. all eight `inventory_items` lines: `20260607193100` only drops NOT NULL and sets no length or precision, and its header says the table pre-existed on hosted with a different shape) is
   UNKNOWN-NEEDS-HOSTED-DUMP. The gate
   tolerates exactly those lines, fails on any new divergence, and fails when a listed line
   stops drifting (ratchet: the list only shrinks).
@@ -112,8 +113,8 @@ drift script forces it).
 Gate number: the gate is `[29]` in `scripts/ci-local-gates.sh` because the base ends at `[28]`
 (AGENTS.md/CLAUDE.md say "29 gates"). No registry in the repo assigns this gate any other number.
 
-Known-divergence list honesty: ONLY Section 2 (62 lines) is UNKNOWN-NEEDS-HOSTED-DUMP. Section 1
-(21 lines) is an owner DECISION (refresh schema.prisma or confirm hosted), not a dump.
+Known-divergence list honesty: ONLY Section 2 (58 lines) is UNKNOWN-NEEDS-HOSTED-DUMP. Section 1
+(25 lines) is an owner DECISION (refresh schema.prisma or confirm hosted), not a dump.
 
 ## Not derivable from schema.prisma (UNKNOWN-NEEDS-HOSTED-DUMP)
 

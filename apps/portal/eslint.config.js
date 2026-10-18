@@ -128,7 +128,7 @@ export default tseslint.config(
     },
   },
   // INV-TRUTH-027 / gate [59]: promises in portal production code must be
-  // awaited, returned, handled or explicitly voided with a reason. Type-aware,
+  // awaited, returned, handled or explicitly voided (a reason comment is advisory). Type-aware,
   // so it runs only on production src (tests are excluded) and resolves types
   // through projectService. apps/portal/tsconfig.json is a solution file with
   // `files: []`; the project that really includes src is tsconfig.app.json,

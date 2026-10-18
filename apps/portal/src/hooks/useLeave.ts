@@ -133,7 +133,7 @@ export function useCreateLeaveRequest() {
         },
         onSuccess: () => {
             toast.success('Leave request submitted successfully');
-            return Promise.all([
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['leave-requests'] }),
               queryClient.invalidateQueries({ queryKey: ['leave-balance'] }),
             ]);
@@ -170,7 +170,7 @@ export function useApproveLeave() {
         },
         onSuccess: () => {
             toast.success('Leave request approved');
-            return Promise.all([
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['leave-requests'] }),
               queryClient.invalidateQueries({ queryKey: ['leave-balance'] }),
             ]);
@@ -207,7 +207,7 @@ export function useRejectLeave() {
         },
         onSuccess: () => {
             toast.success('Leave request rejected');
-            return queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+            void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
         },
         onError: (error: unknown) => {
             const err = error as ApiError;
@@ -241,7 +241,7 @@ export function useCancelLeave() {
         },
         onSuccess: () => {
             toast.success('Leave request cancelled');
-            return Promise.all([
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['leave-requests'] }),
               queryClient.invalidateQueries({ queryKey: ['leave-balance'] }),
             ]);

@@ -116,7 +116,7 @@ export function CreateSessionDialog({
           `/attendance/mark/${submitted.class_section_id}?date=${localDateToCalendarDay(submitted.date)}`,
         ); // navigate result is handled by the router
       }
-      return queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
     },
     onError: (error: unknown) => {
       toast.error(

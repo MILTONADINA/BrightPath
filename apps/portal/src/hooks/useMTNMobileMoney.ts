@@ -40,7 +40,7 @@ export function useInitiateMTNPayment() {
         // renamed message impossible to swallow.
         toast.error(data?.error_message ?? "Payment request failed. Please try again.");
       }
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["payments"] }),
         queryClient.invalidateQueries({ queryKey: ["invoices"] }),
       ]);

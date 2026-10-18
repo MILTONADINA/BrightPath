@@ -101,7 +101,7 @@ const ScheduleCreator = () => {
       toast.success("Schedule entry created successfully");
       setIsDialogOpen(false);
       resetForm();
-      return queryClient.invalidateQueries({ queryKey: ["timetable-entries"] });
+      void queryClient.invalidateQueries({ queryKey: ["timetable-entries"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to create entry: ${error.message}`);

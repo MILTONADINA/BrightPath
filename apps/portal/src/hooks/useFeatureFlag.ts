@@ -43,7 +43,7 @@ export function useToggleFeatureFlag() {
     mutationFn: ({ key, value }: { key: FeatureFlagKey; value: boolean }) =>
       featureFlags.toggle(key, value),
     onSuccess: () => {
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] }),
         queryClient.invalidateQueries({ queryKey: ["feature-flag"] }),
       ]);

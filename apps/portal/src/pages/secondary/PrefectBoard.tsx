@@ -74,7 +74,7 @@ const PrefectBoard: React.FC = () => {
       toast.success('Prefect appointed successfully');
       setIsAppointDialogOpen(false);
       setNewAppointment(emptyPrefectForm(tenantToday(locale.timezone)));
-      return queryClient.invalidateQueries({ queryKey: ['prefect-board'] });
+      void queryClient.invalidateQueries({ queryKey: ['prefect-board'] });
     },
     onError: () => {
       toast.error('Failed to appoint prefect');
@@ -85,7 +85,7 @@ const PrefectBoard: React.FC = () => {
     mutationFn: (id: string) => removePrefectBoardMember(id),
     onSuccess: () => {
       toast.success('Prefect removed from board');
-      return queryClient.invalidateQueries({ queryKey: ['prefect-board'] });
+      void queryClient.invalidateQueries({ queryKey: ['prefect-board'] });
     },
     onError: () => {
       toast.error('Failed to remove prefect');

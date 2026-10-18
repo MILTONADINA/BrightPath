@@ -64,7 +64,7 @@ export function DunningManagementCard() {
       }),
     onSuccess: () => {
       toast.success("Dunning settings saved");
-      return queryClient.invalidateQueries({ queryKey: ["dunning-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["dunning-settings"] });
     },
     onError: (error: Error) => {
       toast.error(error.message || "Failed to save dunning settings");

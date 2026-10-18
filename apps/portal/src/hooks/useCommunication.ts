@@ -60,7 +60,7 @@ export function useCreateCommunication() {
     },
     onSuccess: () => {
       toast({ title: "Communication created" });
-      return queryClient.invalidateQueries({ queryKey: ["communications"] });
+      void queryClient.invalidateQueries({ queryKey: ["communications"] });
     },
     onError: (error: Error) => {
       toast({
@@ -93,7 +93,7 @@ export function useSendCommunication() {
     },
     onSuccess: () => {
       toast({ title: "Message sent successfully" });
-      return queryClient.invalidateQueries({ queryKey: ["communications"] });
+      void queryClient.invalidateQueries({ queryKey: ["communications"] });
     },
     onError: (error: Error) => {
       toast({
@@ -126,7 +126,7 @@ export function useAddCommunicationRecipients() {
     },
     onSuccess: () => {
       toast({ title: "Recipients added" });
-      return queryClient.invalidateQueries({ queryKey: ["communications"] });
+      void queryClient.invalidateQueries({ queryKey: ["communications"] });
     },
     onError: (error: Error) => {
       toast({

@@ -1893,7 +1893,7 @@ node scripts/check-ratchet-maintenance-policy.mjs --selftest \
   && node scripts/check-ratchet-maintenance-policy.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[59] Portal promises are awaited, handled, or voided with a reason."
+hr; echo "[59] Portal promises are awaited, handled, or voided."
 echo "     INV-TRUTH-027: an unhandled rejection in apps/portal is a silent UI"
 echo "     failure. no-floating-promises/no-misused-promises debt is a"
 echo "     shrink-only fingerprint multiset; a fixed site cannot pay for a new one."

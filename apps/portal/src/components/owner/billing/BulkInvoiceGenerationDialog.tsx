@@ -86,7 +86,7 @@ export function BulkInvoiceGenerationDialog({
       }
       onOpenChange(false);
       setSelectedInstances([]);
-      return queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to generate invoices: ${error.message}`);

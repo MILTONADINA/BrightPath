@@ -98,7 +98,7 @@ export function useMessages(options: UseMessagesOptions = {}) {
     },
     onSuccess: () => {
       toast.success("Message sent");
-      return queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
     },
     onError: (error) => toast.error(`Failed to send message: ${error.message}`),
   });
@@ -110,7 +110,7 @@ export function useMessages(options: UseMessagesOptions = {}) {
     mutationFn: (messageId: string) => deleteMessage(messageId),
     onSuccess: () => {
       toast.success("Message deleted");
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] }),
         queryClient.invalidateQueries({ queryKey: [UNREAD_COUNT_KEY] }),
       ]);
@@ -161,7 +161,7 @@ export function useMarkMessageAsRead() {
   return useMutation({
     mutationFn: (messageId: string) => markAsRead(messageId),
     onSuccess: () => {
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] }),
         queryClient.invalidateQueries({ queryKey: [UNREAD_COUNT_KEY] }),
       ]);
@@ -179,7 +179,7 @@ export function useArchiveMessage() {
   return useMutation({
     mutationFn: (messageId: string) => archiveMessage(messageId),
     onSuccess: () => {
-      return queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
     },
   });
 }
@@ -194,7 +194,7 @@ export function useDeleteMessage() {
     mutationFn: (messageId: string) => deleteMessage(messageId),
     onSuccess: () => {
       toast.success("Message deleted");
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] }),
         queryClient.invalidateQueries({ queryKey: [UNREAD_COUNT_KEY] }),
       ]);

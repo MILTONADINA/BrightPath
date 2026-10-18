@@ -33,7 +33,7 @@ export default function FeatureFlagsManager() {
         title: "Feature flag updated",
         description: "The feature flag has been toggled successfully",
       });
-      return queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] });
+      void queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] });
     },
     onError: (error) => {
       toast({

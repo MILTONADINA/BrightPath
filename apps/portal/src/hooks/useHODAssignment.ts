@@ -41,7 +41,7 @@ export function useAssignHOD() {
     },
     onSuccess: () => {
       toast.success("HOD assigned successfully");
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["departments"] }),
         queryClient.invalidateQueries({ queryKey: ["hod-assignments"] }),
         queryClient.invalidateQueries({ queryKey: ["user-roles"] }),

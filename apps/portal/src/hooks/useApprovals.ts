@@ -72,7 +72,7 @@ export function useApproveAssessment() {
     },
     onSuccess: () => {
       toast.success("Assessment published successfully");
-      return queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
     },
     onError: (err: Error) => {
       toast.error(`Failed to publish: ${err.message}`);
@@ -107,7 +107,7 @@ export function useApproveLeaveRequest() {
     },
     onSuccess: () => {
       toast.success("Leave request approved");
-      return queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
     },
     onError: (err: Error) => {
       toast.error(`Failed to approve: ${err.message}`);
@@ -142,7 +142,7 @@ export function useDenyLeaveRequest() {
     },
     onSuccess: () => {
       toast.success("Leave request denied");
-      return queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
     },
     onError: (err: Error) => {
       toast.error(`Failed to deny: ${err.message}`);

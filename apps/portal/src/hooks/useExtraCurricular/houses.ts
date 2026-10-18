@@ -50,7 +50,7 @@ export function useCreateHouse() {
     },
     onSuccess: () => {
       toast({ title: "House created successfully" });
-      return queryClient.invalidateQueries({ queryKey: ["houses"] });
+      void queryClient.invalidateQueries({ queryKey: ["houses"] });
     },
     onError: () => { toast({ title: "Failed to create house", variant: "destructive" }); },
   });
@@ -85,7 +85,7 @@ export function useUpdateHouse() {
     },
     onSuccess: () => {
       toast({ title: "House updated successfully" });
-      return queryClient.invalidateQueries({ queryKey: ["houses"] });
+      void queryClient.invalidateQueries({ queryKey: ["houses"] });
     },
     onError: () => { toast({ title: "Failed to update house", variant: "destructive" }); },
   });
@@ -110,7 +110,7 @@ export function useAssignStudentToHouse() {
     },
     onSuccess: () => {
       toast({ title: "Student assigned to house" });
-      return queryClient.invalidateQueries({ queryKey: ["houses"] });
+      void queryClient.invalidateQueries({ queryKey: ["houses"] });
     },
     onError: () => { toast({ title: "Failed to assign student", variant: "destructive" }); },
   });
@@ -164,7 +164,7 @@ export function useAwardHousePoints() {
     },
     onSuccess: () => {
       toast({ title: "Points awarded" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["house-points-leaderboard"] }),
         queryClient.invalidateQueries({ queryKey: ["house-points-history"] }),
       ]);
@@ -195,7 +195,7 @@ export function useDeductHousePoints() {
     },
     onSuccess: () => {
       toast({ title: "Points deducted" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["house-points-leaderboard"] }),
         queryClient.invalidateQueries({ queryKey: ["house-points-history"] }),
       ]);

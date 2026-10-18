@@ -73,7 +73,7 @@ export function useUpdateParentProfile() {
     },
     onSuccess: () => {
       toast.success("Profile updated");
-      return queryClient.invalidateQueries({ queryKey: ['parent-profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['parent-profile'] });
     },
     onError: (error) => toast.error(`Update failed: ${error.message}`),
   });
@@ -98,7 +98,7 @@ export function useUpdateNotificationPreferences() {
     },
     onSuccess: () => {
       toast.success("Preferences updated");
-      return queryClient.invalidateQueries({ queryKey: ['parent-preferences'] });
+      void queryClient.invalidateQueries({ queryKey: ['parent-preferences'] });
     },
     onError: (error) => toast.error(`Update failed: ${error.message}`),
   });
@@ -132,7 +132,7 @@ export function useUpdateConsentResponse() {
     },
     onSuccess: () => {
       toast.success("Consent response recorded");
-      return queryClient.invalidateQueries({ queryKey: ['parental-consents'] });
+      void queryClient.invalidateQueries({ queryKey: ['parental-consents'] });
     },
     onError: (error) => toast.error(`Failed to update consent: ${error.message}`),
   });
@@ -180,7 +180,7 @@ export function useGrantConsent() {
     },
     onSuccess: () => {
       toast.success("Consent updated");
-      return queryClient.invalidateQueries({ queryKey: ['consent-records'] });
+      void queryClient.invalidateQueries({ queryKey: ['consent-records'] });
     },
     onError: (error) => toast.error(`Failed to update consent: ${error.message}`),
   });

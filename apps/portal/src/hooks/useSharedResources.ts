@@ -46,7 +46,7 @@ export function useSharedResources(resourceType?: string) {
     },
     onSuccess: () => {
       toast({ title: "Resource created", description: "Resource is ready to be shared with other schools." });
-      return queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
+      void queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to create resource", description: error instanceof Error ? error.message : 'Failed', variant: "destructive" });
@@ -71,7 +71,7 @@ export function useSharedResources(resourceType?: string) {
     },
     onSuccess: () => {
       toast({ title: "Resource published", description: "Other schools in your organization can now access this resource." });
-      return queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
+      void queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to publish resource", description: error instanceof Error ? error.message : 'Failed', variant: "destructive" });
@@ -99,7 +99,7 @@ export function useSharedResources(resourceType?: string) {
     },
     onSuccess: () => {
       toast({ title: "Permission granted", description: "The school can now access this resource." });
-      return queryClient.invalidateQueries({ queryKey: ["resource-permissions"] });
+      void queryClient.invalidateQueries({ queryKey: ["resource-permissions"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to grant permission", description: error instanceof Error ? error.message : 'Failed', variant: "destructive" });

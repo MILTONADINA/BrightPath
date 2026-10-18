@@ -52,7 +52,7 @@ export function PendingInvitationsTab() {
         title: 'Invitation Resent',
         description: 'Expiry extended by 72 hours',
       });
-      return queryClient.invalidateQueries({ queryKey: ['staff-invitations'] });
+      void queryClient.invalidateQueries({ queryKey: ['staff-invitations'] });
     },
     onError: (error: unknown) => {
       toast({
@@ -75,7 +75,7 @@ export function PendingInvitationsTab() {
         title: 'Invitation Cancelled',
         description: 'The invitation has been cancelled',
       });
-      return queryClient.invalidateQueries({ queryKey: ['staff-invitations'] });
+      void queryClient.invalidateQueries({ queryKey: ['staff-invitations'] });
     },
     onError: (error: unknown) => {
       toast({

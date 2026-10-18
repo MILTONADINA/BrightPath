@@ -66,7 +66,7 @@ export function DepartmentPresetsWizard({ open, onOpenChange }: DepartmentPreset
     onSuccess: () => {
       toast.success('Departments created successfully');
       onOpenChange(false);
-      return queryClient.invalidateQueries({ queryKey: ['departments'] });
+      void queryClient.invalidateQueries({ queryKey: ['departments'] });
     },
     onError: (error: Error) => {
       toast.error('Failed to create departments', {

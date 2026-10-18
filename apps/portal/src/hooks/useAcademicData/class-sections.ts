@@ -62,7 +62,7 @@ export function useCreateClassSection() {
     },
     onSuccess: () => {
       toast.success("Class section created successfully");
-      return queryClient.invalidateQueries({ queryKey: ["class_sections"] });
+      void queryClient.invalidateQueries({ queryKey: ["class_sections"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -96,7 +96,7 @@ export function useUpdateClassSection() {
     },
     onSuccess: () => {
       toast.success("Class section updated successfully");
-      return queryClient.invalidateQueries({ queryKey: ["class_sections"] });
+      void queryClient.invalidateQueries({ queryKey: ["class_sections"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -128,7 +128,7 @@ export function useDeleteClassSection() {
     },
     onSuccess: () => {
       toast.success("Class section deleted successfully");
-      return queryClient.invalidateQueries({ queryKey: ["class_sections"] });
+      void queryClient.invalidateQueries({ queryKey: ["class_sections"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;

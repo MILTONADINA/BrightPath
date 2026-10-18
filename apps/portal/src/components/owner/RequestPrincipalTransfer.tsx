@@ -72,7 +72,7 @@ export function RequestPrincipalTransfer({
       setOpen(false);
       setSelectedUserId("");
       setReason("");
-      return queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["principal-transfer-requests"],
       });
     },

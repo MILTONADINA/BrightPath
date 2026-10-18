@@ -90,7 +90,7 @@ export default function InventoryManagement() {
         reorder_level: 10,
         unit_price: "",
       });
-      return queryClient.invalidateQueries({ queryKey: ["inventory-items"] });
+      void queryClient.invalidateQueries({ queryKey: ["inventory-items"] });
     },
     onError: (error: Error) => {
       toast({ title: "Error adding item", description: error.message, variant: "destructive" });

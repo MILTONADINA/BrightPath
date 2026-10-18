@@ -78,7 +78,7 @@ export default function SubscriptionPlans() {
     onSuccess: (_d, form) => {
       toast({ title: "Success", description: form.id ? "Plan updated" : "Plan created" });
       setDialogOpen(false);
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["plan-catalog"] }),
         queryClient.invalidateQueries({ queryKey: ["plan-features"] }),
       ]);
@@ -102,7 +102,7 @@ export default function SubscriptionPlans() {
     mutationFn: (planId: string) => deletePlanCatalogItem(planId),
     onSuccess: () => {
       toast({ title: "Success", description: "Plan deleted successfully" });
-      return queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
+      void queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
     },
     onError: (error: Error) => {
       toast({

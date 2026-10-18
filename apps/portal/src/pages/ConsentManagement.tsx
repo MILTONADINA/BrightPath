@@ -99,7 +99,7 @@ export default function ConsentManagement() {
         title: "Preferences updated",
         description: "Your communication preferences have been saved",
       });
-      return queryClient.invalidateQueries({ queryKey: ["consents"] });
+      void queryClient.invalidateQueries({ queryKey: ["consents"] });
     },
     onError: async (error) => {
       const { prodConsole } = await import("@/lib/production-logger");

@@ -57,7 +57,7 @@ export function useCreateInventoryItem() {
         },
         onSuccess: () => {
             toast.success('Item added successfully');
-            return queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
+            void queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
         },
         onError: (error: Error) => {
             toast.error(`Error adding item: ${error.message}`);
@@ -90,7 +90,7 @@ export function useUpdateInventoryItem() {
         },
         onSuccess: () => {
             toast.success('Item updated successfully');
-            return queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
+            void queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
         },
         onError: (error: Error) => {
             toast.error(`Error updating item: ${error.message}`);
@@ -122,7 +122,7 @@ export function useDeleteInventoryItem() {
         },
         onSuccess: () => {
             toast.success('Item deleted successfully');
-            return queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
+            void queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
         },
         onError: (error: Error) => {
             toast.error(`Error deleting item: ${error.message}`);

@@ -56,13 +56,13 @@ export default function TenantDirectory() {
 
   const suspendTenant = useMutation({
     mutationFn: (tenantId: string) => platformSuspendTenant(tenantId),
-    onSuccess: () => { toast({ title: "Tenant suspended", description: "The tenant has been suspended successfully" }); setSuspendDialogOpen(false); setSelectedTenant(null); return queryClient.invalidateQueries({ queryKey: ["platform-tenants"] }); },
+    onSuccess: () => { toast({ title: "Tenant suspended", description: "The tenant has been suspended successfully" }); setSuspendDialogOpen(false); setSelectedTenant(null); void queryClient.invalidateQueries({ queryKey: ["platform-tenants"] }); },
     onError: (error: Error) => { toast({ title: "Failed to suspend tenant", description: error.message, variant: "destructive" }); },
   });
 
   const activateTenant = useMutation({
     mutationFn: (tenantId: string) => platformActivateTenant(tenantId),
-    onSuccess: () => { toast({ title: "Tenant activated", description: "The tenant has been activated successfully" }); return queryClient.invalidateQueries({ queryKey: ["platform-tenants"] }); },
+    onSuccess: () => { toast({ title: "Tenant activated", description: "The tenant has been activated successfully" }); void queryClient.invalidateQueries({ queryKey: ["platform-tenants"] }); },
     onError: (error: Error) => { toast({ title: "Failed to activate tenant", description: error.message, variant: "destructive" }); },
   });
 

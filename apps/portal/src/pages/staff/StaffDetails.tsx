@@ -61,7 +61,7 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
       toast.success("Staff member updated");
       setEditing(false);
       setDraft({});
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["staff-details", id] }),
         queryClient.invalidateQueries({ queryKey: ["staff"] }),
       ]);

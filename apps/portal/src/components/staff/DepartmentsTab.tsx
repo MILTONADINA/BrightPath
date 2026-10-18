@@ -71,7 +71,7 @@ export function DepartmentsTab() {
     onSuccess: () => {
       toast.success("Department deleted successfully");
       setDeletingDepartment(null);
-      return queryClient.invalidateQueries({ queryKey: ["departments"] });
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
     },
     onError: (error: Error) => {
       prodConsole.error("Error deleting department:", error);

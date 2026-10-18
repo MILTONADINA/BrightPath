@@ -32,7 +32,7 @@ export function useTranslations(localeCode?: string) {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "translation.created", entityType: "translation", entityId: result?.id, details: { key: translationData.key, locale: translationData.language } });
       return result;
     },
-    onSuccess: () => { toast({ title: "Translation added", description: "The translation has been successfully added." }); return queryClient.invalidateQueries({ queryKey: ["translations"] }); },
+    onSuccess: () => { toast({ title: "Translation added", description: "The translation has been successfully added." }); void queryClient.invalidateQueries({ queryKey: ["translations"] }); },
     onError: (error: unknown) => { const message = error instanceof Error ? error.message : 'Failed to add translation'; toast({ title: "Failed to add translation", description: message, variant: "destructive" }); },
   });
 
@@ -44,7 +44,7 @@ export function useTranslations(localeCode?: string) {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "translation.updated", entityType: "translation", entityId: id, details: { updates: Object.keys(updates) } });
       return result;
     },
-    onSuccess: () => { toast({ title: "Translation updated", description: "The translation has been successfully updated." }); return queryClient.invalidateQueries({ queryKey: ["translations"] }); },
+    onSuccess: () => { toast({ title: "Translation updated", description: "The translation has been successfully updated." }); void queryClient.invalidateQueries({ queryKey: ["translations"] }); },
     onError: (error: unknown) => { const message = error instanceof Error ? error.message : 'Failed to update translation'; toast({ title: "Failed to update translation", description: message, variant: "destructive" }); },
   });
 

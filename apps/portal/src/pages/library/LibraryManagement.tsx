@@ -49,7 +49,7 @@ export default function LibraryManagement() {
       toast({ title: "Book added successfully" });
       setIsDialogOpen(false);
       setNewBook({ title: "", author: "", isbn: "", category: "", total_copies: 1 });
-      return queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
     },
     onError: (error: Error) => {
       toast({ title: "Error adding book", description: error.message, variant: "destructive" });

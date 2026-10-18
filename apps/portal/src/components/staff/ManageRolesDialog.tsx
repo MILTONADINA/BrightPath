@@ -79,7 +79,7 @@ export function ManageRolesDialog({
       setPendingRoles(null);
       setHasChanges(false);
       onOpenChange(false);
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ['staff'] }),
         queryClient.invalidateQueries({
         queryKey: ['staff-roles', userId, organizationId],

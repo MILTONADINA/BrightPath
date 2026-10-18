@@ -79,7 +79,7 @@ export function useAddEmailWhitelist() {
       return data;
     },
     onSuccess: () => {
-      return queryClient.invalidateQueries({ queryKey: ["email_whitelist"] });
+      void queryClient.invalidateQueries({ queryKey: ["email_whitelist"] });
     },
   });
 }
@@ -95,7 +95,7 @@ export function useDeleteEmailWhitelist() {
       await backendApi.delete(`/admin/email-whitelist/${id}`);
     },
     onSuccess: () => {
-      return queryClient.invalidateQueries({ queryKey: ["email_whitelist"] });
+      void queryClient.invalidateQueries({ queryKey: ["email_whitelist"] });
     },
   });
 }

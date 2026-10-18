@@ -44,7 +44,7 @@ export function AssessmentsTable({
     },
     onSuccess: () => {
       toast({ title: "Assessment deleted successfully" });
-      return queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessments"] });
     },
     onError: () => {
       toast({

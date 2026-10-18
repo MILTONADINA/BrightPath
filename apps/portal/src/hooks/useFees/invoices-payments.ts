@@ -30,7 +30,7 @@ export function useReconcilePayment() {
             return reconcilePayment(paymentId, invoiceId, amount);
         },
         onSuccess: () => {
-            return Promise.all([
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['invoices'] }),
               queryClient.invalidateQueries({ queryKey: ['payments'] }),
               queryClient.invalidateQueries({ queryKey: ['recent-invoices'] }),
@@ -66,7 +66,7 @@ export function useCreateInvoice() {
             return result;
         },
         onSuccess: () => {
-            return Promise.all([
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['invoices'] }),
               queryClient.invalidateQueries({ queryKey: ['fee-stats'] }),
               queryClient.invalidateQueries({ queryKey: ['finance-stats'] }),
@@ -165,7 +165,7 @@ export function useDeleteInvoice() {
             return result;
         },
         onSuccess: () => {
-            return Promise.all([
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['invoices'] }),
               queryClient.invalidateQueries({ queryKey: ['fee-stats'] }),
               queryClient.invalidateQueries({ queryKey: ['finance-stats'] }),
@@ -236,7 +236,7 @@ export function useRecordPayment() {
             return payment;
         },
         onSuccess: (_payment, variables) => {
-            return Promise.all([
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['invoices'] }),
               queryClient.invalidateQueries({ queryKey: ['payments'] }),
               queryClient.invalidateQueries({ queryKey: ['payment-history'] }),

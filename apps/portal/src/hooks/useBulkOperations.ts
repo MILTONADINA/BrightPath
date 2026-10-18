@@ -32,7 +32,7 @@ export function useBulkEnrollStudents() {
     onSuccess: (data) => {
       if (data.failed > 0) toast.warning(`${data.success} enrolled; ${data.failed} need attention`);
       else toast.success(`Successfully enrolled ${data.success} students`);
-      return queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
     },
     onError: (error: Error) => { toast.error(`Bulk enrollment failed: ${error.message}`); },
   });
@@ -66,7 +66,7 @@ export function useBulkGenerateInvoices() {
     onSuccess: (data) => {
       if (data.failed > 0) toast.warning(`${data.success} invoices generated; ${data.failed} need attention`);
       else toast.success(`Successfully generated ${data.success} invoices`);
-      return queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
     },
     onError: (error: Error) => { toast.error(`Bulk invoice generation failed: ${error.message}`); },
   });
@@ -101,7 +101,7 @@ export function useBulkUpdateGrades() {
     },
     onSuccess: ({ success }) => {
       toast.success(`Successfully saved ${success} grades`);
-      return queryClient.invalidateQueries({ queryKey: ["grades"] });
+      void queryClient.invalidateQueries({ queryKey: ["grades"] });
     },
     onError: (error: Error) => { toast.error(`Bulk grade update failed: ${error.message}`); },
   });
@@ -132,7 +132,7 @@ export function useBulkPromoteStudents() {
     onSuccess: (data) => {
       if (data.failed > 0) toast.warning(`${data.success} promoted; ${data.failed} need attention`);
       else toast.success(`Successfully promoted ${data.success} students`);
-      return queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
     },
     onError: (error: Error) => { toast.error(`Bulk promotion failed: ${error.message}`); },
   });

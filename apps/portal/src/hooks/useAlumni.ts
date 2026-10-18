@@ -103,7 +103,7 @@ export function useCreateAlumni() {
     },
     onSuccess: () => {
       toast.success('Alumni record created');
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ['alumni'] }),
         queryClient.invalidateQueries({ queryKey: ['alumni-stats'] }),
       ]);
@@ -174,7 +174,7 @@ export function useCreateAlumniEvent() {
     },
     onSuccess: () => {
       toast.success('Event created');
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ['alumni-events'] }),
         queryClient.invalidateQueries({ queryKey: ['alumni-stats'] }),
       ]);

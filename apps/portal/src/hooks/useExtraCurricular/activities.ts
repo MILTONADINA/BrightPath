@@ -84,7 +84,7 @@ export function useCreateActivity() {
     },
     onSuccess: () => {
       toast({ title: "Activity created successfully" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
         queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
       ]);
@@ -112,7 +112,7 @@ export function useUpdateActivity() {
     },
     onSuccess: () => {
       toast({ title: "Activity updated successfully" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
         queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
       ]);
@@ -154,7 +154,7 @@ export function useEnrollInActivity() {
     },
     onSuccess: () => {
       toast({ title: "Student enrolled successfully" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["activity-participation"] }),
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
         queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
@@ -183,7 +183,7 @@ export function useUnenrollFromActivity() {
     },
     onSuccess: () => {
       toast({ title: "Student unenrolled" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["activity-participation"] }),
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
         queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),

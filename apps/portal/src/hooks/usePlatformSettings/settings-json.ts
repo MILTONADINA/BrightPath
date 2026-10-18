@@ -43,7 +43,7 @@ export function useSavePlatformSettingsArrayItem<T extends { id: string }>() {
     },
     onSuccess: (_, { key }) => {
       toast.success("Saved");
-      return queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
+      void queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to save: ${error.message}`);
@@ -75,7 +75,7 @@ export function useDeletePlatformSettingsArrayItem<T extends { id: string }>() {
     },
     onSuccess: (_, { key }) => {
       toast.success("Deleted");
-      return queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
+      void queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to delete: ${error.message}`);
@@ -117,7 +117,7 @@ export function useTestPlatformWebhook() {
           description: result.error ?? `Webhook responded with ${result.status ?? "no status"}`,
         });
       }
-      return queryClient.invalidateQueries({ queryKey: ["platform-settings", "webhooks"] });
+      void queryClient.invalidateQueries({ queryKey: ["platform-settings", "webhooks"] });
     },
     onError: (error: Error) => {
       toast.error("Test failed", { description: error.message });
@@ -147,7 +147,7 @@ export function useSavePlatformSettingsValue() {
       });
     },
     onSuccess: (_, { key }) => {
-      return queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
+      void queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to save: ${error.message}`);

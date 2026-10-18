@@ -73,7 +73,7 @@ export function useSaveProgram(isEditing = false) {
     },
     onSuccess: () => {
       toast.success(isEditing ? "Program updated" : "Program created");
-      return queryClient.invalidateQueries({ queryKey: ["programs"] });
+      void queryClient.invalidateQueries({ queryKey: ["programs"] });
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -108,7 +108,7 @@ export function useDeleteProgram() {
     },
     onSuccess: () => {
       toast.success("Program deleted");
-      return queryClient.invalidateQueries({ queryKey: ["programs"] });
+      void queryClient.invalidateQueries({ queryKey: ["programs"] });
     },
     onError: (error: Error) => {
       toast.error(error.message);

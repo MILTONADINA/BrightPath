@@ -176,7 +176,7 @@ export function useSaveCalendarSettings() {
     },
     onSuccess: () => {
       toast.success('Calendar settings saved');
-      return queryClient.invalidateQueries({ queryKey: ['calendar_settings'] });
+      void queryClient.invalidateQueries({ queryKey: ['calendar_settings'] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to save settings: ${error.message}`);
@@ -234,7 +234,7 @@ export function useAddEventAttendees() {
     },
     onSuccess: () => {
       toast.success('Attendees added successfully');
-      return queryClient.invalidateQueries({ queryKey: ['event_attendees'] });
+      void queryClient.invalidateQueries({ queryKey: ['event_attendees'] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to add attendees: ${error.message}`);

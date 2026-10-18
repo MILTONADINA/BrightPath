@@ -90,7 +90,7 @@ export function GradeWorkflowActions({
       setDialogOpen(false);
       setComments("");
       onStatusChange?.();
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["assessments"] }),
         queryClient.invalidateQueries({ queryKey: ["assessment", assessmentId] }),
       ]);

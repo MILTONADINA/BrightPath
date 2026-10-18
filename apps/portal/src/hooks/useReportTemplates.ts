@@ -45,7 +45,7 @@ export function useReportTemplates() {
     },
     onSuccess: () => {
       toast({ title: "Report template created", description: "You can now use this template to generate reports." });
-      return queryClient.invalidateQueries({ queryKey: ["report-templates"] });
+      void queryClient.invalidateQueries({ queryKey: ["report-templates"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to create template", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
@@ -68,7 +68,7 @@ export function useReportTemplates() {
     },
     onSuccess: () => {
       toast({ title: "Template updated" });
-      return queryClient.invalidateQueries({ queryKey: ["report-templates"] });
+      void queryClient.invalidateQueries({ queryKey: ["report-templates"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to update template", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
@@ -89,7 +89,7 @@ export function useReportTemplates() {
     },
     onSuccess: () => {
       toast({ title: "Template deleted" });
-      return queryClient.invalidateQueries({ queryKey: ["report-templates"] });
+      void queryClient.invalidateQueries({ queryKey: ["report-templates"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Failed to delete template", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });

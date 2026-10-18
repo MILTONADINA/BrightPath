@@ -57,7 +57,7 @@ export default function TenantDetailPage() {
     mutationFn: () => platformSuspendTenant(id),
     onSuccess: () => {
       toast({ title: "Tenant suspended" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] }),
         queryClient.invalidateQueries({ queryKey: ["tenants"] }),
       ]);
@@ -69,7 +69,7 @@ export default function TenantDetailPage() {
     mutationFn: () => platformActivateTenant(id),
     onSuccess: () => {
       toast({ title: "Tenant reactivated" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] }),
         queryClient.invalidateQueries({ queryKey: ["tenants"] }),
       ]);

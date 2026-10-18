@@ -104,7 +104,7 @@ export default function CreateAssessmentDialog() {
       toast({ title: "Assessment created successfully" });
       setOpen(false);
       form.reset();
-      return queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessments"] });
     },
     onError: () => {
       toast({

@@ -73,7 +73,7 @@ const UniversityApplications: React.FC = () => {
       toast.success('Application recorded successfully');
       setIsCreateDialogOpen(false);
       setFormData(EMPTY_APPLICATION_FORM(tenantToday(locale.timezone)));
-      return queryClient.invalidateQueries({ queryKey: ['university-applications'] });
+      void queryClient.invalidateQueries({ queryKey: ['university-applications'] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to create application: ${error.message}`);

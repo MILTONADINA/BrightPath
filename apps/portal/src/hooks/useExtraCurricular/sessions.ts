@@ -49,7 +49,7 @@ export function useCreateActivitySession() {
     },
     onSuccess: () => {
       toast({ title: "Session scheduled successfully" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["activity-sessions"] }),
         queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
       ]);
@@ -77,7 +77,7 @@ export function useCancelSession() {
     },
     onSuccess: () => {
       toast({ title: "Session cancelled" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["activity-sessions"] }),
         queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
       ]);
@@ -105,7 +105,7 @@ export function useRecordSessionAttendance() {
     },
     onSuccess: () => {
       toast({ title: "Attendance recorded" });
-      return Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["activity-sessions"] }),
         queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
       ]);

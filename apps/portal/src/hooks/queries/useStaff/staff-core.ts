@@ -25,7 +25,7 @@ import { staffKeys } from './keys';
 function invalidateStaffPageStats(queryClient: QueryClient) {
   // The mounted Staff page uses this legacy key; omitting it leaves its four
   // summary cards unchanged after the directory creates or deletes a member.
-  return queryClient.invalidateQueries({ queryKey: ['staff-stats'] });
+  void queryClient.invalidateQueries({ queryKey: ['staff-stats'] });
 }
 
 export function useStaff(params: StaffListParams = {}) {

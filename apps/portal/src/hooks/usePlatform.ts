@@ -96,7 +96,7 @@ export function useUpdateSupportTicket() {
   return useMutation({
     mutationFn: ({ id, ticket }: { id: string; ticket: Partial<Pick<SupportTicket, 'status' | 'priority'>> }) =>
       updateSupportTicket(id, ticket),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['support-tickets'] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['support-tickets'] }); },
     // onError lives HERE, not in the caller. SupportTicketsDashboard only passes
     // a per-call onSuccess toast, so every failure mode was silent: the operator
     // saw the dropdown snap back with no explanation and assumed the status had

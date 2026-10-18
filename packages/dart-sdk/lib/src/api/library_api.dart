@@ -33,6 +33,7 @@ import 'package:brightpath_api/src/model/library_fines_controller_assess_fine201
 import 'package:brightpath_api/src/model/library_fines_controller_file_appeal201_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_find_fines200_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_record_loss201_response.dart';
+import 'package:brightpath_api/src/model/library_resources_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/library_student_controller_find_reservations200_response.dart';
 import 'package:brightpath_api/src/model/library_student_controller_list_titles200_response.dart';
 import 'package:brightpath_api/src/model/library_student_controller_reserve201_response.dart';
@@ -2328,8 +2329,9 @@ class LibraryApi {
   ///
   ///
   /// Parameters:
+  /// * [limit] - Number of items per page
+  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [resourceType] - Filter by resource type
-  /// * [limit] - Max rows to return (1-100)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2337,11 +2339,13 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryResourcesControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryResourcesControllerList({
+  Future<Response<LibraryResourcesControllerList200Response>>
+  libraryResourcesControllerList({
+    int? limit = 25,
+    int? page,
     String? resourceType,
-    int? limit = 100,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2363,17 +2367,19 @@ class LibraryApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (resourceType != null)
-        r'resource_type': encodeQueryParameter(
-          _serializers,
-          resourceType,
-          const FullType(String),
-        ),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
           const FullType(int),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
+      if (resourceType != null)
+        r'resource_type': encodeQueryParameter(
+          _serializers,
+          resourceType,
+          const FullType(String),
         ),
     };
 
@@ -2386,7 +2392,38 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryResourcesControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryResourcesControllerList200Response,
+              ),
+            ) as LibraryResourcesControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryResourcesControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Log usage of a shared resource

@@ -617,6 +617,8 @@ export 'package:brightpath_api/src/model/library_loss_version_response_dto.dart'
 export 'package:brightpath_api/src/model/library_page_meta_dto.dart';
 export 'package:brightpath_api/src/model/library_reservation_page_response_dto.dart';
 export 'package:brightpath_api/src/model/library_reservation_response_dto.dart';
+export 'package:brightpath_api/src/model/library_resources_controller_list200_response.dart';
+export 'package:brightpath_api/src/model/library_resources_controller_list200_response_data.dart';
 export 'package:brightpath_api/src/model/library_return_response_dto.dart';
 export 'package:brightpath_api/src/model/library_stats_response_dto.dart';
 export 'package:brightpath_api/src/model/library_student_controller_find_reservations200_response.dart';
@@ -883,6 +885,7 @@ export 'package:brightpath_api/src/model/set_username_dto.dart';
 export 'package:brightpath_api/src/model/setup_default_templates_dto.dart';
 export 'package:brightpath_api/src/model/setup_grading_systems_dto.dart';
 export 'package:brightpath_api/src/model/setup_template_dto.dart';
+export 'package:brightpath_api/src/model/shared_resource_response_dto.dart';
 export 'package:brightpath_api/src/model/sms_recipient_dto.dart';
 export 'package:brightpath_api/src/model/staff_import_assign_class_teacher_dto.dart';
 export 'package:brightpath_api/src/model/staff_import_assign_hod_dto.dart';

@@ -16,7 +16,7 @@ import { checkoutPath } from './checkout-path.mjs';
 function main() {
   let input;
   try {
-    input = JSON.parse(readFileSync(0, 'utf8'));
+    input = JSON.parse(readFileSync(0).toString('utf8'));
   } catch {
     return; // fail open
   }

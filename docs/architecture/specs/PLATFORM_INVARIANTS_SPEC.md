@@ -7449,6 +7449,21 @@ push, schedule or dispatch run MUST get its own group so none is dropped from
 the pending slot, with one disclosed exception: `backend-deploy.yml` keeps a
 per-ref group so deploys stay serialised per ref
 (`scripts/workflow-concurrency-policy.test.mjs`, `EXCEPTIONS`).
+Every `actions/setup-node` step in `.github/workflows/` MUST pin `node-version` to an
+exact MAJOR.MINOR.PATCH, and moving the pin is a reviewed change; a floating major or
+minor lets an unreviewed upstream release change required checks on every PR at once. This
+covers `actions/setup-node` only: other setup toolchains (`actions/setup-java`,
+`actions/setup-go`, the Flutter channel) are not yet gated and remain floating. There is
+one disclosed exception: `accessibility.yml` runs a compatibility matrix on Node `20.x`
+through `${{ matrix.node-version }}`
+(`scripts/workflow-node-pin.test.mjs`, `ALLOWED`).
+No tracked script, hook or embedded snippet may read standard input through an encoded
+`readFileSync` (`readFileSync(0, 'utf8')`, `process.stdin.fd` or `/dev/stdin` with an
+encoding argument); it MUST read a Buffer and decode afterwards. The encoded form takes
+Node's native UTF-8 fast path, which corrupted the glibc heap on ~1 MiB pipe input on the
+Linux runners (`free(): invalid next size`; 19/900 crashes against 0/660 for the Buffer
+form on Node 24.21.0) and failed required checks at random
+(`scripts/stdin-read-encoding.test.mjs`).
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
@@ -7615,7 +7630,7 @@ passed the same specification gates. Requiring linear history plus squash or
 rebase on both permanent branches also made a second promotion/reconciliation
 cycle impossible because the first promotion discarded shared commit identity.
 
-**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and

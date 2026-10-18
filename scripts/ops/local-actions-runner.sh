@@ -84,7 +84,13 @@ vm_sh() {
     "$(image_tag)" -c "$script" vm_sh "$@"
 }
 vm_mkdir() { vm_sh "mkdir -p \"\$1\"" "$1"; }
-vm_rmdir() { vm_sh "find \"\$1\" -delete" "$1"; }
+# Floor: refuse to "clean" a directory the VM cannot see (find over a missing
+# path would otherwise look like success-by-emptiness); MIN_VM_RMDIR_ENTRIES
+# is the smallest walked set (the directory itself) we accept.
+MIN_VM_RMDIR_ENTRIES=1
+vm_rmdir() {
+  vm_sh "n=\$(find \"\$1\" 2>/dev/null | wc -l | tr -d ' '); if [ \"\$n\" -lt \"\$2\" ]; then echo \"vm_rmdir: walked \$n entries under \$1; floor is \$2\" >&2; exit 1; fi; find \"\$1\" -delete" "$1" "$MIN_VM_RMDIR_ENTRIES"
+}
 
 # Prints the leading comment block (stops at the first non-comment line).
 usage() { sed -n '2,/^[^#]/{/^#/p;}' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
@@ -152,7 +158,7 @@ supervise() {
     if ! token="$(gh api -X POST "repos/${REPO}/actions/runners/registration-token" --jq .token 2>/dev/null)" \
         || [ -z "$token" ]; then
       echo "slot ${slot}: could not mint a registration token; retry in ${backoff}s" >&2
-      vm_rmdir "$jobdir" 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir}; leaked" >&2
+      vm_rmdir "$jobdir" 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir} (absent from the VM or undeletable)" >&2
       sleep "$backoff" & wait $! || true
       backoff="$(next_backoff "$backoff")"
       continue
@@ -189,7 +195,7 @@ supervise() {
     wait "$child" || status=$?
     # Never let a later on_term signal this (soon recycled) pid.
     child=""
-    vm_rmdir "$jobdir" 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir}; leaked" >&2
+    vm_rmdir "$jobdir" 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir} (absent from the VM or undeletable)" >&2
     if [ "$stopping" = 1 ]; then break; fi
     if [ "$status" != 0 ] && [ $(($(date +%s) - began)) -lt 30 ]; then
       echo "slot ${slot}: container exited ${status} after <30s; retry in ${backoff}s" >&2
@@ -222,7 +228,7 @@ stop_all() {
       while kill -0 "$pid" 2>/dev/null; do sleep 1; done
       echo "stopped slot ${slot}"
     fi
-    find "$f" -delete
+    rm -f "$f"
   done
   # Containers left over without a supervisor (a graceful stop deregisters the runner).
   names="$(docker ps --filter 'name=^bp-runner-' --format '{{.Names}}' 2>/dev/null || true)"

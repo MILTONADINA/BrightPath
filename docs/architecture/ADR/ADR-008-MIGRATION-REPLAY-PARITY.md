@@ -99,3 +99,22 @@ in dev and e2e-local) then fails: `non-group organization must have exactly one 
 profile` (`public.assert_organization_school_pair()`, from
 `20260904210000_school_authorization_scope.sql`). The seed needs updating for that
 constraint; `supabase/seed.sql` is outside this task's editable paths.
+
+## CI status and seed.sql (UNVERIFIED — read before relying on gate [29] in CI)
+
+- **CI.** `.github/workflows/code-quality-gates.yml` runs `bash scripts/ci-local-gates.sh`, so
+  gate [29] runs in CI. That workflow has no Supabase- or Docker-specific setup step (the
+  `supabase` CLI is a root devDependency, installed by `pnpm install --frozen-lockfile`).
+  Nobody has shown that `supabase start` completes on that runner, so it is UNVERIFIED
+  whether gate [29] can pass in CI. If it cannot, the gate fails closed (exit 2 / 1), never green.
+- **seed.sql.** The "Open item" above is about the r124 stack. On THIS base (dev + the
+  `20261018010000` index migration) the replay including `seed.sql` has not been re-run since
+  the round-2 review: the shared local Supabase stack was held by another job
+  (`supabase_db_BrightPath` held 213 migrations, this tree has 166), and the gate's
+  `supabase stop --no-backup` would destroy it. Whether `seed.sql` passes here is therefore
+  UNVERIFIED; the earlier dev result is the only evidence (see Context, item 2).
+- **Allow-list pinning.** `*_mismatch` entries in `scripts/migration-replay-known-divergence.txt`
+  are still bare `<kind> <object>`. The diff tool now accepts pinned entries
+  (`<kind> <object> expected=[..] actual=[..]`) that do not hide a later, different change, and
+  prints `UNPINNED-ALLOW` for each bare one. Pinning the existing lines needs the values from a
+  real replay (FORWARD lines) on a free stack — OWNER/next-run step.

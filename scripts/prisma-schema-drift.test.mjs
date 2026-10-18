@@ -1,4 +1,4 @@
-// Unit spec for scripts/lib/prisma-schema-drift.mjs (INV-DATA-001, gate [70]).
+// Unit spec for scripts/lib/prisma-schema-drift.mjs (INV-DATA-001, gate [29]).
 // No Docker: every case diffs two inline Prisma schemas. Each mutation must surface
 // as FORWARD drift, because the allow-list and the replay gate depend on it.
 import test from 'node:test';
@@ -122,4 +122,43 @@ test('CLI: allow-list entries suppress drift, stale entries and unlisted drift f
   const stale = run();
   assert.equal(stale.status, 1, 'a stale allow entry must fail');
   assert.match(stale.stdout, /STALE-ALLOW column_mismatch public\.kids\.name/);
+});
+
+test('CLI: a pinned allow entry hides only the pinned values, not a later different change', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'drift-spec-'));
+  const exp = join(dir, 'e.prisma');
+  const act = join(dir, 'a.prisma');
+  const allow = join(dir, 'allow.txt');
+  writeFileSync(exp, BASE);
+  writeFileSync(act, mutate('note      String?', 'note      String'));
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'lib', 'prisma-schema-drift.mjs');
+  const run = () => spawnSync('node', [script, exp, act, '--allow', allow], { encoding: 'utf8' });
+
+  writeFileSync(allow, 'column_mismatch public.kids.note expected=[String?] actual=[String]\n');
+  assert.equal(run().status, 0, 'the pinned drift must pass');
+
+  // The column later changes again (type): same kind+object, different values.
+  writeFileSync(act, mutate('note      String?', 'note      Int'));
+  const changed = run();
+  assert.equal(changed.status, 1, 'a different change to an allowed column must fail');
+  assert.match(changed.stdout, /FORWARD column_mismatch public\.kids\.note/);
+
+  // A legacy bare entry still matches, but is reported as unpinned.
+  writeFileSync(allow, 'column_mismatch public.kids.note\n');
+  const bare = run();
+  assert.equal(bare.status, 0);
+  assert.match(bare.stdout, /UNPINNED-ALLOW column_mismatch public\.kids\.note/);
+});
+
+test('a // inside a quoted default does not truncate the line', () => {
+  const a = mutate('note      String?', 'note      String? @default("http://a.example/x")');
+  const b = mutate('note      String?', 'note      String? @default("http://a.example/y")');
+  assert.ok(kinds(a, b).includes('column_mismatch public.kids.note'));
+  const commented = mutate('note      String?', 'note      String? // why');
+  assert.deepEqual(kinds(commented, BASE), []);
+});
+
+test('a Prisma view block is diffed like a model (dropping it is missing_table)', () => {
+  const withView = `${BASE}\nview kid_names {\n  id String @unique @db.Uuid\n}\n`;
+  assert.ok(kinds(withView, BASE).includes('missing_table public.kid_names'));
 });

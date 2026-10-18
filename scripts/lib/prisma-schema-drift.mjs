@@ -8,8 +8,12 @@
 //
 // FORWARD drift  = expected has it, actual lacks it or differs  -> gate failure
 // REVERSE drift  = actual has it, expected lacks it             -> report only
-// --allow file: one "<kind> <object>" per line (# comments) naming documented
-// UNKNOWN-NEEDS-HOSTED-DUMP forward items that must not fail the gate.
+// --allow file: one entry per line (# comments) naming documented forward items that
+// must not fail the gate. Missing-* entries are "<kind> <object>"; *_mismatch entries
+// also pin the values: "<kind> <object> expected=[<e>] actual=[<a>]", so a later,
+// different change to an allowed column is NOT hidden. A legacy bare
+// "<kind> <object>" mismatch entry still matches but is reported as UNPINNED-ALLOW;
+// pin it by copying the values from the FORWARD line of a real replay.
 import { readFileSync } from 'node:fs';
 
 const FIELD = /^(\w+)\s+(Unsupported\("[^"]*"\)|[\w.]+)(\[\]|\?)?\s*(.*)$/;
@@ -18,20 +22,35 @@ const norm = (s) => s.replace(/\s+/g, ' ').trim();
 // Strip map:"name" so constraint/index naming differences do not count.
 const stripMap = (s) => s.replace(/,?\s*map:\s*"[^"]*"/g, '').replace(/\(\s*,/, '(');
 
+// Remove a trailing `// comment`, ignoring `//` inside a quoted string (e.g. a
+// default of "http://...").
+export function stripComment(raw) {
+  let q = false;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (c === '"' && raw[i - 1] !== '\\') q = !q;
+    else if (!q && c === '/' && raw[i + 1] === '/') return raw.slice(0, i);
+  }
+  return raw;
+}
+
+export const allowKey = (d) =>
+  d.expected !== undefined ? `${d.kind} ${d.object} expected=[${d.expected}] actual=[${d.actual}]` : `${d.kind} ${d.object}`;
+
 export function parse(text) {
   const models = new Map();
   const enums = new Map();
   let cur = null;
   for (const raw of text.split('\n')) {
-    const line = raw.replace(/\/\/.*$/, '').trim();
+    const line = stripComment(raw).trim();
     if (!line) continue;
     let m;
-    if ((m = line.match(/^(model|enum)\s+(\w+)\s*\{$/))) {
+    if ((m = line.match(/^(model|view|enum)\s+(\w+)\s*\{$/))) {
       cur = { kind: m[1], name: m[2], fields: new Map(), idx: [], values: [] };
       continue;
     }
     if (line === '}') {
-      if (cur) (cur.kind === 'model' ? models : enums).set(cur.name, cur);
+      if (cur) (cur.kind === 'enum' ? enums : models).set(cur.name, cur);
       cur = null;
       continue;
     }
@@ -163,16 +182,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const pos = args.filter((a, i) => !a.startsWith('--') && !(allowIdx >= 0 && i === allowIdx + 1));
   const { forward, reverse } = diff(readFileSync(pos[0], 'utf8'), readFileSync(pos[1], 'utf8'));
-  const blocking = forward.filter((d) => !allow.has(`${d.kind} ${d.object}`));
+  const bareKey = (d) => `${d.kind} ${d.object}`;
+  const unpinned = forward.filter((d) => d.expected !== undefined && !allow.has(allowKey(d)) && allow.has(bareKey(d)));
+  const isAllowed = (d) => allow.has(allowKey(d)) || unpinned.includes(d);
+  const blocking = forward.filter((d) => !isAllowed(d));
   if (flag('--json')) console.log(JSON.stringify({ forward, reverse, blocking }, null, 1));
   else {
-    for (const d of forward) console.log(`FORWARD ${d.kind} ${d.object}${d.expected ? `  expected=[${d.expected}] actual=[${d.actual}]` : ''}${allow.has(`${d.kind} ${d.object}`) ? '  (allowed)' : ''}`);
+    for (const d of forward) console.log(`FORWARD ${d.kind} ${d.object}${d.expected ? `  expected=[${d.expected}] actual=[${d.actual}]` : ''}${isAllowed(d) ? '  (allowed)' : ''}`);
     for (const d of reverse) console.log(`REVERSE ${d.kind} ${d.object}`);
   }
   // Ratchet: an allowlist entry that no longer drifts must be deleted.
-  const live = new Set(forward.map((d) => `${d.kind} ${d.object}`));
+  const live = new Set(forward.flatMap((d) => (unpinned.includes(d) ? [bareKey(d)] : [allowKey(d)])));
   const stale = [...allow].filter((a) => !live.has(a));
   for (const s of stale) console.log(`STALE-ALLOW ${s}  (no longer drifts: remove it from the allow file)`);
-  console.log(`drift: forward=${forward.length} blocking=${blocking.length} reverse=${reverse.length} stale_allow=${stale.length}`);
+  for (const d of unpinned) console.log(`UNPINNED-ALLOW ${bareKey(d)}  (pin: ${allowKey(d)})`);
+  console.log(`drift: forward=${forward.length} blocking=${blocking.length} reverse=${reverse.length} stale_allow=${stale.length} unpinned_allow=${unpinned.length}`);
   process.exit(blocking.length || stale.length ? 1 : 0);
 }

@@ -1,5 +1,5 @@
 // Spec for the fail-closed behaviour of scripts/check-migration-replay.sh
-// (INV-DATA-001, gate [70]). Uses fake `docker` and `pnpm` binaries on PATH, so it
+// (INV-DATA-001, gate [29]). Uses fake `docker` and `pnpm` binaries on PATH, so it
 // needs no Docker daemon, never touches a real Supabase stack, and never reads .env.
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -124,6 +124,7 @@ describe('HealthAdminController', () => {
         },
       } as never);
 
+      // students.organization_id is REQUIRED (no null branch); invoices' is nullable.
       const scope = {
         AND: [
           {
@@ -135,7 +136,11 @@ describe('HealthAdminController', () => {
         ],
       };
       expect(mockPrisma.students.count).toHaveBeenCalledWith({
-        where: { profile_id: null, tenant_id: 'tenant-1', ...scope },
+        where: {
+          profile_id: null,
+          tenant_id: 'tenant-1',
+          organization_id: { in: ['school-A'] },
+        },
       });
       expect(mockPrisma.invoices.count).toHaveBeenCalledWith({
         where: {

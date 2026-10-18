@@ -309,6 +309,8 @@ determined from the repository.
 **Enforced by:** `scripts/check-migration-replay.sh` (replay from an empty database,
 Prisma introspection, and the structural diff in `scripts/lib/prisma-schema-drift.mjs`
 against `scripts/migration-replay-known-divergence.txt`), its `--selftest` that
-drops a table from the replayed database and requires the diff to report it, wired as
+plants five drifts in the replayed database (a missing table, a missing column, a column
+type change, a missing index and a changed foreign key) and requires the diff to report
+every one, wired as
 gate [29] of `scripts/ci-local-gates.sh`; rationale and the hosted-deploy procedure in
 `docs/architecture/ADR/ADR-008-MIGRATION-REPLAY-PARITY.md`.

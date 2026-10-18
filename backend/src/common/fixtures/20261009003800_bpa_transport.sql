@@ -160,7 +160,7 @@ BEGIN
   RETURN NEW;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bpa_transport_set_trip_scope() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.bpa_transport_set_trip_scope() FROM PUBLIC, anon, authenticated;
 
 DROP TRIGGER IF EXISTS bpa_transport_set_trip_scope ON public.transport_trips;
 CREATE TRIGGER bpa_transport_set_trip_scope
@@ -484,7 +484,7 @@ BEGIN
     USING ERRCODE = '23514';
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bpa_transport_reject_change() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.bpa_transport_reject_change() FROM PUBLIC, anon, authenticated;
 
 CREATE TRIGGER transport_route_versions_immutable
 BEFORE UPDATE OR DELETE ON public.transport_route_versions
@@ -524,7 +524,7 @@ BEGIN
     USING ERRCODE = '23514';
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bpa_transport_guard_incident_update() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.bpa_transport_guard_incident_update() FROM PUBLIC, anon, authenticated;
 CREATE TRIGGER transport_incidents_guard
 BEFORE UPDATE OR DELETE ON public.transport_incidents
 FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_guard_incident_update();
@@ -607,7 +607,7 @@ BEGIN
   RETURN NEW;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bpa_transport_enforce_custody_transition() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.bpa_transport_enforce_custody_transition() FROM PUBLIC, anon, authenticated;
 CREATE TRIGGER transport_custody_events_transition
 BEFORE INSERT ON public.transport_custody_events
 FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_enforce_custody_transition();

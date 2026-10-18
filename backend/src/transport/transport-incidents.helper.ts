@@ -115,7 +115,7 @@ export function recordIncident(
         captured_at: new Date(dto.captured_at),
       };
       const prior = await prisma.transport_incidents.findFirst({
-        where: { tenant_id: ctx.tenantId, id: dto.id },
+        where: { ...scope, id: dto.id },
       });
       if (prior) return incidentReplay(prior, access, expected);
       if (dto.student_id) {
@@ -156,7 +156,7 @@ export function recordIncident(
         if (!isUniqueViolation(error)) throw error;
         // A concurrent twin won: answer from its row, under the same checks.
         const winner = await prisma.transport_incidents.findFirst({
-          where: { tenant_id: ctx.tenantId, id: dto.id },
+          where: { ...scope, id: dto.id },
         });
         return incidentReplay(orConflict(winner), access, expected);
       }

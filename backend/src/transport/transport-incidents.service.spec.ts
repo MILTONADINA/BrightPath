@@ -506,6 +506,53 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     ).rejects.toBeInstanceOf(TypeError);
   });
 
+  it('looks up a prior report within the trip school only, never another school of the tenant', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    await service.record('u-driver', {
+      id: uid(50),
+      trip_id: TRIP,
+      kind: 'delay',
+      captured_at: at,
+    });
+    const lookups = db.transport_incidents.findFirst.mock.calls.map(
+      (call: Row[]) => call[0].where,
+    );
+    expect(lookups.length).toBeGreaterThan(0);
+    for (const where of lookups) {
+      expect(where).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: ORG,
+        id: uid(50),
+      });
+    }
+    // A twin that lost the race and left no row in this school is a conflict.
+    db.transport_incidents.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('unique', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
+    db.incidents.push({
+      id: uid(51),
+      tenant_id: TENANT,
+      organization_id: 'org-other',
+      trip_id: uid(999),
+      kind: 'delay',
+      location_present: false,
+      stop_label: null,
+      captured_at: new Date(at),
+    });
+    await expect(
+      service.record('u-driver', {
+        id: uid(51),
+        trip_id: TRIP,
+        kind: 'delay',
+        captured_at: at,
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
   it('checks the named learner belongs to the trip school and refuses a reused escalation intent', async () => {
     const db = makeDb();
     db.students = {

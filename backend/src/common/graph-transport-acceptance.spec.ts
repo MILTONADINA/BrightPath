@@ -2539,6 +2539,18 @@ describe('BPA-TRANSPORT D5', () => {
         `REVOKE ALL ON TABLE public.${model} FROM anon, authenticated`,
       );
     }
+    // Every trigger function follows the repo convention: no client role may call it.
+    const triggerFunctions = [
+      ...migration.matchAll(
+        /CREATE OR REPLACE FUNCTION (public\.bpa_transport_\w+)\(\)/g,
+      ),
+    ].map((m) => m[1]);
+    expect(triggerFunctions.length).toBeGreaterThanOrEqual(4);
+    for (const fn of triggerFunctions) {
+      expect(migration).toContain(
+        `REVOKE ALL ON FUNCTION ${fn}() FROM PUBLIC, anon, authenticated;`,
+      );
+    }
     expect(migration.replace(/--.*$/gm, '')).not.toMatch(
       /latitude|longitude|gps|trail|address|phone|photo|birth|outbound|finding/i,
     );

@@ -28,11 +28,13 @@ import { Roles } from '../auth/roles.decorator';
 import { GRADE_UPSERT_ROLES, GRADE_WRITE_ROLES } from './grades-access';
 import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
 import { getDetailedStudentGrades } from './grades-detailed-query.helper';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
+@ApiAssessmentUnavailable()
 export class GradesController {
   constructor(
     private readonly gradesService: GradesService,
@@ -52,8 +54,6 @@ export class GradesController {
   ) {
     return getDetailedStudentGrades(this.gradesService, studentId, req);
   }
-
-  // ============ GRADE CRUD ============
 
   @Post()
   @Roles(...GRADE_WRITE_ROLES)

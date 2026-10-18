@@ -22308,6 +22308,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -22681,6 +22684,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -22704,6 +22710,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -22727,6 +22736,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -22750,6 +22762,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -22782,6 +22797,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -24680,6 +24698,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -24710,6 +24731,9 @@
         "responses": {
           "201": {
             "description": "Grade created"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -24873,6 +24897,9 @@
         "responses": {
           "201": {
             "description": "Grades created"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -24903,6 +24930,9 @@
         "responses": {
           "201": {
             "description": "Grade created or updated"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -24937,6 +24967,9 @@
         "responses": {
           "201": {
             "description": "Grades created/updated"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -24977,6 +25010,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -25005,6 +25041,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -25293,6 +25332,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -25323,6 +25365,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -25353,6 +25398,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -25539,8 +25587,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -45145,8 +45193,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -46453,6 +46501,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -46473,6 +46524,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -46493,6 +46547,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -46513,6 +46570,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -46544,6 +46604,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -46595,6 +46658,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -46742,8 +46808,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -50842,8 +50908,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -57826,6 +57892,9 @@
           },
           "403": {
             "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -57913,6 +57982,9 @@
           },
           "403": {
             "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -58036,6 +58108,9 @@
           },
           "409": {
             "description": "Sync conflict (server is newer)"
+          },
+          "503": {
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [

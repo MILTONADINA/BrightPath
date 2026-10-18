@@ -34,7 +34,14 @@ case "$2 $3" in
     echo "$*" >>"$FAKE_LOG"
     i=0; while [ "$i" -lt "\${FAKE_APPLIED:-$FAKE_WANT}" ]; do echo "Applying migration m$i.sql..."; i=$((i+1)); done
     exit "\${FAKE_START_RC:-0}" ;;
-  *) echo "$*" >>"$FAKE_LOG"; echo "pull reached" >&2; exit 1 ;;
+  *)
+    echo "$*" >>"$FAKE_LOG"
+    if [ -n "\${FAKE_PULL_DRIFT:-}" ]; then
+      out=$(sed -n "s/.*schema: '\\(.*\\)',/\\1/p" "$6")
+      printf 'datasource db {\\n  provider = "postgresql"\\n}\\n' >"$out"
+      exit 0
+    fi
+    echo "pull reached" >&2; exit 1 ;;
 esac`);
   return dir;
 }
@@ -132,4 +139,12 @@ test('without /private/tmp the default lock lives under TMPDIR and is honoured',
   assert.equal(r.status, 2, r.out);
   assert.match(r.out, /bp-supabase-stack\.lock is held/);
   assert.ok(r.out.includes(tmp), r.out);
+});
+
+test('a pull whose drift is not allow-listed exits 1 with the DRIFT line (PIPESTATUS path)', () => {
+  const r = run({ FAKE_PULL_DRIFT: '1' });
+  assert.match(r.out, /^FORWARD missing_table public\./m, r.out);
+  assert.match(r.out, /check-migration-replay: DRIFT/);
+  assert.doesNotMatch(r.out, /rebuilt schema matches/);
+  assert.equal(r.status, 1, r.out);
 });

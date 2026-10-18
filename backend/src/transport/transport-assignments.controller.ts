@@ -16,6 +16,7 @@ import {
   ApiParam,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
@@ -38,6 +39,10 @@ import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.h
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import { TransportIntentCreatedResponse } from './transport-read-response.swagger';
+import {
+  TransportNotFoundResponse,
+  TransportValidationResponse,
+} from './transport-client-error-response.swagger';
 import {
   TransportConflictResponse,
   TransportForbiddenResponse,
@@ -97,6 +102,11 @@ export class TransportAssignmentsController {
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Record a transport incident report' })
   @TransportIntentCreatedResponse(RecordIncidentResponseDto)
+  @TransportValidationResponse()
+  @ApiForbiddenResponse({
+    description: 'Transport role or school access required',
+  })
+  @TransportNotFoundResponse('Learner')
   recordIncident(
     @Req() req: AuthenticatedRequest,
     @Body() dto: RecordIncidentDto,
@@ -126,6 +136,8 @@ export class TransportAssignmentsController {
       'Records who, to which authority class, when and why. The server makes no outbound call.',
   })
   @TransportIntentCreatedResponse(EscalationResponseDto)
+  @TransportValidationResponse()
+  @TransportNotFoundResponse('Incident')
   @TransportForbiddenResponse('actor_not_authorized')
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   escalateIncident(

@@ -238,7 +238,7 @@ export function latestPublishedVersion(
     db.transport_route_versions.findFirst({
       where: { tenant_id: tenantId, route_id: routeId },
       orderBy: { version: 'desc' },
-      select: { id: true, version: true },
+      select: { id: true, version: true, organization_id: true },
     }),
   );
 }

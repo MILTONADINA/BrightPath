@@ -69,6 +69,28 @@ describe('TransportStudentAssignmentsController', () => {
       ).toThrow(ForbiddenException);
       expect(mockTransportService.assignStudentToRoute).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['route', { studentId: 's1', routeId: 'r1' }],
+      [
+        'trip',
+        { studentId: 's1', tripId: 't1', consentRef: 'c1', intentId: 'i1' },
+      ],
+    ])(
+      'refuses a caller with no subject on the %s branch with 403, never an empty actor',
+      (_branch, data) => {
+        const req = transportRequest({
+          user: { tenant_id: 'tenant-1', sub: '' },
+        });
+        expect(() => controller.assignStudent(data, req)).toThrow(
+          ForbiddenException,
+        );
+        expect(
+          mockTransportService.assignStudentToRoute,
+        ).not.toHaveBeenCalled();
+        expect(mockTransportService.assignLearnerToTrip).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('assignStudent trip branch', () => {

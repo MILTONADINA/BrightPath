@@ -10,3 +10,14 @@ export function requireTenantId(tenantId: string | null | undefined): string {
   }
   return tenantId;
 }
+
+/**
+ * Fail closed when the caller carries no subject: an actor must never be
+ * coerced to '' and recorded as the author of a durable transport write.
+ */
+export function requireActorId(sub: string | null | undefined): string {
+  if (!sub) {
+    throw new ForbiddenException('Authenticated user required');
+  }
+  return sub;
+}

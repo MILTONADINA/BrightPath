@@ -47,6 +47,8 @@ describe('TransportRoutesService', () => {
     // meaning; the draft case is covered by the BPA-TRANSPORT D3 block.
     transport_route_versions: {
       findFirst: jest.fn().mockResolvedValue({ id: 'rv-1', version: 1 }),
+      // deleteRoute refuses while any published version exists.
+      count: jest.fn().mockResolvedValue(0),
     },
     // R42-02: createRoute validates a client-supplied organization_id against
     // the caller's tenant via assertOrganizationInTenant.

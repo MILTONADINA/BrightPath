@@ -28763,8 +28763,14 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Vehicle not found in the authorized scope"
           },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
@@ -29144,7 +29150,7 @@
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
           "409": {
-            "description": "student transport assignments still reference the route; reassign or remove them first"
+            "description": "student transport assignments still reference the route; reassign or remove them first; the route has published versions, which are immutable history; trips and riders may reference them, so it cannot be deleted"
           },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
@@ -29379,8 +29385,14 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Route not found in the authorized scope"
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
@@ -29465,8 +29477,14 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Route not found in the authorized scope"
           },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
@@ -29608,6 +29626,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
+          "403": {
+            "description": "Transport role or school access required"
+          },
+          "404": {
+            "description": "Learner not found in the authorized scope"
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
@@ -29755,8 +29782,14 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person."
+          },
+          "404": {
+            "description": "Incident not found in the authorized scope"
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
@@ -29829,6 +29862,9 @@
           },
           "403": {
             "description": "TRANSPORT.CONSENT.REQUIRED: Guardian custody and consent are required for this assignment.; TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Student, trip or route not found in the authorized scope"
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.CAPACITY.EXCEEDED: This trip has no free seat.; TRANSPORT.VEHICLE.RECORDS_INCOMPLETE: The vehicle records are incomplete.; TRANSPORT.ROUTE.NOT_PUBLISHED: The route has no published version.; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
@@ -30002,8 +30038,14 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Assignment not found in the authorized scope"
           },
           "409": {
             "description": "TRANSPORT.CUSTODY.OPEN: This learner is on board; record the handover before ending the seat."
@@ -30141,6 +30183,17 @@
               "default": 20,
               "type": "number"
             }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -30194,7 +30247,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List trips (most recent first)",
+        "summary": "List trips (most recent first, paged: page 2.. until a short page)",
         "tags": [
           "Transport"
         ]
@@ -80320,6 +80373,57 @@
             "type": "string",
             "format": "uuid",
             "description": "Route assignment only: the created assignment id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Route assignment only: the created row (all fields below)"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Route assignment only"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Route assignment only"
+          },
+          "stop_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Route assignment only"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Route assignment only"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Route assignment only (@db.Date)"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Route assignment only (@db.Date)"
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Route assignment only"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Route assignment only"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Route assignment only"
           }
         }
       },
@@ -80563,7 +80667,7 @@
             "type": "string"
           },
           "passengers": {
-            "type": "object",
+            "type": "integer",
             "nullable": true
           },
           "notes": {

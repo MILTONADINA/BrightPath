@@ -29,7 +29,10 @@ import {
   AssignStudentDto,
 } from './dto/transport.dto';
 import { narrowAssignStudent } from './transport-assign-student-input.helper';
-import { requireTenantId } from './transport-require-tenant.helper';
+import {
+  requireActorId,
+  requireTenantId,
+} from './transport-require-tenant.helper';
 import {
   TRANSPORT_OPERATION_ROLES,
   TRANSPORT_STATS_ROLES,
@@ -57,7 +60,7 @@ export class TransportStudentAssignmentsController {
   })
   @TransportAssignStudentResponse()
   assignStudent(@Body() data: AssignStudentDto, @Req() req: Request) {
-    const actor = req.user?.sub ?? '';
+    const actor = requireActorId(req.user?.sub);
     const tenant = requireTenantId(req.user?.tenant_id);
     const narrowed = narrowAssignStudent(data, tenant);
     return narrowed.kind === 'trip'

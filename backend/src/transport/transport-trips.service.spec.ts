@@ -102,7 +102,19 @@ describe('TransportTripsService', () => {
         vehicle_id: { in: ['v1'] },
       });
       expect(arg.take).toBe(100);
-      expect(arg.orderBy).toEqual({ trip_date: 'desc' });
+      expect(arg.orderBy).toEqual([{ trip_date: 'desc' }, { id: 'asc' }]);
+      expect(arg.skip).toBe(0);
+    });
+
+    it('pages: page N skips (N-1) pages of the capped size', async () => {
+      withTenant();
+      prisma.transport_trips.findMany.mockResolvedValue([]);
+      await service.list('u1', 30, 3);
+      const arg = prisma.transport_trips.findMany.mock.calls[0][0];
+      expect([arg.take, arg.skip]).toEqual([30, 60]);
+      await service.list('u1', 9999, 2);
+      const capped = prisma.transport_trips.findMany.mock.calls[1][0];
+      expect([capped.take, capped.skip]).toEqual([100, 100]);
     });
   });
 
@@ -600,9 +612,13 @@ describe('TransportTripsService', () => {
 
     it('pins the published route version a trip is scheduled on (and only then needs the migration)', async () => {
       withTenant();
+      prisma.$queryRaw.mockResolvedValue([
+        { id: 'v1', status: 'active', organization_id: 'org-1' },
+      ]);
       prisma.transport_route_versions.findFirst.mockResolvedValueOnce({
         id: 'rv-9',
         version: 3,
+        organization_id: 'org-1',
       });
       prisma.transport_trips.create.mockResolvedValue({ id: 'new' });
       await service.create('u1', {
@@ -614,6 +630,27 @@ describe('TransportTripsService', () => {
       const call = prisma.transport_trips.create.mock.calls[0][0];
       expect(call.data.route_version_id).toBe('rv-9');
       expect(call.omit).toEqual(UNAPPLIED);
+    });
+
+    it('refuses with a 400, not a trigger 500, when the route version and the vehicle belong to different schools', async () => {
+      withTenant();
+      prisma.$queryRaw.mockResolvedValue([
+        { id: 'v1', status: 'active', organization_id: 'org-1' },
+      ]);
+      prisma.transport_route_versions.findFirst.mockResolvedValueOnce({
+        id: 'rv-9',
+        version: 3,
+        organization_id: 'org-2',
+      });
+      await expect(
+        service.create('u1', {
+          intent_id: INTENT,
+          vehicle_id: 'v1',
+          route_id: 'r1',
+          trip_date: '2026-07-14',
+        }),
+      ).rejects.toThrow('Route belongs to a different school');
+      expect(prisma.transport_trips.create).not.toHaveBeenCalled();
     });
 
     it('answers a 503 naming the migration when a routed trip needs a table the deployment lacks', async () => {
@@ -1738,6 +1775,17 @@ describe('BPA-TRANSPORT D3', () => {
       dto({ event_id: uid(62) }),
     );
     expect(db.transport_handover_authorities.findMany).not.toHaveBeenCalled();
+  });
+
+  it('reads the manifest assignments, learners and events in one RepeatableRead snapshot', async () => {
+    const db = makeDb();
+    db.$transaction.mockClear();
+    await serviceFor(db).getManifest('u-officer', TRIP_ID);
+    // Without the isolation level the three reads see different commits, so a
+    // boarding landing between them yields a roster that never existed.
+    expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+    });
   });
 
   it('scopes the custody, manifest and learner reads to the tenant and the school', async () => {

@@ -232,6 +232,17 @@ export class ListLimitQueryDto {
   limit?: number;
 }
 
+/** Trip history is paged: clients request page 2.. until a short page. */
+export class ListTripsQueryDto extends ListLimitQueryDto {
+  @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 1000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  page?: number;
+}
+
 /** Today's trips are paged: clients request page 2.. until a short page. */
 export class TodayTripsQueryDto {
   @ApiPropertyOptional({ default: 100, maximum: TRANSPORT_LIST_MAX_LIMIT })
@@ -797,7 +808,8 @@ export class TransportTripDto {
   @ApiPropertyOptional({ type: String, nullable: true }) purpose?:
     string | null;
   @ApiProperty() status!: string;
-  @ApiPropertyOptional({ nullable: true }) passengers?: number | null;
+  @ApiPropertyOptional({ type: 'integer', nullable: true }) passengers?:
+    number | null;
   @ApiPropertyOptional({ type: String, nullable: true }) notes?: string | null;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
   @ApiProperty({ format: 'date-time' }) updated_at!: string;
@@ -819,4 +831,46 @@ export class AssignStudentResponseDto {
     description: 'Route assignment only: the created assignment id',
   })
   id?: string;
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Route assignment only: the created row (all fields below)',
+  })
+  tenant_id?: string;
+  @ApiPropertyOptional({ format: 'uuid', description: 'Route assignment only' })
+  student_id?: string;
+  @ApiPropertyOptional({ format: 'uuid', description: 'Route assignment only' })
+  route_id?: string;
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Route assignment only',
+  })
+  stop_id?: string | null;
+  @ApiPropertyOptional({ format: 'uuid', description: 'Route assignment only' })
+  academic_year_id?: string;
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Route assignment only (@db.Date)',
+  })
+  start_date?: string;
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'Route assignment only (@db.Date)',
+  })
+  end_date?: string | null;
+  @ApiPropertyOptional({ description: 'Route assignment only' })
+  is_active?: boolean;
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Route assignment only',
+  })
+  created_at?: string;
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Route assignment only',
+  })
+  updated_at?: string;
 }

@@ -1770,6 +1770,25 @@ describe('BPA-TRANSPORT D3', () => {
     });
   });
 
+  it('re-enters the serializable decision so the losing intent is recorded on the winner seat', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 0 });
+    const service = assigner(db);
+    failWithTwin(db, twinOf(uid(1211)));
+    const calls = db.$transaction.mock.calls.length;
+    const result: any = await assign(service, uid(1211));
+    expect(result).toMatchObject({
+      replayed: true,
+      assignment: { id: 'twin', studentId: uid(1211) },
+    });
+    // The failed attempt plus one fresh serializable decision, not a bare read.
+    expect(db.$transaction.mock.calls.length - calls).toBe(2);
+    // The request id is now a durable receipt of that seat: retrying it after
+    // an officer ends the seat can never re-seat the learner.
+    expect(db.intents.filter((i: Row) => i.intent_id === uid(6211))).toEqual([
+      expect.objectContaining({ assignment_id: 'twin' }),
+    ]);
+  });
+
   it('refuses with an intent conflict when a unique race has no matching winner', async () => {
     const db = makeDb({ capacity: 5, seatsTaken: 0 });
     const service = assigner(db);

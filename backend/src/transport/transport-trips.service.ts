@@ -13,7 +13,7 @@ import {
   assertRouteInTenant,
   assertDriverInTenant,
 } from './transport-tenant-guards';
-import { todayTripsPage } from './transport-trip-page.helper';
+import { recentTripsPage, todayTripsPage } from './transport-trip-page.helper';
 import {
   assertTripStatusChangeAllowed,
   createTripWithLockedVehicle,
@@ -52,7 +52,7 @@ export class TransportTripsService extends TransportCustodyOperations {
     return u?.tenant_id ?? null;
   }
 
-  async list(userId: string, limit = 20) {
+  async list(userId: string, limit = 20, page = 1) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
     const vehicleIds = await authorizedTransportVehicleIds(
@@ -61,12 +61,7 @@ export class TransportTripsService extends TransportCustodyOperations {
       userId,
       TRANSPORT_OPERATION_ROLES,
     );
-    return this.prisma.transport_trips.findMany({
-      where: { tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
-      omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
-      orderBy: { trip_date: 'desc' },
-      take: Math.min(limit, TransportTripsService.MAX_TAKE),
-    });
+    return recentTripsPage(this.prisma, tenantId, vehicleIds, limit, page);
   }
 
   async today(

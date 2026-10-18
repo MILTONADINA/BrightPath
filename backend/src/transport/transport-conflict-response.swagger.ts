@@ -42,6 +42,8 @@ export const TRANSPORT_CONFLICTS = {
     'fuel logs or trips still reference the vehicle; retire it instead',
   routeHasAssignments:
     'student transport assignments still reference the route; reassign or remove them first',
+  routeHasVersions:
+    'the route has published versions, which are immutable history; trips and riders may reference them, so it cannot be deleted',
   stopHasAssignments:
     'student transport assignments still use the stop as their boarding point',
   driverHasHistory:
@@ -71,11 +73,11 @@ export function TransportConflictResponse(
 /** 200 with a description, plus the 409 a delete refuses with while history still references the row. */
 export function TransportDeleteResponse(
   description: string,
-  blocker: TransportConflictReason,
+  ...blockers: TransportConflictReason[]
 ): MethodDecorator {
   return applyDecorators(
     ApiOkResponse({ description }),
-    TransportConflictResponse(blocker),
+    TransportConflictResponse(...blockers),
   );
 }
 

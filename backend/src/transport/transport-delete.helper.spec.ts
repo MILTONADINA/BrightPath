@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import {
   deleteDriverLocked,
   deleteRouteLocked,
@@ -44,6 +44,7 @@ describe('locked transport delete callbacks', () => {
         .mockResolvedValueOnce([{ id: 'route-a' }])
         .mockResolvedValueOnce([{ n: 0n }]),
       transport_assignments: { count: jest.fn().mockResolvedValue(0) },
+      transport_route_versions: { count: jest.fn().mockResolvedValue(0) },
       transport_routes: {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -53,6 +54,9 @@ describe('locked transport delete callbacks', () => {
     await expect(
       deleteRouteLocked(prisma as never, 'route-a', 'tenant-a'),
     ).resolves.toEqual({ count: 1 });
+    expect(tx.transport_route_versions.count).toHaveBeenCalledWith({
+      where: { route_id: 'route-a', tenant_id: 'tenant-a' },
+    });
     expect(tx.transport_assignments.count).toHaveBeenCalledWith({
       where: { route_id: 'route-a', tenant_id: 'tenant-a' },
     });
@@ -60,6 +64,23 @@ describe('locked transport delete callbacks', () => {
     expect(tx.transport_routes.deleteMany).toHaveBeenCalledWith({
       where: { id: 'route-a', tenant_id: 'tenant-a' },
     });
+  });
+
+  it('refuses with a 409 and deletes nothing while the route has published versions', async () => {
+    const tx = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 'route-a' }])
+        .mockResolvedValueOnce([{ n: 0n }]),
+      transport_assignments: { count: jest.fn().mockResolvedValue(0) },
+      transport_route_versions: { count: jest.fn().mockResolvedValue(2) },
+      transport_routes: { deleteMany: jest.fn() },
+    };
+
+    await expect(
+      deleteRouteLocked(lockedPrisma(tx) as never, 'route-a', 'tenant-a'),
+    ).rejects.toThrow(ConflictException);
+    expect(tx.transport_routes.deleteMany).not.toHaveBeenCalled();
   });
 
   it('checks active and historical stop assignments before deleting', async () => {

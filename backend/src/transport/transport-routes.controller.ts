@@ -135,7 +135,11 @@ export class TransportRoutesController {
 
   @Delete('routes/:id')
   @Roles(UserRole.ADMIN)
-  @TransportDeleteResponse('Route deleted', 'routeHasAssignments')
+  @TransportDeleteResponse(
+    'Route deleted',
+    'routeHasAssignments',
+    'routeHasVersions',
+  )
   @TransportUnavailableResponse()
   deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);

@@ -76,6 +76,8 @@ describe('TransportService', () => {
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     transport_route_versions: {
       findFirst: jest.fn().mockResolvedValue({ id: 'rv-1', version: 1 }),
+      // deleteRoute refuses while any published version exists.
+      count: jest.fn().mockResolvedValue(0),
     },
     driver_vehicle_assignments: {
       // deleteDriver now counts this child: its FK is ON DELETE CASCADE, so a

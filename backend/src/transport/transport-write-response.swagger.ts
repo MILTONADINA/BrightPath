@@ -18,6 +18,10 @@ import {
   TransportTripDto,
 } from './dto/transport-trips.dto';
 import {
+  TransportNotFoundResponse,
+  TransportValidationResponse,
+} from './transport-client-error-response.swagger';
+import {
   TransportConflictReason,
   TransportConflictResponse,
   TransportForbiddenRefusal,
@@ -42,6 +46,7 @@ const created = (
 export const TransportAssignStudentResponse = (): MethodDecorator =>
   applyDecorators(
     TransportRouteFullResponse(),
+    TransportNotFoundResponse('Student, trip or route'),
     created(
       AssignStudentResponseDto,
       ['consent_required', 'actor_not_authorized', 'tenant_required'],
@@ -56,6 +61,8 @@ export const TransportAssignStudentResponse = (): MethodDecorator =>
 export const TransportEndSeatResponse = (): MethodDecorator =>
   applyDecorators(
     ApiOkResponse({ type: EndTripAssignmentResponseDto }),
+    TransportValidationResponse(),
+    TransportNotFoundResponse('Assignment'),
     TransportConflictResponse('custody_open'),
     TransportUnavailableResponse(),
   );

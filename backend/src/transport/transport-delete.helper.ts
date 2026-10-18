@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
@@ -62,6 +62,27 @@ export function deleteVehicleLocked(
   );
 }
 
+/**
+ * A published version is immutable history (append-only trigger) and its FK to
+ * the route is ON DELETE NO ACTION, so the delete could only end in a
+ * foreign-key violation. Refuse it up front with a typed 409 instead.
+ */
+async function assertRouteHasNoPublishedVersions(
+  tx: Prisma.TransactionClient,
+  routeId: string,
+  tenantId: string,
+): Promise<void> {
+  const versions = await tx.transport_route_versions.count({
+    where: { route_id: routeId, tenant_id: tenantId },
+  });
+  if (versions > 0) {
+    throw new ConflictException(
+      `Cannot delete route: ${versions} published version(s) are immutable ` +
+        'history that trips may reference.',
+    );
+  }
+}
+
 /** Route delete: transport_assignments.route_id is ON DELETE CASCADE. */
 export function deleteRouteLocked(
   prisma: PrismaService,
@@ -76,6 +97,7 @@ export function deleteRouteLocked(
     () => new NotFoundException('Route not found'),
     async (tx) => {
       await assertRouteHasNoAssignments(guardClient(tx), id, tenantId);
+      await assertRouteHasNoPublishedVersions(tx, id, tenantId);
       return tx.transport_routes.deleteMany({
         where: { id, tenant_id: tenantId },
       });

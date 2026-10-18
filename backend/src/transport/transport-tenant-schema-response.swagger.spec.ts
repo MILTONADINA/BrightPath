@@ -119,3 +119,40 @@ describe('trips document runtime client errors', () => {
     );
   });
 });
+
+describe('handlers that look a resource up document 400, 403 and 404', () => {
+  const cases: Array<[string, Controller, string]> = [
+    ['POST incidents', TransportAssignmentsController, 'recordIncident'],
+    [
+      'POST incidents/:id/escalations',
+      TransportAssignmentsController,
+      'escalateIncident',
+    ],
+    [
+      'POST assignments',
+      TransportStudentAssignmentsController,
+      'assignStudent',
+    ],
+    [
+      'POST trip-assignments/:id/end',
+      TransportStudentAssignmentsController,
+      'endTripAssignment',
+    ],
+    ['POST routes/:id/publish', TransportRouteStopsController, 'publishRoute'],
+    [
+      'GET routes/:id/versions',
+      TransportRouteStopsController,
+      'listRouteVersions',
+    ],
+    ['GET vehicles/:id/records', TransportVehicleRecordsController, 'records'],
+  ];
+
+  it.each(cases)('%s', (_route, controller, name) => {
+    for (const status of ['400', '403', '404']) {
+      expect([status, documented(controller, name, status)]).toEqual([
+        status,
+        expect.any(String),
+      ]);
+    }
+  });
+});

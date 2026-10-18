@@ -41,12 +41,17 @@ describe('TransportTripsController', () => {
   it('list → service.list(sub, 20) by default', () => {
     svc.list.mockReturnValue('l');
     expect(controller.list(req('a'), {})).toBe('l');
-    expect(svc.list).toHaveBeenCalledWith('a', 20);
+    expect(svc.list).toHaveBeenCalledWith('a', 20, undefined);
   });
 
   it('list → explicit limit', () => {
     controller.list(req('a'), { limit: 5 });
-    expect(svc.list).toHaveBeenCalledWith('a', 5);
+    expect(svc.list).toHaveBeenCalledWith('a', 5, undefined);
+  });
+
+  it('list → forwards the page so older trips are reachable', () => {
+    controller.list(req('a'), { limit: 5, page: 4 });
+    expect(svc.list).toHaveBeenCalledWith('a', 5, 4);
   });
 
   it('today → service.today(sub, limit, page)', () => {

@@ -32,3 +32,25 @@ export async function todayTripsPage(
     skip: (page - 1) * take,
   });
 }
+
+/**
+ * One page of the tenant's trips, most recent first. Ordering is total (id
+ * tiebreak), so pages never overlap or skip rows; clients read page N+1 until
+ * a short page, which makes trips older than the first page reachable.
+ */
+export function recentTripsPage(
+  prisma: PrismaService,
+  tenantId: string,
+  vehicleIds: string[],
+  limit: number,
+  page: number,
+) {
+  const take = Math.min(limit, TRANSPORT_LIST_MAX_LIMIT);
+  return prisma.transport_trips.findMany({
+    where: { tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
+    omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
+    orderBy: [{ trip_date: 'desc' }, { id: 'asc' }],
+    take,
+    skip: (page - 1) * take,
+  });
+}

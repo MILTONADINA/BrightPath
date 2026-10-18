@@ -77,10 +77,10 @@ async function createLockedTrip(
   intent: TripIntent,
 ) {
   const vehicles = await tx.$queryRaw<
-    Array<{ id: string; status: string | null }>
+    Array<{ id: string; status: string | null; organization_id: string | null }>
   >(
     Prisma.sql`
-      SELECT id, status
+      SELECT id, status, organization_id
       FROM public.transport_vehicles
       WHERE id = ${vehicleId}::uuid
         AND tenant_id = ${tenantId}::uuid
@@ -102,6 +102,13 @@ async function createLockedTrip(
   const version = data.route_id
     ? await latestPublishedVersion(tx, tenantId, data.route_id)
     : null;
+  // The database trigger rejects a trip whose route version belongs to another
+  // school than its vehicle (SQLSTATE 23514, an opaque 500); say so up front.
+  if (version && version.organization_id !== vehicle.organization_id) {
+    throw new BadRequestException(
+      'Route belongs to a different school than the vehicle',
+    );
+  }
   return tx.transport_trips.create({
     data: {
       ...data,

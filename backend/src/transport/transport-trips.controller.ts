@@ -14,7 +14,7 @@ import { ApiOperation, ApiOkResponse, ApiParam } from '@nestjs/swagger';
 import { TransportTripsService } from './transport-trips.service';
 import {
   CreateTripDto,
-  ListLimitQueryDto,
+  ListTripsQueryDto,
   ManifestResponseDto,
   RecordAlightingDto,
   RecordBoardingDto,
@@ -46,10 +46,13 @@ export class TransportTripsController {
 
   @Get()
   @Roles(...TRANSPORT_OPERATION_ROLES)
-  @ApiOperation({ summary: 'List trips (most recent first)' })
+  @ApiOperation({
+    summary:
+      'List trips (most recent first, paged: page 2.. until a short page)',
+  })
   @ApiOkResponse({ type: [TransportTripDto] })
-  list(@Req() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
-    return this.service.list(req.user.sub, query.limit ?? 20);
+  list(@Req() req: AuthenticatedRequest, @Query() query: ListTripsQueryDto) {
+    return this.service.list(req.user.sub, query.limit ?? 20, query.page);
   }
 
   @Get('today')

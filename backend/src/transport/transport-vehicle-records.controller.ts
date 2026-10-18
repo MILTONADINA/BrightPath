@@ -17,6 +17,7 @@ import { VehicleRecordsResponseDto } from './dto/transport-trips.dto';
 import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import { TransportUnavailableResponse } from './transport-conflict-response.swagger';
+import { TransportByIdErrors } from './transport-client-error-response.swagger';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
 /**
@@ -39,6 +40,7 @@ export class TransportVehicleRecordsController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiOkResponse({ type: VehicleRecordsResponseDto })
   @TransportUnavailableResponse()
+  @TransportByIdErrors('Vehicle')
   records(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,

@@ -10,6 +10,11 @@ export 'package:brightpath_mobile_api/src/auth/oauth.dart';
 export 'package:brightpath_mobile_api/src/serializers.dart';
 export 'package:brightpath_mobile_api/src/model/date.dart';
 
+export 'package:brightpath_mobile_api/src/api/events_api.dart';
 export 'package:brightpath_mobile_api/src/api/grades_api.dart';
 
+export 'package:brightpath_mobile_api/src/model/bright_path_response_meta.dart';
 export 'package:brightpath_mobile_api/src/model/create_grade_dto.dart';
+export 'package:brightpath_mobile_api/src/model/event_feed_item_dto.dart';
+export 'package:brightpath_mobile_api/src/model/event_feed_response_dto.dart';
+export 'package:brightpath_mobile_api/src/model/events_controller_list200_response.dart';

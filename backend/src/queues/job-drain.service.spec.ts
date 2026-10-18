@@ -103,6 +103,11 @@ describe('JobDrainService', () => {
       name: 'send-email',
       data: { to: 'a@b.com' },
     });
+    const dispatchingOrder = update.mock.invocationCallOrder[0];
+    expect(update.mock.calls[0][0].data.status).toBe('dispatching');
+    expect(dispatchingOrder).toBeLessThan(
+      email.process.mock.invocationCallOrder[0],
+    );
     // marked completed
     expect(update).toHaveBeenCalledWith({
       where: { id: 'job-1' },
@@ -110,6 +115,132 @@ describe('JobDrainService', () => {
     });
     expect(result.processed).toBe(1);
     expect(result.failed).toBe(0);
+  });
+
+  it('R101: persists a tagged report manifest in the same update that marks the job completed', async () => {
+    const payload = {
+      classId: 'class-r101',
+      termId: 'term-r101',
+      tenantId: 'tenant-r101',
+    };
+    const delivery = {
+      count: 1,
+      urls: ['https://download.test/student-r101.pdf'],
+      files: [
+        {
+          studentId: 'student-r101',
+          storagePath: 'tenant-r101/term-r101/student-r101.pdf',
+          downloadUrl: 'https://download.test/student-r101.pdf',
+        },
+      ],
+    };
+    queryRaw.mockResolvedValue([
+      row({
+        queue: 'report',
+        name: 'generate-bulk-reports',
+        payload,
+      }),
+    ]);
+    report.process.mockResolvedValue(delivery);
+
+    const result = await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({
+        status: 'completed',
+        payload: { ...payload, result: delivery },
+      }),
+    });
+    expect(result).toEqual({ processed: 1, failed: 0, remaining: 0 });
+  });
+
+  it('preserves a genuinely empty report job as a completed zero-result manifest', async () => {
+    const payload = {
+      classId: 'empty-class',
+      termId: 'term-r101',
+      tenantId: 'tenant-r101',
+    };
+    const delivery = { count: 0, urls: [], files: [] };
+    queryRaw.mockResolvedValue([
+      row({
+        queue: 'report',
+        name: 'generate-bulk-reports',
+        payload,
+      }),
+    ]);
+    report.process.mockResolvedValue(delivery);
+
+    const result = await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({
+        status: 'completed',
+        payload: { ...payload, result: delivery },
+      }),
+    });
+    expect(result.processed).toBe(1);
+    expect(result.failed).toBe(0);
+  });
+
+  it('persists the processor-owned import result with completion', async () => {
+    const payload = {
+      entityType: 'students',
+      fileName: 'canonical-import.csv',
+      tenantId: 'tenant-import',
+      userId: 'admin-import',
+    };
+    const processorResult = {
+      success: 7,
+      failed: 3,
+      errors: [{ row: 4, error: 'tagged-invalid-row' }],
+    };
+    queryRaw.mockResolvedValue([
+      row({ queue: 'import', name: 'process-import', payload }),
+    ]);
+    importP.process.mockResolvedValue(processorResult);
+
+    const result = await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({
+        status: 'completed',
+        payload: { ...payload, result: processorResult },
+      }),
+    });
+    expect(result).toEqual({ processed: 1, failed: 0, remaining: 0 });
+  });
+
+  it('does not complete a bulk report job when URL signing rejects', async () => {
+    queryRaw.mockResolvedValue([
+      row({
+        queue: 'report',
+        name: 'generate-bulk-reports',
+        attempts: 0,
+        max_attempts: 2,
+      }),
+    ]);
+    report.process.mockRejectedValue(
+      new Error('report-card signing failed R101'),
+    );
+
+    const result = await service.drain();
+
+    expect(update).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'completed' }),
+      }),
+    );
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({
+        status: 'pending',
+        last_error: 'report-card signing failed R101',
+      }),
+    });
+    expect(result).toEqual({ processed: 0, failed: 0, remaining: 0 });
   });
 
   it('routes each queue to its processor', async () => {
@@ -128,8 +259,10 @@ describe('JobDrainService', () => {
 
   it('reschedules with backoff when attempts remain (non-final failure)', async () => {
     // attempts becomes 1 after claim; max 3 → retry
-    queryRaw.mockResolvedValue([row({ attempts: 0, max_attempts: 3 })]);
-    email.process.mockRejectedValue(new Error('smtp down'));
+    queryRaw.mockResolvedValue([
+      row({ queue: 'report', attempts: 0, max_attempts: 3 }),
+    ]);
+    report.process.mockRejectedValue(new Error('renderer down'));
 
     const result = await service.drain();
 
@@ -137,7 +270,7 @@ describe('JobDrainService', () => {
       where: { id: 'job-1' },
       data: expect.objectContaining({
         status: 'pending',
-        last_error: 'smtp down',
+        last_error: 'renderer down',
         locked_at: null,
         run_after: expect.any(Date),
       }),
@@ -147,8 +280,10 @@ describe('JobDrainService', () => {
 
   it('marks permanently failed when attempts are exhausted', async () => {
     // attempts becomes 3 after claim; max 3 → final failure
-    queryRaw.mockResolvedValue([row({ attempts: 2, max_attempts: 3 })]);
-    email.process.mockRejectedValue(new Error('boom'));
+    queryRaw.mockResolvedValue([
+      row({ queue: 'report', attempts: 2, max_attempts: 3 }),
+    ]);
+    report.process.mockRejectedValue(new Error('boom'));
 
     const result = await service.drain();
 
@@ -190,8 +325,10 @@ describe('JobDrainService', () => {
   });
 
   it('does not forward to Sentry on a retryable (non-final) failure', async () => {
-    queryRaw.mockResolvedValue([row({ attempts: 0, max_attempts: 3 })]);
-    email.process.mockRejectedValue(new Error('smtp blip'));
+    queryRaw.mockResolvedValue([
+      row({ queue: 'report', attempts: 0, max_attempts: 3 }),
+    ]);
+    report.process.mockRejectedValue(new Error('renderer blip'));
 
     await service.drain();
 
@@ -199,8 +336,10 @@ describe('JobDrainService', () => {
   });
 
   it('coerces a non-Error throw to a string message', async () => {
-    queryRaw.mockResolvedValue([row({ attempts: 0, max_attempts: 1 })]);
-    email.process.mockRejectedValue('weird');
+    queryRaw.mockResolvedValue([
+      row({ queue: 'report', attempts: 0, max_attempts: 1 }),
+    ]);
+    report.process.mockRejectedValue('weird');
 
     const result = await service.drain();
 
@@ -244,34 +383,43 @@ describe('JobDrainService', () => {
       return (call![0].data.run_after as Date).getTime() - before;
     };
 
-    it('uses fixed 5s for sms', async () => {
-      const delay = await captureRunAfter('sms');
-      expect(delay).toBeGreaterThanOrEqual(4500);
-      expect(delay).toBeLessThanOrEqual(6000);
-    });
-
     it('uses short 2s for non-email/non-sms queues', async () => {
       const delay = await captureRunAfter('report');
       expect(delay).toBeGreaterThanOrEqual(1500);
       expect(delay).toBeLessThanOrEqual(3000);
     });
 
-    it('uses exponential backoff for email (attempt 2 → ~4s)', async () => {
+    it('never returns an email to pending after dispatch starts', async () => {
       jest.clearAllMocks();
       executeRaw.mockResolvedValue(1);
       count.mockResolvedValue(0);
-      // attempts 1 → becomes 2 after claim → 2000 * 2^(2-1) = 4000ms
       queryRaw.mockResolvedValue([row({ attempts: 1, max_attempts: 5 })]);
       email.process.mockRejectedValue(new Error('x'));
-      const before = Date.now();
       await service.drain();
-      const call = update.mock.calls.find(
-        (c) => c[0].data.status === 'pending',
-      );
-      const delay = (call![0].data.run_after as Date).getTime() - before;
-      expect(delay).toBeGreaterThanOrEqual(3500);
-      expect(delay).toBeLessThanOrEqual(5000);
+      expect(update.mock.calls.map((call) => call[0].data.status)).toEqual([
+        'dispatching',
+        'failed',
+      ]);
     });
+  });
+
+  it('keeps the pre-send marker when completion persistence fails', async () => {
+    queryRaw.mockResolvedValue([row()]);
+    email.process.mockResolvedValue({ success: true });
+    update.mockImplementation(({ data }) =>
+      data.status === 'completed'
+        ? Promise.reject(new Error('completion write failed'))
+        : Promise.resolve({}),
+    );
+
+    const result = await service.drain();
+
+    expect(email.process).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][0].data.status).toBe('dispatching');
+    expect(
+      update.mock.calls.some((call) => call[0].data.status === 'pending'),
+    ).toBe(false);
+    expect(result).toEqual({ processed: 0, failed: 1, remaining: 0 });
   });
 
   it('reports remaining pending count from the table', async () => {

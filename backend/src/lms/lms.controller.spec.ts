@@ -74,15 +74,21 @@ describe('LmsController', () => {
       });
     });
 
-    it('should return empty array when the query service throws', async () => {
-      materialsQuery.listDetailed.mockRejectedValue(new Error('DB failed'));
+    // Regression: a query failure must PROPAGATE, not be laundered into a 200
+    // with an empty body. Swallowing it made the student portal's ErrorState +
+    // retry unreachable and bypassed the shared client's 5xx toast, so an
+    // outage was indistinguishable from "no materials published".
+    it('should rethrow when the query service throws (never a 200 [])', async () => {
+      const boom = new Error('DB failed');
+      materialsQuery.listDetailed.mockRejectedValue(boom);
       const req: any = {
         tenantId: 't1',
         user: { sub: 'u1' },
         userRoles: ['student'],
       };
-      const result = await controller.getMaterialsDetailed(req);
-      expect(result).toEqual([]);
+      await expect(controller.getMaterialsDetailed(req)).rejects.toThrow(
+        'DB failed',
+      );
     });
   });
 });

@@ -55,14 +55,24 @@ Submit updated AAB to Play Store.
 
 ## 6. M-Pesa Callback URL
 
-Update in Safaricom Daraja portal:
+Do not register or re-enable a production callback while ADR-007 is Proposed and
+no release profile is approved. The checked-in Edge containment intentionally
+returns `503` for provider callbacks; deployment/orphan reconciliation remains
+`FIXED_NOT_LIVE` in `docs/OWNER_ACTIONS.md`. A future callback URL requires the
+approved profile, exact provider identity and recovery contract.
+
+Historical target shape for a future approved profile (do not configure now):
 - Callback URL: `https://brightpath-backend-delta.vercel.app/functions/v1/mpesa-webhook`
 - (Or keep Supabase Edge Function URL if using Supabase-hosted webhooks)
 
-## 7. Certificate Pinning
+## 7. Flutter Transport Trust
 
-Update SHA-256 pins in `apps/flutter/lib/core/security/certificate_pinner.dart`
-for the new `brightpath-backend-delta.vercel.app` domain certificate.
+Do not add certificate callbacks or pins when changing the API domain. Every
+build uses normal platform TLS, and `API_BASE_URL` rejects a non-HTTPS endpoint.
+Validate the new domain's public chain, hostname, expiry and rotation on real
+supported devices, then run `node scripts/check-flutter-transport-trust.mjs`.
+Optional pinning has no activation path until a separately accepted mobile
+transport-trust ADR proves rotation and old/offline-client recovery.
 
 ## 8. Verification
 

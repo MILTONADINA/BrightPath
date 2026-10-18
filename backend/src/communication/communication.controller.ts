@@ -8,6 +8,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -67,10 +68,18 @@ export class CommunicationController {
     // message_recipients row per element). The single-recipient DTO carries
     // `recipient_id`, so map it into `recipients` — otherwise the message is
     // created with NO recipient row and is delivered to nobody.
-    const { recipient_id, ...rest } = dto;
+    const { recipient_id, recipients, ...rest } = dto;
+    const recipientIds = recipients?.length
+      ? [...new Set(recipients)]
+      : recipient_id
+        ? [recipient_id]
+        : [];
+    if (recipientIds.length === 0) {
+      throw new BadRequestException('At least one recipient is required');
+    }
     return this.communicationService.sendMessage({
       ...rest,
-      recipients: [recipient_id],
+      recipients: recipientIds,
       recipient_type: 'individual',
       tenant_id: tenantId,
       sender_id: senderId,

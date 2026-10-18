@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n_context.dart';
+
 import 'attendance_models.dart';
 import 'attendance_summary_chip.dart';
 
@@ -9,6 +11,7 @@ class AttendanceHeader extends StatelessWidget {
   final int presentCount;
   final int absentCount;
   final bool useAllPresentLabel;
+  final DateTime? date;
 
   const AttendanceHeader({
     super.key,
@@ -16,6 +19,7 @@ class AttendanceHeader extends StatelessWidget {
     required this.presentCount,
     required this.absentCount,
     this.useAllPresentLabel = false,
+    this.date,
   });
 
   @override
@@ -36,7 +40,10 @@ class AttendanceHeader extends StatelessWidget {
                       ?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 Text(
-                  formatAttendanceDate(DateTime.now()),
+                  formatAttendanceDate(
+                    date ?? DateTime.now(),
+                    Localizations.localeOf(context),
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -45,14 +52,16 @@ class AttendanceHeader extends StatelessWidget {
             ),
           ),
           AttendanceSummaryChip(
-            label: useAllPresentLabel ? 'All Present' : 'Present',
+            label: useAllPresentLabel
+                ? context.l10n.allPresent
+                : context.l10n.present,
             count: presentCount,
             color: Colors.green,
             isActive: absentCount == 0,
           ),
           const SizedBox(width: 8),
           AttendanceSummaryChip(
-            label: 'Absent',
+            label: context.l10n.absent,
             count: absentCount,
             color: Colors.red,
             isActive: absentCount > 0,
@@ -76,7 +85,7 @@ class AttendanceSearchBar extends StatelessWidget {
       child: TextField(
         onChanged: onChanged,
         decoration: InputDecoration(
-          hintText: 'Search students...',
+          hintText: context.l10n.searchStudents,
           prefixIcon: const Icon(Icons.search),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 8),

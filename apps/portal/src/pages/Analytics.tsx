@@ -22,7 +22,7 @@ const Analytics = () => {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
         <div>
-          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Analytics & Reports</Box>
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Analytics &amp; Reports</Box>
           <Box component="p" sx={{ fontSize: '1rem', color: 'text.secondary', mt: 0.5 }}>
             Comprehensive insights into your school's performance and operations
           </Box>

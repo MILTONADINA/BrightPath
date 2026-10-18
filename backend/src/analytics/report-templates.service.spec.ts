@@ -6,12 +6,11 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('ReportTemplatesService', () => {
   let service: ReportTemplatesService;
   const prisma = {
-    profiles: { findUnique: jest.fn() },
     report_templates: {
       findMany: jest.fn(),
       create: jest.fn(),
       findFirst: jest.fn(),
-      update: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -24,12 +23,10 @@ describe('ReportTemplatesService', () => {
     }).compile();
     service = module.get(ReportTemplatesService);
     jest.clearAllMocks();
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
   });
 
   it('throws Forbidden when no tenant', async () => {
-    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
-    await expect(service.list('u1')).rejects.toThrow(ForbiddenException);
+    await expect(service.list()).rejects.toThrow(ForbiddenException);
   });
 
   it('create packs portal fields into settings and presents them back', async () => {
@@ -44,7 +41,7 @@ describe('ReportTemplatesService', () => {
       created_at: new Date(),
       updated_at: new Date(),
     });
-    const res = await service.create('u1', {
+    const res = await service.create('t1', 'u1', {
       name: 'My report',
       report_type: 'finance',
       description: 'd',
@@ -86,7 +83,7 @@ describe('ReportTemplatesService', () => {
       },
     ]);
 
-    const res = await service.list('u1');
+    const res = await service.list('t1');
 
     expect(prisma.report_templates.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 't1', is_active: true },
@@ -110,7 +107,7 @@ describe('ReportTemplatesService', () => {
 
   it('update 404s when not in tenant', async () => {
     prisma.report_templates.findFirst.mockResolvedValueOnce(null);
-    await expect(service.update('u1', 'r1', { name: 'X' })).rejects.toThrow(
+    await expect(service.update('t1', 'r1', { name: 'X' })).rejects.toThrow(
       NotFoundException,
     );
   });
@@ -127,7 +124,8 @@ describe('ReportTemplatesService', () => {
       created_at: new Date('2026-01-01T00:00:00Z'),
       updated_at: new Date('2026-01-01T00:00:00Z'),
     });
-    prisma.report_templates.update.mockResolvedValue({
+    prisma.report_templates.updateMany.mockResolvedValue({ count: 1 });
+    prisma.report_templates.findFirst.mockResolvedValueOnce({
       id: 'r1',
       tenant_id: 't1',
       name: 'New name',
@@ -139,15 +137,19 @@ describe('ReportTemplatesService', () => {
       updated_at: new Date('2026-02-01T00:00:00Z'),
     });
 
-    const res = await service.update('u1', 'r1', {
+    const res = await service.update('t1', 'r1', {
       name: 'New name',
       report_type: 'attendance',
       description: 'new',
     });
 
     expect(res).toMatchObject({ name: 'New name', report_type: 'attendance' });
-    const call = prisma.report_templates.update.mock.calls[0][0];
-    expect(call.where).toEqual({ id: 'r1' });
+    const call = prisma.report_templates.updateMany.mock.calls[0][0];
+    expect(call.where).toEqual({
+      id: 'r1',
+      tenant_id: 't1',
+      is_active: true,
+    });
     expect(call.data.name).toBe('New name');
     expect(call.data.type).toBe('attendance');
     // prior filters carried forward because dto did not override them.
@@ -170,7 +172,8 @@ describe('ReportTemplatesService', () => {
       created_at: new Date(),
       updated_at: new Date(),
     });
-    prisma.report_templates.update.mockResolvedValue({
+    prisma.report_templates.updateMany.mockResolvedValue({ count: 1 });
+    prisma.report_templates.findFirst.mockResolvedValueOnce({
       id: 'r1',
       tenant_id: 't1',
       name: 'Keep',
@@ -182,9 +185,9 @@ describe('ReportTemplatesService', () => {
       updated_at: new Date(),
     });
 
-    await service.update('u1', 'r1', { is_public: true });
+    await service.update('t1', 'r1', { is_public: true });
 
-    const call = prisma.report_templates.update.mock.calls[0][0];
+    const call = prisma.report_templates.updateMany.mock.calls[0][0];
     expect(call.data.name).toBeUndefined();
     expect(call.data.type).toBeUndefined();
     expect(call.data.settings.is_public).toBe(true);
@@ -192,17 +195,18 @@ describe('ReportTemplatesService', () => {
 
   it('remove 404s when the template is not in the tenant', async () => {
     prisma.report_templates.findFirst.mockResolvedValueOnce(null);
-    await expect(service.remove('u1', 'r1')).rejects.toThrow(NotFoundException);
-    expect(prisma.report_templates.update).not.toHaveBeenCalled();
+    await expect(service.remove('t1', 'r1')).rejects.toThrow(NotFoundException);
+    expect(prisma.report_templates.updateMany).not.toHaveBeenCalled();
   });
 
   it('remove soft-deletes via is_active=false', async () => {
     prisma.report_templates.findFirst.mockResolvedValueOnce({ id: 'r1' });
-    prisma.report_templates.update.mockResolvedValue({});
-    const res = await service.remove('u1', 'r1');
+    prisma.report_templates.updateMany.mockResolvedValue({ count: 1 });
+    const res = await service.remove('t1', 'r1');
     expect(res).toEqual({ success: true });
-    expect(prisma.report_templates.update).toHaveBeenCalledWith(
+    expect(prisma.report_templates.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        where: { id: 'r1', tenant_id: 't1', is_active: true },
         data: expect.objectContaining({ is_active: false }),
       }),
     );

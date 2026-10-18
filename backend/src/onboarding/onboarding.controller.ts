@@ -4,7 +4,6 @@ import {
   Post,
   Body,
   UseGuards,
-  Ip,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -14,7 +13,6 @@ import { OnboardingService } from './onboarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import { Public } from '../auth/public.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -24,6 +22,7 @@ import { VerifyOtpDto } from './dto/verify-otp.dto';
 interface AuthenticatedUser {
   sub: string;
   tenant_id?: string;
+  email?: string;
 }
 
 @ApiTags('Onboarding')
@@ -75,30 +74,35 @@ export class OnboardingController {
 
   @Post('otp/send')
   @ApiOperation({ summary: 'Send OTP to an identifier' })
-  @Public()
+  @SkipRoles()
   // Defense-in-depth alongside the cross-instance RateLimitService in the
   // service; tightens the per-instance throttle for this abuse-prone route.
   @Throttle({ short: { limit: 3, ttl: 60000 } })
   async sendOtp(
     @Body() dto: OnboardingSendOtpDto,
-    @Ip() ip: string,
-    @CurrentUser() user?: AuthenticatedUser,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.onboardingService.sendOtp(dto.identifier, ip, user?.sub);
+    return this.onboardingService.sendOtp(dto.identifier, {
+      userId: user.sub,
+      email: user.email,
+    });
   }
 
   @Post('otp/verify')
   // SG-29/BDB-13: read-style POST (code check, no resource created).
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify an OTP code' })
-  @Public()
+  @SkipRoles()
   @Throttle({ short: { limit: 5, ttl: 60000 } })
-  async verifyOtp(@Body() dto: VerifyOtpDto, @Ip() ip: string) {
+  async verifyOtp(
+    @Body() dto: VerifyOtpDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.onboardingService.verifyOtp(
       dto.verificationId,
       dto.code,
       dto.identifier,
-      ip,
+      { userId: user.sub, email: user.email },
     );
   }
 

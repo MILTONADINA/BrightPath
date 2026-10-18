@@ -14,8 +14,49 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 // ============ INCIDENTS ============
+
+export class DisciplinaryIncidentsQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  severity?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  status?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  incidentType?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  fromDate?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  toDate?: string;
+}
+
+// INV-CONTRACT-007 / INV-VERIFY-013: disciplinary classifier fields below
+// persist to VARCHAR(50) columns. Keep every create/update/outcome writer at
+// 50 so validation returns an actionable 400 before a multi-field write aborts.
 
 // Swagger otherwise advertised the security-ops title/location payload for this
 // student disciplinary route and omitted student_id/incident_date.
@@ -27,7 +68,7 @@ export class DisciplinaryCreateIncidentDto {
   @ApiProperty({ description: 'Type of incident', example: 'fighting' })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(50)
   incident_type!: string;
 
   @ApiProperty({ description: 'Incident description' })
@@ -39,7 +80,7 @@ export class DisciplinaryCreateIncidentDto {
   @ApiProperty({ description: 'Severity level', example: 'major' })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(50)
   severity!: string;
 
   @ApiProperty({ description: 'Date of the incident' })
@@ -49,7 +90,7 @@ export class DisciplinaryCreateIncidentDto {
   @ApiPropertyOptional({ description: 'Incident status', example: 'reported' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Location of incident' })
@@ -69,7 +110,7 @@ export class UpdateIncidentDto {
   @ApiPropertyOptional({ description: 'Type of incident' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   incident_type?: string;
 
   @ApiPropertyOptional({ description: 'Incident description' })
@@ -81,13 +122,13 @@ export class UpdateIncidentDto {
   @ApiPropertyOptional({ description: 'Severity level' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   severity?: string;
 
   @ApiPropertyOptional({ description: 'Incident status' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Location of incident' })
@@ -141,7 +182,7 @@ export class CreateActionDto {
   @ApiProperty({ description: 'Type of action', example: 'detention' })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(50)
   action_type!: string;
 
   @ApiProperty({ description: 'Action date' })
@@ -172,7 +213,7 @@ export class UpdateActionDto {
   @ApiPropertyOptional({ description: 'Type of action' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   action_type?: string;
 
   @ApiPropertyOptional({ description: 'Action description' })
@@ -198,6 +239,30 @@ export class CompleteActionDto {
 
 // ============ HEARINGS ============
 
+export class DisciplinaryHearingsQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  incidentId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  status?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  upcoming?: boolean;
+}
+
 export class CreateHearingDto {
   @ApiProperty({ description: 'Related incident ID', format: 'uuid' })
   @IsUUID()
@@ -210,7 +275,7 @@ export class CreateHearingDto {
   @ApiProperty({ description: 'Decision status', example: 'pending' })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(50)
   decision!: string;
 
   @ApiProperty({
@@ -278,7 +343,7 @@ export class UpdateHearingDto {
   @ApiPropertyOptional({ description: 'Decision' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   decision?: string;
 
   @ApiPropertyOptional({ description: 'Decision rationale' })
@@ -295,7 +360,7 @@ export class RecordHearingOutcomeDto {
   })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(50)
   decision!: string;
 
   @ApiProperty({ description: 'Notes on the decision' })
@@ -313,6 +378,36 @@ export class RecordHearingOutcomeDto {
 
 // ============ SANCTIONS ============
 
+export class DisciplinarySanctionsQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  incidentId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  type?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  status?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  active?: boolean;
+}
+
 export class CreateSanctionDto {
   @ApiProperty({ description: 'Related incident ID', format: 'uuid' })
   @IsUUID()
@@ -325,7 +420,7 @@ export class CreateSanctionDto {
   @ApiProperty({ description: 'Type of sanction', example: 'suspension' })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(50)
   sanction_type!: string;
 
   @ApiProperty({ description: 'Start date of sanction' })
@@ -335,7 +430,7 @@ export class CreateSanctionDto {
   @ApiPropertyOptional({ description: 'Sanction status', example: 'active' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'End date of sanction' })
@@ -372,13 +467,13 @@ export class UpdateSanctionDto {
   @ApiPropertyOptional({ description: 'Type of sanction' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   sanction_type?: string;
 
   @ApiPropertyOptional({ description: 'Status' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Start date' })
@@ -426,7 +521,7 @@ export class CreateCounselingSessionDto {
   @ApiPropertyOptional({ description: 'Session type', example: 'individual' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   session_type?: string;
 
   @ApiPropertyOptional({ description: 'Session notes' })
@@ -444,7 +539,7 @@ export class CreateCounselingSessionDto {
   @ApiPropertyOptional({ description: 'Status', example: 'scheduled' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   status?: string;
 }
 
@@ -452,7 +547,7 @@ export class UpdateCounselingSessionDto {
   @ApiPropertyOptional({ description: 'Session type' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   session_type?: string;
 
   @ApiPropertyOptional({ description: 'Session date' })
@@ -481,6 +576,6 @@ export class UpdateCounselingSessionDto {
   @ApiPropertyOptional({ description: 'Status' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   status?: string;
 }

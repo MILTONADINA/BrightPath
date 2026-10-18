@@ -72,7 +72,8 @@ export class FilesController {
     @Req() req: Request,
   ): Promise<UploadUrlResponseDto> {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.filesService.requestUploadUrl(dto, tenantId);
+    const userId = req.user?.sub ?? '';
+    return this.filesService.requestUploadUrl(dto, tenantId, userId);
   }
 
   // ──────────────────────────────────────────────

@@ -86,6 +86,7 @@ const pendingInvoice: any = {
   billing_period_end: '2024-01-31T00:00:00Z',
   total_amount: 15000,
   paid_amount: 0,
+  currency: 'NGN',
   status: 'pending',
   due_date: '2024-02-15T00:00:00Z',
 };
@@ -97,6 +98,7 @@ const paidInvoice: any = {
   billing_period_end: '2024-02-29T00:00:00Z',
   total_amount: 15000,
   paid_amount: 15000,
+  currency: 'GHS',
   status: 'paid',
   due_date: '2024-03-15T00:00:00Z',
 };
@@ -158,7 +160,8 @@ describe('SubscriptionInvoiceList', () => {
 
   it('shows amount for each invoice', () => {
     render(wrap(<SubscriptionInvoiceList invoices={[pendingInvoice]} />));
-    expect(screen.getByText(/15,000/)).toBeTruthy();
+    expect(screen.getByText('₦ 15,000')).toBeTruthy();
+    expect(screen.queryByText(/KSh|KES/)).toBeNull();
   });
 
   it('opens detail dialog on View click', () => {
@@ -178,7 +181,7 @@ describe('SubscriptionInvoiceList', () => {
   it('shows paid amount when partially paid', () => {
     const partial: any = { ...pendingInvoice, paid_amount: 5000 };
     render(wrap(<SubscriptionInvoiceList invoices={[partial]} />));
-    expect(screen.getByText(/Paid: KES 5,000/)).toBeTruthy();
+    expect(screen.getByText('Paid: ₦ 5,000')).toBeTruthy();
   });
 
   it('shows due date for invoice', () => {

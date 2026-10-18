@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,18 +9,23 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const { useLibraryBooksMock } = vi.hoisted(() => ({
+const { useLibraryBooksMock, useLibraryTransactionsMock } = vi.hoisted(() => ({
   useLibraryBooksMock: vi.fn(),
+  useLibraryTransactionsMock: vi.fn(),
 }));
 
 vi.mock('@/hooks/useLibrary', () => ({
   useLibraryBooks: (filters?: unknown) => useLibraryBooksMock(filters),
-  useLibraryTransactions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useLibraryTransactions: () => useLibraryTransactionsMock(),
   useReturnBook: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false })
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -55,6 +60,10 @@ vi.mock('@/components/library/RecentBookIssuesTable', () => ({
   RecentBookIssuesTable: (props: any) => <div data-testid="RecentBookIssuesTable">{props.children || 'RecentBookIssuesTable'}</div>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div>{title}<button onClick={retry}>Retry</button></div>,
+}));
+
 import { LibraryManagementTab } from '@/components/library/LibraryManagementTab';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -75,8 +84,42 @@ describe('LibraryManagementTab', () => {
         available_copies: 1,
       }],
       isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    useLibraryTransactionsMock.mockReset().mockReturnValue({
+      data: [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
     });
   });
+
+  it('renders book-read failure before any zero inventory', () => {
+    useLibraryBooksMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('books unavailable'),
+      refetch: vi.fn(),
+    });
+    wrap(<LibraryManagementTab />);
+    expect(screen.getByText('Library data unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No books in library yet')).toBeNull();
+  });
+
+  it('renders circulation-read failure before any zero inventory', () => {
+    useLibraryTransactionsMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('loans unavailable'),
+      refetch: vi.fn(),
+    });
+    wrap(<LibraryManagementTab />);
+    expect(screen.getByText('Library data unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No books in library yet')).toBeNull();
+  });
+
+  afterEach(() => vi.useRealTimers());
 
   it('renders LibraryManagementTab without crashing', () => {
     const { container } = wrap(<LibraryManagementTab />);
@@ -93,5 +136,23 @@ describe('LibraryManagementTab', () => {
     expect(useLibraryBooksMock).toHaveBeenLastCalledWith({
       search: '978-1-later-title',
     });
+  });
+
+  it('does not count a loan due on the tenant day as overdue', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T06:00:00.000Z'));
+    useLibraryTransactionsMock.mockReturnValue({
+      data: [{
+        id: 'loan-due-today',
+        due_date: '2026-08-21T00:00:00.000Z',
+        returned_date: null,
+      }],
+      isLoading: false,
+    });
+
+    wrap(<LibraryManagementTab />);
+
+    // R121-15/R121-37 — INV-TIME-001: UTC midnight is not "past" at 09:00 EAT.
+    expect(screen.getByText('Overdue').parentElement).toHaveTextContent('Overdue0');
   });
 });

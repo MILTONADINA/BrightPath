@@ -8,6 +8,7 @@ import {
   ArrayMaxSize,
   MaxLength,
 } from 'class-validator';
+import { UpdateProfileAdminDto } from './update-profile-admin.dto';
 
 /**
  * Assign a single role to a user (POST /user-roles).
@@ -15,8 +16,8 @@ import {
  * Mirrors the portal staff-import call which posts one role row at a time:
  * apps/portal/src/components/onboarding/steps/imports/hooks/useStaffImportSubmit.ts
  *
- * tenant_id / school_id in the body are IGNORED — the canonical tenant is
- * derived from the caller's JWT to prevent cross-tenant writes.
+ * tenant_id in the body is ignored; organization_id selects a destination
+ * school but is authorized against the caller's same-row role scope.
  */
 export class AssignUserRoleDto {
   @ApiProperty({ description: 'Target user (profile) id', format: 'uuid' })
@@ -33,9 +34,13 @@ export class AssignUserRoleDto {
   @IsOptional()
   tenant_id?: string;
 
-  @ApiPropertyOptional({ description: 'Ignored — resolved server-side' })
+  @ApiPropertyOptional({
+    description: 'Destination organization for the role grant',
+    format: 'uuid',
+  })
   @IsOptional()
-  school_id?: string;
+  @IsUUID('4')
+  organization_id?: string;
 }
 
 /**
@@ -55,4 +60,33 @@ export class SetUserRolesDto {
   @ArrayMaxSize(20)
   @IsString({ each: true })
   roles!: string[];
+
+  @ApiPropertyOptional({
+    description: 'Organization whose complete role set is being replaced',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  organization_id?: string;
+}
+
+/** Atomically update the editable profile fields and complete tenant role set. */
+export class UpdateUserAccountDto extends UpdateProfileAdminDto {
+  @ApiProperty({
+    description: 'Complete desired role list for the user',
+    type: [String],
+    example: ['teacher', 'hod'],
+  })
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  roles!: string[];
+
+  @ApiPropertyOptional({
+    description: 'Organization whose profile role set is being replaced',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  organization_id?: string;
 }

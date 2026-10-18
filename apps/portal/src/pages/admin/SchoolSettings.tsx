@@ -48,9 +48,9 @@ export default function SchoolSettings() {
 
         <TabsContent value="profile"><SchoolSettingsProfileTab isLoadingSchool={s.isLoadingSchool} isSaving={s.isSaving} isSavingProfile={s.isSavingProfile} profileForm={s.profileForm} setProfileForm={s.setProfileForm} handleSaveProfile={s.handleSaveProfile} /></TabsContent>
         <TabsContent value="terms"><SchoolSettingsAcademicTab isLoadingAcademic={false} isSaving={s.isSaving} academicYearName={s.academicYearName} setAcademicYearName={s.setAcademicYearName} terms={s.terms} setTerms={s.setTerms} handleUpdateCalendar={s.handleUpdateCalendar} /></TabsContent>
-        <TabsContent value="channels"><SchoolSettingsChannelsTab communicationSettings={s.communicationSettings} setCommunicationSettings={s.setCommunicationSettings} handleSaveCommunication={s.handleSaveCommunication} /></TabsContent>
-        <TabsContent value="privacy"><SchoolSettingsPrivacyTab privacySettings={s.privacySettings} setPrivacySettings={s.setPrivacySettings} handleUpdatePrivacy={s.handleUpdatePrivacy} /></TabsContent>
-        <TabsContent value="localization"><SchoolSettingsLocalizationTab localizationSettings={s.localizationSettings} setLocalizationSettings={s.setLocalizationSettings} handleSaveLocalization={s.handleSaveLocalization} /></TabsContent>
+        <TabsContent value="channels"><SchoolSettingsChannelsTab settingsLoaded={s.communicationSettingsLoaded} communicationSettings={s.communicationSettings} setCommunicationSettings={s.setCommunicationSettings} handleSaveCommunication={s.handleSaveCommunication} /></TabsContent>
+        <TabsContent value="privacy"><SchoolSettingsPrivacyTab settingsLoaded={s.tenantConfigLoaded} privacySettings={s.privacySettings} setPrivacySettings={s.setPrivacySettings} handleUpdatePrivacy={s.handleUpdatePrivacy} /></TabsContent>
+        <TabsContent value="localization"><SchoolSettingsLocalizationTab settingsLoaded={s.tenantConfigLoaded} localizationSettings={s.localizationSettings} setLocalizationSettings={s.setLocalizationSettings} handleSaveLocalization={s.handleSaveLocalization} /></TabsContent>
       </Tabs>
 
       {/* Onboarding Tours */}

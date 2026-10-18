@@ -6,6 +6,7 @@ import {
   useUpdateFeeStructure,
   useDeleteFeeStructure,
   useAcademicYearsDirect,
+  useFeeStats,
   FeeStructure
 } from "@/hooks/useFees";
 import { Button } from "@/components/ui/button";
@@ -17,12 +18,20 @@ import {
   FeeStructureDialog,
   type FeeStructureForm,
 } from "./FeeProfilesComponents";
+import { resolveNamedFeeCurrency } from "@/lib/fee-currency";
+import { isExactMoneyAtLeast, normalizeExactMoney } from "@/lib/exact-money";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function FeeProfiles() {
   const { toast } = useToast();
 
-  const { data: feeStructures, isLoading } = useFeeStructures();
-  const { data: academicYears } = useAcademicYearsDirect();
+  const { data: feeStructures, isLoading, error: structuresError, refetch: refetchStructures } = useFeeStructures();
+  const { data: feeStats, error: statsError, refetch: refetchStats } = useFeeStats();
+  const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYearsDirect();
+
+  // INV-MONEY-001: fee_structures has no currency column, so its unit must
+  // come from the tenant-scoped /finance/stats contract, never a formatter default.
+  const feeCurrency = resolveNamedFeeCurrency(feeStats?.currency);
 
   const createMutation = useCreateFeeStructure();
   const updateMutation = useUpdateFeeStructure();
@@ -35,7 +44,7 @@ export default function FeeProfiles() {
 
   const [formData, setFormData] = useState<FeeStructureForm>({
     name: "",
-    amount: 0,
+    amount: "",
     category: "tuition",
     billing_frequency: "per_term",
     academic_year_id: "",
@@ -61,7 +70,7 @@ export default function FeeProfiles() {
     const defaultYear = academicYears?.find(y => y.is_current)?.id || academicYears?.[0]?.id || "";
     setFormData({
       name: "",
-      amount: 0,
+      amount: "",
       category: "tuition",
       billing_frequency: "per_term",
       academic_year_id: defaultYear,
@@ -75,7 +84,7 @@ export default function FeeProfiles() {
     setEditingId(structure.id);
     setFormData({
       name: structure.name,
-      amount: structure.amount,
+      amount: normalizeExactMoney(structure.amount) ?? "",
       category: structure.category,
       billing_frequency: structure.billing_frequency,
       academic_year_id: structure.academic_year_id,
@@ -88,11 +97,12 @@ export default function FeeProfiles() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Backend CreateFeeStructureDto enforces @Min(0.01); mirror that floor here
-    // (also catches NaN from an empty/invalid amount field) so the user gets
-    // inline guidance instead of a confusing 400 toast.
-    if (!formData.name || !(formData.amount >= 0.01) || !formData.academic_year_id) {
-      toast({ title: "Validation Error", description: "Please check all required fields. Amount must be at least 0.01.", variant: "destructive" });
+    // FinanceCreateFeeStructureDto.amount is @IsExactMoney with min 0.01 — an
+    // exact decimal STRING. Mirror that floor AND the 2-decimal shape here (this
+    // also catches an empty/unparseable amount field) so the user gets inline
+    // guidance instead of a confusing 400 toast.
+    if (!formData.name || !isExactMoneyAtLeast(formData.amount, "0.01") || !formData.academic_year_id) {
+      toast({ title: "Validation Error", description: "Please check all required fields. Amount must be at least 0.01 with at most 2 decimal places.", variant: "destructive" });
       return;
     }
 
@@ -128,6 +138,12 @@ export default function FeeProfiles() {
 
   const isBusy = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
+  // INV-TRUTH-001: failed fee/year reads must not render an empty table or
+  // silently seed a blank academic-year selection.
+  const readError = structuresError || statsError || yearsError;
+  if (readError) return <ErrorState error={readError} title="Failed to load fee structures"
+    retry={() => void Promise.all([refetchStructures(), refetchStats(), refetchYears()])} />;
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -146,6 +162,7 @@ export default function FeeProfiles() {
       <FeeStructureTable
         isLoading={isLoading}
         filteredStructures={filteredStructures}
+        feeCurrency={feeCurrency}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         onEdit={handleEdit}
@@ -160,6 +177,7 @@ export default function FeeProfiles() {
         setFormData={setFormData}
         onSubmit={handleSubmit}
         isBusy={isBusy}
+        feeCurrency={feeCurrency}
         academicYears={academicYears}
       />
 

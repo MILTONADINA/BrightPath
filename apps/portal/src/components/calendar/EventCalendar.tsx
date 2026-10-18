@@ -2,8 +2,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCalendarEvents } from "@/hooks/useCalendarEvents";
 import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
+import { format, startOfMonth, endOfMonth } from "date-fns";
 import { Box } from "@mui/material";
+import { dbDateToLocalDate, formatDbDate } from "@/lib/db-calendar-date";
+import { useState } from "react";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface EventCalendarProps {
   selectedDate: Date | undefined;
@@ -12,16 +15,33 @@ interface EventCalendarProps {
 
 export default function EventCalendar({ selectedDate, onSelectDate }: EventCalendarProps) {
   useAuth();
-  
-  const { data: events } = useCalendarEvents();
+  const [visibleMonth, setVisibleMonth] = useState(selectedDate ?? new Date());
+  const monthStart = format(startOfMonth(visibleMonth), "yyyy-MM-dd");
+  const monthEnd = format(endOfMonth(visibleMonth), "yyyy-MM-dd");
+  const { data: events, error: monthError, refetch: refetchMonth } =
+    useCalendarEvents(monthStart, monthEnd);
 
   const dateStr = selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined;
-  const { data: dayEvents } = useCalendarEvents(
+  const { data: dayEvents, error: dayError, refetch: refetchDay } = useCalendarEvents(
     dateStr,
     dateStr
   );
 
-  const eventDates = events?.map(e => new Date(e.start_date)) || [];
+  const eventDates = events?.flatMap((event) => {
+    const date = dbDateToLocalDate(event.start_date);
+    return date ? [date] : [];
+  }) || [];
+
+  const readError = monthError ?? dayError;
+  if (readError) {
+    return (
+      <ErrorState
+        error={readError}
+        title="Calendar events unavailable"
+        retry={() => void Promise.all([refetchMonth(), refetchDay()])}
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: { md: 2 } }}>
@@ -30,6 +50,8 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
           mode="single"
           selected={selectedDate}
           onSelect={onSelectDate}
+          month={visibleMonth}
+          onMonthChange={setVisibleMonth}
           sx={{ borderRadius: 1.5, border: 1, borderColor: 'divider', pointerEvents: 'auto', fontSize: { xs: '1rem', sm: '0.875rem' } }}
           modifiers={{
             event: eventDates,
@@ -63,7 +85,7 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
                   <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>{event.description}</Box>
                 )}
                 <Box sx={{ fontSize: { xs: '0.75rem', sm: '0.625rem' }, color: 'text.secondary' }}>
-                  {format(new Date(event.start_date), "MMM d")} - {format(new Date(event.end_date), "MMM d")}
+                  {formatDbDate(event.start_date, "MMM d")} - {formatDbDate(event.end_date, "MMM d")}
                 </Box>
               </Box>
             ))}

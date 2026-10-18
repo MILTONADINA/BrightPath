@@ -8,12 +8,13 @@ vi.mock('@/lib/api/documents', () => ({
   uploadDocument: vi.fn().mockResolvedValue({}),
   updateDocument: vi.fn().mockResolvedValue({}),
   deleteDocument: vi.fn().mockResolvedValue(undefined),
-  fetchDocuments: vi.fn().mockResolvedValue([]),
+  fetchDocuments: vi
+    .fn()
+    .mockResolvedValue({ items: [], pageInfo: { page: 1, limit: 25, total: 0, hasMore: false } }),
   fetchDocumentById: vi.fn().mockResolvedValue({}),
   logDocumentAccess: vi.fn().mockResolvedValue(undefined),
   downloadDocument: vi.fn().mockResolvedValue({}),
   getDocumentAccessLogs: vi.fn().mockResolvedValue([]),
-  getDocumentFolders: vi.fn().mockResolvedValue([]),
 }));
 vi.mock('@/lib/api/alumni', () => ({
   createAlumni: vi.fn().mockResolvedValue({}),
@@ -35,17 +36,22 @@ vi.mock('@/lib/api/alumni', () => ({
   fetchDonations: vi.fn().mockResolvedValue([]),
   getAlumniStats: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' } }) }));
-vi.mock('@/lib/authorization/checkPermissions', () => ({ requirePermission: vi.fn().mockResolvedValue(true) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' } }),
+}));
+vi.mock('@/lib/authorization/checkPermissions', () => ({
+  requirePermission: vi.fn().mockResolvedValue(true),
+}));
 vi.mock('@/lib/audit/auditLogger', () => ({ logAuditEvent: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
 
 import {
   useDocuments,
   useDocument,
   useDocumentAccessLogs,
-  useDocumentFolders,
   useAlumni,
   useAlumniMember,
   useAlumniDonations,
@@ -61,6 +67,8 @@ import {
   useRecordAlumniDonation,
   useCreateAlumniEvent,
 } from '@/hooks/queries/useDocumentsAlumni';
+import { uploadDocument } from '@/lib/api/documents';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -78,10 +86,6 @@ describe('useDocumentsAlumni hooks', () => {
   });
   it('useDocumentAccessLogs returns result', () => {
     const { result } = renderHook(() => useDocumentAccessLogs('doc1'), { wrapper });
-    expect(result.current).toBeDefined();
-  });
-  it('useDocumentFolders returns result', () => {
-    const { result } = renderHook(() => useDocumentFolders(), { wrapper });
     expect(result.current).toBeDefined();
   });
   it('useAlumni returns result', () => {
@@ -111,6 +115,20 @@ describe('useDocumentsAlumni hooks', () => {
   it('useUploadDocument returns mutation', () => {
     const { result } = renderHook(() => useUploadDocument(), { wrapper });
     expect(result.current).toBeDefined();
+  });
+  it('records the uploaded File name from the live input contract', async () => {
+    vi.mocked(uploadDocument).mockResolvedValueOnce({ id: 'doc1' } as never);
+    vi.mocked(logAuditEvent).mockClear();
+    const { result } = renderHook(() => useUploadDocument(), { wrapper });
+    result.current.mutate({
+      title: 'Policy',
+      document_type: 'administrative',
+      file: new File(['policy'], 'policy.pdf', { type: 'application/pdf' }),
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(logAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ details: { fileName: 'policy.pdf' } })
+    );
   });
   it('useUpdateDocument returns mutation', () => {
     const { result } = renderHook(() => useUpdateDocument(), { wrapper });
@@ -149,7 +167,7 @@ describe('useDocumentsAlumni hooks', () => {
     const matched = invalidateSpy.mock.calls.some(([filters]) =>
       filters?.queryKey
         ? matchQuery({ queryKey: filters.queryKey }, { queryKey: liveStatsKey } as never)
-        : false,
+        : false
     );
     expect(matched).toBe(true);
     invalidateSpy.mockRestore();

@@ -147,11 +147,22 @@ export function useAuthRedirect() {
         navigate("/admin/dashboard", { replace: true });
       } else if (hasRole && hasRole("principal")) {
         navigate("/principal/dashboard", { replace: true });
+      } else if (hasRole && hasRole("university_bursar")) {
+        navigate("/finance/dashboard", { replace: true });
+      } else if (hasRole && hasRole("bursar")) {
+        navigate("/bursar/dashboard", { replace: true });
       } else if (
         hasRole &&
         (hasRole("finance_officer") || hasRole("finance"))
       ) {
         navigate("/finance/dashboard", { replace: true });
+      } else if (
+        hasRole &&
+        (hasRole("chief_instructor") ||
+          hasRole("instructor") ||
+          hasRole("tvet_instructor"))
+      ) {
+        navigate("/tvet/instructor/dashboard", { replace: true });
       } else if (hasRole && hasRole("teacher")) {
         navigate("/teacher/home", { replace: true });
       } else if (hasRole && hasRole("exam_officer")) {

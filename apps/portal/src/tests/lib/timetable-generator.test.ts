@@ -2,7 +2,7 @@
  * Tests for timetable-generator.ts
  *
  * Tests the pure/synchronous utility functions (generateDefaultSlots, validateTimetable)
- * and the legacy generator. Async functions that call backendApi/supabase are tested
+ * and the legacy generator. Async functions that call backendApi are tested
  * with mocks.
  */
 
@@ -12,14 +12,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: vi.fn(),
     post: vi.fn(),
-  },
-}));
-
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    functions: {
-      invoke: vi.fn().mockResolvedValue({ data: null, error: null }),
-    },
+    put: vi.fn(),
   },
 }));
 
@@ -35,7 +28,6 @@ import {
 } from '@/lib/timetable-generator';
 
 import { backendApi } from '@/lib/api/backendApi';
-import { supabase } from '@/integrations/supabase/client';
 
 const mockGet = vi.mocked(backendApi.get);
 
@@ -434,6 +426,47 @@ describe('timetable-generator', () => {
       expect(result.assignments).toHaveLength(0);
     });
 
+    it.each([
+      ['missing', null],
+      ['empty', []],
+    ])('keeps %s room data unassigned through generation and persistence', async (_case, rooms) => {
+      mockGet.mockResolvedValue({
+        data: {
+          classSections: [
+            { id: 'cs-1', name: '5A', program_id: 'prog-1', enrollments: [{ count: 30 }] },
+          ],
+          courses: [{ id: 'co-1', name: 'Math', program_id: 'prog-1' }],
+          teachers: [{ profile_id: 'teacher-1' }],
+          rooms,
+        },
+      } as any);
+
+      const config: GenerationConfig = {
+        academicYearId: 'ay-1',
+        termId: 'term-1',
+        schoolId: 'school-1',
+        startTime: '08:00',
+        endTime: '08:40',
+        periodDuration: 40,
+        daysOfWeek: [1],
+        subjectHoursPerWeek: { 'co-1': 1 },
+      };
+
+      const generated = await generateTimetable(config);
+
+      expect(generated.assignments).toHaveLength(1);
+      expect(generated.assignments[0]?.room).toBeNull();
+
+      const saved = await saveTimetableToDatabase(generated.assignments, 'tt-1');
+      const replaceBody = vi.mocked(backendApi.put).mock.calls[0]?.[1];
+
+      expect(saved.success).toBe(true);
+      expect(replaceBody).toEqual({
+        entries: [expect.objectContaining({ room: null })],
+      });
+      expect(JSON.stringify(replaceBody)).not.toMatch(/R10[1-5]|LAB[12]|TBD/);
+    });
+
     it('should throw when init data fails', async () => {
       mockGet.mockResolvedValue({ data: null } as any);
 
@@ -458,7 +491,7 @@ describe('timetable-generator', () => {
 
   describe('saveTimetableToDatabase', () => {
     it('should save assignments to database', async () => {
-      vi.mocked(supabase.functions.invoke).mockResolvedValue({ data: null, error: null } as any);
+      vi.mocked(backendApi.put).mockResolvedValue({ data: { success: true } } as any);
 
       const assignments = [
         {
@@ -470,25 +503,29 @@ describe('timetable-generator', () => {
         },
       ];
 
-      const result = await saveTimetableToDatabase(assignments, 'tt-1', 'tenant-1');
+      const result = await saveTimetableToDatabase(assignments, 'tt-1');
 
       expect(result.success).toBe(true);
-      expect(supabase.functions.invoke).toHaveBeenCalledTimes(2); // delete + create
+      expect(backendApi.put).toHaveBeenCalledTimes(1);
+      expect(backendApi.put).toHaveBeenCalledWith(
+        '/timetables/tt-1/entries',
+        { entries: [expect.objectContaining({ class_section_id: 'cs-1' })] },
+        expect.objectContaining({ headers: expect.any(Object) }),
+      );
     });
 
     it('should handle save errors', async () => {
-      vi.mocked(supabase.functions.invoke)
-        .mockResolvedValueOnce({ data: null, error: null } as any) // delete OK
-        .mockResolvedValueOnce({ data: null, error: new Error('Insert failed') } as any); // create fails
+      vi.mocked(backendApi.put).mockRejectedValueOnce(new Error('Replace failed'));
 
-      const result = await saveTimetableToDatabase([], 'tt-1', 'tenant-1');
+      const result = await saveTimetableToDatabase([], 'tt-1');
 
       expect(result.success).toBe(false);
-      expect(result.error).toBeDefined();
+      expect(result.error).toBe('Replace failed');
+      expect(backendApi.put).toHaveBeenCalledTimes(1);
     });
 
     it('should map day numbers to day names', async () => {
-      vi.mocked(supabase.functions.invoke).mockResolvedValue({ data: null, error: null } as any);
+      vi.mocked(backendApi.put).mockResolvedValue({ data: { success: true } } as any);
 
       const assignments = [
         {
@@ -500,10 +537,11 @@ describe('timetable-generator', () => {
         },
       ];
 
-      await saveTimetableToDatabase(assignments, 'tt-1', 'tenant-1');
+      await saveTimetableToDatabase(assignments, 'tt-1');
 
-      const createCall = vi.mocked(supabase.functions.invoke).mock.calls[1];
-      const body = createCall[1]?.body;
+      const body = vi.mocked(backendApi.put).mock.calls[0][1] as {
+        entries: Array<{ day_of_week: string }>;
+      };
       expect(body.entries[0].day_of_week).toBe('monday');
     });
   });

@@ -1,5 +1,7 @@
 import { format } from "date-fns";
 import { exportToExcel } from "./excelCore";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { subtractExactMoney } from "@/lib/exact-money";
 
 /**
  * Export invoices to Excel
@@ -9,14 +11,13 @@ export async function exportInvoices(invoices: unknown[]) {
     invoices as Array<{
       invoice_number: string;
       students?: {
-        profiles?: { full_name?: string };
-        admission_number?: string;
-        guardian_name?: string;
-        guardian_phone?: string;
+        first_name?: string | null;
+        last_name?: string | null;
+        admission_number?: string | null;
       };
       terms?: { name?: string };
-      total_amount: number;
-      paid_amount?: number;
+      total_amount: string;
+      paid_amount?: string;
       status: string;
       due_date?: string;
       created_at: string;
@@ -24,17 +25,17 @@ export async function exportInvoices(invoices: unknown[]) {
     }>
   ).map((invoice) => ({
     "Invoice Number": invoice.invoice_number,
-    "Student Name": invoice.students?.profiles?.full_name || "N/A",
+    "Student Name": invoice.students
+      ? [invoice.students.first_name, invoice.students.last_name].filter(Boolean).join(" ") || "N/A"
+      : "N/A",
     "Admission Number": invoice.students?.admission_number || "N/A",
-    "Guardian Name": invoice.students?.guardian_name || "N/A",
-    "Guardian Phone": invoice.students?.guardian_phone || "N/A",
     Term: invoice.terms?.name || "N/A",
     "Total Amount": invoice.total_amount,
-    "Paid Amount": invoice.paid_amount || 0,
-    Balance: invoice.total_amount - (invoice.paid_amount || 0),
+    "Paid Amount": invoice.paid_amount || "0.00",
+    Balance: subtractExactMoney(invoice.total_amount, invoice.paid_amount || "0.00") ?? "",
     Status: invoice.status,
     "Due Date": invoice.due_date
-      ? format(new Date(invoice.due_date), "yyyy-MM-dd")
+      ? formatDbDate(invoice.due_date, "yyyy-MM-dd")
       : "N/A",
     "Created Date": format(new Date(invoice.created_at), "yyyy-MM-dd"),
     Notes: invoice.notes || "",
@@ -49,34 +50,37 @@ export async function exportInvoices(invoices: unknown[]) {
 export async function exportPayments(payments: unknown[]) {
   const data = (
     payments as Array<{
-      payment_reference: string;
-      invoices?: {
-        invoice_number?: string;
-        students?: {
-          profiles?: { full_name?: string };
-          admission_number?: string;
-        };
-      };
-      amount: number;
-      method: string;
+      receipt_number: string;
+      payment_reference?: string | null;
+      invoices?: { invoice_number?: string } | null;
+      students?: {
+        first_name?: string | null;
+        last_name?: string | null;
+        admission_number?: string | null;
+      } | null;
+      amount: string;
+      currency?: string | null;
+      payment_method: string;
       status: string;
-      transaction_id?: string;
-      paid_at?: string;
+      payment_date: string;
       created_at: string;
       notes?: string;
     }>
   ).map((payment) => ({
-    "Payment Reference": payment.payment_reference,
+    "Receipt Number": payment.receipt_number,
+    "Payment Reference": payment.payment_reference || "N/A",
     "Invoice Number": payment.invoices?.invoice_number || "N/A",
-    "Student Name": payment.invoices?.students?.profiles?.full_name || "N/A",
-    "Admission Number": payment.invoices?.students?.admission_number || "N/A",
+    "Student Name": payment.students
+      ? [payment.students.first_name, payment.students.last_name].filter(Boolean).join(" ") || "N/A"
+      : "N/A",
+    "Admission Number": payment.students?.admission_number || "N/A",
     Amount: payment.amount,
-    Method: payment.method,
+    Currency: payment.currency || "N/A",
+    Method: payment.payment_method,
     Status: payment.status,
-    "Transaction ID": payment.transaction_id || "N/A",
-    "Payment Date": payment.paid_at
-      ? format(new Date(payment.paid_at), "yyyy-MM-dd HH:mm")
-      : format(new Date(payment.created_at), "yyyy-MM-dd HH:mm"),
+    // payments.payment_date is @db.Date: preserve the authoritative calendar
+    // label and never manufacture a time from created_at.
+    "Payment Date": formatDbDate(payment.payment_date, "yyyy-MM-dd", "N/A"),
     Notes: payment.notes || "",
   }));
 
@@ -91,10 +95,11 @@ export async function exportFeeProfiles(profiles: unknown[]) {
     profiles as Array<{
       name: string;
       description?: string;
-      amount: number;
+      amount: string;
       is_mandatory: boolean;
-      class_sections?: { name?: string };
-      terms?: { name?: string };
+      grade_level_id?: string | null;
+      grade_levels?: { name?: string } | null;
+      billing_frequency: string;
       created_at: string;
     }>
   ).map((profile) => ({
@@ -102,8 +107,8 @@ export async function exportFeeProfiles(profiles: unknown[]) {
     Description: profile.description || "",
     Amount: profile.amount,
     Type: profile.is_mandatory ? "Mandatory" : "Optional",
-    "Class Section": profile.class_sections?.name || "All Classes",
-    Term: profile.terms?.name || "All Terms",
+    "Grade Level": profile.grade_levels?.name || (profile.grade_level_id ? "N/A" : "All grades"),
+    "Billing Frequency": profile.billing_frequency.replace(/_/g, " "),
     "Created Date": format(new Date(profile.created_at), "yyyy-MM-dd"),
   }));
 

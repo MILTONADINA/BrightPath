@@ -6,9 +6,12 @@
 export {
   APP_ROLES,
   PERMISSIONS,
+  ROLE_ALIASES,
   ROLE_HIERARCHY,
   assertValidRole,
   getAllRoles,
   isValidRole,
+  normalizeRole,
+  selectHighestAuthorityRole,
 } from '@brightpath/shared/roles';
 export type { AppRole } from '@brightpath/shared/roles';

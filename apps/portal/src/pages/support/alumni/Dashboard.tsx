@@ -18,33 +18,58 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import { useAlumniStats, useAlumniDirectory, useAlumniEvents, useAlumniDonations, useCreateAlumniEvent } from "@/hooks/useAlumni";
 import type { Alumni, AlumniEvent, AlumniDonation } from "@/lib/api/alumni";
 
 import { Box } from "@mui/material";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function AlumniDashboard() {
   const [activeTab, setActiveTab] = useState("directory");
   const [searchTerm, setSearchTerm] = useState("");
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
-  const [newEvent, setNewEvent] = useState({ title: "", date: "", location: "", description: "", type: "reunion" });
+  const [newEvent, setNewEvent] = useState({ title: "", date: "", location: "", description: "" });
 
-  const { data: stats, isLoading, } = useAlumniStats();
-  const { data: alumni, isLoading: alumniLoading, } = useAlumniDirectory(searchTerm);
-  const { data: events, } = useAlumniEvents();
-  const { data: donations, } = useAlumniDonations();
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useAlumniStats();
+  const { data: alumni, isLoading: alumniLoading, error: alumniError, refetch: refetchAlumni } = useAlumniDirectory(searchTerm);
+  const { data: events, error: eventsError, refetch: refetchEvents } = useAlumniEvents();
+  const { data: donations, error: donationsError, refetch: refetchDonations } = useAlumniDonations();
   const createEventMutation = useCreateAlumniEvent();
+  // INV-TRUTH-001: rejected alumni reads are not zero alumni/donations and do
+  // not prove that the event, directory, or donation histories are empty.
+  const readError = statsError || alumniError || eventsError || donationsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchAlumni(), refetchEvents(), refetchDonations()])} />;
 
-  const handleCreate = () => { createEventMutation.mutate(newEvent, { onSuccess: () => { setIsEventDialogOpen(false); setNewEvent({ title: "", date: "", location: "", description: "", type: "reunion" }); } }); };
-  const formatCurrency = (amount: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
+
+  const handleCreate = () => { createEventMutation.mutate(newEvent, { onSuccess: () => { setIsEventDialogOpen(false); setNewEvent({ title: "", date: "", location: "", description: "" }); } }); };
+  // Donations are recorded per row in their own currency. The backend returns
+  // `totalContributionAmount: null` on purpose when more than one denomination
+  // exists — there is no single number that means anything then — so the total
+  // is rendered from the per-currency breakdown rather than coerced to 0 and
+  // stamped "KSh".
+  const donationTotal = (): string => {
+    if (!stats) return "…";
+    const groups = stats.contributionAmountsByCurrency ?? [];
+    if (stats.mixedCurrency && groups.length > 0) {
+      return groups
+        .map((g) => formatStoredFeeMoney(g.amount, g.currency))
+        .join(" + ");
+    }
+    if (stats.totalContributionAmount == null) return "Amount unavailable";
+    return formatMoneyByCode(
+      stats.totalContributionAmount,
+      stats.contributionCurrency ?? "KES",
+    );
+  };
 
   const statCards = [
     { label: "Registered Alumni", value: stats?.totalAlumni || 0, icon: SchoolIcon, color: "info.main" },
     { label: "Graduation Classes", value: stats?.graduationYearBreakdown?.length || 0, icon: CalendarTodayIcon, color: "success.main" },
     { label: "Upcoming Events", value: stats?.upcomingEvents || 0, icon: PeopleIcon, color: "secondary.main" },
-    { label: "Total Donations", value: formatCurrency(stats?.totalContributionAmount || 0), icon: FavoriteIcon, color: "error.main" },
+    { label: "Total Donations", value: donationTotal(), icon: FavoriteIcon, color: "error.main" },
   ];
 
   return (
@@ -70,13 +95,13 @@ export default function AlumniDashboard() {
 
         <TabsContent value="events">
           <Card><CardHeader><CardTitle><CalendarTodayIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />Upcoming Events</CardTitle></CardHeader>
-            <CardContent>{events?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{events.map((event: AlumniEvent) => (<Box key={event.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="h4" sx={{ fontWeight: 500 }}>{event.title}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{format(new Date(event.event_date), "PPP")}</Box>{event.location && <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}><PlaceIcon sx={{ display: 'inline', height: 12, width: 12 }} /> {event.location}</Box>}</div><Badge variant="secondary">{event.event_type}</Badge></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4 }}><CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No events</p><Button sx={{ mt: 1 }} onClick={() => setIsEventDialogOpen(true)}>Create Event</Button></Box>}</CardContent>
+            <CardContent>{events?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{events.map((event: AlumniEvent) => (<Box key={event.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="h4" sx={{ fontWeight: 500 }}>{event.title}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{formatDbDate(event.event_date, "PPP")}</Box>{event.location && <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}><PlaceIcon sx={{ display: 'inline', height: 12, width: 12 }} /> {event.location}</Box>}</div></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4 }}><CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No events</p><Button sx={{ mt: 1 }} onClick={() => setIsEventDialogOpen(true)}>Create Event</Button></Box>}</CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="donations">
           <Card><CardHeader><CardTitle><FavoriteIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1, color: 'error.main' }} />Recent Donations</CardTitle></CardHeader>
-            <CardContent>{donations?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{donations.map((d: AlumniDonation) => (<Box key={d.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="p" sx={{ fontWeight: 500 }}>{d.purpose || "General Fund"}</Box></div><Box component="p" sx={{ fontWeight: 700, color: 'success.main' }}>{formatCurrency(d.amount)}</Box></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4 }}><FavoriteIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No donations yet</p></Box>}</CardContent>
+            <CardContent>{donations?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{donations.map((d: AlumniDonation) => (<Box key={d.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="p" sx={{ fontWeight: 500 }}>{d.purpose || "General Fund"}</Box></div><Box component="p" sx={{ fontWeight: 700, color: 'success.main' }}>{formatStoredFeeMoney(d.amount, d.currency)}</Box></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4 }}><FavoriteIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No donations yet</p></Box>}</CardContent>
           </Card>
         </TabsContent>
 
@@ -91,7 +116,6 @@ export default function AlumniDashboard() {
         <DialogContent><DialogHeader><DialogTitle>Create Alumni Event</DialogTitle></DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Input placeholder="Event title" value={newEvent.title} onChange={(e) => setNewEvent({...newEvent, title: e.target.value})} />
-            <Select value={newEvent.type} onValueChange={(v) => setNewEvent({...newEvent, type: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="reunion">Reunion</SelectItem><SelectItem value="fundraising">Fundraiser</SelectItem><SelectItem value="networking">Networking</SelectItem></SelectContent></Select>
             <Input type="date" required value={newEvent.date} onChange={(e) => setNewEvent({...newEvent, date: e.target.value})} />
             <Input placeholder="Location" value={newEvent.location} onChange={(e) => setNewEvent({...newEvent, location: e.target.value})} />
           </Box>

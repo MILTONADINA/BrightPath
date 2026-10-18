@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import CircularProgress from "@mui/material/CircularProgress";
+import { useState, useEffect } from 'react';
+import CircularProgress from '@mui/material/CircularProgress';
 import {
   Dialog,
   DialogContent,
@@ -7,10 +7,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Box } from "@mui/material";
-import { format } from "date-fns";
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Box } from '@mui/material';
 
 import {
   useCreateCalendarEvent,
@@ -18,22 +17,24 @@ import {
   useAddEventAttendees,
   CalendarEvent,
   EventAttendee,
-} from "@/hooks/useCalendarEvents";
-import { useClassSections } from "@/hooks/useAcademicData";
-import { useDepartments } from "@/hooks/useDepartments";
+} from '@/hooks/useCalendarEvents';
+import { useClassSections } from '@/hooks/useAcademicData';
+import { useDepartments } from '@/hooks/useDepartments';
 
 import {
   EVENT_TYPES,
   EventFormData,
   AttendeeSettings,
-  DEFAULT_FORM_DATA,
+  createDefaultEventFormData,
   DEFAULT_ATTENDEE_SETTINGS,
-} from "./calendarEventTypes";
-import { EventFormFields } from "./EventFormFields";
-import { EventDatePickers } from "./EventDatePickers";
-import { EventMeetingSection } from "./EventMeetingSection";
-import { EventReminderSection } from "./EventReminderSection";
-import { EventAttendeeSection } from "./EventAttendeeSection";
+} from './calendarEventTypes';
+import { EventFormFields } from './EventFormFields';
+import { EventDatePickers } from './EventDatePickers';
+import { EventMeetingSection } from './EventMeetingSection';
+import { EventReminderSection } from './EventReminderSection';
+import { EventAttendeeSection } from './EventAttendeeSection';
+import { dbDateToLocalDate, localDateLabel } from '@/lib/db-calendar-date';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 
 interface CalendarEventDialogProps {
   open: boolean;
@@ -51,35 +52,47 @@ export function CalendarEventDialog({
   const addAttendeesMutation = useAddEventAttendees();
   const { data: classes } = useClassSections();
   const { data: departments } = useDepartments();
+  const { locale, isLoading: configLoading } = useTenantConfig();
 
-  const [formData, setFormData] = useState<EventFormData>({
-    ...DEFAULT_FORM_DATA,
-  });
+  const [formData, setFormData] = useState<EventFormData>(() =>
+    createDefaultEventFormData(
+      configLoading ? undefined : locale.timezone,
+    ),
+  );
   const [attendeeSettings, setAttendeeSettings] = useState<AttendeeSettings>({
     ...DEFAULT_ATTENDEE_SETTINGS,
   });
 
   useEffect(() => {
     if (event) {
+      const startDate = dbDateToLocalDate(event.start_date);
+      const endDate = dbDateToLocalDate(event.end_date);
+      const tenantDay = configLoading
+        ? null
+        : createDefaultEventFormData(locale.timezone).start_date;
       setFormData({
         title: event.title,
-        description: event.description || "",
+        description: event.description || '',
         event_type: event.event_type,
-        start_date: new Date(event.start_date),
-        end_date: new Date(event.end_date),
-        color: event.color || "#64748B",
-        class_section_id: event.class_id || "",
-        meeting_url: event.meeting_url || "",
-        meeting_platform: event.meeting_platform || "",
+        start_date: startDate ?? tenantDay,
+        end_date: endDate ?? startDate ?? tenantDay,
+        color: event.color || '#64748B',
+        class_section_id: event.class_id || '',
+        meeting_url: event.meeting_url || '',
+        meeting_platform: event.meeting_platform || '',
         sync_to_calendar: event.sync_to_calendar || false,
-        reminder_enabled: event.reminder_enabled ?? true,
+        reminder_enabled: event.reminder_enabled ?? false,
         reminder_hours_before: event.reminder_hours_before || 24,
       });
-    } else if (!open) {
-      setFormData({ ...DEFAULT_FORM_DATA, start_date: new Date(), end_date: new Date() });
-      setAttendeeSettings({ ...DEFAULT_ATTENDEE_SETTINGS });
+    } else if (!configLoading) {
+      setFormData((current) =>
+        !open || !current.start_date
+          ? createDefaultEventFormData(locale.timezone)
+          : current,
+      );
+      if (!open) setAttendeeSettings({ ...DEFAULT_ATTENDEE_SETTINGS });
     }
-  }, [event, open]);
+  }, [configLoading, event, locale.timezone, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,8 +101,8 @@ export function CalendarEventDialog({
       title: formData.title,
       description: formData.description || null,
       event_type: formData.event_type,
-      start_date: format(formData.start_date, "yyyy-MM-dd"),
-      end_date: format(formData.end_date, "yyyy-MM-dd"),
+      start_date: localDateLabel(formData.start_date) ?? '',
+      end_date: localDateLabel(formData.end_date) ?? '',
       color: formData.color,
       class_id: formData.class_section_id || null,
       is_recurring: false,
@@ -116,10 +129,10 @@ export function CalendarEventDialog({
       // `status` or department_id/class_id/role here deterministically 400s.
       const attendee: Omit<
         EventAttendee,
-        "id" | "event_id" | "tenant_id" | "created_at" | "updated_at"
+        'id' | 'event_id' | 'tenant_id' | 'created_at' | 'updated_at'
       > = {
         attendee_type: attendeeSettings.attendee_type,
-        response_status: "pending",
+        response_status: 'pending',
       };
 
       // The event is already persisted. Adding attendees is a best-effort
@@ -144,19 +157,41 @@ export function CalendarEventDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sx={{ width: 'calc(100%-2rem)', maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
+      <DialogContent
+        sx={{
+          width: 'calc(100%-2rem)',
+          maxWidth: '2xl',
+          maxHeight: '90vh',
+          overflowY: 'auto',
+        }}
+      >
         <DialogHeader>
-          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: { sm: '1.5rem' } }}>
-            {event ? "Edit Event" : "Create New Event"}
+          <DialogTitle
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              fontSize: { sm: '1.5rem' },
+            }}
+          >
+            {event ? 'Edit Event' : 'Create New Event'}
           </DialogTitle>
           <DialogDescription sx={{ fontSize: { sm: '1rem' } }}>
             {event
-              ? "Update the event details below"
-              : "Fill in the details to create a new calendar event"}
+              ? 'Update the event details below'
+              : 'Fill in the details to create a new calendar event'}
           </DialogDescription>
         </DialogHeader>
 
-        <Box component="form" onSubmit={handleSubmit} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
+        <Box
+          component="form"
+          onSubmit={handleSubmit}
+          sx={{
+            display: { sm: 'flex' },
+            flexDirection: { sm: 'column' },
+            gap: { sm: 3 },
+          }}
+        >
           <EventFormFields
             formData={formData}
             onFormDataChange={setFormData}
@@ -198,11 +233,21 @@ export function CalendarEventDialog({
             </Button>
             <Button
               type="submit"
-              disabled={isLoading}
-              sx={{ minHeight: { sm: '40px' }, width: { sm: 'auto' }, color: 'primary.contrastText', bgcolor: selectedType?.color }}
+              disabled={
+                isLoading ||
+                configLoading ||
+                !formData.start_date ||
+                !formData.end_date
+              }
+              sx={{
+                minHeight: { sm: '40px' },
+                width: { sm: 'auto' },
+                color: 'primary.contrastText',
+                bgcolor: selectedType?.color,
+              }}
             >
               {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
-              {event ? "Update Event" : "Create Event"}
+              {event ? 'Update Event' : 'Create Event'}
             </Button>
           </DialogFooter>
         </Box>

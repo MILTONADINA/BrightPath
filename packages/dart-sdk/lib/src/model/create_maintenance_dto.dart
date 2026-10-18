@@ -17,10 +17,11 @@ part 'create_maintenance_dto.g.dart';
 /// * [description] - Description of maintenance needed
 /// * [status] - Status
 /// * [performedBy] - Performed by / technician name
-/// * [cost] - Cost estimate
+/// * [cost] - Exact decimal maintenance cost estimate
 /// * [notes] - Notes
 @BuiltValue()
-abstract class CreateMaintenanceDto implements Built<CreateMaintenanceDto, CreateMaintenanceDtoBuilder> {
+abstract class CreateMaintenanceDto
+    implements Built<CreateMaintenanceDto, CreateMaintenanceDtoBuilder> {
   /// Equipment ID
   @BuiltValueField(wireName: r'equipment_id')
   String get equipmentId;
@@ -45,9 +46,9 @@ abstract class CreateMaintenanceDto implements Built<CreateMaintenanceDto, Creat
   @BuiltValueField(wireName: r'performed_by')
   String? get performedBy;
 
-  /// Cost estimate
+  /// Exact decimal maintenance cost estimate
   @BuiltValueField(wireName: r'cost')
-  num? get cost;
+  String? get cost;
 
   /// Notes
   @BuiltValueField(wireName: r'notes')
@@ -55,18 +56,24 @@ abstract class CreateMaintenanceDto implements Built<CreateMaintenanceDto, Creat
 
   CreateMaintenanceDto._();
 
-  factory CreateMaintenanceDto([void updates(CreateMaintenanceDtoBuilder b)]) = _$CreateMaintenanceDto;
+  factory CreateMaintenanceDto([void updates(CreateMaintenanceDtoBuilder b)]) =
+      _$CreateMaintenanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateMaintenanceDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateMaintenanceDto> get serializer => _$CreateMaintenanceDtoSerializer();
+  static Serializer<CreateMaintenanceDto> get serializer =>
+      _$CreateMaintenanceDtoSerializer();
 }
 
-class _$CreateMaintenanceDtoSerializer implements PrimitiveSerializer<CreateMaintenanceDto> {
+class _$CreateMaintenanceDtoSerializer
+    implements PrimitiveSerializer<CreateMaintenanceDto> {
   @override
-  final Iterable<Type> types = const [CreateMaintenanceDto, _$CreateMaintenanceDto];
+  final Iterable<Type> types = const [
+    CreateMaintenanceDto,
+    _$CreateMaintenanceDto,
+  ];
 
   @override
   final String wireName = r'CreateMaintenanceDto';
@@ -116,7 +123,7 @@ class _$CreateMaintenanceDtoSerializer implements PrimitiveSerializer<CreateMain
       yield r'cost';
       yield serializers.serialize(
         object.cost,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
     if (object.notes != null) {
@@ -134,7 +141,11 @@ class _$CreateMaintenanceDtoSerializer implements PrimitiveSerializer<CreateMain
     CreateMaintenanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -194,8 +205,8 @@ class _$CreateMaintenanceDtoSerializer implements PrimitiveSerializer<CreateMain
         case r'cost':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(String),
+          ) as String;
           result.cost = valueDes;
           break;
         case r'notes':
@@ -233,4 +244,3 @@ class _$CreateMaintenanceDtoSerializer implements PrimitiveSerializer<CreateMain
     return result.build();
   }
 }
-

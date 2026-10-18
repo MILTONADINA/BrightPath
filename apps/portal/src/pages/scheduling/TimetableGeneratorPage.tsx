@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useGenerateTimetable, useValidateTimetable } from "@/hooks/useTimetableGenerator";
 
 
@@ -25,14 +26,6 @@ export default function TimetableGeneratorPage() {
 
   const generateTimetable = useGenerateTimetable();
   const validateTimetable = useValidateTimetable();
-
-  const handleGenerate = () => {
-    if (!timetableId) return;
-    generateTimetable.mutate({ 
-      timetableId, 
-      classAssignments: [] // Would normally come from UI inputs
-    });
-  };
 
   const handleValidate = () => {
     if (!timetableId) return;
@@ -85,14 +78,19 @@ export default function TimetableGeneratorPage() {
       <Card>
         <CardHeader><CardTitle>Generator Controls</CardTitle><CardDescription>Enter timetable ID to generate or validate</CardDescription></CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Alert>
+            <AlertDescription>
+              Automatic generation is unavailable until class-subject-teacher assignments are connected to this screen. Existing timetables can still be validated.
+            </AlertDescription>
+          </Alert>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Timetable ID</Label>
             <Input placeholder="Enter timetable ID" value={timetableId} onChange={(e) => setTimetableId(e.target.value)} sx={{ maxWidth: 'md' }} />
           </Box>
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button onClick={handleGenerate} disabled={generateTimetable.isPending || !timetableId}>
+            <Button disabled title="No schedulable class assignments are connected">
               {generateTimetable.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <AutoFixHighIcon sx={{ height: 16, width: 16, mr: 1 }} />}
-              Generate Timetable
+              Generation unavailable
             </Button>
             <Button variant="outline" onClick={handleValidate} disabled={validateTimetable.isPending || !timetableId}>
               {validateTimetable.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <CheckCircleIcon sx={{ height: 16, width: 16, mr: 1 }} />}

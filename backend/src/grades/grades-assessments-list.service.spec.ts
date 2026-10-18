@@ -14,6 +14,9 @@ describe('GradesAssessmentsListService', () => {
     grades: {
       groupBy: jest.fn(),
     },
+    user_roles: {
+      findMany: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -72,6 +75,11 @@ describe('GradesAssessmentsListService', () => {
       expect(prisma.assessments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 't1' },
+          include: expect.objectContaining({
+            courses: {
+              select: { course_name: true, course_code: true },
+            },
+          }),
           skip: 0,
           take: 25,
         }),
@@ -126,6 +134,39 @@ describe('GradesAssessmentsListService', () => {
           where: { tenant_id: 't1', term_id: 'term-1' },
         }),
       );
+    });
+
+    it('does not let an unrelated school role widen an admin list', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      prisma.assessments.findMany.mockResolvedValue([]);
+
+      await service.listForPortal(
+        't1',
+        undefined,
+        undefined,
+        1,
+        25,
+        undefined,
+        { userId: 'admin-a', roles: ['admin'] },
+      );
+
+      expect(prisma.assessments.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: 't1',
+        OR: [
+          {
+            AND: [
+              {
+                classes: {
+                  is: { organization_id: { in: ['school-a'] } },
+                },
+              },
+            ],
+          },
+        ],
+      });
     });
   });
 
@@ -296,6 +337,43 @@ describe('GradesAssessmentsListService', () => {
             assessment_id: { in: ['a1', 'a2', 'a3'] },
             students: { deleted_at: null },
           },
+        }),
+      );
+    });
+
+    it('exhausts assessment pages before the second grade query', async () => {
+      const assessments = Array.from({ length: 501 }, (_, index) => ({
+        id: `assessment-${String(index).padStart(4, '0')}`,
+      }));
+      prisma.assessments.findMany.mockImplementation(
+        (args: { cursor?: { id: string }; skip?: number; take: number }) => {
+          const start = args.cursor
+            ? assessments.findIndex((row) => row.id === args.cursor?.id) +
+              (args.skip ?? 0)
+            : 0;
+          return Promise.resolve(assessments.slice(start, start + args.take));
+        },
+      );
+      prisma.grades.groupBy.mockResolvedValue([
+        {
+          assessment_id: 'assessment-0500',
+          _count: { _all: 7 },
+        },
+      ]);
+
+      const result = await service.gradeStatsByTerm('t1', 'term1');
+
+      expect(result).toHaveLength(501);
+      expect(result.at(-1)).toEqual({
+        assessment_id: 'assessment-0500',
+        entered_count: 7,
+      });
+      expect(prisma.assessments.findMany).toHaveBeenCalledTimes(2);
+      expect(prisma.grades.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            assessment_id: { in: assessments.map((row) => row.id) },
+          }),
         }),
       );
     });

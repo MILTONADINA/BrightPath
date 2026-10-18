@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -58,8 +58,8 @@ import ApplicationDialog from '@/components/secondary/ApplicationDialog';
 import { EMPTY_APPLICATION_FORM, COUNTRY_OPTIONS, type ApplicationFormData } from '@/components/secondary/ApplicationDialog.types';
 
 const mockStudents = [
-  { id: 's1', first_name: 'Alice', last_name: 'Kamau' },
-  { id: 's2', first_name: 'Bob', last_name: 'Otieno' },
+  { id: 's1', tenantId: 't1', firstName: 'Alice', lastName: 'Kamau' },
+  { id: 's2', tenantId: 't1', firstName: 'Bob', lastName: 'Otieno' },
 ];
 
 const defaultFormData: ApplicationFormData = EMPTY_APPLICATION_FORM('2025-01-01');

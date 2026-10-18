@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -66,5 +66,11 @@ describe('AccessibilitySettings (settings page)', () => {
   it('renders switch controls for preferences', () => {
     const { container } = wrap(<AccessibilitySettings />);
     expect(container.querySelectorAll('[data-testid="switch"]').length).toBeGreaterThan(0);
+  });
+
+  it('does not offer controls for behavior the portal does not implement', () => {
+    wrap(<AccessibilitySettings />);
+    expect(screen.queryByText('Keyboard Navigation')).toBeNull();
+    expect(screen.queryByText('Screen Reader Optimized')).toBeNull();
   });
 });

@@ -43,7 +43,8 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
       const user = await getCurrentParentUser();
       if (!user) throw new Error("Not authenticated");
 
-      await createOtpCode(user.id, method);
+      await createParentVerification(user.id, studentId, method);
+      await createOtpCode(user.id, studentId, method);
 
       toast({
         title: "OTP Sent",
@@ -76,8 +77,7 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
       const user = await getCurrentParentUser();
       if (!user) throw new Error("Not authenticated");
 
-      await verifyOtpCode(user.id, otp);
-      await createParentVerification(user.id, studentId, method);
+      await verifyOtpCode(user.id, studentId, otp);
 
       toast({
         title: "Verification Successful",

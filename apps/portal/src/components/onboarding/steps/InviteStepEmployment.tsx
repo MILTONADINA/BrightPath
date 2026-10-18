@@ -61,7 +61,9 @@ export function InviteStepEmployment({ register, errors, watch, setValue, depart
             <Calendar
               mode="single"
               selected={selectedHireDate}
-              onSelect={(date) => setValue("hire_date", date)}
+              onSelect={(date) => {
+                if (date) setValue("hire_date", date);
+              }}
               initialFocus
             />
           </PopoverContent>

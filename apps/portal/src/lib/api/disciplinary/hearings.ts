@@ -12,6 +12,7 @@ import type {
   DisciplinaryStats,
   StudentBehaviorSummary,
 } from './types';
+import { fetchAllNumberedRows } from '../pagination';
 
 // ============================================================================
 // HEARINGS
@@ -28,14 +29,16 @@ type CreateHearingInput = Omit<
 export async function fetchHearings(
   filters?: HearingFilters
 ): Promise<DisciplinaryHearing[]> {
-  const { data } = await backendApi.get<DisciplinaryHearing[]>(
-    '/disciplinary/hearings',
-    { params: filters }
+  const rows = await fetchAllNumberedRows<DisciplinaryHearing>(
+    (page) => backendApi.get('/disciplinary/hearings', {
+      params: { ...filters, page, limit: 100 },
+    }),
+    { resource: 'Disciplinary hearings', maxRows: 10_000 },
   );
   // Server rows expose `decision`/`decision_rationale`, not `status`/`outcome`;
   // alias them at this boundary so page readers (DisciplinaryManager) show the
   // real hearing state and outcome instead of a stuck "scheduled"/"-".
-  return data.map((row) => ({
+  return rows.map((row) => ({
     ...row,
     status: (row as { status?: string }).status ?? row.decision,
     outcome: (row as { outcome?: string }).outcome ?? row.decision_rationale,
@@ -100,11 +103,12 @@ type CreateSanctionInput = Omit<
 export async function fetchSanctions(
   filters?: SanctionFilters
 ): Promise<DisciplinarySanction[]> {
-  const { data } = await backendApi.get<DisciplinarySanction[]>(
-    '/disciplinary/sanctions',
-    { params: filters }
+  return fetchAllNumberedRows<DisciplinarySanction>(
+    (page) => backendApi.get('/disciplinary/sanctions', {
+      params: { ...filters, page, limit: 100 },
+    }),
+    { resource: 'Disciplinary sanctions', maxRows: 10_000 },
   );
-  return data;
 }
 
 /**

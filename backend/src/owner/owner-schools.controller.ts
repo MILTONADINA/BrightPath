@@ -21,6 +21,8 @@ import { UpdateSchoolDto } from './dto/update-school.dto';
 import { AssignPrincipalDto } from './dto/assign-principal.dto';
 import { InvitePrincipalDto } from './dto/invite-principal.dto';
 import { CreateInstitutionDto } from './dto/create-institution.dto';
+import { OwnerDashboardQueryDto } from './dto/owner-dashboard-query.dto';
+import { ownerDashboardSchoolArgs } from './owner-dashboard-query.helper';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
@@ -126,13 +128,15 @@ export class OwnerSchoolsController {
 
   @Get('dashboard/schools')
   @ApiOperation({ summary: 'Get schools for the owner dashboard' })
-  // OrgAdminDashboard (/org) consumes this list; org_admin/admin manage schools
-  // within their own tenant. getDashboardSchools scopes by req.user.tenant_id so
-  // tenant isolation is preserved — the grant only widens who may read the list.
+  // Owner/org-admin/admin reads remain actor- and tenant-scoped in the service.
   @Roles(UserRole.OWNER, UserRole.ORG_ADMIN, UserRole.ADMIN)
-  getDashboardSchools(@Query('search') search?: string, @Req() req?: Request) {
-    const tenantId = req?.user?.tenant_id ?? '';
-    return this.ownerService.getDashboardSchools(tenantId, search);
+  getDashboardSchools(
+    @Query() query: OwnerDashboardQueryDto,
+    @Req() req?: Request,
+  ) {
+    return this.ownerService.getDashboardSchools(
+      ...ownerDashboardSchoolArgs(query, req),
+    );
   }
 
   @Get('dashboard/metrics')

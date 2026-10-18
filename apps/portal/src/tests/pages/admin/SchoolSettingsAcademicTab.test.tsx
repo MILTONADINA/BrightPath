@@ -102,7 +102,7 @@ describe('SchoolSettingsAcademicTab', () => {
   });
 
   it('renders all term entries', () => {
-    const { getByText } = wrap(
+    const { getByText, getByDisplayValue } = wrap(
       <SchoolSettingsAcademicTab
         isLoadingAcademic={false}
         isSaving={false}
@@ -116,6 +116,7 @@ describe('SchoolSettingsAcademicTab', () => {
     expect(getByText('Term 1')).toBeTruthy();
     expect(getByText('Term 2')).toBeTruthy();
     expect(getByText('Term 3')).toBeTruthy();
+    expect(getByDisplayValue('3 terms per year')).toBeTruthy();
   });
 
   it('renders Update Academic Calendar button', () => {

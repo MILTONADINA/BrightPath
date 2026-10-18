@@ -11,13 +11,18 @@
 
 import { generateReportCard, generateTranscript, generateTimetable } from './academic';
 import { generateInvoice } from './invoice';
+import { ALL_REPORT_CARD_SECTIONS, type ReportCardSections } from './report-card-sections';
 
 export class PDFGenerator {
   /**
    * Generate report card PDF
    */
-  async generateReportCard(studentId: string, termId: string): Promise<Blob> {
-    return generateReportCard(studentId, termId);
+  async generateReportCard(
+    studentId: string,
+    termId: string,
+    sections: ReportCardSections = ALL_REPORT_CARD_SECTIONS
+  ): Promise<Blob> {
+    return generateReportCard(studentId, termId, sections);
   }
 
   /**

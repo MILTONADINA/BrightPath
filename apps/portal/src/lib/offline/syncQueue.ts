@@ -65,11 +65,22 @@ async function executeOperation(item: SyncQueueItem): Promise<void> {
     const { operation, table, data } = item;
 
     try {
-        await backendApi.post('/sync/execute', {
-            operation,
-            table,
-            data,
-        });
+        const encodedTable = encodeURIComponent(table);
+        if (operation === 'create') {
+            await backendApi.post(`/sync/${encodedTable}`, data);
+            return;
+        }
+
+        const recordId = data.id;
+        if (typeof recordId !== 'string' || recordId.length === 0) {
+            throw new Error(`${operation} sync requires data.id`);
+        }
+        const recordUrl = `/sync/record/${encodedTable}/${encodeURIComponent(recordId)}`;
+        if (operation === 'update') {
+            await backendApi.patch(recordUrl, data);
+            return;
+        }
+        await backendApi.delete(recordUrl);
     } catch (error) {
         prodConsole.error(`[Sync Queue] Failed to execute ${operation} on ${table}:`, error);
         throw error;

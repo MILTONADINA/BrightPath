@@ -18,9 +18,10 @@
 //     email_confirm:false — an attacker who observed one batch password could
 //     predict the rest and take over freshly-created accounts.
 //
-// The fix in both functions routes the caller's role through canInviteRole
-// (the same gate create-bulk-invitations uses for R6-10) and generates the temp
-// password with crypto.getRandomValues. These tests:
+// The fix routes every caller role through helpers backed by canInviteRole
+// (the same capability gate create-bulk-invitations uses for R6-10), binds that
+// capability to organization scope where accounts are created, and generates
+// the temp password with crypto.getRandomValues. These tests:
 //   (a) statically assert the real source wires the gate + CSPRNG (fails against
 //       the pre-fix code), and
 //   (b) unit-assert canInviteRole blocks the exact escalation vectors the
@@ -40,44 +41,95 @@ async function read(fn: string): Promise<string> {
 }
 
 // Functions that create auth accounts / assign roles under the service-role key
-// and must therefore gate the caller's role with canInviteRole.
+// and must therefore gate the caller's full role set from user_roles.
 const ROLE_GATED_FNS = ["bulk-create-users", "bulk-import-execute"];
 
 for (const fn of ROLE_GATED_FNS) {
-  Deno.test(`R7: ${fn} imports the canInviteRole authZ gate`, async () => {
+  Deno.test(`R7: ${fn} reads checked organization-scoped user_roles`, async () => {
     const src = await read(fn);
     assert(
-      src.includes('from "../_shared/invitation-roles.ts"') &&
-        src.includes("canInviteRole"),
-      `${fn} must import + use canInviteRole to gate the caller's role`,
+      src.includes('.from("user_roles")') &&
+        src.includes('.select("role, organization_id")'),
+      `${fn} must read role capability and organization scope from user_roles`,
+    );
+    assert(
+      /error:\s*callerRolesError/.test(src) &&
+        /if\s*\(callerRolesError\)/.test(src),
+      `${fn} must check the resolved user_roles SELECT error`,
     );
   });
 
-  Deno.test(`R7: ${fn} reads the caller's role from the profile`, async () => {
+  Deno.test(`R7: ${fn} never trusts a profile role`, async () => {
     const src = await read(fn);
-    // The profile select must include `role` so the gate has something to check.
+    const profileRead = src.slice(
+      src.indexOf('.from("profiles")'),
+      src.indexOf('.from("user_roles")'),
+    );
     assert(
-      /\.select\(\s*["'][^"']*\brole\b[^"']*["']\s*\)/.test(src),
-      `${fn} must select the caller's role from profiles`,
+      !/\.select\(\s*["'][^"']*\brole\b[^"']*["']\s*\)/.test(profileRead),
+      `${fn} must not read the canonical role from profiles`,
     );
   });
 
-  Deno.test(`R7: ${fn} actually invokes canInviteRole on the caller's role`, async () => {
+  Deno.test(`R7: ${fn} gates on EVERY role the caller holds`, async () => {
     const src = await read(fn);
+    // Must evaluate the caller's full role set. Collapsing to one role broke
+    // real users: the gate is a capability set, not a monotone function of
+    // hierarchy level, so an admin who also held games_master was judged as the
+    // sports role and hard-403'd, and a same-level tie made the verdict depend
+    // on PostgREST row order.
     assert(
-      /canInviteRole\(\s*(?:profile\.role|callerRole)\b/.test(src),
-      `${fn} must call canInviteRole(profile.role|callerRole, target)`,
+      /(?:canAnyRoleInvite|canProvisionRoleInOrganization)\(\s*(?:callerRoles|callerRoleRows)\b/
+        .test(
+          src,
+        ),
+      `${fn} must evaluate the complete callerRoles set so a permitting role row wins`,
+    );
+    // And must NOT reduce the role rows back down to a single winner.
+    assert(
+      !/reduce<string \| null>/.test(src),
+      `${fn} must not collapse the caller's roles to one before gating`,
     );
   });
 }
 
+Deno.test("R7: bulk-create binds provisioning capability to target organization", async () => {
+  const src = await read("bulk-create-users");
+  assert(
+    src.includes('from "../_shared/scoped-provisioning-authz.ts"') &&
+      /canProvisionRoleInOrganization\(\s*callerRoles/.test(src),
+    "bulk-create must authorize capability and organization on the same role row",
+  );
+  assert(
+    /organization_id:\s*targetOrganizationId/.test(src),
+    "bulk-create must persist the authorized organization on created roles",
+  );
+});
+
+Deno.test("R7: parent import delegates child organization authority to the canonical route", async () => {
+  const src = await read("bulk-import-execute");
+  const parent = src.slice(src.indexOf("async function importParent("));
+  assert(
+    /invokeCanonicalProvisioning\(\s*["']guardians\/import-link["']/.test(
+      parent,
+    ),
+    "parent import must delegate the child lookup and organization authorization to NestJS",
+  );
+  assert(
+    /admission_number:\s*linkInput\.admissionNumber/.test(parent) &&
+      /relationship:\s*linkInput\.relationship/.test(parent),
+    "the canonical route must receive the child identity and guardian relationship",
+  );
+});
+
 // R7-13: bulk-import-execute must use a CSPRNG, not Math.random(), for the
 // initial account password.
-Deno.test("R7-13: bulk-import-execute uses crypto.getRandomValues, not Math.random", async () => {
+Deno.test("R7-13: bulk-import-execute delegates credentials and never uses Math.random", async () => {
   const src = await read("bulk-import-execute");
   assert(
-    src.includes("crypto.getRandomValues"),
-    "bulk-import-execute must generate temp passwords with a CSPRNG",
+    src.includes('from "../_shared/canonical-provisioning.ts"') &&
+      src.includes("await invokeCanonicalProvisioning("),
+    "bulk-import-execute must delegate account credentials to canonical provisioning",
   );
   // No Math.random() anywhere that could feed a credential (the only allowed
   // mention is the explanatory comment, which does not call it).
@@ -111,35 +163,39 @@ Deno.test("R7-13: bulk-create-users keeps its CSPRNG password generator", async 
 
 Deno.test("bulk-create-users: students insert uses organization_id, not school_id", async () => {
   const src = await read("bulk-create-users");
-  const studentsInsert = src.slice(src.indexOf('.from("students")'));
-  assert(
-    /organization_id\s*:/.test(studentsInsert),
-    "students insert must supply organization_id (the canonical NOT NULL FK)",
+  const studentProvisioning = src.slice(
+    src.indexOf('"students/provisioned-account"'),
+    src.indexOf("studentCreated = true"),
   );
-  // No `school_id:` key inside the students insert object (students has no such
-  // column). school_id may still appear in the profiles insert, so scope to the
-  // students insert slice up to the studentError handling.
-  const insertObject = studentsInsert.slice(0, studentsInsert.indexOf("studentError"));
   assert(
-    !/school_id\s*:/.test(insertObject),
+    /organization_id\s*:\s*organizationId/.test(studentProvisioning),
+    "canonical student provisioning must supply organization_id",
+  );
+  assert(
+    !/\.from\(\s*["']students["']\s*\)/.test(src) &&
+      !/school_id\s*:/.test(studentProvisioning),
     "students insert must NOT write school_id (no such column on students)",
   );
 });
 
 Deno.test("bulk-create-users: students insert supplies all NOT NULL columns", async () => {
   const src = await read("bulk-create-users");
-  const studentsInsert = src.slice(src.indexOf('.from("students")'));
-  const insertObject = studentsInsert.slice(0, studentsInsert.indexOf("studentError"));
-  for (const col of [
-    "first_name",
-    "last_name",
-    "date_of_birth",
-    "gender",
-    "enrollment_date",
-  ]) {
+  const studentProvisioning = src.slice(
+    src.indexOf('"students/provisioned-account"'),
+    src.indexOf("studentCreated = true"),
+  );
+  for (
+    const col of [
+      "first_name",
+      "last_name",
+      "date_of_birth",
+      "gender",
+      "enrollment_date",
+    ]
+  ) {
     assert(
-      new RegExp(`${col}\\s*[:,]`).test(insertObject),
-      `students insert must supply NOT NULL column ${col}`,
+      new RegExp(`${col}\\s*[:,]`).test(studentProvisioning),
+      `canonical student provisioning must supply NOT NULL column ${col}`,
     );
   }
 });
@@ -160,8 +216,8 @@ Deno.test("bulk-create-users: no longer references a non-existent teachers table
 Deno.test("bulk-create-users: requires secure account-setup delivery", async () => {
   const src = await read("bulk-create-users");
   assert(
-    src.includes('from "../_shared/account-setup-delivery.ts"') &&
-      src.includes("await deliverAccountSetupOrRollback"),
+    src.includes('from "../_shared/provisioning-attempt.ts"') &&
+      src.includes("await completeProvisioningWithDelivery"),
     "bulk-create must generate/deliver a recovery setup link before success",
   );
   assert(
@@ -200,7 +256,10 @@ Deno.test("R7-11/12: a student CANNOT mass-create users / assign any role", () =
 
 Deno.test("R7-11/12: a parent CANNOT provision staff/teacher/parent accounts", () => {
   assertEquals(canInviteRole("parent", "teacher").ok, false);
-  assertEquals(canInviteRole("parent", "staff" /* unknown -> denied */).ok, false);
+  assertEquals(
+    canInviteRole("parent", "staff" /* unknown -> denied */).ok,
+    false,
+  );
   assertEquals(canInviteRole("parent", "parent").ok, false);
 });
 

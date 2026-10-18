@@ -150,4 +150,12 @@ describe('QuickActionsCard', () => {
     render(wrap(<QuickActionsCard />));
     expect(screen.getAllByTestId('button').length).toBe(6);
   });
+
+  it('disables every unwired dashboard action instead of presenting inert controls', () => {
+    render(wrap(<QuickActionsCard />));
+    for (const button of screen.getAllByTestId('button')) {
+      expect(button).toHaveProperty('disabled', true);
+      expect(button.getAttribute('title')).toMatch(/not available/);
+    }
+  });
 });

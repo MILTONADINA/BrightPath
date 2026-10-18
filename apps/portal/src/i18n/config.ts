@@ -98,15 +98,23 @@ async function loadNamespace(lng: string, ns: Namespace): Promise<Record<string,
       default:
         return null;
     }
-  } catch {
-    // File genuinely missing — let i18next fall back to English for those keys
-    return null;
+  } catch (error) {
+    throw new Error(`Could not load ${lng}/${ns} translations`, { cause: error });
   }
   return null;
 }
 
+const updateDocumentLanguage = (lng: string) => {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dir = lng === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = lng;
+};
+
+// Register lifecycle behavior before the detector can emit its initial change.
+i18n.on('languageChanged', updateDocumentLanguage);
+
 // ── i18n initialisation ───────────────────────────────────────────────────────
-i18n
+const initialization = i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
@@ -143,19 +151,16 @@ i18n
     // React specific
     react: {
       useSuspense: true,
+      // Initial detector activation can add a lazy bundle after init. Store
+      // events make mounted consumers rerender even when the language code was
+      // already selected by the detector.
+      bindI18n: 'languageChanged loaded',
+      bindI18nStore: 'added removed',
     },
   });
 
-// ── Lazy-load non-English bundles on demand ───────────────────────────────────
-i18n.on('languageChanged', async (lng: string) => {
-  // Always update document direction and language attribute.
-  document.documentElement.dir = lng === 'ar' ? 'rtl' : 'ltr';
-  document.documentElement.lang = lng;
-
-  // English is already in the initial bundle — nothing more to do.
+async function loadLanguageResources(lng: string): Promise<void> {
   if (lng === 'en') return;
-
-  // Load each namespace the first time this language is activated.
   await Promise.all(
     NAMESPACES.map(async (ns) => {
       if (i18n.hasResourceBundle(lng, ns)) return; // already loaded
@@ -166,7 +171,31 @@ i18n.on('languageChanged', async (lng: string) => {
       }
     }),
   );
-});
+}
+
+/**
+ * The sole supported language transition. A selection is not active until all
+ * namespace resources are present, i18next has changed language, and document
+ * direction/language reflect the same value.
+ */
+export async function activateLanguage(lng: string): Promise<void> {
+  await initialization;
+  if (!i18n.options.supportedLngs?.includes(lng)) {
+    throw new Error(`Unsupported language: ${lng}`);
+  }
+  await loadLanguageResources(lng);
+  await i18n.changeLanguage(lng);
+  updateDocumentLanguage(lng);
+}
+
+// The detector may choose a lazy language during init. Finish that initial
+// transition through the same path used by every selector.
+void initialization
+  .then(() => activateLanguage(i18n.resolvedLanguage || i18n.language || 'en'))
+  .catch(() => {
+    // Bootstrap callers still receive the English bundle; explicit user
+    // activation surfaces failures to the owning mutation.
+  });
 
 export default i18n;
 

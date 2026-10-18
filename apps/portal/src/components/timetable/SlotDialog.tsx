@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useDeferredValue, useState, useEffect } from "react";
 import ErrorIcon from "@mui/icons-material/Error";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,14 +24,14 @@ import {
   type TimetableSlotWithDetails,
   type TimetableEntryFormData,
 } from "@/hooks/useTimetable";
-import { useActiveTimetable } from "@/hooks/useScheduleCreator";
-import { useStaff } from "@/hooks/queries/useStaff";
+import { useActiveTimetable, useScheduleTeachers } from "@/hooks/useScheduleCreator";
 import { DAYS_OF_WEEK, STANDARD_PERIODS } from "@/types/timetable";
 import { useClassSections, useCourses } from "@/hooks/useAcademicData";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { prodConsole } from "@/lib/production-logger";
 import { Box } from "@mui/material";
 import { emptySlotForm, periodNumberForStart, type SlotFormState } from "./slotForm";
+import { TeacherOptionField } from "./TeacherOptionField";
 
 interface CreateSlotDialogProps {
   open: boolean;
@@ -45,9 +45,10 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
   const { data: classSections } = useClassSections();
   const { data: courses } = useCourses();
   const { data: activeTimetable } = useActiveTimetable();
-  const { data: staff } = useStaff();
-  const teachers = Array.isArray(staff) ? staff : [];
-
+  const [teacherSearch, setTeacherSearch] = useState("");
+  const teacherSearchQuery = useDeferredValue(teacherSearch);
+  const teachersQuery = useScheduleTeachers(teacherSearchQuery);
+  const teachers = Array.isArray(teachersQuery.data) ? teachersQuery.data : [];
   const [formData, setFormData] = useState<SlotFormState>(emptySlotForm);
 
   useEffect(() => {
@@ -177,30 +178,16 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
               </Box>
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="teacher_id">Teacher (Optional)</Label>
-              <Select
-                value={formData.teacher_id}
-                onValueChange={(value) => setFormData({ ...formData, teacher_id: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select teacher" />
-                </SelectTrigger>
-                <SelectContent>
-                  {/* value MUST be staff.id: timetable_entries.teacher_id is a
-                      staff FK (assertTimetableEntryFksInTenant checks staff.id),
-                      and edit-mode preselect (slot.teacher_id) is a staff.id too.
-                      Sending user_id 404s "Teacher not found" and blanks edits. */}
-                  {teachers.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.profiles?.full_name ||
-                        [t.users?.first_name, t.users?.last_name].filter(Boolean).join(" ") ||
-                        t.staff_number}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Box>
+            <TeacherOptionField
+              value={formData.teacher_id}
+              search={teacherSearch}
+              teachers={teachers}
+              isLoading={teachersQuery.isLoading}
+              error={teachersQuery.error}
+              onChange={(value) => setFormData({ ...formData, teacher_id: value })}
+              onSearchChange={setTeacherSearch}
+              onRetry={() => void teachersQuery.refetch()}
+            />
 
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -280,7 +267,12 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
             </Button>
             <Button
               type="submit"
-              disabled={createMutation.isPending || updateMutation.isPending}
+              disabled={
+                createMutation.isPending ||
+                updateMutation.isPending ||
+                teachersQuery.isLoading ||
+                teachersQuery.isError
+              }
             >
               {(createMutation.isPending || updateMutation.isPending) && "Saving..."}
               {!createMutation.isPending && !updateMutation.isPending && (slot ? "Update Slot" : "Create Slot")}

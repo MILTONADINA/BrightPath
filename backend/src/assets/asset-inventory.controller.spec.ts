@@ -42,10 +42,15 @@ describe('AssetInventoryController', () => {
 
   describe('list', () => {
     it('forwards userId to the service', async () => {
-      mockInventoryService.list.mockResolvedValue([{ id: 'inv-1' }]);
-      const result = await controller.list(req);
-      expect(mockInventoryService.list).toHaveBeenCalledWith('u1');
-      expect(result).toEqual([{ id: 'inv-1' }]);
+      const page = {
+        data: [{ id: 'inv-1' }],
+        meta: { page: 2, limit: 50, total: 51, hasMore: false },
+      };
+      const query = { page: 2, limit: 50, search: 'paper' };
+      mockInventoryService.list.mockResolvedValue(page);
+      const result = await controller.list(query, req);
+      expect(mockInventoryService.list).toHaveBeenCalledWith('u1', query);
+      expect(result).toEqual(page);
     });
   });
 

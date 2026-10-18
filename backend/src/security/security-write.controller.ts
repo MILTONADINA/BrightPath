@@ -21,20 +21,19 @@ import {
   ProcessGatePassDto,
   UpdateSecuritySettingsDto,
   DeleteSessionsDto,
-  LogLoginAttemptDto,
   LogSensitiveActionDto,
 } from './dto/security-write.dto';
+import {
+  assertTenantWideSecurityAuthority,
+  securityOrganizationScope as scope,
+} from './security-tenantwide-authority.helper';
 
 const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const session = (req: Request) =>
+  (req.user as { sessionId?: string | null } | undefined)?.sessionId;
 const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
 const Uuid = (p: string) => Param(p, ParseUUIDPipe);
 
-/**
- * SecurityWriteController — write-side routes for the portal's security
- * console. Admin/leadership-gated mutations live here; self-service routes
- * (own device, own session activity, own sensitive-action log) use @SkipRoles.
- * Every handler derives tenant/user context from the JWT.
- */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
@@ -59,6 +58,7 @@ export class SecurityWriteController {
       passId,
       dto.status,
       dto.security_notes,
+      scope(req),
     );
   }
 
@@ -67,6 +67,7 @@ export class SecurityWriteController {
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Update tenant security settings' })
   updateSettings(@Req() req: Request, @Body() dto: UpdateSecuritySettingsDto) {
+    assertTenantWideSecurityAuthority(req);
     return this.writes.updateSettings(sub(req), { ...dto });
   }
 
@@ -79,7 +80,12 @@ export class SecurityWriteController {
     @Uuid('userId') userId: string,
     @Body() dto: DeleteSessionsDto,
   ) {
-    return this.writes.deleteSessions(sub(req), userId, dto.sessionIds);
+    return this.writes.deleteSessions(
+      sub(req),
+      userId,
+      dto.sessionIds,
+      scope(req),
+    );
   }
 
   @Post('sessions/:userId/sign-out-all')
@@ -87,7 +93,7 @@ export class SecurityWriteController {
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Terminate all of a user’s sessions' })
   signOutAll(@Req() req: Request, @Uuid('userId') userId: string) {
-    return this.writes.signOutAll(sub(req), userId);
+    return this.writes.signOutAll(sub(req), userId, scope(req));
   }
 
   @Post('sessions/:userId/revoke-all')
@@ -95,7 +101,7 @@ export class SecurityWriteController {
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Revoke all of a user’s sessions' })
   revokeAll(@Req() req: Request, @Uuid('userId') userId: string) {
-    return this.writes.signOutAll(sub(req), userId);
+    return this.writes.signOutAll(sub(req), userId, scope(req));
   }
 
   @Post('sessions/:sessionId/activity')
@@ -113,18 +119,11 @@ export class SecurityWriteController {
     return this.security.removeTrustedDevice(deviceId, sub(req));
   }
 
-  @Post('login-attempts')
-  @Roles(...ADMINS)
-  @ApiOperation({ summary: 'Record a login attempt' })
-  logLoginAttempt(@Req() req: Request, @Body() dto: LogLoginAttemptDto) {
-    return this.writes.logLoginAttempt(sub(req), { ...dto });
-  }
-
   @Delete('login-attempts/:userId')
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Clear a user’s login attempts' })
   clearLoginAttempts(@Req() req: Request, @Uuid('userId') userId: string) {
-    return this.writes.clearLoginAttempts(sub(req), userId);
+    return this.writes.clearLoginAttempts(sub(req), userId, scope(req));
   }
 
   @Post('audit-events/:eventId/resolve')
@@ -140,6 +139,6 @@ export class SecurityWriteController {
   @SkipRoles()
   @ApiOperation({ summary: 'Log a sensitive action for the audit trail' })
   logSensitiveAction(@Req() req: Request, @Body() dto: LogSensitiveActionDto) {
-    return this.writes.logSensitiveAction(sub(req), { ...dto });
+    return this.writes.logSensitiveAction(sub(req), session(req), { ...dto });
   }
 }

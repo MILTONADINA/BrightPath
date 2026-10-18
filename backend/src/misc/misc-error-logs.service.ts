@@ -6,6 +6,11 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateErrorLogDto } from './dto/misc-security.dto';
+import { APP_ROLES } from '../auth/app-roles';
+import {
+  assertTenantWideOrganizationScope,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
 
 /** Captured frontend/backend errors (security_error_logs). Tenant from caller. */
 @Injectable()
@@ -50,20 +55,29 @@ export class MiscErrorLogsService {
 
   async resolve(userId: string, errorId: string) {
     const tenantId = await this.resolveTenant(userId);
-    const existing = await this.prisma.security_error_logs.findFirst({
-      where: { id: errorId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!existing) {
-      throw new NotFoundException('Error log not found');
-    }
-    return this.prisma.security_error_logs.update({
-      where: { id: errorId },
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      userId,
+      [APP_ROLES.ADMIN, APP_ROLES.PRINCIPAL, APP_ROLES.OWNER],
+    );
+    assertTenantWideOrganizationScope(
+      scope,
+      'Tenant-wide authority is required to resolve shared security incidents',
+    );
+    const updated = await this.prisma.security_error_logs.updateMany({
+      where: { id: errorId, tenant_id: tenantId, resolved: false },
       data: {
         resolved: true,
         resolved_at: new Date(),
         resolved_by: userId,
       },
+    });
+    if (updated.count !== 1) {
+      throw new NotFoundException('Error log not found');
+    }
+    return this.prisma.security_error_logs.findFirst({
+      where: { id: errorId, tenant_id: tenantId },
     });
   }
 }

@@ -57,7 +57,10 @@ export class GradesAssessmentReadsController {
     // filter. Reject up front with a 400 (matches the counts sibling's pipe).
     if (ids.some((id) => !isUUID(id)))
       throw new BadRequestException('assessmentIds must be UUIDs');
-    return this.service.gradesByAssessments(req.user.tenant_id || '', ids);
+    return this.service.gradesByAssessments(req.user.tenant_id || '', ids, {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    });
   }
 
   @Get('counts')
@@ -81,6 +84,10 @@ export class GradesAssessmentReadsController {
       req.user.tenant_id || '',
       classSectionId,
       subjectId,
+      {
+        userId: req.user.sub,
+        roles: req.authorizedRoles ?? req.userRoles ?? [],
+      },
     );
   }
 }

@@ -172,7 +172,7 @@ export function StudentAssignmentSubmission({
                 <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
               ) : (
                 <Box component="p" sx={{ color: 'text.secondary' }}>
-                  Drag & drop files here, or click to select
+                  Drag &amp; drop files here, or click to select
                 </Box>
               )}
             </div>
@@ -235,11 +235,11 @@ export function StudentAssignmentSubmission({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {submission.text_content && (
+          {submission.submission_text && (
             <Box sx={{ mb: 2 }}>
               <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Your Answer</Box>
               <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: '8px', whiteSpace: 'pre-wrap' }}>
-                {submission.text_content}
+                {submission.submission_text}
               </Box>
             </Box>
           )}

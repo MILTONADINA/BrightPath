@@ -38,7 +38,10 @@ describe('IntegrationsController', () => {
 
   describe('saveCredentials', () => {
     it('should call service with tenant scoped data', async () => {
-      const req: any = { user: { tenant_id: 't1' } };
+      const req: any = {
+        user: { tenant_id: 't1' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      };
       const dto: any = { type: 'sms', provider: 'twilio', credentials: {} };
       service.saveCredentials.mockResolvedValue({ success: true });
 
@@ -52,11 +55,33 @@ describe('IntegrationsController', () => {
       );
       expect(result).toEqual({ success: true });
     });
+
+    it('rejects a school-scoped role before replacing tenant credentials', async () => {
+      const req: any = {
+        user: { tenant_id: 't1' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      };
+
+      await expect(
+        controller.saveCredentials(req, {
+          type: 'mpesa',
+          provider: 'mpesa',
+          credentials: {},
+        }),
+      ).rejects.toThrow('tenant-wide role');
+      expect(service.saveCredentials).not.toHaveBeenCalled();
+    });
   });
 
   describe('testConnection', () => {
     it('should call service with type and credentials', async () => {
-      const req: any = { user: { tenant_id: 't1' } };
+      const req: any = {
+        user: { tenant_id: 't1' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      };
       const dto: any = { provider: 'twilio', credentials: {} };
       service.testConnection.mockResolvedValue({ connected: true });
 
@@ -70,6 +95,21 @@ describe('IntegrationsController', () => {
       );
       expect(result).toEqual({ connected: true });
     });
+
+    it('rejects a school-scoped role before reading tenant credentials', async () => {
+      const req: any = {
+        user: { tenant_id: 't1' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      };
+
+      await expect(
+        controller.testConnection(req, 'sms', { provider: 'twilio' }),
+      ).rejects.toThrow('tenant-wide role');
+      expect(service.testConnection).not.toHaveBeenCalled();
+    });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
@@ -78,7 +118,10 @@ describe('IntegrationsController', () => {
     try {
       await Promise.resolve(
         controller.saveCredentials(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          } as any,
           {} as any,
         ),
       );
@@ -89,7 +132,10 @@ describe('IntegrationsController', () => {
     try {
       await Promise.resolve(
         controller.testConnection(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          } as any,
           'param1',
           {} as any,
         ),

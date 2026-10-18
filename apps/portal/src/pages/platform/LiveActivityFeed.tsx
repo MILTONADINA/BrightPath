@@ -43,12 +43,13 @@ interface AuditLog {
   tenants?: { name?: string };
   profiles?: { full_name?: string };
 }
+const LIVE_ACTIVITY_WINDOW = 100;
 
 export default function LiveActivityFeed() {
   const [isPaused, setIsPaused] = useState(false);
   const [filterType, setFilterType] = useState<string>("all");
 
-  const { data: rawEvents, isLoading, error: rawEventsError } = useLiveActivityFeed(100, {
+  const { data: rawEvents, isLoading, error: rawEventsError } = useLiveActivityFeed(LIVE_ACTIVITY_WINDOW, {
     refetchInterval: isPaused ? false : 10000
   });
 
@@ -108,6 +109,8 @@ export default function LiveActivityFeed() {
     ? events
     : events.filter(e => e.type === filterType);
 
+  // INV-TRUTH-004: these category counts reduce only the newest capped audit
+  // window; global-looking labels previously overstated them as complete.
   const counts = {
     all: events.length,
     login: events.filter(e => e.type === "login").length,
@@ -166,11 +169,11 @@ export default function LiveActivityFeed() {
         {/* Stats */}
         <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {[
-            { label: "All Events", value: counts.all, type: "all" },
-            { label: "Logins", value: counts.login, type: "login" },
-            { label: "Signups", value: counts.signup, type: "signup" },
-            { label: "Payments", value: counts.payment, type: "payment" },
-            { label: "Errors", value: counts.error, type: "error" },
+            { label: `Events loaded (${LIVE_ACTIVITY_WINDOW} maximum)`, value: counts.all, type: "all" },
+            { label: `Logins in ${LIVE_ACTIVITY_WINDOW} most recent events`, value: counts.login, type: "login" },
+            { label: `Signups in ${LIVE_ACTIVITY_WINDOW} most recent events`, value: counts.signup, type: "signup" },
+            { label: `Payments in ${LIVE_ACTIVITY_WINDOW} most recent events`, value: counts.payment, type: "payment" },
+            { label: `Errors in ${LIVE_ACTIVITY_WINDOW} most recent events`, value: counts.error, type: "error" },
           ].map((stat) => (
             <Card
               key={stat.type}

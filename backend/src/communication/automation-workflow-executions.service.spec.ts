@@ -4,11 +4,11 @@ import { AutomationWorkflowExecutionsService } from './automation-workflow-execu
 const TENANT = '11111111-1111-1111-1111-111111111111';
 const USER = '22222222-2222-2222-2222-222222222222';
 const WF = '33333333-3333-3333-3333-333333333333';
+const AUTHORITY = { tenantId: TENANT, userId: USER };
 
 describe('AutomationWorkflowExecutionsService', () => {
   let prisma: { workflow_executions: { findMany: jest.Mock } };
   let workflows: {
-    resolveTenantFor: jest.Mock;
     requireWorkflow: jest.Mock;
   };
   let service: AutomationWorkflowExecutionsService;
@@ -16,7 +16,6 @@ describe('AutomationWorkflowExecutionsService', () => {
   beforeEach(() => {
     prisma = { workflow_executions: { findMany: jest.fn() } };
     workflows = {
-      resolveTenantFor: jest.fn().mockResolvedValue(TENANT),
       requireWorkflow: jest.fn().mockResolvedValue(undefined),
     };
     service = new AutomationWorkflowExecutionsService(
@@ -37,7 +36,7 @@ describe('AutomationWorkflowExecutionsService', () => {
         error_message: null,
       },
     ]);
-    const result = await service.list(USER, WF, 10);
+    const result = await service.list(AUTHORITY, WF, 10);
     expect(workflows.requireWorkflow).toHaveBeenCalledWith(TENANT, WF);
     expect(prisma.workflow_executions.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -68,7 +67,7 @@ describe('AutomationWorkflowExecutionsService', () => {
       },
     ]);
 
-    const result = await service.list(USER, WF);
+    const result = await service.list(AUTHORITY, WF);
 
     expect(result[0]).toEqual({
       id: 'e2',
@@ -84,19 +83,19 @@ describe('AutomationWorkflowExecutionsService', () => {
   it('clamps the limit between 1 and 100', async () => {
     prisma.workflow_executions.findMany.mockResolvedValue([]);
 
-    await service.list(USER, WF, 0); // below floor -> 1
+    await service.list(AUTHORITY, WF, 0); // below floor -> 1
     expect(prisma.workflow_executions.findMany.mock.calls[0][0].take).toBe(1);
 
-    await service.list(USER, WF, 500); // above ceiling -> 100
+    await service.list(AUTHORITY, WF, 500); // above ceiling -> 100
     expect(prisma.workflow_executions.findMany.mock.calls[1][0].take).toBe(100);
 
-    await service.list(USER, WF); // default -> 50
+    await service.list(AUTHORITY, WF); // default -> 50
     expect(prisma.workflow_executions.findMany.mock.calls[2][0].take).toBe(50);
   });
 
   it('propagates NotFound from the workflow guard', async () => {
     workflows.requireWorkflow.mockRejectedValue(new NotFoundException());
-    await expect(service.list(USER, WF)).rejects.toBeInstanceOf(
+    await expect(service.list(AUTHORITY, WF)).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });

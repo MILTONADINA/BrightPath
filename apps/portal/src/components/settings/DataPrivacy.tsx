@@ -4,12 +4,9 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import DownloadIcon from "@mui/icons-material/Download";
 import SecurityIcon from "@mui/icons-material/Security";
 import StorageIcon from "@mui/icons-material/Storage";
-import VisibilityIcon from "@mui/icons-material/Visibility";
 import WarningIcon from "@mui/icons-material/Warning";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -17,8 +14,6 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { exportTenantBackup, requestDataDeletion } from "@/lib/api/data-ops";
-import { upsertSystemSetting } from "@/lib/api/settings";
-import { getMyProfile } from "@/lib/api/profile";
 import { prodConsole } from "@/lib/production-logger";
 
 function errMsg(error: unknown): string {
@@ -30,13 +25,8 @@ function errMsg(error: unknown): string {
 
 export function DataPrivacy() {
   const { toast } = useToast();
-  const [settings, setSettings] = useState({
-    dataRetention: true, anonymizeData: false, shareAnalytics: true,
-    thirdPartySharing: false, cookieConsent: true, activityTracking: true,
-  });
   const [isExporting, setIsExporting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
 
   // Each handler awaits a REAL backend call and only shows a success toast on a
   // resolved 2xx. The destructive flow records a GDPR deletion request (it does
@@ -68,22 +58,6 @@ export function DataPrivacy() {
     }
   };
 
-  const handleSave = async () => {
-    setIsSaving(true);
-    try {
-      // tenant_id is derived server-side from the JWT; the param is kept only for
-      // the call-site signature and is never sent in the body.
-      const profile = await getMyProfile();
-      await upsertSystemSetting(profile.tenant_id ?? "", "data_privacy_preferences", settings);
-      toast({ title: "Privacy settings updated", description: "Your data privacy preferences have been saved" });
-    } catch (error) {
-      prodConsole.error("Failed to save privacy settings:", error);
-      toast({ title: "Save failed", description: errMsg(error), variant: "destructive" });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Alert>
@@ -92,32 +66,6 @@ export function DataPrivacy() {
           We take your privacy seriously. All data is encrypted and stored securely in compliance with data protection regulations.
         </AlertDescription>
       </Alert>
-
-      <Card>
-        <CardHeader>
-          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><VisibilityIcon sx={{ height: 20, width: 20 }} />Privacy Controls</CardTitle>
-          <CardDescription>Manage how your data is used and shared</CardDescription>
-        </CardHeader>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {[
-            { id: "data-retention", label: "Data Retention", desc: "Keep historical data for reporting and analysis", key: "dataRetention" },
-            { id: "anonymize", label: "Anonymize Data", desc: "Remove personally identifiable information from reports", key: "anonymizeData" },
-            { id: "analytics", label: "Share Analytics", desc: "Help improve the platform with anonymous usage data", key: "shareAnalytics" },
-            { id: "third-party", label: "Third-Party Sharing", desc: "Allow data sharing with integrated services", key: "thirdPartySharing" },
-            { id: "cookies", label: "Cookie Consent", desc: "Allow cookies for enhanced functionality", key: "cookieConsent" },
-            { id: "tracking", label: "Activity Tracking", desc: "Track user activity for security and audit purposes", key: "activityTracking" },
-          ].map((item) => (
-            <Box key={item.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                <Label htmlFor={item.id}>{item.label}</Label>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.desc}</Box>
-              </Box>
-              <Switch id={item.id} checked={settings[item.key as keyof typeof settings]}
-                onCheckedChange={(checked) => setSettings({ ...settings, [item.key]: checked })} />
-            </Box>
-          ))}
-        </CardContent>
-      </Card>
 
       <Card>
         <CardHeader>
@@ -151,8 +99,6 @@ export function DataPrivacy() {
           </Alert>
         </CardContent>
       </Card>
-
-      <Button onClick={handleSave} disabled={isSaving} sx={{ width: '100%' }} size="lg">{isSaving ? "Saving..." : "Save Privacy Settings"}</Button>
     </Box>
   );
 }

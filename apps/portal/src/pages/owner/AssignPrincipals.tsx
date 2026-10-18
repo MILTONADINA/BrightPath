@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { DataTable } from "@/components/shared/DataTable";
 import {
   fetchOwnerContext,
@@ -39,16 +40,9 @@ const AssignPrincipals = () => {
   const [inviteName, setInviteName] = useState("");
 
   // Get organization context for owner
-  const { data: ownerContext } = useQuery({
+  const { data: ownerContext, error: contextError, refetch: refetchContext } = useQuery({
     queryKey: ["owner-organization", user?.id],
-    queryFn: async () => {
-      try {
-        return await fetchOwnerContext();
-      } catch {
-        toast.error("Failed to load organization context");
-        return null;
-      }
-    },
+    queryFn: fetchOwnerContext,
     enabled: !!user?.id,
   });
 
@@ -56,32 +50,22 @@ const AssignPrincipals = () => {
   const schoolIdFromQuery = searchParams.get("school");
 
   // Get schools with principal info
-  const { data: schoolsList, isLoading: schoolsLoading } = useQuery({
+  const { data: schoolsList, isLoading: schoolsLoading, error: schoolsError, refetch: refetchSchools } = useQuery({
     queryKey: ["owner-schools-for-principals", organizationId],
-    queryFn: async (): Promise<SchoolWithPrincipal[]> => {
-      try {
-        return await fetchSchoolsWithPrincipals();
-      } catch {
-        toast.error("Failed to load schools");
-        return [];
-      }
-    },
+    queryFn: fetchSchoolsWithPrincipals,
     enabled: !!organizationId,
   });
 
-  // Get available users (staff who could be principals)
-  const { data: availableUsers, isLoading: usersLoading } = useQuery({
-    queryKey: ["available-principals", organizationId],
+  // Candidate eligibility is school-scoped. The group root is an
+  // administrative container and must never supply a network-wide picker.
+  const selectedSchoolOrganizationId = selectedSchool?.organization_id;
+  const { data: availableUsers, isLoading: usersLoading, error: usersError, refetch: refetchUsers } = useQuery({
+    queryKey: ["available-principals", selectedSchoolOrganizationId],
     queryFn: async (): Promise<AvailablePrincipal[]> => {
-      if (!organizationId) return [];
-      try {
-        return await fetchAvailablePrincipals(organizationId);
-      } catch {
-        toast.error("Failed to load available staff");
-        return [];
-      }
+      if (!selectedSchoolOrganizationId) return [];
+      return fetchAvailablePrincipals(selectedSchoolOrganizationId);
     },
-    enabled: !!organizationId,
+    enabled: isAssignDialogOpen && !!selectedSchoolOrganizationId,
   });
 
   // Assign principal mutation
@@ -202,12 +186,21 @@ const AssignPrincipals = () => {
     },
   ];
 
-  if (schoolsLoading || usersLoading) {
+  if (schoolsLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
       </Box>
     );
+  }
+
+  // A failed directory read is not an organization with no schools or staff;
+  // keep outages distinct from genuine empty tables (INV-TRUTH-001).
+  if (contextError || schoolsError) {
+    return <ErrorState error={contextError || schoolsError} retry={() => {
+      void refetchContext();
+      void refetchSchools();
+    }} />;
   }
 
   return (
@@ -265,6 +258,9 @@ const AssignPrincipals = () => {
         onInvitePrincipal={handleInvitePrincipal}
         assignPending={assignPrincipalMutation.isPending}
         invitePending={invitePrincipalMutation.isPending}
+        candidatesLoading={usersLoading}
+        candidatesError={usersError}
+        onRetryCandidates={() => void refetchUsers()}
       />
     </Box>
   );

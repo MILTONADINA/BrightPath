@@ -10,6 +10,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { DashboardTenantsQueryDto } from './dto/dashboard-tenants-query.dto';
+import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 
 /**
  * Cross-tenant platform revenue + dashboard analytics for the platform-admin
@@ -33,7 +34,7 @@ export class PlatformRevenueController {
 
   @Get('dashboard/payment-issues')
   @ApiOperation({ summary: 'List tenants with payment/subscription issues' })
-  @ApiResponse({ status: 200, description: 'Count + flagged tenants' })
+  @PlatformDocs.ApiPlatformDashboardPaymentIssuesResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getPaymentIssues() {
     return this.revenue.getPaymentIssues();
@@ -41,7 +42,7 @@ export class PlatformRevenueController {
 
   @Get('revenue/monthly')
   @ApiOperation({ summary: 'Monthly completed-payment revenue series' })
-  @ApiResponse({ status: 200, description: 'Per-month revenue buckets' })
+  @PlatformDocs.ApiPlatformMonthlyRevenueResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getMonthlyRevenue() {
     return this.revenue.getMonthlyRevenue();
@@ -49,7 +50,7 @@ export class PlatformRevenueController {
 
   @Get('revenue/by-plan')
   @ApiOperation({ summary: 'Revenue + subscribers grouped by plan' })
-  @ApiResponse({ status: 200, description: 'Per-plan revenue breakdown' })
+  @PlatformDocs.ApiPlatformRevenueByPlanResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getRevenueByPlan() {
     return this.revenue.getRevenueByPlan();
@@ -57,7 +58,7 @@ export class PlatformRevenueController {
 
   @Get('revenue/by-country')
   @ApiOperation({ summary: 'Revenue + tenants grouped by country' })
-  @ApiResponse({ status: 200, description: 'Per-country revenue breakdown' })
+  @PlatformDocs.ApiPlatformRevenueByCountryResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getRevenueByCountry() {
     return this.revenue.getRevenueByCountry();
@@ -65,7 +66,7 @@ export class PlatformRevenueController {
 
   @Get('revenue/top-tenants')
   @ApiOperation({ summary: 'Top-paying tenants by completed payments' })
-  @ApiResponse({ status: 200, description: 'Top tenants ranked by revenue' })
+  @PlatformDocs.ApiPlatformTopTenantsResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getTopTenants() {
     return this.revenue.getTopTenants();
@@ -73,7 +74,7 @@ export class PlatformRevenueController {
 
   @Get('revenue/outstanding')
   @ApiOperation({ summary: 'Outstanding (unpaid) invoices per tenant' })
-  @ApiResponse({ status: 200, description: 'Outstanding balances per tenant' })
+  @PlatformDocs.ApiPlatformOutstandingResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getOutstanding() {
     return this.revenue.getOutstanding();

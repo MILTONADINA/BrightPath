@@ -1,8 +1,20 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockCurrentBoardingAcademicYear } from './boarding-academic-year-lock.helper';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertSameBoardingOrganization,
+  boardingBedAllocationWhere,
+  boardingOrganizationScopeSql,
+  boardingStudentWhere,
+  TENANT_WIDE_BOARDING_SCOPE,
+} from './boarding-organization-scope.helper';
 
 export interface BedAllocationInput {
   studentId: string;
@@ -10,11 +22,7 @@ export interface BedAllocationInput {
   bedNumber: string;
   startDate: Date;
   tenantId: string;
-}
-
-interface AllocatableRoom {
-  capacity: number | null;
-  dormitory_id: string;
+  organizationScope?: ActorOrganizationScope;
 }
 
 const SERIALIZABLE_ATTEMPTS = 3;
@@ -31,9 +39,9 @@ const SERIALIZABLE_ATTEMPTS = 3;
 export async function allocateBedAtomic(
   prisma: PrismaService,
   data: BedAllocationInput,
-  room: AllocatableRoom,
   currentYear: { id: string },
 ) {
+  const scope = data.organizationScope ?? TENANT_WIDE_BOARDING_SCOPE;
   let attempts = 0;
   for (;;) {
     try {
@@ -48,6 +56,61 @@ export async function allocateBedAtomic(
             currentYear.id,
             data.tenantId,
           );
+          // Serialize allocation against room capacity/activity changes and
+          // room/dormitory deletion. Re-read every policy field after locking;
+          // the service preflight is deliberately not authoritative.
+          const [lockedRoom] = await tx.$queryRaw<Array<{ id: string }>>(
+            Prisma.sql`
+              SELECT r.id
+              FROM public.dormitory_rooms r
+              JOIN public.dormitories d ON d.id = r.dormitory_id
+              WHERE r.id = ${data.roomId}::uuid
+                AND d.tenant_id = ${data.tenantId}::uuid
+                ${boardingOrganizationScopeSql(Prisma.sql`d.organization_id`, scope)}
+              FOR UPDATE OF r, d
+            `,
+          );
+          if (!lockedRoom) throw new NotFoundException('Room not found');
+          const room = await tx.dormitory_rooms.findFirst({
+            where: {
+              id: data.roomId,
+              dormitories: { tenant_id: data.tenantId },
+            },
+            include: {
+              dormitories: {
+                select: {
+                  gender_restriction: true,
+                  organization_id: true,
+                },
+              },
+            },
+          });
+          if (!room) throw new NotFoundException('Room not found');
+          if (room.is_active === false) {
+            throw new BadRequestException('Room is not active');
+          }
+          const student = await tx.students.findFirst({
+            where: {
+              id: data.studentId,
+              ...boardingStudentWhere(data.tenantId, scope),
+            },
+            select: { gender: true, organization_id: true },
+          });
+          if (!student) throw new NotFoundException('Student not found');
+          assertSameBoardingOrganization(
+            student.organization_id,
+            room.dormitories.organization_id,
+          );
+          const required = room.dormitories.gender_restriction
+            ?.trim()
+            .toLowerCase();
+          if (required && required !== 'mixed') {
+            if ((student.gender ?? '').trim().toLowerCase() !== required) {
+              throw new BadRequestException(
+                `Dormitory is restricted to ${required} students`,
+              );
+            }
+          }
           // The service preflight can also go stale while another allocation
           // holds the student row. Recheck after our lock so a concurrent
           // double-submit cannot assign the student to a second occupied bed.
@@ -55,7 +118,7 @@ export async function allocateBedAtomic(
             where: {
               student_id: data.studentId,
               status: 'occupied',
-              tenant_id: data.tenantId,
+              ...boardingBedAllocationWhere(data.tenantId, scope),
             },
             select: { id: true },
           });
@@ -65,7 +128,11 @@ export async function allocateBedAtomic(
             );
           }
           const occupied = await tx.bed_allocations.count({
-            where: { dormitory_room_id: data.roomId, status: 'occupied' },
+            where: {
+              dormitory_room_id: data.roomId,
+              status: 'occupied',
+              ...boardingBedAllocationWhere(data.tenantId, scope),
+            },
           });
           if (occupied >= (room.capacity ?? 0)) {
             throw new BadRequestException('Room is at full capacity');

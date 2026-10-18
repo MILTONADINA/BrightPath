@@ -25,6 +25,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
+  ACTIVITIES_OPERATOR_ROLES,
+  ACTIVITIES_READ_ROLES,
+} from './activities-access';
+import {
   CreateActivityDto,
   UpdateActivityDto,
   ActivitiesQueryDto,
@@ -38,7 +42,7 @@ export class ActivitiesController {
   constructor(private readonly activitiesService: ActivitiesService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Create an extracurricular activity' })
   @ApiResponse({ status: 201, description: 'Activity created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -49,17 +53,12 @@ export class ActivitiesController {
     return this.activitiesService.createActivity({
       ...dto,
       tenant_id: tenantId,
+      actor_user_id: req.user?.sub ?? '',
     });
   }
 
   @Get()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.STUDENT,
-    UserRole.PARENT,
-  )
+  @Roles(...ACTIVITIES_READ_ROLES)
   @ApiOperation({ summary: 'List activities with optional filters' })
   @ApiResponse({ status: 200, description: 'Activity list' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -70,11 +69,12 @@ export class ActivitiesController {
       query,
       query.page ?? 1,
       query.limit ?? 25,
+      req.user?.sub ?? '',
     );
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get activity by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Activity details' })
@@ -86,7 +86,7 @@ export class ActivitiesController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Update an activity' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Activity updated' })

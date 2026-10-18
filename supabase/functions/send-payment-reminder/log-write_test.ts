@@ -7,45 +7,121 @@
 // threw a synchronous `TypeError: ...catch is not a function` BEFORE the insert
 // ever ran, which the outer try/catch turned into an HTTP 500 on EVERY
 // successful send (SMS/email already dispatched, log row never written, caller
-// retries -> duplicate billable message). The fix awaits the builder and reads
-// `{ error }`, mirroring bulk-import-execute/index.ts.
+// retries -> duplicate billable message).
 //
-// Run: deno test supabase/functions/send-payment-reminder/log-write_test.ts
-import { assert, assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
+// This exercises the REAL write — writeReminderLog() / buildReminderLogPayload()
+// from reminder-dispatch.ts, the functions index.ts calls — against an injected
+// client whose insert builder is a bare thenable with NO `.catch`. Reintroducing
+// `.catch`, dropping the await, or adding a phantom column turns these tests
+// RED. (The previous version re-implemented both the write and the payload
+// builder and could not fail.)
+//
+// Run:
+//   deno test --no-lock --no-check --allow-all \
+//     supabase/functions/send-payment-reminder/log-write_test.ts
+import {
+  assert,
+  assertEquals,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
 
-// Faithful stand-in for a PostgREST insert builder: thenable, resolves to
-// { error }, and crucially exposes NO `.catch` (matching @supabase/postgrest-js
-// PostgrestBuilder which implements PromiseLike with only `then`).
-function makeInsertBuilder(resolveTo: { error: { message: string } | null }) {
-  return {
-    then<T>(onF: (v: { error: { message: string } | null }) => T) {
-      return Promise.resolve(resolveTo).then(onF);
-    },
-  } as PromiseLike<{ error: { message: string } | null }>;
+import {
+  buildReminderLogPayload,
+  FEE_REMINDER_LOGS_TABLE,
+  type FeeReminderLogRow,
+  type LogInsertClient,
+  writeReminderLog,
+} from "./reminder-dispatch.ts";
+
+type InsertResult = { error: { message: string } | null };
+
+/**
+ * Faithful stand-in for the PostgREST client: `insert()` returns a thenable that
+ * resolves to `{ error }` and exposes NO `.catch` (matching
+ * @supabase/postgrest-js PostgrestBuilder, which implements PromiseLike with
+ * only `then`). Any `.catch()` in the runtime is therefore a real TypeError
+ * here, exactly as it was in production.
+ */
+class LogClientStub {
+  tables: string[] = [];
+  inserted: FeeReminderLogRow[] = [];
+
+  constructor(private readonly resolveTo: InsertResult = { error: null }) {}
+
+  from(table: string) {
+    this.tables.push(table);
+    const self = this;
+    return {
+      insert(payload: FeeReminderLogRow) {
+        self.inserted.push(payload);
+        // Deliberately `then`-only: no catch, no finally.
+        return {
+          then<T>(onFulfilled: (value: InsertResult) => T) {
+            return Promise.resolve(self.resolveTo).then(onFulfilled);
+          },
+        } as PromiseLike<InsertResult>;
+      },
+    };
+  }
+
+  get asClient(): LogInsertClient {
+    return this as unknown as LogInsertClient;
+  }
 }
 
-// Mirror the runtime's log-write block in send-payment-reminder/index.ts.
-async function writeLog(
-  builder: PromiseLike<{ error: { message: string } | null }>,
-): Promise<{ executed: boolean; warned: string | null }> {
-  const { error: logErr } = await builder;
-  return { executed: true, warned: logErr ? logErr.message : null };
-}
+const PAYLOAD_ARGS = {
+  tenantId: "tenant-1",
+  invoiceId: "invoice-1",
+  studentId: "student-1",
+  channel: "sms" as const,
+};
 
-Deno.test("R58: the insert builder has NO `.catch` (the old pattern would throw)", () => {
-  const builder = makeInsertBuilder({ error: null }) as unknown as Record<string, unknown>;
+Deno.test("R58: the runtime insert builder exposes NO `.catch`", () => {
+  const stub = new LogClientStub();
+  const builder = stub.from(FEE_REMINDER_LOGS_TABLE).insert(
+    buildReminderLogPayload({ ...PAYLOAD_ARGS, outcome: "delivered" }),
+  ) as unknown as Record<string, unknown>;
+
+  assertEquals(typeof builder["then"], "function");
   assertEquals(typeof builder["catch"], "undefined");
 });
 
-Deno.test("R58: a successful insert is awaited and does not throw/warn", async () => {
-  const res = await writeLog(makeInsertBuilder({ error: null }));
-  assertEquals(res, { executed: true, warned: null });
+Deno.test("R58: a successful write is awaited, executes, and reports no error", async () => {
+  const stub = new LogClientStub({ error: null });
+  const payload = buildReminderLogPayload({
+    ...PAYLOAD_ARGS,
+    outcome: "delivered",
+  });
+
+  const err = await writeReminderLog(stub.asClient, payload);
+
+  assertEquals(err, null);
+  assertEquals(stub.tables, [FEE_REMINDER_LOGS_TABLE]);
+  assertEquals(stub.inserted, [payload], "the insert must actually execute");
 });
 
-Deno.test("R58: an insert error is surfaced (warned), not swallowed by a missing .catch", async () => {
-  const res = await writeLog(makeInsertBuilder({ error: { message: "duplicate key" } }));
-  assert(res.executed, "insert must actually execute");
-  assertEquals(res.warned, "duplicate key");
+Deno.test("R58: an insert error is surfaced, not swallowed and not thrown", async () => {
+  const stub = new LogClientStub({ error: { message: "duplicate key" } });
+
+  const err = await writeReminderLog(
+    stub.asClient,
+    buildReminderLogPayload({ ...PAYLOAD_ARGS, outcome: "delivered" }),
+  );
+
+  assertEquals(stub.inserted.length, 1, "insert must actually execute");
+  assertEquals(err?.message, "duplicate key");
+});
+
+Deno.test("REGRESSION: handler never acknowledges a lost reminder audit row", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  assert(
+    /if \(logErr\)[\s\S]{0,600}Reminder delivery could not be recorded[\s\S]{0,300}status: 503/
+      .test(
+        source,
+      ),
+    "a resolved fee_reminder_logs insert error must remain retryable",
+  );
 });
 
 // The real fee_reminder_logs columns (backend/prisma/schema.prisma). A `message`
@@ -65,23 +141,13 @@ const FEE_REMINDER_LOGS_COLUMNS = new Set([
   "updated_at",
 ]);
 
-// Mirror the runtime's insert payload construction in index.ts.
-function buildLogPayload(delivered: boolean): Record<string, unknown> {
-  const nowIso = new Date().toISOString();
-  return {
-    tenant_id: "tenant-1",
-    invoice_id: "invoice-1",
-    student_id: "student-1",
-    channel: "sms",
-    status: delivered ? "sent" : "failed",
-    sent_at: delivered ? nowIso : null,
-    created_at: nowIso,
-  };
-}
+Deno.test("log payload contains ONLY real fee_reminder_logs columns (no phantom `message`)", () => {
+  for (const outcome of ["delivered", "failed", "uncertain"] as const) {
+    const payload = buildReminderLogPayload({
+      ...PAYLOAD_ARGS,
+      outcome,
+    }) as unknown as Record<string, unknown>;
 
-Deno.test("log insert payload contains ONLY real fee_reminder_logs columns (no phantom `message`)", () => {
-  for (const delivered of [true, false]) {
-    const payload = buildLogPayload(delivered);
     assertEquals(
       Object.prototype.hasOwnProperty.call(payload, "message"),
       false,
@@ -96,7 +162,60 @@ Deno.test("log insert payload contains ONLY real fee_reminder_logs columns (no p
   }
 });
 
-Deno.test("log insert records sent_at only when delivered", () => {
-  assert(buildLogPayload(true).sent_at !== null, "delivered rows carry sent_at");
-  assertEquals(buildLogPayload(false).sent_at, null, "failed rows carry sent_at=null");
+Deno.test("log payload carries the tenant, invoice, student and channel it was sent for", () => {
+  const payload = buildReminderLogPayload({
+    tenantId: "tenant-9",
+    invoiceId: "invoice-9",
+    studentId: "student-9",
+    channel: "whatsapp",
+    outcome: "delivered",
+  });
+
+  assertEquals(payload.tenant_id, "tenant-9");
+  assertEquals(payload.invoice_id, "invoice-9");
+  assertEquals(payload.student_id, "student-9");
+  assertEquals(payload.channel, "whatsapp");
+});
+
+Deno.test("log payload records sent_at only when delivered", () => {
+  const nowIso = "2026-06-01T10:00:00.000Z";
+
+  const sent = buildReminderLogPayload({
+    ...PAYLOAD_ARGS,
+    outcome: "delivered",
+    nowIso,
+  });
+  assertEquals(sent.status, "sent");
+  assertEquals(sent.sent_at, nowIso, "delivered rows carry sent_at");
+  assertEquals(sent.created_at, nowIso);
+
+  const failed = buildReminderLogPayload({
+    ...PAYLOAD_ARGS,
+    outcome: "failed",
+    nowIso,
+  });
+  assertEquals(failed.status, "failed");
+  assertEquals(failed.sent_at, null, "failed rows carry sent_at=null");
+  assertEquals(failed.created_at, nowIso);
+
+  const uncertain = buildReminderLogPayload({
+    ...PAYLOAD_ARGS,
+    outcome: "uncertain",
+    nowIso,
+  });
+  assertEquals(uncertain.status, "uncertain");
+  assertEquals(uncertain.sent_at, null);
+});
+
+Deno.test("log payload normalises a missing student_id to null, never undefined", () => {
+  // PostgREST drops undefined keys; an explicit null keeps the column present.
+  const payload = buildReminderLogPayload({
+    tenantId: "tenant-1",
+    invoiceId: "invoice-1",
+    studentId: undefined,
+    channel: "email",
+    outcome: "failed",
+  });
+  assertEquals(payload.student_id, null);
+  assert("student_id" in payload);
 });

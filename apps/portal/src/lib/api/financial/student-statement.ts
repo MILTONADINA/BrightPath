@@ -1,9 +1,6 @@
 import { backendApi } from '../backend-api-client';
-import type { Payment } from './types';
-import {
-  mapInvoiceRows,
-  type RawInvoiceWireRow,
-} from './invoice-row-mapper';
+import { unwrapPage } from '../pagination';
+import { assertStudentStatementResponse } from './student-statement-validation';
 
 /**
  * A student's account statement: their invoices, their payments, and the
@@ -19,14 +16,17 @@ import {
  * paid. See invoice-row-mapper.ts.
  */
 export async function fetchStudentStatement(studentId: string) {
-  const { data } = await backendApi.get<{
-    invoices: RawInvoiceWireRow[];
-    payments: Payment[];
-    summary: {
-      totalInvoiced: number;
-      totalPaid: number;
-      totalOutstanding: number;
-    };
-  }>(`/finance/students/${studentId}/statement`);
-  return { ...data, invoices: mapInvoiceRows(data.invoices) };
+  const page = unwrapPage(
+    await backendApi.get<unknown>(`/finance/students/${studentId}/statement`)
+  );
+  assertStudentStatementResponse(page.data, page.meta, studentId);
+  const snapshot = page.data;
+  return {
+    invoices: snapshot.invoices.map(({ amount_paid, ...invoice }) => ({
+      ...invoice,
+      paid_amount: amount_paid ?? '0.00',
+    })),
+    payments: snapshot.payments,
+    summary: snapshot.summary,
+  };
 }

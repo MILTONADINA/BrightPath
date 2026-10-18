@@ -6,6 +6,11 @@ import {
     RefundResponse,
 } from '../payment-gateway';
 import { backendApi } from '@/lib/api/backendApi';
+import {
+    completeStripeRefundOperation,
+    stripeRefundOperationId,
+} from '../stripe-refund-operation';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 /**
  * Stripe Payment Gateway Implementation
@@ -23,7 +28,10 @@ export class StripeGateway implements PaymentGateway {
                 client_secret: string;
                 simulation?: boolean;
             }>('/finance/stripe/create-intent', {
-                amount: request.amount,
+                // INV-MONEY-002: StripeIntentDto.amount is @IsExactMoney — an
+                // exact decimal string. A number 400s; a rounded float would
+                // charge the wrong money.
+                amount: toExactMoneyString(request.amount),
                 currency: request.currency || 'usd',
                 invoice_id: request.metadata?.invoiceId ? String(request.metadata.invoiceId) : undefined,
                 customer_email: request.email,
@@ -61,7 +69,7 @@ export class StripeGateway implements PaymentGateway {
         const { data: payment } = await backendApi.get<{
             id: string;
             status: string;
-            amount: number;
+            amount: string;
             payment_reference: string | null;
             updated_at: string;
         } | null>(`/finance/payments/${transactionId}`);
@@ -71,7 +79,7 @@ export class StripeGateway implements PaymentGateway {
             const { data: paymentByRef } = await backendApi.get<{
                 id: string;
                 status: string;
-                amount: number;
+                amount: string;
                 payment_reference: string | null;
                 updated_at: string;
             } | null>(`/payments/by-reference/${transactionId}`);
@@ -104,11 +112,13 @@ export class StripeGateway implements PaymentGateway {
      * Request a refund for a Stripe payment
      * Updates payment status and can be processed via webhook or manually
      */
-    async refund(transactionId: string, amount?: number): Promise<RefundResponse> {
+    async refund(transactionId: string, amount?: string): Promise<RefundResponse> {
         // Get the original payment
+        // payments.amount is Decimal(15,2) — it arrives as a JSON STRING on the
+        // wire; only a client that never floats it stays exact.
         const { data: payment } = await backendApi.get<{
             id: string;
-            amount: number;
+            amount: string;
             payment_reference: string | null;
             metadata: Record<string, unknown> | null;
             status: string;
@@ -118,60 +128,69 @@ export class StripeGateway implements PaymentGateway {
             return {
                 success: false,
                 refundId: '',
-                amount: 0,
+                amount: "0.00",
                 status: 'failed',
             };
         }
 
-        const refundAmount = amount || payment.amount;
+        // StripeRefundDto.amount is an optional @IsExactMoney string.
+        const refundAmount = toExactMoneyString(amount ?? payment.amount);
+        const operationId = stripeRefundOperationId(transactionId, refundAmount);
 
-        // Try to call backend refund endpoint
         try {
             const { data } = await backendApi.post<{
                 success: boolean;
                 refund_id: string;
+                status: 'pending' | 'completed' | 'failed';
+                failure_reason?: string;
             }>('/payments/stripe/refund', {
                 payment_intent_id: payment.payment_reference,
                 amount: refundAmount,
                 transactionId,
+            }, {
+                headers: { 'Idempotency-Key': operationId },
             });
 
-            if (data?.success) {
+            if (data?.refund_id) {
+                if (data.status !== 'pending') {
+                    completeStripeRefundOperation(transactionId, refundAmount);
+                }
                 return {
-                    success: true,
+                    success: data.success,
                     refundId: data.refund_id,
                     amount: refundAmount,
-                    status: 'completed',
+                    status: data.status,
                 };
             }
-        } catch {
-            // Refund endpoint not available, fall back to manual refund request
-        }
-
-        // Fallback: Mark as refund_requested for manual processing
-        try {
-            await backendApi.patch(`/finance/payments/${transactionId}`, {
-                status: 'refund_requested',
-                metadata: {
-                    ...(payment.metadata || {}),
-                    refund_amount: refundAmount,
-                    refund_requested_at: new Date().toISOString(),
-                },
-            });
-        } catch {
+            completeStripeRefundOperation(transactionId, refundAmount);
             return {
                 success: false,
                 refundId: '',
-                amount: 0,
+                amount: "0.00",
                 status: 'failed',
             };
+        } catch (error: unknown) {
+            const responseStatus = (
+                error as { response?: { status?: number } }
+            )?.response?.status;
+            if (responseStatus !== undefined && responseStatus < 500) {
+                completeStripeRefundOperation(transactionId, refundAmount);
+                return {
+                    success: false,
+                    refundId: '',
+                    amount: "0.00",
+                    status: 'failed',
+                };
+            }
+            // No response (or a 5xx) is ambiguous: Stripe may have accepted the
+            // refund. Keep this operation id so the user's next retry asks Stripe
+            // for the original result instead of moving the same money twice.
+            return {
+                success: false,
+                refundId: `refund_operation_${operationId}`,
+                amount: refundAmount,
+                status: 'pending',
+            };
         }
-
-        return {
-            success: true,
-            refundId: `refund_request_${transactionId}`,
-            amount: refundAmount,
-            status: 'pending', // Pending manual processing
-        };
     }
 }

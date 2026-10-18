@@ -119,6 +119,8 @@ export function useMessages(options: UseMessagesOptions = {}) {
   return {
     messages: messagesQuery.data?.data ?? [],
     isLoading: messagesQuery.isLoading,
+    error: messagesQuery.error,
+    refetch: messagesQuery.refetch,
     page: meta.page,
     total: meta.total,
     hasMore: meta.hasMore,

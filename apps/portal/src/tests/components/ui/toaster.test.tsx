@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,12 +19,16 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
-// Mock useToast so we can control toasts returned
+const toastFixture = vi.hoisted(() => ({
+  toasts: [] as Array<Record<string, unknown>>,
+  dismiss: vi.fn(),
+}));
+
 vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({
-    toasts: [],
+    toasts: toastFixture.toasts,
     toast: vi.fn(),
-    dismiss: vi.fn(),
+    dismiss: toastFixture.dismiss,
   }),
 }));
 
@@ -35,6 +39,15 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Toaster', () => {
+  beforeEach(() => {
+    toastFixture.toasts = [];
+    toastFixture.dismiss.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<Toaster />);
     expect(container).toBeTruthy();
@@ -45,30 +58,34 @@ describe('Toaster', () => {
     expect(container).toBeTruthy();
   });
 
-  it('renders toast with title when toasts provided', () => {
-    // The Toaster is rendered with empty toasts due to module-level mock
-    // This test verifies the component handles an empty toasts list correctly
-    const { container } = wrap(<Toaster />);
-    expect(container).toBeTruthy();
-  });
-});
+  it('renders destructive feedback as an error alert and supports dismissal', () => {
+    toastFixture.toasts = [{
+      id: 'toast-1',
+      open: true,
+      variant: 'destructive',
+      title: 'Save failed',
+      description: 'Please retry.',
+    }];
 
-describe('Toaster with toasts', () => {
-  beforeEach(() => {
-    vi.doMock('@/hooks/useToast', () => ({
-      useToast: () => ({
-        toasts: [
-          { id: 'toast-1', title: 'Notification', description: 'Something happened.' },
-        ],
-        toast: vi.fn(),
-        dismiss: vi.fn(),
-      }),
-    }));
+    wrap(<Toaster />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Save failed');
+    expect(alert).toHaveTextContent('Please retry.');
+    expect(alert).toHaveClass('MuiAlert-filledError');
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    expect(toastFixture.dismiss).toHaveBeenCalledWith('toast-1');
   });
 
-  it('renders ToastViewport', () => {
-    // ToastViewport renders null, so just check the container is present
-    const { container } = wrap(<Toaster />);
-    expect(container).toBeTruthy();
+  it('auto-dismisses visible feedback after the configured duration', () => {
+    vi.useFakeTimers();
+    toastFixture.toasts = [{ id: 'toast-2', open: true, title: 'Saved' }];
+    wrap(<Toaster />);
+
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+
+    expect(toastFixture.dismiss).toHaveBeenCalledWith('toast-2');
   });
 });

@@ -23,7 +23,8 @@ part 'create_driver_dto.g.dart';
 /// * [status] - Driver status
 /// * [notes] - Notes
 @BuiltValue()
-abstract class CreateDriverDto implements Built<CreateDriverDto, CreateDriverDtoBuilder> {
+abstract class CreateDriverDto
+    implements Built<CreateDriverDto, CreateDriverDtoBuilder> {
   /// Driver first name
   @BuiltValueField(wireName: r'first_name')
   String get firstName;
@@ -70,16 +71,19 @@ abstract class CreateDriverDto implements Built<CreateDriverDto, CreateDriverDto
 
   CreateDriverDto._();
 
-  factory CreateDriverDto([void updates(CreateDriverDtoBuilder b)]) = _$CreateDriverDto;
+  factory CreateDriverDto([void updates(CreateDriverDtoBuilder b)]) =
+      _$CreateDriverDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateDriverDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateDriverDto> get serializer => _$CreateDriverDtoSerializer();
+  static Serializer<CreateDriverDto> get serializer =>
+      _$CreateDriverDtoSerializer();
 }
 
-class _$CreateDriverDtoSerializer implements PrimitiveSerializer<CreateDriverDto> {
+class _$CreateDriverDtoSerializer
+    implements PrimitiveSerializer<CreateDriverDto> {
   @override
   final Iterable<Type> types = const [CreateDriverDto, _$CreateDriverDto];
 
@@ -164,7 +168,11 @@ class _$CreateDriverDtoSerializer implements PrimitiveSerializer<CreateDriverDto
     CreateDriverDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -284,4 +292,3 @@ class _$CreateDriverDtoSerializer implements PrimitiveSerializer<CreateDriverDto
     return result.build();
   }
 }
-

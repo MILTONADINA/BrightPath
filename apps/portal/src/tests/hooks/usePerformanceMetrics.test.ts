@@ -100,10 +100,10 @@ describe('usePerformanceMetrics', () => {
 
     await act(async () => {
       result.current.recordMetric({
+        page_route: '/teacher/dashboard',
         metric_name: 'api_latency',
         value: 120,
         tenant_id: 'tenant-1',
-        unit: 'ms',
       });
     });
 
@@ -128,10 +128,10 @@ describe('usePerformanceMetrics', () => {
 
     await act(async () => {
       result.current.recordMetric({
+        page_route: '/teacher/dashboard',
         metric_name: 'test_metric',
         value: 1,
         tenant_id: 'tenant-1',
-        unit: 'count',
       });
     });
 
@@ -154,10 +154,10 @@ describe('usePerformanceMetrics', () => {
 
     await act(async () => {
       result.current.recordMetric({
+        page_route: '/teacher/dashboard',
         metric_name: 'error_rate',
         value: 0.5,
         tenant_id: 'tenant-1',
-        unit: 'percent',
       });
     });
 

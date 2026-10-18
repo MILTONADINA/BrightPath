@@ -45,41 +45,103 @@ void main() {
       expect(pending.first.data['score'], 85);
     });
 
+    test('preserves a newer base-less grade behind its ambiguous predecessor',
+        () async {
+      final first = makeOp(
+        id: 'grade-create-80',
+        type: SyncOperationType.create,
+        table: 'grades',
+        tenantId: 'tenant-1',
+        userId: 'teacher-1',
+        entityId: 'assessment-1:student-1',
+        data: const {
+          '_client_intent': 'create',
+          'marks_obtained': 80,
+        },
+      );
+      final successor = makeOp(
+        id: 'grade-successor-90',
+        type: SyncOperationType.create,
+        table: 'grades',
+        tenantId: 'tenant-1',
+        userId: 'teacher-1',
+        entityId: 'assessment-1:student-1',
+        data: const {
+          '_client_intent': 'create',
+          'marks_obtained': 90,
+        },
+      );
+
+      await manager.enqueue(first);
+      await manager.enqueue(successor);
+
+      expect(manager.pending, hasLength(2));
+      expect(
+        manager.pending.map((operation) => operation.data['marks_obtained']),
+        [80, 90],
+      );
+      expect(
+        manager.pending.map((operation) => operation.enqueueSequence),
+        [1, 2],
+      );
+    });
+
     test('different entityId results in two separate operations', () async {
-      await manager.enqueue(makeOp(
-        id: 'op-1',
-        entityId: 'entity-A',
-        type: SyncOperationType.update,
-      ),);
-      await manager.enqueue(makeOp(
-        id: 'op-2',
-        entityId: 'entity-B',
-        type: SyncOperationType.update,
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'op-1',
+          entityId: 'entity-A',
+          type: SyncOperationType.update,
+        ),
+      );
+      await manager.enqueue(
+        makeOp(
+          id: 'op-2',
+          entityId: 'entity-B',
+          type: SyncOperationType.update,
+        ),
+      );
 
       expect(manager.pendingCount, 2);
     });
 
     test('different operation types are NOT deduplicated', () async {
-      await manager.enqueue(makeOp(
-        id: 'op-1',
-        entityId: 'entity-A',
-        type: SyncOperationType.create,
-      ),);
-      await manager.enqueue(makeOp(
-        id: 'op-2',
-        entityId: 'entity-A',
-        type: SyncOperationType.update,
-      ),);
+      await manager.enqueue(
+        makeOp(
+          id: 'op-1',
+          entityId: 'entity-A',
+          type: SyncOperationType.create,
+        ),
+      );
+      await manager.enqueue(
+        makeOp(
+          id: 'op-2',
+          entityId: 'entity-A',
+          type: SyncOperationType.update,
+        ),
+      );
 
       expect(manager.pendingCount, 2);
     });
 
-    test('already-syncing operation is not deduped against new pending op', () async {
-      await manager.enqueue(makeOp(id: 'op-1', entityId: 'e-1', type: SyncOperationType.update));
+    test('already-syncing operation is not deduped against new pending op',
+        () async {
+      await manager.enqueue(
+        makeOp(
+          id: 'op-1',
+          entityId: 'e-1',
+          type: SyncOperationType.update,
+        ),
+      );
       await manager.markSyncing('op-1');
 
-      await manager.enqueue(makeOp(id: 'op-2', entityId: 'e-1', type: SyncOperationType.update));
+      await manager.enqueue(
+        makeOp(
+          id: 'op-2',
+          entityId: 'e-1',
+          type: SyncOperationType.update,
+        ),
+      );
 
       // 'op-1' is syncing, 'op-2' is a new pending entry
       expect(manager.pendingCount, 1); // only op-2 is pending

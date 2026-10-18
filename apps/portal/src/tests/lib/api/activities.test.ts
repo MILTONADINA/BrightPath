@@ -174,10 +174,10 @@ describe('api/activities', () => {
 
   // ---- Houses ----
 
-  it('fetchHouses calls GET /activities/houses', async () => {
+  it('fetchHouses calls the routed GET /activities/houses/list literal', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'h1', name: 'Red House' }] });
     const result = await fetchHouses();
-    expect(mockGet).toHaveBeenCalledWith('/activities/houses');
+    expect(mockGet).toHaveBeenCalledWith('/activities/houses/list');
     expect(result[0].name).toBe('Red House');
   });
 
@@ -234,10 +234,10 @@ describe('api/activities', () => {
 
   // ---- Stats ----
 
-  it('getActivityStats calls GET /activities/stats', async () => {
+  it('getActivityStats calls the routed GET /activities/stats/overview literal', async () => {
     mockGet.mockResolvedValue({ data: { totalActivities: 10, activeActivities: 8, totalParticipants: 200 } });
     const result = await getActivityStats();
-    expect(mockGet).toHaveBeenCalledWith('/activities/stats');
+    expect(mockGet).toHaveBeenCalledWith('/activities/stats/overview');
     expect(result.totalActivities).toBe(10);
   });
 

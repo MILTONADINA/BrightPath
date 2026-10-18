@@ -142,14 +142,16 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
-    testWidgets('error falls back to the empty state (safety net)',
+    testWidgets('error is visibly different from an empty medical log',
         (tester) async {
       await _pumpScreen(
         tester,
         visits: () => Future<List<ClinicVisit>>.error(StateError('boom')),
       );
 
-      expect(find.text('No clinic visits yet'), findsOneWidget);
+      expect(find.text('Error'), findsOneWidget);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+      expect(find.text('No clinic visits yet'), findsNothing);
     });
   });
 

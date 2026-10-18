@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PRINCIPAL_TRANSFER_REQUESTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 /**
  * Read-side helper for owner principal-transfer requests, factored out of
@@ -34,6 +35,7 @@ export async function listOwnerTransferRequests(
 
   const rows = await prisma.principal_transfer_requests.findMany({
     where: { tenant_id: tenantId },
+    omit: PRINCIPAL_TRANSFER_REQUESTS_UNAPPLIED_OMIT,
     orderBy: { created_at: 'desc' },
     take: 100,
   });

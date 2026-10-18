@@ -48,6 +48,7 @@ vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), {
     success: vi.fn(),
     error: vi.fn(),
+    warning: vi.fn(),
   }),
 }));
 
@@ -75,7 +76,14 @@ describe('useBulkOperations', () => {
   // ========== useBulkEnrollStudents ==========
   describe('useBulkEnrollStudents', () => {
     it('enrolls students successfully', async () => {
-      mockBulkEnrollWithAuth.mockResolvedValueOnce({ success: 5, failed: 0 });
+      mockBulkEnrollWithAuth.mockResolvedValueOnce({
+        success: 2,
+        failed: 0,
+        outcomes: [
+          { requestedId: 's1', status: 'succeeded' },
+          { requestedId: 's2', status: 'succeeded' },
+        ],
+      });
 
       const { result } = renderHook(() => useBulkEnrollStudents(), { wrapper: createWrapper() });
 
@@ -110,7 +118,12 @@ describe('useBulkOperations', () => {
   // ========== useBulkGenerateInvoices ==========
   describe('useBulkGenerateInvoices', () => {
     it('generates invoices successfully', async () => {
-      mockBulkGenerateInvoices.mockResolvedValueOnce({ created: 3, failed: 0 });
+      mockBulkGenerateInvoices.mockResolvedValueOnce({
+        created: 3,
+        success: 3,
+        failed: 0,
+        outcomes: ['s1', 's2', 's3'].map((requestedId) => ({ requestedId, status: 'succeeded' })),
+      });
 
       const { result } = renderHook(() => useBulkGenerateInvoices(), { wrapper: createWrapper() });
 
@@ -131,7 +144,7 @@ describe('useBulkOperations', () => {
         feeStructureIds: ['fs1'],
         dueDate: '2025-12-31',
       });
-      // Toast reads result.created (the API resolves { created, failed }).
+      // Toast reads the canonical committed count.
       expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('3 invoices'));
     });
 
@@ -191,7 +204,14 @@ describe('useBulkOperations', () => {
   // ========== useBulkPromoteStudents ==========
   describe('useBulkPromoteStudents', () => {
     it('promotes students successfully', async () => {
-      mockBulkPromoteWithAuth.mockResolvedValueOnce({ success: 10, failed: 1 });
+      mockBulkPromoteWithAuth.mockResolvedValueOnce({
+        success: 1,
+        failed: 1,
+        outcomes: [
+          { requestedId: 'e1', status: 'succeeded' },
+          { requestedId: 'e2', status: 'failed', reason: 'Capacity reached' },
+        ],
+      });
 
       const { result } = renderHook(() => useBulkPromoteStudents(), { wrapper: createWrapper() });
 
@@ -204,6 +224,7 @@ describe('useBulkOperations', () => {
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(mockBulkPromoteWithAuth).toHaveBeenCalledWith(['e1', 'e2'], 'cs2', 'gl2', 'ay2');
+      expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('1 promoted'));
     });
 
     it('shows error toast on failure', async () => {

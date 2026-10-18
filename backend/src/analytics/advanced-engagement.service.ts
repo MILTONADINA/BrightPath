@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { scanAtRiskStudents } from './advanced-engagement-risk.helper';
+import { AnalyticsAccessContext } from './analytics-access-scope.helper';
 
 @Injectable()
 export class AdvancedEngagementService {
@@ -16,27 +17,52 @@ export class AdvancedEngagementService {
    * walks every student in bounded keyset pages, aggregates DB-side, ranks by
    * risk, and discloses the true total on each row (`totalAtRisk`/`limit`).
    */
-  async getStudentsAtRisk(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
+  async getStudentsAtRisk(userId: string, context?: AnalyticsAccessContext) {
+    const user = context
+      ? { tenant_id: context.tenantId }
+      : await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        });
 
     if (!user?.tenant_id) return [];
 
-    return scanAtRiskStudents(this.prisma, user.tenant_id);
+    return scanAtRiskStudents(
+      this.prisma,
+      user.tenant_id,
+      undefined,
+      undefined,
+      context?.organizationScope,
+    );
   }
 
-  async getStudentEngagement(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
+  async getStudentEngagement(userId: string, context?: AnalyticsAccessContext) {
+    const user = context
+      ? { tenant_id: context.tenantId }
+      : await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        });
 
     const emptyResult = {
-      attendance: { score: 0, change: 0, trend: 'stable', description: '' },
-      submissions: { score: 0, change: 0, trend: 'stable', description: '' },
-      participation: { score: 0, change: 0, trend: 'stable', description: '' },
+      attendance: {
+        score: null,
+        change: null,
+        trend: null,
+        description: 'No attendance data available',
+      },
+      submissions: {
+        score: null,
+        change: null,
+        trend: null,
+        description: 'No graded-work data available',
+      },
+      participation: {
+        score: null,
+        change: null,
+        trend: null,
+        description: 'Participation data is unavailable',
+      },
     };
 
     if (!user?.tenant_id) return emptyResult;
@@ -53,6 +79,13 @@ export class AdvancedEngagementService {
         tenant_id: user.tenant_id,
         deleted_at: null,
         current_status: 'active',
+        ...(context && !context.organizationScope.tenantWide
+          ? {
+              organization_id: {
+                in: context.organizationScope.organizationIds,
+              },
+            }
+          : {}),
       },
       select: { id: true },
       take: 1,
@@ -67,6 +100,13 @@ export class AdvancedEngagementService {
     const activeStudentFilter = {
       current_status: 'active',
       deleted_at: null,
+      ...(context && !context.organizationScope.tenantWide
+        ? {
+            organization_id: {
+              in: context.organizationScope.organizationIds,
+            },
+          }
+        : {}),
     };
     const attendanceWhere = {
       tenant_id: user.tenant_id,
@@ -79,12 +119,13 @@ export class AdvancedEngagementService {
       this.prisma.attendance_entries.count({ where: attendanceWhere }),
     ]);
     const attendanceScore =
-      totalAttendance > 0 ? (presentCount / totalAttendance) * 100 : 0;
+      totalAttendance > 0 ? (presentCount / totalAttendance) * 100 : null;
 
-    // "Submissions" = graded work performance. Average marks_obtained over the
-    // full set DB-side rather than a capped page; never fabricate the score.
+    // "Submissions" = graded work performance. Use the normalized percentage,
+    // not raw marks_obtained (whose max differs by assessment), over the full
+    // active population.
     const gradeAgg = await this.prisma.grades.aggregate({
-      _avg: { marks_obtained: true },
+      _avg: { percentage: true },
       _count: { _all: true },
       where: {
         deleted_at: null,
@@ -94,31 +135,44 @@ export class AdvancedEngagementService {
     });
 
     const gradedCount = gradeAgg._count._all;
+    const averagePercentage = gradeAgg._avg.percentage;
+    const numericAverage = Number(averagePercentage);
     const submissionScore =
-      gradedCount > 0 ? Number(gradeAgg._avg.marks_obtained) || 0 : 0;
+      gradedCount > 0 &&
+      averagePercentage !== null &&
+      Number.isFinite(numericAverage)
+        ? numericAverage
+        : null;
 
     return {
       attendance: {
-        score: Math.round(attendanceScore),
-        change: 0,
-        trend: attendanceScore > 85 ? 'up' : 'stable',
-        description: `Present ${presentCount}/${totalAttendance} days`,
+        score: attendanceScore === null ? null : Math.round(attendanceScore),
+        // No prior-period snapshot is stored. A high current score is not an
+        // upward trend, so delta/trend remain explicitly unavailable.
+        change: null,
+        trend: null,
+        description:
+          attendanceScore === null
+            ? 'No attendance records available'
+            : `Present in ${presentCount}/${totalAttendance} attendance entries`,
       },
       submissions: {
-        score: Math.round(submissionScore),
-        // No prior-period snapshot is stored, so change/trend cannot be
-        // derived — report a flat, honest baseline instead of fixed deltas.
-        change: 0,
-        trend: 'stable',
-        description: `${gradedCount} graded records (avg ${Math.round(submissionScore)}%)`,
+        score: submissionScore === null ? null : Math.round(submissionScore),
+        change: null,
+        trend: null,
+        description:
+          submissionScore === null
+            ? 'No graded-work records available'
+            : `${gradedCount} graded records (avg ${Math.round(submissionScore)}%)`,
       },
       participation: {
-        // No participation data source exists yet. Report an honest zero
-        // rather than a fabricated 78/-2.
-        score: 0,
-        change: 0,
-        trend: 'stable',
-        description: 'No participation data source',
+        // Membership in an activity is not a defensible 0-100 participation
+        // score: there is no expected-opportunity denominator or observation
+        // stream in the current domain. Keep it out of the measured headline.
+        score: null,
+        change: null,
+        trend: null,
+        description: 'Participation data is unavailable',
       },
     };
   }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -37,6 +37,9 @@ import {
   useGenerateTimetable,
   useValidateTimetable,
 } from '@/hooks/useTimetableGenerator';
+import * as generator from '@/lib/timetable-generator';
+import * as timetableApi from '@/lib/api/timetable';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -56,6 +59,48 @@ describe('useGenerateTimetable', () => {
     const { result } = renderHook(() => useGenerateTimetable(), { wrapper });
     expect(result.current.isPending).toBe(false);
     expect(result.current.isIdle).toBe(true);
+  });
+
+  it('rejects an empty assignment set before authorization or persistence', async () => {
+    const { result } = renderHook(() => useGenerateTimetable(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync({
+        timetableId: 'timetable-1',
+        classAssignments: [],
+      })).rejects.toThrow(/no schedulable class assignments/i);
+    });
+
+    expect(requirePermission).not.toHaveBeenCalled();
+    expect(timetableApi.bulkCreateTimetableEntries).not.toHaveBeenCalled();
+  });
+
+  it('persists and returns a non-empty generated schedule', async () => {
+    vi.mocked(generator.generateDefaultSlots).mockReturnValueOnce([
+      { dayOfWeek: 1, startTime: '08:00', endTime: '08:40' },
+    ] as never);
+    vi.mocked(generator.generateTimetableLegacy).mockResolvedValueOnce([
+      {
+        dayOfWeek: 1,
+        startTime: '08:00',
+        endTime: '08:40',
+        assignment: { classId: 'class-1', courseId: 'subject-1', teacherId: 'teacher-1' },
+      },
+    ] as never);
+    vi.mocked(timetableApi.bulkCreateTimetableEntries).mockResolvedValueOnce([
+      { id: 'entry-1' },
+    ] as never);
+    const { result } = renderHook(() => useGenerateTimetable(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        timetableId: 'timetable-1',
+        classAssignments: [{ classId: 'class-1', subjectId: 'subject-1', teacherId: 'teacher-1' }],
+      });
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(timetableApi.bulkCreateTimetableEntries).toHaveBeenCalledTimes(1);
   });
 });
 

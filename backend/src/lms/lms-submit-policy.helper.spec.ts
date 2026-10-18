@@ -19,6 +19,8 @@ describe('assertLmsSubmitAllowed', () => {
     return {
       id: 'a1',
       class_id: 'c1',
+      course_id: null,
+      course_offering_id: null,
       due_date: null,
       is_published: true,
       allow_late_submission: false,
@@ -40,6 +42,10 @@ describe('assertLmsSubmitAllowed', () => {
       student_enrollments: {
         findFirst: jest.fn().mockResolvedValue({ id: 'e' }),
       },
+      student_course_enrollments: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'ce' }),
+      },
+      course_offerings: { findFirst: jest.fn() },
     };
   });
 
@@ -56,6 +62,8 @@ describe('assertLmsSubmitAllowed', () => {
       select: {
         id: true,
         class_id: true,
+        course_id: true,
+        course_offering_id: true,
         due_date: true,
         is_published: true,
         allow_late_submission: true,
@@ -91,6 +99,40 @@ describe('assertLmsSubmitAllowed', () => {
       expect.objectContaining({ status: 'submitted' }),
     );
     expect(prisma.student_enrollments.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('403s a classless course-target assignment for an unenrolled student', async () => {
+    prisma.lms_assignments.findFirst.mockResolvedValue(
+      assignment({ class_id: null, course_id: 'course-1' }),
+    );
+    prisma.student_course_enrollments.findFirst.mockResolvedValue(null);
+
+    await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.student_course_enrollments.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: 't1',
+        student_id: 'stud1',
+        course_id: 'course-1',
+        status: { in: ['active', 'enrolled'] },
+      },
+      select: { id: true },
+    });
+  });
+
+  it('resolves an offering to its course before checking membership', async () => {
+    prisma.lms_assignments.findFirst.mockResolvedValue(
+      assignment({ class_id: null, course_offering_id: 'offering-1' }),
+    );
+    prisma.course_offerings.findFirst.mockResolvedValue({
+      course_id: 'course-1',
+    });
+
+    await expect(call()).resolves.toMatchObject({ status: 'submitted' });
+    expect(prisma.student_course_enrollments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ course_id: 'course-1' }),
+      }),
+    );
   });
 
   it('still enforces the publish gate on a class-less assignment', async () => {

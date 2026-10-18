@@ -25,22 +25,26 @@ export interface PageLoadMetric {
 }
 
 export interface PlatformPerformance {
+  telemetryAvailable: boolean;
+  unavailableReason?: string;
   hourlyData: HourlyPerformancePoint[];
   endpoints: PerformanceMetric[];
   pageLoads: PageLoadMetric[];
-  avgLatency: number;
-  totalRequests: number;
-  avgErrorRate: number;
+  avgLatency: number | null;
+  totalRequests: number | null;
+  avgErrorRate: number | null;
   uptime: number | null;
 }
 
 const EMPTY_PERFORMANCE: PlatformPerformance = {
+  telemetryAvailable: false,
+  unavailableReason: "Platform performance telemetry is not configured for this deployment.",
   hourlyData: [],
   endpoints: [],
   pageLoads: [],
-  avgLatency: 0,
-  totalRequests: 0,
-  avgErrorRate: 0,
+  avgLatency: null,
+  totalRequests: null,
+  avgErrorRate: null,
   uptime: null,
 };
 
@@ -59,12 +63,13 @@ export function usePlatformPerformance() {
           "/platform/performance"
         );
         return {
+          telemetryAvailable: true,
           hourlyData: data?.hourlyData ?? [],
           endpoints: data?.endpoints ?? [],
           pageLoads: data?.pageLoads ?? [],
-          avgLatency: data?.avgLatency ?? 0,
-          totalRequests: data?.totalRequests ?? 0,
-          avgErrorRate: data?.avgErrorRate ?? 0,
+          avgLatency: data?.avgLatency ?? null,
+          totalRequests: data?.totalRequests ?? null,
+          avgErrorRate: data?.avgErrorRate ?? null,
           uptime: data?.uptime ?? null,
         };
       } catch (err) {

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lock.helper';
 
 type GradeKey = {
   student_id: string;
@@ -20,8 +21,14 @@ type GradeKey = {
 export async function assertNoVerifiedGradeInBatch(
   tx: Prisma.TransactionClient,
   keys: GradeKey[],
+  tenantId: string,
 ): Promise<void> {
   if (keys.length === 0) return;
+  await assertAssessmentsAcceptGradeWrites(
+    tx,
+    tenantId,
+    keys.map((key) => key.assessment_id),
+  );
   const locked = await tx.grades.findFirst({
     where: {
       deleted_at: null,

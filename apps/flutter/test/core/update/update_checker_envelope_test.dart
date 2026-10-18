@@ -86,27 +86,32 @@ void main() {
       );
 
       final state = await checker.check();
-      expect(state.status, UpdateStatus.forceUpdate,
-          reason: 'app 0.9.0 < minimum 1.0.0 must force update',);
+      expect(
+        state.status,
+        UpdateStatus.forceUpdate,
+        reason: 'app 0.9.0 < minimum 1.0.0 must force update',
+      );
       expect(state.result, isNotNull);
       expect(state.result!.minimumVersion, '1.0.0');
     });
 
-    test('a NON-unwrapped envelope passed to fromJson would NOT force update',
-        () async {
+    test('a NON-unwrapped envelope is rejected as unavailable', () async {
       // This is the bug: if the raw envelope reaches fromJson, the version keys
-      // are null → TypeError → catch → upToDate. We prove the wrapped shape is
-      // unparseable so the unwrap above is load-bearing, not cosmetic.
+      // are null and parsing fails. We prove the wrapped shape is unparseable
+      // so the unwrap above is load-bearing, not cosmetic; UNKNOWN must never
+      // be mislabeled as the affirmative upToDate result.
       final checker = UpdateChecker.withDeps(
         versionProvider: () async => '0.9.0',
         cache: FakeUpdateCheckerCache(),
-        fetch: (platform, version) async => _liveEnvelope(), // raw, NOT unwrapped
+        fetch: (platform, version) async =>
+            _liveEnvelope(), // raw, NOT unwrapped
         platform: () => 'android',
       );
 
-      final state = await checker.check();
-      // Demonstrates the failure mode: raw envelope → fail-open to upToDate.
-      expect(state.status, UpdateStatus.upToDate);
+      await expectLater(
+        checker.check(),
+        throwsA(isA<VersionCheckUnavailable>()),
+      );
     });
 
     test('app at currentVersion → upToDate', () async {

@@ -78,25 +78,24 @@ export default function AccessibilitySettings() {
                   <RadioGroup
                     value={darkModeStyle}
                     onValueChange={handleDarkModeStyleChange}
-                    disabled={isUpdating}
                     sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
-                      <RadioGroupItem value="system" id="system" />
+                      <RadioGroupItem value="system" id="system" disabled={isUpdating} />
                       <Label htmlFor="system" sx={{ flex: 1, cursor: 'pointer', fontSize: '0.875rem' }}>
                         <Box sx={{ fontWeight: 500 }}>Follow Device Theme</Box>
                         <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Automatically match your system preferences</Box>
                       </Label>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
-                      <RadioGroupItem value="gray" id="gray" />
+                      <RadioGroupItem value="gray" id="gray" disabled={isUpdating} />
                       <Label htmlFor="gray" sx={{ flex: 1, cursor: 'pointer', fontSize: '0.875rem' }}>
                         <Box sx={{ fontWeight: 500 }}>Gray Dark Mode</Box>
                         <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Professional dark gray background</Box>
                       </Label>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
-                      <RadioGroupItem value="amoled" id="amoled" />
+                      <RadioGroupItem value="amoled" id="amoled" disabled={isUpdating} />
                       <Label htmlFor="amoled" sx={{ flex: 1, cursor: 'pointer', fontSize: '0.875rem' }}>
                         <Box sx={{ fontWeight: 500 }}>AMOLED Black</Box>
                         <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Pure black for OLED screens</Box>

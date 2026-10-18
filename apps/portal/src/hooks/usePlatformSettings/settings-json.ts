@@ -25,7 +25,7 @@ export function useSavePlatformSettingsArrayItem<T extends { id: string }>() {
 
   return useMutation({
     mutationFn: async (params: { key: string; existingItems: T[]; item: T }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "manage", "platform_settings");
 
@@ -34,7 +34,7 @@ export function useSavePlatformSettingsArrayItem<T extends { id: string }>() {
 
       await logAuditEvent({
         userId: profile.id,
-        tenantId: profile.tenant_id,
+        tenantId: profile.tenant_id ?? null,
         action: "platform_setting.updated",
         entityType: "platform_setting",
         entityId: params.key,
@@ -57,7 +57,7 @@ export function useDeletePlatformSettingsArrayItem<T extends { id: string }>() {
 
   return useMutation({
     mutationFn: async (params: { key: string; existingItems: T[]; itemId: string }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "manage", "platform_settings");
 
@@ -66,7 +66,7 @@ export function useDeletePlatformSettingsArrayItem<T extends { id: string }>() {
 
       await logAuditEvent({
         userId: profile.id,
-        tenantId: profile.tenant_id,
+        tenantId: profile.tenant_id ?? null,
         action: "platform_setting.deleted",
         entityType: "platform_setting",
         entityId: params.key,
@@ -89,7 +89,7 @@ export function useTestPlatformWebhook() {
 
   return useMutation({
     mutationFn: async (webhookId: string) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "manage", "platform_settings");
 
@@ -98,7 +98,7 @@ export function useTestPlatformWebhook() {
 
       await logAuditEvent({
         userId: profile.id,
-        tenantId: profile.tenant_id,
+        tenantId: profile.tenant_id ?? null,
         action: "platform_setting.webhook_tested",
         entityType: "platform_setting",
         entityId: "webhooks",
@@ -132,7 +132,7 @@ export function useSavePlatformSettingsValue() {
 
   return useMutation({
     mutationFn: async (params: { key: string; value: unknown }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "manage", "platform_settings");
 
@@ -141,7 +141,7 @@ export function useSavePlatformSettingsValue() {
 
       await logAuditEvent({
         userId: profile.id,
-        tenantId: profile.tenant_id,
+        tenantId: profile.tenant_id ?? null,
         action: "platform_setting.updated",
         entityType: "platform_setting",
         entityId: params.key,

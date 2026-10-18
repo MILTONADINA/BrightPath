@@ -3,6 +3,7 @@ import { UserRolesController } from './user-roles.controller';
 import { UsersRolesAdminService } from './users-roles-admin.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 
 describe('UserRolesController', () => {
   let controller: UserRolesController;
@@ -11,6 +12,7 @@ describe('UserRolesController', () => {
     assignRole: jest.fn(),
     listRoles: jest.fn(),
     setRoles: jest.fn(),
+    updateUserAccount: jest.fn(),
     listAssignableRoles: jest.fn(),
   };
 
@@ -24,6 +26,8 @@ describe('UserRolesController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RecentReauthGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(UserRolesController);
@@ -44,6 +48,7 @@ describe('UserRolesController', () => {
       'teacher',
       'tenant-1',
       'admin-1',
+      undefined,
     );
   });
 
@@ -56,7 +61,11 @@ describe('UserRolesController', () => {
 
   it('GET lists roles scoped to the caller tenant', () => {
     controller.listRoles(caller, 'u1');
-    expect(mockService.listRoles).toHaveBeenCalledWith('u1', 'tenant-1');
+    expect(mockService.listRoles).toHaveBeenCalledWith(
+      'u1',
+      'tenant-1',
+      'admin-1',
+    );
   });
 
   it('PUT replaces roles scoped to the caller tenant + actor sub', () => {
@@ -66,6 +75,56 @@ describe('UserRolesController', () => {
       ['teacher', 'hod'],
       'tenant-1',
       'admin-1',
+      undefined,
+    );
+  });
+
+  it('PUT /:id/account delegates one atomic profile and role update', () => {
+    controller.updateAccount(caller, 'u1', {
+      full_name: 'Tagged User',
+      email: 'tagged@example.test',
+      phone: '+254700000001',
+      roles: ['teacher'],
+    });
+    expect(mockService.updateUserAccount).toHaveBeenCalledWith(
+      'u1',
+      ['teacher'],
+      {
+        full_name: 'Tagged User',
+        email: 'tagged@example.test',
+        phone: '+254700000001',
+      },
+      'tenant-1',
+      'admin-1',
+      undefined,
+    );
+  });
+
+  it('PUTs forward the selected destination organization', () => {
+    controller.setRoles(caller, 'u1', {
+      roles: ['teacher'],
+      organization_id: 'school-b',
+    });
+    controller.updateAccount(caller, 'u1', {
+      full_name: 'School B User',
+      roles: ['teacher'],
+      organization_id: 'school-b',
+    });
+
+    expect(mockService.setRoles).toHaveBeenCalledWith(
+      'u1',
+      ['teacher'],
+      'tenant-1',
+      'admin-1',
+      'school-b',
+    );
+    expect(mockService.updateUserAccount).toHaveBeenCalledWith(
+      'u1',
+      ['teacher'],
+      { full_name: 'School B User', email: undefined, phone: undefined },
+      'tenant-1',
+      'admin-1',
+      'school-b',
     );
   });
 });

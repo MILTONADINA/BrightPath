@@ -32,4 +32,30 @@ class ClassesDao extends DatabaseAccessor<AppDatabase> with _$ClassesDaoMixin {
           });
         }
       });
+
+  /// Replace one owner/organization feed without deleting sibling feeds in the
+  /// same tenant. [idPrefix] is base64url and therefore contains no SQL LIKE
+  /// wildcard characters.
+  Future<void> replaceForTenantScope(
+    String tenantId,
+    String idPrefix,
+    List<CachedClassesCompanion> rows, {
+    bool Function()? writeIsCurrent,
+  }) =>
+      transaction(() async {
+        if (!(writeIsCurrent?.call() ?? true)) return;
+        await (delete(cachedClasses)
+              ..where(
+                (row) =>
+                    row.tenantId.equals(tenantId) & row.id.like('$idPrefix%'),
+              ))
+            .go();
+        // A provider may be disposed while the delete is awaiting SQLite. The
+        // scoped old feed may disappear, but the stale response must not be
+        // installed for a replacement account or school.
+        if (!(writeIsCurrent?.call() ?? true) || rows.isEmpty) return;
+        await batch((batch) {
+          batch.insertAllOnConflictUpdate(cachedClasses, rows);
+        });
+      });
 }

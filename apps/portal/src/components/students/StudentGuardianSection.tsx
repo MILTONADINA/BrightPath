@@ -12,12 +12,13 @@ import {
 } from "@/components/ui/select";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/validations/student";
 import { GUARDIAN_TITLES } from "@/lib/constants/people";
+import type { StudentFormData } from "@/lib/validations/student";
 
 interface StudentGuardianSectionProps {
   values: Record<string, unknown>;
-  handleChange: (field: string, value: unknown) => void;
-  hasError: (field: string) => boolean;
-  getFieldError: (field: string) => string | undefined;
+  handleChange: (field: keyof StudentFormData, value: StudentFormData[keyof StudentFormData]) => void;
+  hasError: (field: keyof StudentFormData) => boolean;
+  getFieldError: (field: keyof StudentFormData) => string | undefined;
 }
 
 export function StudentGuardianSection({ values, handleChange, hasError, getFieldError }: StudentGuardianSectionProps) {

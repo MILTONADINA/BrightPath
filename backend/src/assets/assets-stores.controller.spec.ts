@@ -43,11 +43,12 @@ describe('AssetsStoresController', () => {
   it('listItems forwards search + numeric limit (and the undefined-limit branch)', async () => {
     // ParseIntPipe converts ?limit to a number before the handler runs; a unit
     // call passes the already-parsed number.
-    await controller.listItems(req, 'rice', 25);
-    expect(service.listItems).toHaveBeenCalledWith('user-1', 'rice', 25);
+    await controller.listItems(req, 'rice', 25, 3);
+    expect(service.listItems).toHaveBeenCalledWith('user-1', 'rice', 25, 3);
     await controller.listItems(req);
     expect(service.listItems).toHaveBeenLastCalledWith(
       'user-1',
+      undefined,
       undefined,
       undefined,
     );

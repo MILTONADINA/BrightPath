@@ -22,6 +22,7 @@ import {
   updateEquipmentStatus,
   updateEquipment,
   fetchLabMaintenance,
+  fetchMaintenanceByEquipment,
   createLabMaintenance,
   completeLabMaintenance,
   fetchLabChemicals,
@@ -51,14 +52,14 @@ describe('api/labTech', () => {
     it('calls GET /lab/equipment with default limit', async () => {
       await fetchLabEquipment();
       expect(mockGet).toHaveBeenCalledWith('/lab/equipment', {
-        params: { search: undefined, limit: 50 },
+        params: { search: undefined, page: 1, limit: 50 },
       });
     });
 
     it('passes search term', async () => {
       await fetchLabEquipment('microscope', 10);
       expect(mockGet).toHaveBeenCalledWith('/lab/equipment', {
-        params: { search: 'microscope', limit: 10 },
+        params: { search: 'microscope', page: 1, limit: 10 },
       });
     });
   });
@@ -99,20 +100,98 @@ describe('api/labTech', () => {
   describe('fetchLabMaintenance', () => {
     it('calls GET /lab/maintenance with default limit', async () => {
       await fetchLabMaintenance();
-      expect(mockGet).toHaveBeenCalledWith('/lab/maintenance', { params: { limit: 20 } });
+      expect(mockGet).toHaveBeenCalledWith('/lab/maintenance', {
+        params: { status: 'pending', page: 1, limit: 20 },
+      });
+    });
+
+    it('requests pending maintenance explicitly and exhausts every page', async () => {
+      const first = Array.from({ length: 20 }, (_, index) => ({
+        id: `maintenance-first-${index}`,
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: first, meta: { hasMore: true } },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'maintenance-page-two-tag' }],
+            meta: { hasMore: false },
+          },
+        });
+
+      const result = await fetchLabMaintenance(20);
+
+      expect(result).toHaveLength(21);
+      expect(result[20].id).toBe('maintenance-page-two-tag');
+      expect(mockGet.mock.calls[1][1]).toEqual({
+        params: { status: 'pending', page: 2, limit: 20 },
+      });
+    });
+
+    it('preserves complete per-equipment maintenance history', async () => {
+      await fetchMaintenanceByEquipment('equipment-tag');
+      expect(mockGet).toHaveBeenCalledWith('/lab/maintenance', {
+        params: { equipmentId: 'equipment-tag', page: 1, limit: 100 },
+      });
     });
   });
 
   describe('createLabMaintenance', () => {
     it('calls POST /lab/maintenance with snake_case fields', async () => {
-      const input = { equipmentId: 'eq1', type: 'routine', scheduledDate: '2026-05-01' };
+      const input = {
+        equipmentId: 'eq1',
+        type: 'routine',
+        scheduledDate: '2026-05-01',
+        cost: '99999999.99',
+      };
       await createLabMaintenance(input);
       expect(mockPost).toHaveBeenCalledWith('/lab/maintenance', {
         equipment_id: 'eq1',
         type: 'routine',
         description: undefined,
         scheduled_date: '2026-05-01',
+        cost: '99999999.99',
       });
+    });
+
+    it('rejects numeric maintenance money before posting', async () => {
+      await expect(
+        createLabMaintenance({
+          equipmentId: 'eq1',
+          type: 'routine',
+          scheduledDate: '2026-05-01',
+          cost: 12.5 as unknown as string,
+        }),
+      ).rejects.toThrow(/Invalid exact lab maintenance cost/);
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('normalizes and preserves exact cost strings on the response', async () => {
+      mockPost.mockResolvedValue({
+        data: { id: 'mnt1', cost: '99999999.99' },
+      });
+
+      const result = await createLabMaintenance({
+        equipmentId: 'eq1',
+        type: 'routine',
+        scheduledDate: '2026-05-01',
+        cost: '99999999.99',
+      });
+
+      expect(result.cost).toBe('99999999.99');
+    });
+
+    it('rejects numeric maintenance cost on the response boundary', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'mnt1', cost: 12.5 } });
+
+      await expect(
+        createLabMaintenance({
+          equipmentId: 'eq1',
+          type: 'routine',
+          scheduledDate: '2026-05-01',
+        }),
+      ).rejects.toThrow(/Invalid exact lab maintenance cost/);
     });
   });
 
@@ -127,14 +206,42 @@ describe('api/labTech', () => {
   describe('fetchLabChemicals', () => {
     it('calls GET /lab/chemicals', async () => {
       await fetchLabChemicals();
-      expect(mockGet).toHaveBeenCalledWith('/lab/chemicals');
+      expect(mockGet).toHaveBeenCalledWith('/lab/chemicals', {
+        params: { page: 1, limit: 100 },
+      });
+    });
+
+    it('returns chemicals after row 100 by following continuation pages', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: `chemical-first-${index}`,
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: first, meta: { hasMore: true } },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'chemical-page-two-tag' }],
+            meta: { hasMore: false },
+          },
+        });
+
+      const result = await fetchLabChemicals();
+
+      expect(result).toHaveLength(101);
+      expect(result[100].id).toBe('chemical-page-two-tag');
+      expect(mockGet.mock.calls[1][1]).toEqual({
+        params: { page: 2, limit: 100 },
+      });
     });
   });
 
   describe('fetchLowStockChemicals', () => {
     it('calls GET /lab/chemicals with lowStock param', async () => {
       await fetchLowStockChemicals();
-      expect(mockGet).toHaveBeenCalledWith('/lab/chemicals', { params: { lowStock: 'true' } });
+      expect(mockGet).toHaveBeenCalledWith('/lab/chemicals', {
+        params: { lowStock: 'true', page: 1, limit: 100 },
+      });
     });
   });
 

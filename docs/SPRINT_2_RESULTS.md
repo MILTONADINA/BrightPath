@@ -1,5 +1,10 @@
 # Sprint 2: Functional Verification Results
 
+> **HISTORICAL EVIDENCE (2026-03-31).** The Render target below records the
+> environment tested then; Render is now retired. See
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md) for the current
+> backend decision.
+
 Date: 2026-03-31
 Tester: CTO (Milton)
 Backend: https://brightpath-1-8lx7.onrender.com

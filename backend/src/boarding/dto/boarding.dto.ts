@@ -6,21 +6,23 @@ import {
   IsBoolean,
   IsInt,
   IsUUID,
-  IsNumber,
   IsIn,
   MaxLength,
   IsNotEmpty,
   Min,
   Max,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // ============ DORMITORIES ============
 
+// INV-CONTRACT-007 / INV-VERIFY-013: occupancy/floor/meal counters below write
+// PostgreSQL INTEGER (int4). Explicit domain caps turn overflow into DTO 400s.
+
 export class CreateDormitoryDto {
-  // organization_id is a NOT-NULL FK the client must NOT be trusted to supply —
-  // the controller stamps it from the caller's tenant (resolveTenantOrganizationId),
-  // mirroring the tenant_id pattern. When a value IS supplied the service's
-  // assertOrganizationInTenant validates it belongs to the caller's tenant.
+  // organization_id is a NOT-NULL FK. When omitted, the controller resolves it
+  // from the caller's route-authorizing role rows; when supplied, the guard and
+  // service both prove that the same capability covers the named organization.
   @ApiPropertyOptional({ description: 'Organization ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
@@ -67,6 +69,7 @@ export class CreateDormitoryDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   current_occupancy?: number;
 
   @ApiPropertyOptional({ description: 'Warden staff ID', format: 'uuid' })
@@ -92,6 +95,7 @@ export class CreateDormitoryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(200)
   floor_count?: number;
 
   @ApiPropertyOptional({
@@ -138,6 +142,7 @@ export class UpdateDormitoryDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   current_occupancy?: number;
 
   @ApiPropertyOptional({ description: 'Warden staff ID', format: 'uuid' })
@@ -163,6 +168,7 @@ export class UpdateDormitoryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(200)
   floor_count?: number;
 
   @ApiPropertyOptional({ description: 'Whether the dormitory is active' })
@@ -212,6 +218,7 @@ export class CreateRoomDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   current_occupancy?: number;
 
   @ApiPropertyOptional({ description: 'Has attached bathroom', default: false })
@@ -282,6 +289,7 @@ export class UpdateRoomDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   current_occupancy?: number;
 
   @ApiPropertyOptional({ description: 'Has attached bathroom' })
@@ -468,33 +476,28 @@ export class CreateMessBillDto {
   @MaxLength(50)
   meal_plan_type?: string;
 
-  @ApiProperty({ description: 'Total bill amount', example: 15000.0 })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  total_amount!: number;
-
-  @ApiPropertyOptional({ description: 'Amount already paid', default: 0 })
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  amount_paid?: number;
+  @ApiProperty({
+    description: 'Exact decimal total bill amount',
+    example: '15000.00',
+    type: String,
+  })
+  @IsExactMoney({ min: '0', max: '10000000' })
+  total_amount!: string;
 
   @ApiPropertyOptional({
-    description: 'Payment status',
-    example: 'pending',
-    maxLength: 50,
+    description: 'Exact decimal amount already paid',
+    default: '0.00',
+    type: String,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  payment_status?: string;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount_paid?: string;
 
   @ApiPropertyOptional({ description: 'Number of meals consumed', default: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   meals_consumed?: number;
 
   @ApiPropertyOptional({ description: 'Payment due date' })
@@ -515,30 +518,27 @@ export class UpdateMessBillDto {
   @MaxLength(50)
   meal_plan_type?: string;
 
-  @ApiPropertyOptional({ description: 'Total bill amount' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal total bill amount',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  total_amount?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  total_amount?: string;
 
-  @ApiPropertyOptional({ description: 'Amount already paid' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal amount already paid',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  amount_paid?: number;
-
-  @ApiPropertyOptional({ description: 'Payment status', maxLength: 50 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  payment_status?: string;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount_paid?: string;
 
   @ApiPropertyOptional({ description: 'Number of meals consumed' })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   meals_consumed?: number;
 
   @ApiPropertyOptional({ description: 'Payment due date' })

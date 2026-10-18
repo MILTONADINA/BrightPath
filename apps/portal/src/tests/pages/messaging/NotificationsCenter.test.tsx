@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -21,8 +21,9 @@ const mockNotifications = [
 ];
 
 let mockNotificationsData: unknown[] = [];
+let requestedLimit: number | undefined;
 vi.mock('@/hooks/useNotifications', () => ({
-  useNotifications: () => ({ data: mockNotificationsData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useNotifications: (limit: number) => { requestedLimit = limit; return { data: mockNotificationsData, isLoading: false, error: null, refetch: vi.fn() }; },
   useUnreadNotificationsCount: () => ({ data: 1, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useMarkAllNotificationsAsRead: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDeleteNotification: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
@@ -70,12 +71,14 @@ describe('NotificationsCenter', () => {
     mockNotificationsData = mockNotifications;
     const { getByText } = wrap(<NotificationsCenter />);
     // Read stat card is titled "Read" and reflects the 2 read notifications.
-    expect(getByText('Read')).toBeTruthy();
-    expect(getByText('Pending')).toBeTruthy();
+    expect(getByText('Read (50 most recent)')).toBeTruthy();
+    expect(getByText('Pending (50 most recent)')).toBeTruthy();
     // 2 read + 1 pending => the Read count must be non-zero (regression guard).
-    const readCard = getByText('Read').closest('[data-testid="card"]');
+    const readCard = getByText('Read (50 most recent)').closest('[data-testid="card"]');
     expect(readCard?.textContent).toContain('2');
-    const pendingCard = getByText('Pending').closest('[data-testid="card"]');
+    const pendingCard = getByText('Pending (50 most recent)').closest('[data-testid="card"]');
     expect(pendingCard?.textContent).toContain('1');
+    expect(getByText('Notifications loaded (50 maximum)')).toBeTruthy();
+    expect(requestedLimit).toBe(50);
   });
 });

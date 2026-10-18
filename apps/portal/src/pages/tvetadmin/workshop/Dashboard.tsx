@@ -11,23 +11,35 @@ import { useTVETWorkshopStats, useTVETEquipment, useLogEquipmentMaintenance, typ
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 
 import { EquipmentTab } from "./EquipmentTab";
 import { UsageTab, SafetyTab, MaintenanceDialog } from "./WorkshopTabs";
 
 export default function WorkshopSupervisorDashboard() {
-  const { tenantId } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const [activeTab, setActiveTab] = useState("equipment");
   const [searchTerm, setSearchTerm] = useState("");
   const [isMaintenanceDialogOpen, setIsMaintenanceDialogOpen] = useState(false);
   const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
   const [maintenanceNotes, setMaintenanceNotes] = useState("");
 
-  const { data: stats, isLoading } = useTVETWorkshopStats(tenantId);
-  const { data: equipment, isLoading: equipmentLoading } = useTVETEquipment(tenantId);
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useTVETWorkshopStats(tenantId);
+  const { data: equipment, isLoading: equipmentLoading, error: equipmentError, refetch: refetchEquipment } = useTVETEquipment(tenantId);
 
   const logMaintenanceMutation = useLogEquipmentMaintenance();
+
+  const readError = statsError || equipmentError;
+  // INV-TRUTH-001: failed workshop reads are not zero equipment KPIs or a
+  // genuinely empty inventory.
+  if (readError) return <ErrorState error={readError} title="Failed to load workshop dashboard"
+    retry={() => void Promise.all([refetchStats(), refetchEquipment()])} />;
 
   const handleLogMaintenance = (equipmentId: string, notes: string) => {
     logMaintenanceMutation.mutate(

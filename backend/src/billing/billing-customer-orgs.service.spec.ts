@@ -15,6 +15,7 @@ describe('BillingCustomerOrgsService', () => {
       findMany: jest.Mock;
       findFirst: jest.Mock;
       update: jest.Mock;
+      updateMany: jest.Mock;
     };
   };
 
@@ -26,6 +27,7 @@ describe('BillingCustomerOrgsService', () => {
         findMany: jest.fn().mockResolvedValue([{ id: 'o-1' }]),
         findFirst: jest.fn().mockResolvedValue({ id: 'o-1' }),
         update: jest.fn().mockResolvedValue({ id: 'o-1', name: 'Renamed' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -76,6 +78,15 @@ describe('BillingCustomerOrgsService', () => {
     await expect(service.list(U)).rejects.toThrow(ForbiddenException);
   });
 
+  it('uses the request tenant snapshot without re-reading a mutable profile', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: 'stale' });
+    await service.list(U, T);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(
+      prisma.owner_customer_organizations.findMany.mock.calls[0][0].where,
+    ).toEqual({ tenant_id: T });
+  });
+
   it('updates only the supplied fields, tenant-scoped, bumping updated_at', async () => {
     await service.update(U, 'o-1', { name: 'Renamed' });
     // Asserts ownership before mutating (no cross-tenant IDOR).
@@ -83,7 +94,7 @@ describe('BillingCustomerOrgsService', () => {
       prisma.owner_customer_organizations.findFirst.mock.calls[0][0].where,
     ).toEqual({ id: 'o-1', tenant_id: T });
     const upd = prisma.owner_customer_organizations.update.mock.calls[0][0];
-    expect(upd.where).toEqual({ id: 'o-1' });
+    expect(upd.where).toEqual({ id: 'o-1', tenant_id: T });
     expect(upd.data.name).toBe('Renamed');
     // Untouched fields are not in the data payload.
     expect('currency' in upd.data).toBe(false);

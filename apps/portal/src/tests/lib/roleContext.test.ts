@@ -168,14 +168,21 @@ describe('listTenantRoleContexts', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns list of role contexts', async () => {
-    mockGet.mockResolvedValue({ data: [SAMPLE_ROLE] });
+    const page = { items: [SAMPLE_ROLE], hasMore: false, nextCursor: null };
+    mockGet.mockResolvedValue({ data: page });
     const result = await listTenantRoleContexts();
-    expect(result).toEqual([SAMPLE_ROLE]);
-    expect(mockGet).toHaveBeenCalledWith('/auth/roles/contexts');
+    expect(result).toEqual(page);
+    expect(mockGet).toHaveBeenCalledWith('/auth/roles/contexts', {
+      params: { take: 50 },
+    });
   });
 
-  it('returns empty array when data is null', async () => {
-    mockGet.mockResolvedValue({ data: null });
-    expect(await listTenantRoleContexts()).toEqual([]);
+  it('passes cursor and bounded page size explicitly', async () => {
+    const page = { items: [], hasMore: false, nextCursor: null };
+    mockGet.mockResolvedValue({ data: page });
+    await expect(listTenantRoleContexts('row-50', 25)).resolves.toEqual(page);
+    expect(mockGet).toHaveBeenCalledWith('/auth/roles/contexts', {
+      params: { cursor: 'row-50', take: 25 },
+    });
   });
 });

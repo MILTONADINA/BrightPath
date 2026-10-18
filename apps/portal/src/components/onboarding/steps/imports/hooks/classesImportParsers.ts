@@ -49,6 +49,7 @@ export function parseCSV(text: string): ParsedClass[] {
       program: "",
       capacity: undefined,
       academic_year: undefined,
+      class_teacher_email: "",
     };
 
     headers.forEach((header, i) => {

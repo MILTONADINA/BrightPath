@@ -50,9 +50,18 @@ describe('usePlatformDashboard hooks', () => {
       const metrics = {
         total_tenants: 150,
         active_tenants: 140,
-        mrr: 85000,
-        arr: 1020000,
+        total_students: 4_000,
+        total_staff: 500,
+        total_revenue: '90071992547409.91',
+        total_revenue_currency: 'KES',
+        total_revenue_by_currency: [
+          { currency: 'KES', revenue: '90071992547409.91' },
+        ],
+        total_revenue_unconverted_currencies: [],
+        mrr: '85000.00',
+        arr: '1020000.00',
         churn_rate: 0.02,
+        growth_rate: null,
       };
       mockFetchPlatformMetrics.mockResolvedValue(metrics);
 
@@ -145,8 +154,8 @@ describe('usePlatformDashboard hooks', () => {
   describe('usePaymentIssues', () => {
     it('fetches payment issues list', async () => {
       const issues = [
-        { id: 'issue-1', tenant_id: 't-1', type: 'overdue', amount: 5000 },
-        { id: 'issue-2', tenant_id: 't-2', type: 'failed_payment', amount: 2500 },
+        { tenant_id: 't-1', tenant_name: 'School A', issue_type: 'overdue', amount: '5000.00', currency: 'KES', due_date: '2026-08-01' },
+        { tenant_id: 't-2', tenant_name: 'School B', issue_type: 'failed', amount: '2500.00', currency: 'USD', due_date: '2026-08-02' },
       ];
       mockFetchPaymentIssues.mockResolvedValue(issues);
 

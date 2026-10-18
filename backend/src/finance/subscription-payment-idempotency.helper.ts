@@ -1,4 +1,3 @@
-import { PrismaService } from '../prisma/prisma.service';
 import { RecordSubscriptionPaymentDto } from './dto/finance-writes.dto';
 
 /**
@@ -26,21 +25,25 @@ import { RecordSubscriptionPaymentDto } from './dto/finance-writes.dto';
  * (findSubscriptionPaymentByReference) so the guard is authoritative.
  */
 
-/** Recency window (ms) for the transactionId-less replay guard: a double-click
- * lands well inside this, but a genuine re-payment later is NOT absorbed. */
-export const SUBSCRIPTION_PAYMENT_DEDUPE_WINDOW_MS = 30_000;
-
 /** Minimal Prisma tx surface used by the dedup read (interactive-tx client). */
 type SubscriptionPaymentTx = {
   subscription_payments: {
-    findFirst(args: unknown): Promise<{ id: string } | null>;
+    findFirst(args: unknown): Promise<SubscriptionPaymentReplay | null>;
   };
+};
+
+export type SubscriptionPaymentReplay = {
+  id: string;
+  status: string | null;
+  amount: unknown;
+  currency: string | null;
+  payment_method: string;
 };
 
 /**
  * Pre-insert duplicate lookup inside the settlement transaction. When a
- * transactionId is supplied it is the natural key; otherwise an identical-amount
- * completed row within the recency window is treated as the replay.
+ * The required transactionId is the logical-operation key. Read every state:
+ * only a matching COMPLETED row may be reported as an idempotent success.
  */
 export function findDuplicateSubscriptionPayment(
   tx: SubscriptionPaymentTx,
@@ -50,24 +53,21 @@ export function findDuplicateSubscriptionPayment(
     dto: RecordSubscriptionPaymentDto;
     now: Date;
   },
-): Promise<{ id: string } | null> {
-  const { tenantId, invoiceId, dto, now } = args;
-  const key = dto.transactionId
-    ? { payment_reference: dto.transactionId }
-    : {
-        amount: dto.amount,
-        processed_at: {
-          gte: new Date(now.getTime() - SUBSCRIPTION_PAYMENT_DEDUPE_WINDOW_MS),
-        },
-      };
+): Promise<SubscriptionPaymentReplay | null> {
+  const { tenantId, invoiceId, dto } = args;
   return tx.subscription_payments.findFirst({
     where: {
       tenant_id: tenantId,
       invoice_id: invoiceId,
-      status: 'completed',
-      ...key,
+      payment_reference: dto.transactionId,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      status: true,
+      amount: true,
+      currency: true,
+      payment_method: true,
+    },
   });
 }
 
@@ -76,17 +76,23 @@ export function findDuplicateSubscriptionPayment(
  * looked up by its transactionId so the loser returns it instead of erroring.
  */
 export function findSubscriptionPaymentByReference(
-  prisma: PrismaService,
+  prisma: SubscriptionPaymentTx,
   tenantId: string,
   invoiceId: string,
   transactionId: string,
-): Promise<{ id: string } | null> {
+): Promise<SubscriptionPaymentReplay | null> {
   return prisma.subscription_payments.findFirst({
     where: {
       tenant_id: tenantId,
       invoice_id: invoiceId,
       payment_reference: transactionId,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      status: true,
+      amount: true,
+      currency: true,
+      payment_method: true,
+    },
   });
 }

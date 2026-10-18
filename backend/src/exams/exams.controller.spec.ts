@@ -219,12 +219,27 @@ describe('ExamsController', () => {
       },
     );
 
-    it('keeps draft access for a mixed parent+teacher staff session', () => {
+    it('does not grant draft access from a support role excluded by the route', () => {
       mockExamsService.getTimetable.mockResolvedValue([]);
 
       controller.getTimetable('es-1', {
         ...mockReq,
+        userRoles: ['parent', 'nurse'],
+        authorizedRoles: ['parent'],
+      } as any);
+
+      expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
+        'es-1',
+        'tenant-1',
+        true,
+      );
+    });
+
+    it('keeps draft access for a teacher that authorized the route', () => {
+      controller.getTimetable('es-1', {
+        ...mockReq,
         userRoles: ['parent', 'teacher'],
+        authorizedRoles: ['parent', 'teacher'],
       } as any);
 
       expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
@@ -375,12 +390,28 @@ describe('ExamsController', () => {
       },
     );
 
-    it('keeps draft seating access for a mixed parent+teacher staff session', () => {
+    it('does not grant draft seating access from a role excluded by the route', () => {
       mockExamsService.getStudentSeating.mockResolvedValue({});
 
       controller.getStudentSeating('stu-1', 'es-1', {
         ...mockReq,
+        userRoles: ['parent', 'nurse'],
+        authorizedRoles: ['parent'],
+      } as any);
+
+      expect(mockExamsService.getStudentSeating).toHaveBeenCalledWith(
+        'stu-1',
+        'es-1',
+        'tenant-1',
+        true,
+      );
+    });
+
+    it('keeps draft seating access for a teacher that authorized the route', () => {
+      controller.getStudentSeating('stu-1', 'es-1', {
+        ...mockReq,
         userRoles: ['parent', 'teacher'],
+        authorizedRoles: ['parent', 'teacher'],
       } as any);
 
       expect(mockExamsService.getStudentSeating).toHaveBeenCalledWith(

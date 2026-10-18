@@ -1,23 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
-import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import {
   resolveChargeContext,
   isValidChargeAmount,
   assertCallerLinkedToInvoiceStudent,
-  toStripeMinorUnit,
 } from './finance-gateway-invoice.helper';
+import { exactStripeChargeAmount } from './stripe-currency-amount.helper';
 import {
-  releaseInvoicePaymentAttempt,
+  closeProviderCancelledStripeAttempt,
   reserveInvoicePaymentAttempt,
+  resumeIndeterminateStripePaymentAttempt,
   stripeDuplicatePendingPaymentRef,
 } from './pending-payment-idempotency.helper';
 import { fetchStripePendingIntent } from './stripe-pending-intent.helper';
-import { createStripePendingPayment } from './stripe-pending-payment.helper';
-
+import { StripeIntentResult } from './stripe-intent-result';
+import { initiateReservedStripeIntent } from './stripe-intent-initiation.helper';
+import { resolveFinanceTenant } from './finance-tenant-context.helper';
 /**
  * Stripe student-fee PaymentIntent creation. Split out of
  * FinanceGatewayPaymentsService (Q-10 god-file limit). The charge amount is
@@ -33,26 +32,33 @@ export class FinanceGatewayStripeService {
     private readonly prisma: PrismaService,
     private readonly gateways: FinanceGatewaySettingsService,
   ) {}
-
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   async createStripeIntent(
     userId: string,
-    dto: { invoiceId: string; amount: number }, // justified: charge context validates this before minor-unit conversion.
+    dto: { invoiceId: string; amount: string },
     authorizedRoles?: string[],
-  ): Promise<{ clientSecret: string; paymentIntentId: string }> {
+    trustedTenantId?: string,
+  ): Promise<StripeIntentResult> {
     const empty = { clientSecret: '', paymentIntentId: '' };
-    const t = await this.tenant(userId);
-    const cfg = await this.gateways.getForCharge(userId, 'stripe');
-    if (!t || !cfg || !cfg.is_enabled) return empty;
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
+    const cfg =
+      trustedTenantId === undefined
+        ? await this.gateways.getForCharge(userId, 'stripe')
+        : await this.gateways.getForCharge(userId, 'stripe', trustedTenantId);
+    const publishableKey =
+      typeof cfg?.publishable_key === 'string' ? cfg.publishable_key : '';
+    const secretKey = typeof cfg?.secret_key === 'string' ? cfg.secret_key : '';
+    // A PaymentIntent is unusable without the publishable key from the SAME
+    // tenant gateway row. Fail before creating money-moving provider state.
+    if (
+      !t ||
+      !cfg?.is_enabled ||
+      cfg.is_test_mode === true ||
+      !publishableKey ||
+      !secretKey
+    )
+      return empty;
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
-    if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return empty;
+    if (!ctx) return empty;
     // R16-02: a PARENT/STUDENT-only caller must be LINKED to the invoice's
     // student (derived, never client-supplied) — otherwise a parent could create
     // a PaymentIntent against / probe another family's same-tenant invoice. Staff
@@ -64,10 +70,12 @@ export class FinanceGatewayStripeService {
       ctx,
       authorizedRoles,
     );
+    // A foreign family must not distinguish valid/invalid balance or currency
+    // spellings for an invoice it cannot access.
+    if (!isValidChargeAmount(dto.amount, ctx.balance)) return empty;
+    const charge = exactStripeChargeAmount(String(dto.amount), ctx.currency);
+    if (!charge) return empty;
 
-    // R77-02 idempotency: short-circuit a double-click/replay to a recent
-    // still-pending stripe row by re-fetching its PaymentIntent (same
-    // client_secret) so the client confirms the original rather than a 2nd one.
     const dupRef = await stripeDuplicatePendingPaymentRef(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
@@ -76,97 +84,72 @@ export class FinanceGatewayStripeService {
     });
     if (dupRef) {
       const existing = await fetchStripePendingIntent(
-        cfg.secret_key as string,
-        dupRef,
-        this.logger,
-      );
-      if (existing) return existing;
-    }
-    const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
-      tenantId: t,
-      invoiceId: dto.invoiceId,
-      paymentMethod: 'stripe',
-      nowMs: Date.now(),
-    });
-    if (!reservation) return empty;
-
-    // Phase 1: create the PaymentIntent at Stripe. A network/auth/timeout
-    // failure here means NO money was moved and NO intent exists, so returning
-    // empty is safe — but we log it (the previous bare `catch {}` made gateway
-    // outages on a money path completely invisible to operators / Sentry).
-    let paymentIntentId = '';
-    let clientSecret = '';
-    try {
-      const body = new URLSearchParams({
-        // Currency-aware smallest-unit conversion: zero-decimal currencies
-        // (UGX/RWF/XOF/XAF/… — much of the African market) must NOT be x100,
-        // else every charge overcharges 100x.
-        amount: String(toStripeMinorUnit(dto.amount, ctx.currency)),
-        currency: ctx.currency,
-        // snake_case key: the stripe-webhook reads metadata.invoice_id to mark
-        // the invoice paid. camelCase 'invoiceId' would silently no-op there.
-        'metadata[invoice_id]': dto.invoiceId,
-      });
-      const res = await axios.post(
-        'https://api.stripe.com/v1/payment_intents',
-        body.toString(),
+        secretKey,
+        dupRef.reference,
         {
-          headers: {
-            Authorization: `Bearer ${cfg.secret_key as string}`,
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'Idempotency-Key': reservation.token,
-          },
-          timeout: 15000,
+          invoiceId: dto.invoiceId,
+          amountMinor: charge.minorUnit,
+          currency: ctx.currency,
+          livemode: cfg.is_test_mode === false,
         },
+        this.logger,
+        () =>
+          closeProviderCancelledStripeAttempt(this.prisma, {
+            tenantId: t,
+            invoiceId: dto.invoiceId,
+            paymentId: dupRef.paymentId,
+            paymentIntentId: dupRef.reference,
+          }),
       );
-      const data = res.data as { client_secret?: string; id?: string };
-      paymentIntentId = data.id ?? '';
-      clientSecret = data.client_secret ?? '';
-    } catch (err) {
-      this.logger.error(
-        `Stripe PaymentIntent creation failed for invoice ${dto.invoiceId} (tenant ${t}): ${(err as Error)?.message ?? err}`,
-      );
-      await releaseInvoicePaymentAttempt(this.prisma, reservation, 'stripe');
-      return empty;
+      if (existing) {
+        return {
+          ...existing,
+          publishableKey,
+          paymentId: dupRef.paymentId,
+          currency: ctx.currency.toUpperCase(),
+        };
+      }
     }
-
-    if (!paymentIntentId) {
-      await releaseInvoicePaymentAttempt(this.prisma, reservation, 'stripe');
-      return empty;
-    }
-
-    // Phase 2: persist the pending payments row keyed by payment_reference =
-    // the Stripe PaymentIntent id (the key the webhook's reconcileFeePayment
-    // matches on) so payment_intent.succeeded has a row to credit. The webhook
-    // does the credit (status pending -> completed); we MUST NOT credit here,
-    // or the invoice would be double-credited. Mirrors initiateMpesa().
-    //
-    // A failure here is CRITICAL and must NOT be swallowed: the intent already
-    // exists on Stripe with metadata[invoice_id], so if it is ever confirmed
-    // the money is collected with NO pending row for the webhook to reconcile
-    // against — the payment would be lost to the invoice. Surface it (502
-    // PAYMENT_GATEWAY_ERROR) AND log the orphaned intent id so an operator can
-    // reconcile, rather than returning a silent empty success-shaped result.
-    try {
-      await createStripePendingPayment(this.prisma, {
+    const nowMs = Date.now();
+    const reservation =
+      (await resumeIndeterminateStripePaymentAttempt(this.prisma, {
         tenantId: t,
         invoiceId: dto.invoiceId,
-        studentId: ctx.studentId,
         amount: dto.amount,
-        reference: paymentIntentId,
+        nowMs,
+      })) ??
+      (await reserveInvoicePaymentAttempt(this.prisma, {
+        tenantId: t,
+        invoiceId: dto.invoiceId,
+        paymentMethod: 'stripe',
+        amount: dto.amount,
+        nowMs,
+      }));
+    if (!reservation) return empty;
+    const initiated = await initiateReservedStripeIntent(
+      { prisma: this.prisma, logger: this.logger },
+      {
+        reservation,
+        secretKey,
+        invoiceId: dto.invoiceId,
+        tenantId: t,
+        studentId: ctx.studentId,
+        organizationId: ctx.organizationId,
+        majorUnit: charge.majorUnit,
+        minorUnit: charge.minorUnit,
         currency: ctx.currency,
-      });
-    } catch (err) {
-      this.logger.error(
-        `Stripe PaymentIntent ${paymentIntentId} created for invoice ${dto.invoiceId} (tenant ${t}) but the pending payments row failed to persist — manual reconciliation required: ${(err as Error)?.message ?? err}`,
-      );
-      throw new DomainException(
-        ErrorCode.PAYMENT_GATEWAY_ERROR,
-        'Payment was initiated but could not be recorded. Please contact support before retrying.',
-        { paymentIntentId, invoiceId: dto.invoiceId },
-      );
-    }
+        livemode: cfg.is_test_mode === false,
+        nowMs,
+      },
+    );
+    if (!initiated) return empty;
 
-    return { clientSecret, paymentIntentId };
+    return {
+      clientSecret: initiated.clientSecret,
+      paymentIntentId: initiated.paymentIntentId,
+      publishableKey,
+      paymentId: initiated.paymentId,
+      currency: ctx.currency.toUpperCase(),
+    };
   }
 }

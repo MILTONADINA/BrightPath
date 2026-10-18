@@ -1,275 +1,146 @@
 // Edge Function: Bulk Import Validate
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serve } from "../_shared/release-contained-serve.ts";
 
+import { bulkImportRowLimit } from "../_shared/batch-limits.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { normalizeImportEnvelope } from "../_shared/import-contract.ts";
-
-interface ValidationError {
-  row: number;
-  field: string;
-  message: string;
-  value?: unknown;
-}
+import { validateImportRows } from "../_shared/import-row-validation.ts";
+import {
+  createSupabaseClient,
+  resolveCallerTenant,
+} from "../_shared/supabase-client.ts";
+import { calendarDayInTimeZone } from "../_shared/tenant-calendar.ts";
+import {
+  listImportOrganizationOptions,
+  readRequestedOrganizationId,
+  resolveImportOrganization,
+} from "../bulk-import-execute/organization-scope.ts";
+import { buildValidationResult } from "./validation-result.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
+  const headers = {
+    ...corsHeaders(req.headers.get("origin")),
+    "Content-Type": "application/json",
+  };
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+    // Validation is read-only, but it is still a direct authenticated boundary:
+    // account lock, local session revocation, tenant lifecycle, and Auth outage
+    // classification must match the writers it fronts.
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
+        headers,
       });
     }
 
-    // Accept the portal envelope { entityType, rows, isDryRun } (legacy
-    // { type, data, options } still works) — the old code read body.data/body.type
-    // which the portal never sends, so validation 400'd on every request.
-    const body = (await req.json()) as Record<string, unknown>;
-    const { data, type, options } = normalizeImportEnvelope(body);
+    const service = createSupabaseClient(true);
+    const { data: tenant, error: tenantError } = await service
+      .from("tenants")
+      .select("timezone")
+      .eq("id", caller.tenantId)
+      .maybeSingle();
+    if (tenantError || !tenant) {
+      return new Response(
+        JSON.stringify({ error: "Unable to resolve tenant calendar" }),
+        { status: 503, headers },
+      );
+    }
+    const tenantCalendarDay = calendarDayInTimeZone(
+      new Date(),
+      tenant.timezone || "UTC",
+    );
 
-    if (!data || !Array.isArray(data) || data.length === 0 || !type) {
+    const body = (await req.json()) as Record<string, unknown>;
+    const { data: callerRoles, error: callerRolesError } = await service
+      .from("user_roles")
+      .select("role, organization_id")
+      .eq("user_id", caller.userId)
+      .eq("tenant_id", caller.tenantId);
+    if (callerRolesError) {
+      return new Response(
+        JSON.stringify({ error: "Unable to verify user permissions" }),
+        { status: 503, headers },
+      );
+    }
+
+    if (body.mode === "organizations") {
+      const organizationOptions = await listImportOrganizationOptions(service, {
+        tenantId: caller.tenantId,
+        callerRoles: callerRoles ?? [],
+      });
+      return new Response(JSON.stringify(organizationOptions), {
+        status: 200,
+        headers,
+      });
+    }
+
+    const { data, type, options, contractError } = normalizeImportEnvelope(
+      body,
+    );
+    if (contractError) {
+      return new Response(JSON.stringify({ error: contractError }), {
+        status: 400,
+        headers,
+      });
+    }
+    if (!type || data.length === 0) {
       return new Response(
         JSON.stringify({
           error: "Missing required fields: rows (array), entityType",
         }),
-        {
-          status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+        { status: 400, headers },
       );
     }
-
-    // grades/fees imports are not supported (see bulk-import-execute) — reject
-    // them here too so validation does not green-light a path execute rejects.
-    if (type === "grades" || type === "fees") {
+    const rowLimit = bulkImportRowLimit(type);
+    if (data.length > rowLimit) {
       return new Response(
         JSON.stringify({
-          error: `Import type "${type}" is not supported via bulk import`,
+          error:
+            `Import exceeds the ${rowLimit}-row limit; split it into smaller files.`,
         }),
-        {
-          status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+        { status: 400, headers },
       );
     }
 
-    const errors: ValidationError[] = [];
-    const warnings: ValidationError[] = [];
-    const validRows: number[] = [];
-
-    // Get required fields based on type
-    const requiredFields = getRequiredFields(type);
-    const validFields = getValidFields(type);
-
-    // Validate each row
-    for (let i = 0; i < data.length; i++) {
-      const row = data[i];
-      let rowValid = true;
-
-      // Check required fields
-      for (const field of requiredFields) {
-        if (
-          !row[field] ||
-          (typeof row[field] === "string" && row[field].trim() === "")
-        ) {
-          errors.push({
-            row: i + 1,
-            field,
-            message: `Required field "${field}" is missing or empty`,
-          });
-          rowValid = false;
-        }
-      }
-
-      // Validate field formats
-      if (row.email && !isValidEmail(row.email as string)) {
-        errors.push({
-          row: i + 1,
-          field: "email",
-          message: "Invalid email format",
-          value: row.email,
-        });
-        rowValid = false;
-      }
-
-      if (row.phone && !isValidPhone(row.phone as string)) {
-        warnings.push({
-          row: i + 1,
-          field: "phone",
-          message: "Phone format may be incorrect",
-          value: row.phone,
-        });
-      }
-
-      if (row.date_of_birth && !isValidDate(row.date_of_birth as string)) {
-        errors.push({
-          row: i + 1,
-          field: "date_of_birth",
-          message: "Invalid date format (use YYYY-MM-DD)",
-          value: row.date_of_birth,
-        });
-        rowValid = false;
-      }
-
-      // Check for unknown fields
-      for (const field of Object.keys(row)) {
-        if (!validFields.includes(field)) {
-          warnings.push({
-            row: i + 1,
-            field,
-            message: `Unknown field will be ignored`,
-          });
-        }
-      }
-
-      if (rowValid) {
-        validRows.push(i);
+    if (type === "students" || type === "staff") {
+      const organization = await resolveImportOrganization(service, {
+        tenantId: caller.tenantId,
+        requestedOrganizationId: readRequestedOrganizationId(body),
+        callerRoles: callerRoles ?? [],
+      });
+      if (!organization.ok) {
+        return new Response(
+          JSON.stringify({
+            error: organization.error,
+            ...(organization.code ? { code: organization.code } : {}),
+          }),
+          { status: organization.status, headers },
+        );
       }
     }
 
-    // Check for duplicates if importing students/staff
-    if ((type === "students" || type === "staff") && !options.skip_duplicates) {
-      const emails = data.filter((r) => r.email).map((r) => r.email);
-      const duplicateEmails = emails.filter((e, i) => emails.indexOf(e) !== i);
-
-      if (duplicateEmails.length > 0) {
-        errors.push({
-          row: 0,
-          field: "email",
-          message: `Duplicate emails found: ${[
-            ...new Set(duplicateEmails),
-          ].join(", ")}`,
-        });
-      }
-    }
-
-    // Return the camelCase contract the portal expects (BulkImportValidateResult
-    // / ValidationResult and the wizard read totalRows/validRows/invalidRows).
-    // Emitting snake_case here rendered "undefined valid, undefined errors".
+    const validation = validateImportRows(type, data, tenantCalendarDay, {
+      skipDuplicates: options.skip_duplicates,
+    });
     return new Response(
-      JSON.stringify({
-        valid: errors.length === 0,
+      JSON.stringify(buildValidationResult({
         totalRows: data.length,
-        validRows: validRows.length,
-        invalidRows: errors.length ? data.length - validRows.length : 0,
-        errors: errors.slice(0, 50), // Limit to first 50
-        warnings: warnings.slice(0, 20),
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        ...validation,
+      })),
+      { status: 200, headers },
     );
   } catch (error) {
     console.error("Validation error:", error);
-    return new Response(
-      JSON.stringify({ error: "Validation failed" }),
-      {
-        status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
-    );
+    return new Response(JSON.stringify({ error: "Validation failed" }), {
+      status: 500,
+      headers,
+    });
   }
 });
-
-function getRequiredFields(type: string): string[] {
-  // Mirror the portal field mapping (importTypes.ts REQUIRED_FIELDS), which
-  // emits a single `full_name` rather than first_name/last_name.
-  const fields: Record<string, string[]> = {
-    // date_of_birth/gender are NOT-NULL on `students` (bulk-import-execute throws
-    // when either is blank), so enforce them here — otherwise validation
-    // green-lights rows that execute silently rejects.
-    students: ["full_name", "admission_number", "date_of_birth", "gender"],
-    // importStaff (bulk-import-execute) THROWS on a blank email/date_of_birth/
-    // gender/phone before any insert, so enforce all four here — otherwise
-    // validation green-lights a staff batch that execute then rejects wholesale.
-    staff: ["full_name", "role", "email", "date_of_birth", "gender", "phone"],
-    parents: ["full_name", "email"],
-  };
-  return fields[type] || [];
-}
-
-function getValidFields(type: string): string[] {
-  // Mirror the portal optional fields (importTypes.ts OPTIONAL_FIELDS) plus the
-  // template columns, so legitimately-mapped columns are not flagged "unknown".
-  const fields: Record<string, string[]> = {
-    students: [
-      "full_name",
-      "first_name",
-      "last_name",
-      "admission_number",
-      "date_of_birth",
-      "gender",
-      "class_id",
-      "email",
-      "phone",
-      "address",
-      "guardian_name",
-      "guardian_phone",
-      "guardian_email",
-      "guardian_relationship",
-      "parent_email",
-      "parent_phone",
-    ],
-    staff: [
-      "full_name",
-      "first_name",
-      "last_name",
-      "email",
-      "phone",
-      "role",
-      "department",
-      "department_name",
-      "employee_id",
-      "hire_date",
-      "date_of_birth",
-      "gender",
-    ],
-    parents: [
-      "full_name",
-      "first_name",
-      "last_name",
-      "email",
-      "phone",
-      "address",
-      "student_admission_number",
-    ],
-  };
-  return fields[type] || [];
-}
-
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function isValidPhone(phone: string): boolean {
-  return /^[\d\s+()-]{7,20}$/.test(phone);
-}
-
-function isValidDate(date: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && !isNaN(new Date(date).getTime());
-}

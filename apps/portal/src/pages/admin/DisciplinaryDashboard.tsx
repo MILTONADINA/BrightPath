@@ -15,35 +15,39 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIncidents, useHearings, useSanctions, useDisciplinaryStats } from "@/hooks/useDisciplinary";
-import { format } from "date-fns";
+import { formatWallClockTime } from "@/lib/format-wall-clock-time";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Incident { id: string; student_id: string; incident_date: string; category?: string; incident_type?: string; severity?: string; status?: string; description?: string; students?: { first_name: string; last_name: string } }
 // Backend `disciplinary_hearings` exposes `decision`/`decision_rationale`, not `status`/`outcome`.
-interface Hearing { id: string; hearing_date: string; decision?: string; decision_rationale?: string; }
+interface Hearing { id: string; hearing_date: string; hearing_time?: string; decision?: string; decision_rationale?: string; }
 interface Sanction { id: string; sanction_type?: string; status?: string; start_date?: string; end_date?: string; }
 
 export default function DisciplinaryDashboard() {
-  const { data: incidents, isLoading: incidentsLoading, } = useIncidents();
-  const { data: hearings, isLoading: hearingsLoading, } = useHearings();
-  const { data: sanctions, isLoading: sanctionsLoading, error, } = useSanctions();
-  const { data: stats, } = useDisciplinaryStats();
+  const { data: incidents, isLoading: incidentsLoading, error: incidentsError, refetch: refetchIncidents } = useIncidents();
+  const { data: hearings, isLoading: hearingsLoading, error: hearingsError, refetch: refetchHearings } = useHearings();
+  const { data: sanctions, isLoading: sanctionsLoading, error: sanctionsError, refetch: refetchSanctions } = useSanctions();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useDisciplinaryStats();
 
-  const isLoading = incidentsLoading || hearingsLoading || sanctionsLoading;
+  const isLoading = incidentsLoading || hearingsLoading || sanctionsLoading || statsLoading;
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
-  if (error) {
+  // INV-TRUTH-001: no failed incident, hearing, sanction, or KPI read may be
+  // rendered as a zero card or a genuine empty disciplinary register.
+  const readError = incidentsError ?? hearingsError ?? sanctionsError ?? statsError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchIncidents(), refetchHearings(), refetchSanctions(), refetchStats()]); }}
       />
     );
   }
@@ -64,28 +68,28 @@ export default function DisciplinaryDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Incidents</CardTitle>
             <ReportProblemIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalIncidents || typedIncidents.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalIncidents ?? typedIncidents.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Sanctions</CardTitle>
             <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.activeSanctions || typedSanctions.filter(s => s.status === "active").length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.activeSanctions ?? typedSanctions.filter(s => s.status === "active").length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Hearings</CardTitle>
             <GavelIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.pendingHearings || typedHearings.filter(h => h.decision === "pending").length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.pendingHearings ?? typedHearings.filter(h => h.decision === "pending").length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sanctions</CardTitle>
             <TimelineIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedSanctions.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{stats?.totalSanctions ?? typedSanctions.length}</Box></CardContent>
         </Card>
       </Box>
 
@@ -94,7 +98,7 @@ export default function DisciplinaryDashboard() {
 
         <TabsContent value="incidents">
           <Card>
-            <CardHeader><CardTitle>Incidents</CardTitle><CardDescription>{typedIncidents.length} incidents</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Recent incidents preview</CardTitle><CardDescription>Showing {Math.min(typedIncidents.length, 15)} of {typedIncidents.length}; use Disciplinary Management for the full register</CardDescription></CardHeader>
             <CardContent>
               {typedIncidents.length > 0 ? (
                 <Table>
@@ -102,7 +106,7 @@ export default function DisciplinaryDashboard() {
                   <TableBody>
                     {typedIncidents.slice(0, 15).map((i) => (
                       <TableRow key={i.id}>
-                        <TableCell>{format(new Date(i.incident_date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(i.incident_date, "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{i.students ? `${i.students.first_name} ${i.students.last_name}` : "-"}</TableCell>
                         <TableCell>{i.category || i.incident_type || "-"}</TableCell>
                         <TableCell><Badge variant={severityColors[i.severity || ""] || "outline"}>{i.severity || "minor"}</Badge></TableCell>
@@ -118,7 +122,7 @@ export default function DisciplinaryDashboard() {
 
         <TabsContent value="hearings">
           <Card>
-            <CardHeader><CardTitle>Hearings</CardTitle><CardDescription>{typedHearings.length} hearings</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Hearings preview</CardTitle><CardDescription>Showing {Math.min(typedHearings.length, 15)} of {typedHearings.length}; use Disciplinary Management for the full register</CardDescription></CardHeader>
             <CardContent>
               {typedHearings.length > 0 ? (
                 <Table>
@@ -126,7 +130,7 @@ export default function DisciplinaryDashboard() {
                   <TableBody>
                     {typedHearings.slice(0, 15).map((h) => (
                       <TableRow key={h.id}>
-                        <TableCell>{format(new Date(h.hearing_date), "MMM d, yyyy h:mm a")}</TableCell>
+                        <TableCell>{formatDbDate(h.hearing_date, "MMM d, yyyy")} {formatWallClockTime(h.hearing_time)}</TableCell>
                         <TableCell><Badge variant={statusColors[h.decision || ""] || "outline"}>{!h.decision || h.decision === "pending" ? "scheduled" : h.decision}</Badge></TableCell>
                         <TableCell>{h.decision_rationale || "-"}</TableCell>
                       </TableRow>
@@ -140,7 +144,7 @@ export default function DisciplinaryDashboard() {
 
         <TabsContent value="sanctions">
           <Card>
-            <CardHeader><CardTitle>Sanctions</CardTitle><CardDescription>{typedSanctions.length} sanctions</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Sanctions preview</CardTitle><CardDescription>Showing {Math.min(typedSanctions.length, 15)} of {typedSanctions.length}; use Disciplinary Management for the full register</CardDescription></CardHeader>
             <CardContent>
               {typedSanctions.length > 0 ? (
                 <Table>
@@ -149,8 +153,8 @@ export default function DisciplinaryDashboard() {
                     {typedSanctions.slice(0, 15).map((s) => (
                       <TableRow key={s.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{s.sanction_type || "-"}</TableCell>
-                        <TableCell>{s.start_date ? format(new Date(s.start_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>{s.end_date ? format(new Date(s.end_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{s.start_date ? formatDbDate(s.start_date, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{s.end_date ? formatDbDate(s.end_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[s.status || ""] || "outline"}>{s.status || "active"}</Badge></TableCell>
                       </TableRow>
                     ))}

@@ -17,6 +17,7 @@ export type {
     AcademicYear,
     FeeStats,
 } from './types';
+export type { Payment } from '@/lib/api/financial';
 
 export {
     useAcademicYearsDirect,

@@ -40,6 +40,7 @@ vi.mock('@/lib/api/enrollments', () => ({
   createTransferEnrollment: vi.fn().mockResolvedValue({ id: 'enr2', status: 'enrolled' }),
   deleteEnrollmentById: vi.fn().mockResolvedValue(undefined),
   bulkEnrollStudents: vi.fn().mockResolvedValue([{ id: 'enr1' }, { id: 'enr2' }]),
+  fetchAllTenantEnrollments: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('@/lib/authorization/checkPermissions', () => ({
@@ -73,6 +74,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 import {
+  useAllEnrollments,
   useStudentEnrollments,
   useClassEnrollments,
   useClassEnrollmentPage,
@@ -141,6 +143,22 @@ describe('useEnrollments Hooks', () => {
     it('should not fetch when classId is empty', () => {
       const { result } = renderHook(() => useClassEnrollments(''), { wrapper });
       expect(result.current.fetchStatus).toBe('idle');
+    });
+  });
+
+  // The dashboard counts these rows into its Total/Active/Completed/Withdrawn
+  // cards, so a single default page (limit 25) would report the page size as
+  // the tenant's enrollment figures.
+  describe('useAllEnrollments', () => {
+    it('exhausts every server page instead of counting one', async () => {
+      const mockData = [{ id: 'enr1' }, { id: 'enr2' }];
+      vi.mocked(enrollmentsApi.fetchAllTenantEnrollments).mockResolvedValue(mockData as any);
+
+      const { result } = renderHook(() => useAllEnrollments(), { wrapper });
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current.data).toEqual(mockData);
+      expect(enrollmentsApi.fetchAllTenantEnrollments).toHaveBeenCalled();
     });
   });
 

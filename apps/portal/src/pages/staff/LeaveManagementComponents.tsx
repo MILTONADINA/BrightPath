@@ -33,31 +33,16 @@ import {
     useApproveLeaveRequest,
     useRejectLeaveRequest,
 } from '@/hooks/queries/useStaff';
-import { format } from 'date-fns';
 import { toast } from 'sonner';
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import type { LeaveRequest as ApiLeaveRequest } from "@/lib/api/staff/leave";
 
 // Mirrors the backend CreateLeaveRequestDto LeaveType enum
 // (backend/src/staff/leave/dto/create-leave-request.dto.ts). Keep these literals
 // in lockstep with the DTO — sending a value outside this set 400s.
-export type LeaveType = 'annual' | 'sick' | 'maternity' | 'paternity' | 'bereavement' | 'study' | 'unpaid' | 'other';
-
-export interface LeaveRequest {
-    id: string;
-    staff_id: string;
-    leave_type: LeaveType;
-    start_date: string;
-    end_date: string;
-    days_count?: number;
-    reason?: string;
-    status: 'pending' | 'approved' | 'rejected';
-    rejection_reason?: string;
-    // Backend leave-requests.service returns staff:{ id, staff_number,
-    // profiles:{ full_name } } — profiles is a SIBLING of users on the staff
-    // row, NOT nested under users. The previous users.profiles.full_name shape
-    // was fabricated, so the staff name rendered blank on every leave request.
-    staff?: { id?: string; staff_number?: string; profiles?: { full_name?: string } | null } | null;
-}
+export type LeaveRequest = ApiLeaveRequest;
+export type LeaveType = LeaveRequest['leave_type'];
 
 export function LeaveRequestsList({
     requests,
@@ -122,8 +107,8 @@ export function LeaveRequestsList({
                                         <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                                 <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
-                                                {format(new Date(request.start_date), 'MMM dd, yyyy')} -
-                                                {format(new Date(request.end_date), 'MMM dd, yyyy')}
+                                                {formatDbDate(request.start_date, 'MMM dd, yyyy')} -
+                                                {formatDbDate(request.end_date, 'MMM dd, yyyy')}
                                                 <Box component="span" sx={{ ml: 1 }}>({request.days_count} days)</Box>
                                             </Box>
                                             <div>{request.reason}</div>

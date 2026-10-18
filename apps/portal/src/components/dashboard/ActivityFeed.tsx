@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { useActivities, getActivityIcon, getActivityColor, formatActivityDescription } from "@/hooks/useActivityFeed";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { useActivityPage, getActivityIcon, getActivityColor, formatActivityDescription } from "@/hooks/useActivityFeed";
 import { formatDistanceToNow } from "date-fns";
 import {
   Select,
@@ -20,12 +21,11 @@ import { Box } from "@mui/material";
 
 export const ActivityFeed = React.memo(function ActivityFeed() {
   const [filter, setFilter] = useState<string>("all");
-  const { data: activities, isLoading, refetch } = useActivities(50);
-
-  const filteredActivities = activities?.filter((activity) => {
-    if (filter === "all") return true;
-    return activity.type === filter;
-  }) || [];
+  const { data: page, isLoading, error, refetch } = useActivityPage({
+    limit: 50,
+    category: filter === "all" ? "" : filter,
+  });
+  const activities = page?.data ?? [];
 
   const getInitials = (name: string) => {
     return name
@@ -37,13 +37,8 @@ export const ActivityFeed = React.memo(function ActivityFeed() {
   };
 
   const activityTypes = [
-    { value: "all", label: "All Activities" },
-    { value: "student_enrolled", label: "Student Enrollments" },
-    { value: "grades_recorded", label: "Grade Updates" },
-    { value: "payment_received", label: "Payments" },
-    { value: "attendance_marked", label: "Attendance" },
-    { value: "timetable_slot_created", label: "Timetable" },
-    { value: "staff_added", label: "Staff Updates" },
+    { value: "all", label: "All activities" },
+    ...(page?.meta.categories ?? []),
   ];
 
   return (
@@ -86,14 +81,20 @@ export const ActivityFeed = React.memo(function ActivityFeed() {
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: { sm: 128 } }}>
               <Box sx={{ animation: 'spin 1s linear infinite', borderRadius: '50%', height: { sm: 32 }, width: { sm: 32 }, borderBottom: '2px solid', borderColor: 'primary.main' }}></Box>
             </Box>
-          ) : filteredActivities.length === 0 ? (
+          ) : error ? (
+            <ErrorState
+              error={error}
+              title="Activity feed unavailable"
+              retry={() => void refetch()}
+            />
+          ) : activities.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: { sm: 4 } }}>
               <TimelineIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mx: 'auto', mb: 2 }} />
               <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>No recent activity</Box>
             </Box>
           ) : (
             <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
-              {filteredActivities.map((activity, index) => (
+              {activities.map((activity, index) => (
                 <div key={activity.id}>
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { sm: 1.5 } }}>
                     <Box sx={{ flexShrink: 0 }}>
@@ -135,7 +136,7 @@ export const ActivityFeed = React.memo(function ActivityFeed() {
                       )}
                     </Box>
                   </Box>
-                  {index < filteredActivities.length - 1 && (
+                  {index < activities.length - 1 && (
                     <Separator sx={{ mt: { sm: 2 } }} />
                   )}
                 </div>

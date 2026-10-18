@@ -12,6 +12,7 @@ import { useAcademicYears, useClassSections } from "@/hooks/useAcademicData";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { StudentWithFullProfile } from "@/types/database";
+import { BulkPartialResultAlert } from "@/components/shared/BulkPartialResultAlert";
 
 interface BulkEnrollDialogProps {
   open: boolean;
@@ -54,13 +55,23 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
       return;
     }
 
-    await bulkEnrollMutation.mutateAsync({
+    const result = await bulkEnrollMutation.mutateAsync({
       studentIds: selectedStudentIds,
       classSectionId,
       gradeLevelId,
       academicYearId,
     });
 
+    if (result.failed > 0) {
+      setSelectedStudentIds(
+        result.outcomes
+          .filter((outcome) => outcome.status === "failed")
+          .map((outcome) => outcome.requestedId),
+      );
+      return;
+    }
+
+    bulkEnrollMutation.reset?.();
     onOpenChange(false);
     setSelectedStudentIds([]);
     setClassSectionId("");
@@ -142,6 +153,13 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
               </Box>
             </ScrollArea>
           </Box>
+          <BulkPartialResultAlert
+            outcomes={bulkEnrollMutation.data?.outcomes}
+            labelFor={(id) => {
+              const student = students.find((row) => row.id === id);
+              return student?.profile?.full_name || student?.admission_number || id;
+            }}
+          />
         </Box>
 
         <DialogFooter>

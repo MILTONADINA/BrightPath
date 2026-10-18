@@ -1,5 +1,11 @@
 import { Controller, Get, Query, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import {
+  ApiOperation,
+  ApiProperty,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { Public } from '../auth/public.decorator';
 import {
@@ -14,12 +20,15 @@ import {
 
 export class VersionCheckResponseDto {
   /** Latest released version for this platform */
+  @ApiProperty({ example: '1.4.0' })
   currentVersion!: string;
 
   /** Lowest version still allowed to connect — older clients must update */
+  @ApiProperty({ example: '1.2.0' })
   minimumVersion!: string;
 
   /** Store / download URL for the update */
+  @ApiProperty({ format: 'uri' })
   updateUrl!: string;
 
   /**
@@ -27,6 +36,7 @@ export class VersionCheckResponseDto {
    * below `minimumVersion`.  Computed server-side so the client doesn't need
    * to re-implement semver comparison.
    */
+  @ApiProperty({ type: Boolean })
   isForceUpdate!: boolean;
 }
 

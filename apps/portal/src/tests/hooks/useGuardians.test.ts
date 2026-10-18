@@ -20,7 +20,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -73,7 +73,9 @@ describe('useGuardians', () => {
     });
     const { result } = renderHook(() => useGuardians('org-1'), { wrapper });
     await waitFor(() => expect(result.current.data?.length).toBe(1));
-    expect(backendApi.get).toHaveBeenCalledWith('/guardians?organizationId=org-1');
+    expect(backendApi.get).toHaveBeenLastCalledWith('/guardians', {
+      params: { organizationId: 'org-1', limit: 100, after: undefined },
+    });
     expect(result.current.data?.[0].id).toBe('g1');
   });
 

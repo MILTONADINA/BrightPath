@@ -34,6 +34,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { format } from "date-fns";
 import {
   useHODDepartmentInfo,
@@ -41,6 +42,8 @@ import {
   useHODAnnouncements,
   useCreateHODAnnouncement,
 } from "@/hooks/useHODCommunications";
+
+const HOD_ANNOUNCEMENT_WINDOW = 20;
 
 const DepartmentCommunications = () => {
   const [activeTab, setActiveTab] = useState("compose");
@@ -54,18 +57,25 @@ const DepartmentCommunications = () => {
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: hodDepartment } = useHODDepartmentInfo();
-  const { data: staffCount } = useDepartmentStaffCount(hodDepartment?.id);
-  const { data: announcements, isLoading } = useHODAnnouncements();
+  const { data: hodDepartment, isLoading: departmentLoading, error: departmentError, refetch: refetchDepartment } = useHODDepartmentInfo();
+  const { data: staffCount, isLoading: staffLoading, error: staffError, refetch: refetchStaff } = useDepartmentStaffCount(hodDepartment?.id);
+  const { data: announcements, isLoading, error: announcementsError, refetch: refetchAnnouncements } = useHODAnnouncements();
   const sendMutation = useCreateHODAnnouncement();
 
-  if (isLoading) {
+  // INV-TRUTH-004: the HOD endpoint returns only its newest 20 rows and has no
+  // term predicate; the old "This term" count invented a wider time scope.
+  if (isLoading || departmentLoading || staffLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
       </Box>
     );
   }
+
+  // INV-TRUTH-001: failed department, staff-count, and announcement reads are
+  // outages, not a generic department, zero staff, or empty communication history.
+  const readError = departmentError ?? staffError ?? announcementsError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchDepartment(), refetchStaff(), refetchAnnouncements()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -99,13 +109,13 @@ const DepartmentCommunications = () => {
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
-              Messages Sent
+              Announcements loaded ({HOD_ANNOUNCEMENT_WINDOW} maximum)
             </CardTitle>
             <MailIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{announcements?.length || 0}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>This term</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Your most recent department announcements</Box>
           </CardContent>
         </Card>
         <Card>
@@ -127,11 +137,11 @@ const DepartmentCommunications = () => {
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="compose" sx={{ gap: 1 }}>
+          <TabsTrigger value="compose">
             <SendIcon sx={{ height: 16, width: 16 }} />
             Quick Compose
           </TabsTrigger>
-          <TabsTrigger value="history" sx={{ gap: 1 }}>
+          <TabsTrigger value="history">
             <AccessTimeIcon sx={{ height: 16, width: 16 }} />
             History
           </TabsTrigger>
@@ -172,9 +182,11 @@ const DepartmentCommunications = () => {
                 <Label htmlFor="quick-target">Send To</Label>
                 <Select
                   value={formData.target}
-                  onValueChange={(value: "staff" | "all") =>
-                    setFormData({ ...formData, target: value })
-                  }
+                  onValueChange={(value) => {
+                    if (value === "staff" || value === "all") {
+                      setFormData({ ...formData, target: value });
+                    }
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue />

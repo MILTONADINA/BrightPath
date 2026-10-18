@@ -1,29 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 
-export interface InvoiceItemDto {
-  description: string;
-  amount: number;
-  fee_profile_id?: string;
-  quantity?: number;
-  unit_price?: number;
-}
+export type { InvoiceItemDto } from './dto/create-invoice.dto';
 
 import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 import { InvoicesQueryService } from './invoices-query.service';
 import { InvoicesAnalyticsService } from './invoices-analytics.service';
-import { deriveInvoiceTotals } from './invoice-totals';
-import {
-  findExistingFinanceInvoice,
-  assertInvoiceFksInTenant,
-} from './invoice-idempotency.helper';
 import { updateInvoice } from './invoice-update.helper';
-import { validateInvoiceCreate } from './invoice-create.guard';
-import { deriveInvoiceBalance } from '../financial/invoice-balance.helper';
-import { resolveTenantCurrency } from '../financial/financial-currency.helper';
+import {
+  createFinanceInvoiceSerialized,
+  type InvoiceCreateContext,
+} from './invoice-create-serialized.helper';
+import type { InvoiceStatsScope } from './invoice-stats.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { TermReportPageRequest } from './term-financial-report.helper';
 
 @Injectable()
 export class InvoicesService {
@@ -33,120 +24,21 @@ export class InvoicesService {
     private analyticsService: InvoicesAnalyticsService,
   ) {}
 
-  async create(userId: string, data: CreateInvoiceWithItemsDto) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
-      throw new DomainException(
-        ErrorCode.TENANT_NOT_FOUND,
-        'User does not have a tenant assigned',
-      );
-    }
-
-    const {
-      items,
-      academic_year_id,
-      student_id,
-      client_request_id,
-      ...invoiceData
-    } = data;
-
-    // R9-07: student_id must belong to caller tenant BEFORE create — the FK accepts
-    // ANY tenant's student (DB role bypasses RLS), leaking PII. Excludes soft-deleted.
-    const student = await this.prisma.students.findFirst({
-      where: { id: student_id, tenant_id: user.tenant_id, deleted_at: null },
-      select: { id: true },
-    });
-    if (!student) {
-      throw new DomainException(
-        ErrorCode.STUDENT_NOT_FOUND,
-        'Student not found in your tenant',
-      );
-    }
-
-    // A supplied line dimension must agree with amount; otherwise the rendered
-    // quantity × unit price differs from the amount the invoice actually bills.
-    validateInvoiceCreate(items, invoiceData.status);
-
-    // R6-19: derive money fields from line items; never trust client totals verbatim.
-    const { subtotal, discount_amount, total_amount } = deriveInvoiceTotals(
-      items,
-      invoiceData.subtotal,
-      invoiceData.discount_amount,
-      invoiceData.total_amount,
-    );
-
-    // client-FK-on-write: academic_year_id / term_id must be in-tenant. See helper.
-    await assertInvoiceFksInTenant(
-      this.prisma,
-      user.tenant_id,
-      academic_year_id,
-      invoiceData.term_id,
-      items,
-    );
-    const currency = await resolveTenantCurrency(this.prisma, user.tenant_id);
-
-    // R72-13: idempotency BEFORE create — the portal mints a fresh invoice_number
-    // each submit so the unique never collides on replay (double-bill). See helper.
-    const dueDate = new Date(invoiceData.due_date);
-    const existing = await findExistingFinanceInvoice(
-      this.prisma,
-      user.tenant_id,
-      {
-        clientRequestId: client_request_id,
-        studentId: student_id,
-        totalAmount: total_amount,
-        dueDate,
-      },
-    );
-    if (existing) return existing;
-
-    return this.prisma.invoices.create({
-      data: {
-        // Stamp the client key as the row PK (durable replay backstop).
-        ...(client_request_id ? { id: client_request_id } : {}),
-        ...invoiceData,
-        subtotal,
-        discount_amount,
-        total_amount,
-        // The KES column default otherwise mislabels every non-Kenyan tenant's bill.
-        currency,
-        // The live balance column is not generated: omitting this writes NULL,
-        // which makes fee-reminder reads silently skip a genuinely owing family.
-        balance: deriveInvoiceBalance(total_amount),
-        issue_date: new Date(invoiceData.issue_date),
-        due_date: dueDate,
-        academic_year_id,
-        student_id,
-        created_by: userId,
-        tenant_id: user.tenant_id,
-        invoiceItems:
-          items && Array.isArray(items)
-            ? {
-                create: items.map((item) => ({
-                  tenant_id: user.tenant_id!,
-                  description: item.description,
-                  amount: item.amount,
-                  fee_structure_id: item.fee_profile_id,
-                  quantity: item.quantity || 1,
-                  unit_price: item.unit_price || item.amount,
-                })),
-              }
-            : undefined,
-      },
-      include: { invoiceItems: true },
-    });
+  async create(
+    userId: string,
+    data: CreateInvoiceWithItemsDto,
+    context?: InvoiceCreateContext,
+  ) {
+    return createFinanceInvoiceSerialized(this.prisma, userId, data, context);
   }
 
   update(
     userId: string,
     id: string,
     data: Prisma.invoicesUncheckedUpdateInput,
+    actorScope?: ActorOrganizationScope,
   ) {
-    return updateInvoice(this.prisma, userId, id, data);
+    return updateInvoice(this.prisma, userId, id, data, actorScope);
   }
 
   // ── Delegated to InvoicesQueryService ──
@@ -156,40 +48,75 @@ export class InvoicesService {
     studentId?: string,
     status?: string,
     filters?: { startDate?: string; endDate?: string; termId?: string },
+    pagination?: { limit: number; after?: string },
+    actorScope?: ActorOrganizationScope,
   ) {
-    return this.queryService.findAll(userId, studentId, status, filters);
+    return this.queryService.findAll(
+      userId,
+      studentId,
+      status,
+      filters,
+      pagination,
+      actorScope,
+    );
   }
 
-  findOne(userId: string, id: string) {
-    return this.queryService.findOne(userId, id);
+  findOne(userId: string, id: string, actorScope?: ActorOrganizationScope) {
+    return this.queryService.findOne(userId, id, actorScope);
   }
 
-  findRecent(userId: string, limit: number) {
-    return this.queryService.findRecent(userId, limit);
+  findRecent(
+    userId: string,
+    limit: number,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.queryService.findRecent(userId, limit, actorScope);
   }
 
-  findUnpaid(userId: string) {
-    return this.queryService.findUnpaid(userId);
+  findUnpaid(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+    pagination?: { limit: number; after?: string },
+  ) {
+    return this.queryService.findUnpaid(userId, actorScope, pagination);
   }
 
-  findUnpaidByStudent(userId: string, studentId: string) {
-    return this.queryService.findUnpaidByStudent(userId, studentId);
+  findUnpaidByStudent(
+    userId: string,
+    studentId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.queryService.findUnpaidByStudent(userId, studentId, actorScope);
   }
 
-  getStats(userId: string) {
-    return this.queryService.getStats(userId);
+  getStats(
+    userId: string,
+    scope: InvoiceStatsScope = {},
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.queryService.getStats(userId, scope, actorScope);
   }
 
-  getSummaryStats(userId: string) {
-    return this.analyticsService.getSummaryStats(userId);
+  getSummaryStats(userId: string, actorScope?: ActorOrganizationScope) {
+    return this.analyticsService.getSummaryStats(userId, actorScope);
   }
 
-  getReportByTerm(userId: string, termId: string) {
-    return this.analyticsService.getReportByTerm(userId, termId);
+  getReportByTerm(
+    userId: string,
+    termId: string,
+    actorScope?: ActorOrganizationScope,
+    request?: TermReportPageRequest,
+  ) {
+    return this.analyticsService.getReportByTerm(
+      userId,
+      termId,
+      actorScope,
+      request,
+    );
   }
 
-  getCollectionByGrade(userId: string) {
-    return this.analyticsService.getCollectionByGrade(userId);
+  getCollectionByGrade(userId: string, actorScope?: ActorOrganizationScope) {
+    return this.analyticsService.getCollectionByGrade(userId, actorScope);
   }
 
   /** Unbounded tenant+student-scoped sum of invoice totals (R62 — see analytics). */

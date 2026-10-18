@@ -124,9 +124,18 @@ describe('PreferencesStep', () => {
     expect(screen.getByText('Fee Reminders')).toBeTruthy();
   });
 
-  it('renders Quiet Hours label', () => {
+  // Quiet hours has no storage: notification_preferences carries no
+  // quiet_hours_* / timezone column (backend/prisma/schema.prisma), the
+  // UpdateNotificationPreferencesDto declares no such field, and the global
+  // ValidationPipe runs forbidNonWhitelisted — so submitting one 400s the whole
+  // save. The switch was removed for that reason; the absence is also locked by
+  // src/tests/w002/PreferencesStep.w002.test.tsx. The step offers only toggles
+  // that persist, so assert the surviving category section instead.
+  it('does not offer the unstorable Quiet Hours control', () => {
     wrap(<PreferencesStep {...defaultProps} />);
-    expect(screen.getByText('Quiet Hours')).toBeTruthy();
+    expect(screen.queryByText('Quiet Hours')).toBeNull();
+    expect(screen.queryByTestId('switch-quietHours')).toBeNull();
+    expect(screen.getByText('What to Notify About')).toBeTruthy();
   });
 
   it('renders Reduced Motion label', () => {

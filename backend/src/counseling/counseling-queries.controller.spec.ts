@@ -1,19 +1,24 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CounselingQueriesController } from './counseling-queries.controller';
 import { CounselingSessionsService } from './counseling-sessions.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+const SCHOOL_A = { tenantWide: false, organizationIds: ['school-a'] };
 const req = (over: Record<string, unknown> = {}) =>
-  ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
+  ({
+    user: { tenant_id: 't-1', sub: 'u-1' },
+    organizationScope: SCHOOL_A,
+    ...over,
+  }) as unknown as RoleScopedRequest;
 
 describe('CounselingQueriesController', () => {
   let controller: CounselingQueriesController;
   let service: jest.Mocked<CounselingSessionsService>;
-  let audit: { log: jest.Mock };
+  let audit: { log: jest.Mock; logAwait: jest.Mock };
 
   beforeEach(async () => {
     service = {
@@ -21,7 +26,10 @@ describe('CounselingQueriesController', () => {
       findByStudent: jest.fn().mockResolvedValue([]),
       upcomingForCounselor: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<CounselingSessionsService>;
-    audit = { log: jest.fn() };
+    audit = {
+      log: jest.fn(),
+      logAwait: jest.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CounselingQueriesController],
@@ -42,7 +50,7 @@ describe('CounselingQueriesController', () => {
 
   it('statistics delegates with the optional counselor filter', async () => {
     await controller.statistics(req(), 'c-1');
-    expect(service.getStatistics).toHaveBeenCalledWith('t-1', 'c-1');
+    expect(service.getStatistics).toHaveBeenCalledWith('t-1', SCHOOL_A, 'c-1');
   });
 
   it('statistics throws Forbidden without tenant context', () => {
@@ -52,8 +60,13 @@ describe('CounselingQueriesController', () => {
   });
 
   it('history delegates + audits the PII access', async () => {
-    await controller.history('stu-1', req());
-    expect(service.findByStudent).toHaveBeenCalledWith('t-1', 'stu-1');
+    await controller.history('stu-1', req(), { limit: 25 });
+    expect(service.findByStudent).toHaveBeenCalledWith(
+      't-1',
+      SCHOOL_A,
+      'stu-1',
+      { limit: 25 },
+    );
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceId: 'stu-1',
@@ -68,14 +81,51 @@ describe('CounselingQueriesController', () => {
     );
   });
 
-  it('upcoming delegates with tenant + counselor', async () => {
-    await controller.upcoming('c-1', req());
-    expect(service.upcomingForCounselor).toHaveBeenCalledWith('t-1', 'c-1');
+  it('upcoming durably audits the PII read before loading the sessions', async () => {
+    await controller.upcoming('c-1', req(), { limit: 25 });
+    expect(audit.logAwait).toHaveBeenCalledWith({
+      tenantId: 't-1',
+      userId: 'u-1',
+      action: 'READ',
+      resourceType: 'CounselingSession',
+      resourceId: 'c-1',
+      changes: { scope: 'counselor-upcoming' },
+    });
+    expect(service.upcomingForCounselor).toHaveBeenCalledWith(
+      't-1',
+      SCHOOL_A,
+      'c-1',
+      { limit: 25 },
+    );
+    expect(audit.logAwait.mock.invocationCallOrder[0]).toBeLessThan(
+      service.upcomingForCounselor.mock.invocationCallOrder[0],
+    );
   });
 
-  it('upcoming throws Forbidden without tenant context', () => {
-    expect(() => controller.upcoming('c-1', req({ user: {} }))).toThrow(
-      ForbiddenException,
+  it('does not read upcoming PII until the durable audit promise settles', async () => {
+    let releaseAudit!: () => void;
+    audit.logAwait.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        releaseAudit = resolve;
+      }),
     );
+
+    const pending = controller.upcoming('c-2', req(), { limit: 50 });
+    await Promise.resolve();
+    expect(service.upcomingForCounselor).not.toHaveBeenCalled();
+    releaseAudit();
+    await pending;
+    expect(service.upcomingForCounselor).toHaveBeenCalledWith(
+      't-1',
+      SCHOOL_A,
+      'c-2',
+      { limit: 50 },
+    );
+  });
+
+  it('upcoming throws Forbidden without tenant context', async () => {
+    await expect(
+      controller.upcoming('c-1', req({ user: {} })),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -6,13 +6,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const unitsData: any[] = [];
 const navigateMock = vi.fn();
+const readState = vi.hoisted(() => ({
+  unitsError: null as unknown,
+  assessmentsError: null as unknown,
+  logbooksError: null as unknown,
+  traineesError: null as unknown,
+  refetchUnits: vi.fn(),
+  refetchAssessments: vi.fn(),
+  refetchLogbooks: vi.fn(),
+  refetchTrainees: vi.fn(),
+}));
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => navigateMock, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'instructor' }], hasRole: () => true, isLoading: false, user: { id: 'u1', email: 'instructor@school.edu' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'instructor' }], hasRole: () => true, isLoading: false, user: { id: 'u1', email: 'instructor@school.edu' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -20,10 +30,16 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('@/hooks/useTvet', () => ({
-  useTVETInstructorUnits: () => ({ data: unitsData }),
-  useTVETPendingAssessments: () => ({ data: 0 }),
-  useInstructorPendingLogbooks: () => ({ data: 0 }),
-  useInstructorTraineeCount: () => ({ data: 0 }),
+  useTVETInstructorUnits: () => ({ data: unitsData, isLoading: false, error: readState.unitsError, refetch: readState.refetchUnits }),
+  useTVETPendingAssessments: () => ({ data: 0, error: readState.assessmentsError, refetch: readState.refetchAssessments }),
+  useInstructorPendingLogbooks: () => ({ data: 0, error: readState.logbooksError, refetch: readState.refetchLogbooks }),
+  useInstructorTraineeCount: () => ({ data: 0, error: readState.traineesError, refetch: readState.refetchTrainees }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="error-state" data-retryable={typeof retry === 'function'}>error-state</button>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -57,6 +73,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('InstructorDashboard', () => {
+  beforeEach(() => {
+    readState.unitsError = null;
+    readState.assessmentsError = null;
+    readState.logbooksError = null;
+    readState.traineesError = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<InstructorDashboard />);
     expect(container).toBeTruthy();
@@ -143,5 +166,17 @@ describe('InstructorDashboard', () => {
     } finally {
       unitsData.length = 0;
     }
+  });
+
+  it.each([
+    ['unitsError', 'units'],
+    ['assessmentsError', 'pending assessments'],
+    ['logbooksError', 'pending logbooks'],
+    ['traineesError', 'trainee count'],
+  ] as const)('renders a retryable error when %s fails', (field) => {
+    readState[field] = new Error(`${field} unavailable`);
+    const { getByTestId, queryByText } = wrap(<InstructorDashboard />);
+    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('My Units')).toBeNull();
   });
 });

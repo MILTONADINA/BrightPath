@@ -20,6 +20,7 @@
 
 import { backendApi } from './backendApi';
 import { getUser } from '@/lib/auth/authService';
+import { fetchAllNumberedRows, fetchAllRows } from './pagination';
 
 // ============================================================================
 // USER CONTEXT
@@ -53,23 +54,27 @@ export async function getClassImportContext() {
 interface GradeLevelRow {
   id: string;
   name: string;
+  organization_id?: string | null;
 }
 
-/** GET /academic/grade-levels returns a bare array (no envelope). */
-async function fetchGradeLevels(): Promise<GradeLevelRow[]> {
-  const { data } = await backendApi.get<GradeLevelRow[]>(
-    '/academic/grade-levels'
-  );
-  return Array.isArray(data) ? data : [];
+async function fetchGradeLevels(organizationId?: string | null): Promise<GradeLevelRow[]> {
+  const rows = await fetchAllRows<GradeLevelRow>(async (after) =>
+    backendApi.get<{ data: GradeLevelRow[]; meta: { hasMore: boolean; nextCursor: string | null } }>(
+      '/academic/grade-levels',
+      { params: { limit: 100, after } },
+    ), { resource: 'Class import grade levels' });
+  return organizationId
+    ? rows.filter((level) => level.organization_id === organizationId)
+    : rows;
 }
 
 /**
  * Get grade levels for the template dropdown (the wizard's "program" column).
  */
 export async function getProgramsForClassImport(
-  _tenantId?: string
+  organizationId?: string | null,
 ): Promise<{ name: string }[]> {
-  const levels = await fetchGradeLevels();
+  const levels = await fetchGradeLevels(organizationId);
   return levels.map((g) => ({ name: g.name }));
 }
 
@@ -82,11 +87,11 @@ export async function getProgramsForClassImport(
  */
 export async function getProgramForClass(
   programName: string,
-  _schoolId: string | null
+  organizationId: string | null
 ): Promise<{ id: string } | null> {
   const needle = programName.trim().toLowerCase();
   if (!needle) return null;
-  const levels = await fetchGradeLevels();
+  const levels = await fetchGradeLevels(organizationId);
   const match = levels.find((g) => g.name.trim().toLowerCase() === needle);
   return match ? { id: match.id } : null;
 }
@@ -98,10 +103,8 @@ interface ClassesListResponse {
 }
 
 async function fetchAllClasses(): Promise<Array<{ id: string; name: string }>> {
-  const all: Array<{ id: string; name: string }> = [];
   const limit = 100;
-  let page = 1;
-  for (let guard = 0; guard < 100; guard++) {
+  return fetchAllNumberedRows(async (page) => {
     const { data } = await backendApi.get<
       ClassesListResponse | Array<{ id: string; name: string }>
     >('/classes', { params: { page, limit } });
@@ -113,17 +116,17 @@ async function fetchAllClasses(): Promise<Array<{ id: string; name: string }>> {
       : Array.isArray(data?.data)
         ? data.data
         : [];
-    all.push(...rows.map((c) => ({ id: c.id, name: c.name })));
     // Legacy { data, meta } exposes meta.hasMore; the hoisted bare-array form
     // drops meta (interceptor keeps only data), so fall back to a short-page check.
     const hasMore =
       !Array.isArray(data) && data?.meta !== undefined
         ? Boolean(data.meta.hasMore)
         : rows.length >= limit;
-    if (!hasMore) break;
-    page += 1;
-  }
-  return all;
+    return {
+      data: rows.map((c) => ({ id: c.id, name: c.name })),
+      meta: { hasMore, page, limit },
+    };
+  }, { resource: 'Class import reference list' });
 }
 
 /**

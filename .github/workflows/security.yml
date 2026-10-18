@@ -38,9 +38,9 @@ jobs:
       - name: Backend install
         run: cd backend && npm ci --workspaces=false --include-workspace-root=false
       - name: Backend audit — full tree (report only, visibly advisory)
-        run: cd backend && npm audit --audit-level=moderate || echo "::warning::backend has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
+        run: cd backend && npm audit --workspaces=false --include-workspace-root=false --audit-level=moderate || echo "::warning::backend has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
       - name: Backend audit — production deps (GATE, fails on critical)
-        run: cd backend && npm audit --omit=dev --audit-level=critical
+        run: cd backend && npm audit --workspaces=false --include-workspace-root=false --omit=dev --audit-level=critical
 
   sast-semgrep:
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
@@ -59,7 +59,10 @@ jobs:
           # ratchet can distinguish findings (1) from a scan that never
           # completed (2+). `|| true` erased exactly that distinction.
           set +e
-          semgrep scan --timeout=30 --timeout-threshold=0 --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --json > semgrep-report.json
+          # Match the custom scan's existing generated-type exclusions. These
+          # two maps trigger rule-independent PartialParsing at `abstract` keys;
+          # keep all other parser errors blocking against the zero baseline.
+          semgrep scan --timeout=30 --timeout-threshold=0 --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --exclude apps/portal/src/integrations/supabase/types.ts --exclude apps/portal/src/types/database.types.ts --json > semgrep-report.json
           SEMGREP_STATUS=$?
           set -e
           printf '%s\n' "$SEMGREP_STATUS" > semgrep-status.txt
@@ -116,6 +119,28 @@ jobs:
                   file=sys.stderr,
               )
               raise SystemExit(1)
+          scanned = report.get("paths", {}).get("scanned")
+          if not isinstance(scanned, list):
+              print(
+                  "::error::semgrep report is missing paths.scanned[]; "
+                  "zero findings cannot prove a source corpus was read",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          root_floors = {"backend/src": 3000, "apps/portal/src": 2500}
+          for root, floor in root_floors.items():
+              count = sum(
+                  1
+                  for path in scanned
+                  if path == root or path.startswith(f"{root}/")
+              )
+              if count < floor:
+                  print(
+                      f"::error::registry semgrep scanned {count} files under "
+                      f"{root} (floor {floor})",
+                      file=sys.stderr,
+                  )
+                  raise SystemExit(1)
           print(
               sum(
                   1

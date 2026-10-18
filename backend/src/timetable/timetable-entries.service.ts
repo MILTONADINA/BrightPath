@@ -3,19 +3,29 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 import {
+  listTimetableEntriesPage,
+  TimetableEntriesPageQuery,
+} from './timetable-entries-pagination.helper';
+import {
   bulkCreateTimetableEntriesInTransaction,
   createTimetableEntryInTransaction,
   updateTimetableEntryInTransaction,
 } from './timetable-entry-write.helper';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
+import {
+  MISSING_TIMETABLE_ACTOR,
+  resolveTimetableOrganizationScope,
+  resolveTimetableTargetOrganization,
+  timetableEntryOrganizationWhere,
+} from './timetable-organization-scope.helper';
+import {
+  TIMETABLE_DESTRUCTIVE_ROLES,
+  TIMETABLE_READ_ROLES,
+  TIMETABLE_WRITE_ROLES,
+} from './timetable-policy.roles';
+import { timetableEntriesWhere } from './timetable-entry-query.helper';
 
-/**
- * A legal 1,000-row import bounds request-side work to four parallel FK reads,
- * one parent lock, one committed-candidate read, at most 499,500 intra-batch
- * comparisons, and one createMany. Ten seconds gives the normal bounded batch
- * headroom without inheriting Prisma's 5s default (which surfaced as P2028),
- * but still cuts off an unusually large committed candidate set; maxWait fails
- * promptly under pool saturation instead of starting another lock-holder late.
- */
+/** Bounded transaction budget for the validated 1,000-entry import limit. */
 const TIMETABLE_WRITE_TRANSACTION_OPTIONS = {
   maxWait: 2_000,
   timeout: 10_000,
@@ -25,65 +35,64 @@ const TIMETABLE_WRITE_TRANSACTION_OPTIONS = {
 export class TimetableEntriesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** True only for a canonical UUID string (used to gate optional id filters). */
-  private isUuid(value?: string): value is string {
-    return (
-      typeof value === 'string' &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        value,
-      )
-    );
-  }
-
   async createEntry(
     data: Prisma.timetable_entriesUncheckedCreateInput,
     tenantId: string,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
   ) {
+    const scope = await resolveTimetableOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      TIMETABLE_WRITE_ROLES,
+    );
     return this.prisma.$transaction(
-      (tx) => createTimetableEntryInTransaction(tx, data, tenantId),
+      (tx) => createTimetableEntryInTransaction(tx, data, tenantId, scope),
       TIMETABLE_WRITE_TRANSACTION_OPTIONS,
     );
   }
 
   async findEntries(
     tenantId: string,
-    filters?: {
+    filters: {
       timetableId?: string;
       classSectionId?: string;
       teacherId?: string;
       dayOfWeek?: string;
-    },
+    } & TimetableEntriesPageQuery = {},
+    actorUserId = MISSING_TIMETABLE_ACTOR,
   ) {
-    const where: Prisma.timetable_entriesWhereInput = { tenant_id: tenantId };
-
-    // id filters arrive as free-text (the DTO no longer enforces @IsUUID so the
-    // endpoint can't hard-400). Apply an id filter only when it is a valid UUID;
-    // a blank/garbage value is simply ignored (returns the unfiltered list).
-    const { timetableId, classSectionId, teacherId, dayOfWeek } = filters ?? {};
-    if (this.isUuid(timetableId)) where.timetable_id = timetableId;
-    if (this.isUuid(classSectionId)) where.class_section_id = classSectionId;
-    if (this.isUuid(teacherId)) where.teacher_id = teacherId;
-    if (dayOfWeek) where.day_of_week = dayOfWeek;
-
-    return this.prisma.timetable_entries.findMany({
-      where,
-      take: 100,
-      include: {
-        class_sections: true,
-        subjects: true,
-        staff: { select: STAFF_IDENTITY_SELECT },
-        timetables: true,
-      },
-      orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
-    });
+    const scope = await resolveTimetableOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      TIMETABLE_READ_ROLES,
+    );
+    const where = timetableEntriesWhere(tenantId, scope, filters);
+    return listTimetableEntriesPage(this.prisma, where, filters);
   }
 
-  async findEntryById(id: string, tenantId: string) {
+  async findEntryById(
+    id: string,
+    tenantId: string,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
+    capabilityRoles: readonly string[] = TIMETABLE_READ_ROLES,
+  ) {
+    const scope = await resolveTimetableOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      capabilityRoles,
+    );
     const entry = await this.prisma.timetable_entries.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...timetableEntryOrganizationWhere(scope),
+      },
       include: {
         class_sections: true,
-        subjects: true,
+        subjects: { select: SUBJECT_APPLIED_SELECT },
         staff: { select: STAFF_IDENTITY_SELECT },
         timetables: true,
       },
@@ -97,40 +106,89 @@ export class TimetableEntriesService {
     id: string,
     tenantId: string,
     data: Prisma.timetable_entriesUncheckedUpdateInput,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
   ) {
+    const scope = await resolveTimetableOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      TIMETABLE_WRITE_ROLES,
+    );
     return this.prisma.$transaction(
-      (tx) => updateTimetableEntryInTransaction(tx, id, tenantId, data),
+      (tx) => updateTimetableEntryInTransaction(tx, id, tenantId, data, scope),
       TIMETABLE_WRITE_TRANSACTION_OPTIONS,
     );
   }
 
-  async deleteEntry(id: string, tenantId: string) {
-    await this.findEntryById(id, tenantId);
+  async deleteEntry(
+    id: string,
+    tenantId: string,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
+  ) {
+    const entry = await this.findEntryById(
+      id,
+      tenantId,
+      actorUserId,
+      TIMETABLE_DESTRUCTIVE_ROLES,
+    );
     return this.prisma.timetable_entries.deleteMany({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, timetable_id: entry.timetable_id },
     });
   }
 
   async bulkCreateEntries(
     entries: Prisma.timetable_entriesUncheckedCreateInput[],
     tenantId: string,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
   ) {
+    const scope = await resolveTimetableOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      TIMETABLE_WRITE_ROLES,
+    );
     return this.prisma.$transaction(
-      (tx) => bulkCreateTimetableEntriesInTransaction(tx, entries, tenantId),
+      (tx) =>
+        bulkCreateTimetableEntriesInTransaction(tx, entries, tenantId, scope),
       TIMETABLE_WRITE_TRANSACTION_OPTIONS,
     );
   }
 
-  async clearTimetable(timetableId: string, tenantId: string) {
+  async clearTimetable(
+    timetableId: string,
+    tenantId: string,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
+  ) {
+    await resolveTimetableTargetOrganization(
+      this.prisma,
+      timetableId,
+      tenantId,
+      actorUserId,
+      TIMETABLE_DESTRUCTIVE_ROLES,
+    );
     return this.prisma.timetable_entries.deleteMany({
       where: { timetable_id: timetableId, tenant_id: tenantId },
     });
   }
 
   /** Delete every timetable entry for a class section, tenant-scoped. */
-  async clearByClass(classSectionId: string, tenantId: string) {
+  async clearByClass(
+    classSectionId: string,
+    tenantId: string,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
+  ) {
+    const scope = await resolveTimetableOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      TIMETABLE_DESTRUCTIVE_ROLES,
+    );
     const { count } = await this.prisma.timetable_entries.deleteMany({
-      where: { class_section_id: classSectionId, tenant_id: tenantId },
+      where: {
+        class_section_id: classSectionId,
+        tenant_id: tenantId,
+        ...timetableEntryOrganizationWhere(scope),
+      },
     });
     return { success: true, deleted: count };
   }

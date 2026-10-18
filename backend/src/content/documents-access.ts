@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
 
 /**
@@ -49,6 +50,27 @@ const CONFIDENTIAL_READ_ROLES: ReadonlySet<string> = new Set<string>([
   APP_ROLES.DEPUTY_PRINCIPAL,
   APP_ROLES.ADMIN,
 ]);
+
+/**
+ * Prisma predicate for collection reads. It mirrors assertDocumentAccess so a
+ * restricted row is excluded before pagination/counting, rather than leaking
+ * through a page or making the page metadata disagree with its visible rows.
+ */
+export function documentVisibilityWhere(
+  roles: readonly AppRole[] | undefined,
+  userId: string,
+): Prisma.documentsWhereInput {
+  if ((roles ?? []).some((role) => CONFIDENTIAL_READ_ROLES.has(role))) {
+    return {};
+  }
+  return {
+    OR: [
+      { access_level: null },
+      { access_level: { in: [...NON_RESTRICTED_ACCESS_LEVELS] } },
+      { uploaded_by: userId },
+    ],
+  };
+}
 
 /**
  * Attribute-level authorization for a document's access_level on the

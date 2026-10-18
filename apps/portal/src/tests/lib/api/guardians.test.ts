@@ -39,12 +39,16 @@ describe('api/guardians', () => {
   describe('fetchGuardians', () => {
     it('calls GET /guardians', async () => {
       await fetchGuardians();
-      expect(mockGet).toHaveBeenCalledWith('/guardians', { params: { organizationId: undefined } });
+      expect(mockGet).toHaveBeenCalledWith('/guardians', {
+        params: { organizationId: undefined, limit: 100, after: undefined },
+      });
     });
 
     it('passes organizationId param', async () => {
       await fetchGuardians('org1');
-      expect(mockGet).toHaveBeenCalledWith('/guardians', { params: { organizationId: 'org1' } });
+      expect(mockGet).toHaveBeenCalledWith('/guardians', {
+        params: { organizationId: 'org1', limit: 100, after: undefined },
+      });
     });
 
     it('returns data array', async () => {

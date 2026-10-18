@@ -100,6 +100,13 @@ describe('Warden API', () => {
       });
       expect(result[0].status).toBe('pending');
     });
+
+    it('propagates read failures instead of reporting no pending requests', async () => {
+      const outage = new Error('allocation database unavailable');
+      mockGet.mockRejectedValue(outage);
+
+      await expect(fetchPendingAllocations(TENANT)).rejects.toBe(outage);
+    });
   });
 
   describe('approveAllocation', () => {
@@ -256,17 +263,15 @@ describe('Warden API', () => {
   // ============================================================================
 
   describe('error propagation', () => {
-    it('degrades gracefully on a failed stats fetch (R5-05: empty, no throw)', async () => {
-      // Read GETs swallow errors and return the zeroed fallback so the dashboard
-      // renders an empty state (e.g. before the warden migration is applied)
-      // instead of crashing. Writes still propagate.
+    it('propagates a failed stats fetch instead of reporting four zeroes (INV-TRUTH-001)', async () => {
+      // This assertion previously pinned the DEFECT: the read swallowed the
+      // failure and resolved with a zeroed WardenStats, so an outage rendered
+      // "0 hostels / 0 capacity / 0% occupancy / 0 pending requests" for a
+      // hostel holding 300 boarders. WardenDashboard.tsx reads this query's
+      // `error` and renders an ErrorState, so propagating is what makes the
+      // failure visible AS a failure.
       mockGet.mockRejectedValue(new Error('Forbidden'));
-      await expect(fetchWardenStats()).resolves.toEqual({
-        hostels: 0,
-        capacity: 0,
-        occupancy: 0,
-        pendingRequests: 0,
-      });
+      await expect(fetchWardenStats()).rejects.toThrow('Forbidden');
     });
 
     it('propagates API errors from post', async () => {

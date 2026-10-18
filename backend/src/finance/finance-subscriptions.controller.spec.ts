@@ -6,6 +6,7 @@ import { FinanceSubscriptionCatalogService } from './finance-subscription-catalo
 import { FinancePdfService } from './finance-pdf.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 const req = { user: { sub: 'u-1' } } as unknown as Request;
 
@@ -88,8 +89,8 @@ describe('FinanceSubscriptionsController', () => {
     expect(catalog.listPlans).toHaveBeenCalled();
     await controller.addons();
     expect(catalog.listAddons).toHaveBeenCalled();
-    await controller.tenants();
-    expect(catalog.listTenants).toHaveBeenCalled();
+    await controller.tenants({ page: 3, limit: 25 });
+    expect(catalog.listTenants).toHaveBeenCalledWith(3, 25);
   });
 
   it('createAddon delegates the DTO to the catalog service', async () => {
@@ -102,4 +103,22 @@ describe('FinanceSubscriptionsController', () => {
     await controller.invoices({ user: {} } as unknown as Request);
     expect(subs.listInvoices).toHaveBeenCalledWith('');
   });
+
+  it.each(['invoices', 'invoicePdf'] as const)(
+    'admits canonical owner and bursar billing roles on %s',
+    (handler) => {
+      expect(
+        Reflect.getMetadata(
+          ROLES_KEY,
+          FinanceSubscriptionsController.prototype[handler],
+        ),
+      ).toEqual([
+        UserRole.ADMIN,
+        UserRole.OWNER,
+        UserRole.FINANCE,
+        UserRole.BURSAR,
+        UserRole.PLATFORM_ADMIN,
+      ]);
+    },
+  );
 });

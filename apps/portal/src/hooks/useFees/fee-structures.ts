@@ -10,8 +10,12 @@ import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import type { FeeStructure, FeeStats } from './types';
 
-type FeeStructureRow = financialApi.FeeStructure;
 type FeeStructureInsert = financialApi.FeeStructureInsert;
+// INV-MONEY-002: the WRITE shape, whose `amount` is an exact decimal string —
+// not the read-side FeeStructure row (whose amount the mapper converts to a
+// number for display math). Typing the patch as the read row let a JSON number
+// reach @IsExactMoney, which rejects it outright.
+type FeeStructurePatch = Partial<financialApi.CreateFeeStructureInput>;
 
 export function useAcademicYearsDirect() {
     const { profile } = useAuth();
@@ -19,12 +23,9 @@ export function useAcademicYearsDirect() {
         queryKey: ['academic-years-direct', profile?.tenant_id],
         queryFn: async () => {
             if (!profile?.tenant_id) return [];
-            try {
-                return await financialApi.fetchAcademicYears(profile.tenant_id);
-            } catch (error) {
-                prodConsole.error("Error fetching academic years:", error);
-                return [];
-            }
+            // Academic-year outages must not unlock fee forms with an invented
+            // empty selector state (INV-TRUTH-001).
+            return financialApi.fetchAcademicYears(profile.tenant_id);
         },
         enabled: !!profile?.tenant_id,
     });
@@ -92,12 +93,12 @@ export function useUpdateFeeStructure() {
     const { profile } = useAuth();
 
     return useMutation({
-        mutationFn: async ({ id, data }: { id: string; data: Partial<FeeStructureRow> }) => {
+        mutationFn: async ({ id, data }: { id: string; data: FeeStructurePatch }) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
             await requirePermission(profile.id, "update", "fee_structures", id);
 
-            const result = await financialApi.updateFeeStructure(id, data as Partial<financialApi.CreateFeeStructureInput>);
+            const result = await financialApi.updateFeeStructure(id, data);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -157,7 +158,8 @@ export function useFeeStats() {
         queryKey: ['fee-stats', profile?.tenant_id],
         queryFn: async (): Promise<FeeStats> => {
             if (!profile?.tenant_id) {
-                return { totalInvoiced: 0, totalCollected: 0, totalOutstanding: 0, collectionRate: 0, invoiceCount: 0, paidInvoices: 0, pendingInvoices: 0, overdueInvoices: 0 };
+                // No tenant → no ledger → no currency to name (never guess one).
+                return { currency: null, totalInvoiced: '0.00', totalCollected: '0.00', totalOutstanding: '0.00', collectionRate: 0, invoiceCount: 0, paidInvoices: 0, pendingInvoices: 0, overdueInvoices: 0 };
             }
             return financialApi.getFeeStats(profile.tenant_id);
         },

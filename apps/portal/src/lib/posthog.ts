@@ -10,7 +10,7 @@
  *   VITE_POSTHOG_DEBUG — Set to "true" to enable PostHog debug mode
  */
 
-import posthog from 'posthog-js';
+import posthog, { type CaptureResult } from 'posthog-js';
 
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 const POSTHOG_HOST = (import.meta.env.VITE_POSTHOG_HOST as string) || 'https://us.i.posthog.com';
@@ -18,6 +18,67 @@ const IS_DEV = import.meta.env.DEV;
 const DEBUG = import.meta.env.VITE_POSTHOG_DEBUG === 'true';
 
 let initialized = false;
+
+const SENSITIVE_ROUTE = /^\/(accept-invitation|reset-password|auth\/callback)(?:\/|$)/;
+const SECRET_VALUE = /([?&#]|\b)(token|code|access_token|refresh_token|code_verifier)=([^&#\s]+)/gi;
+
+export function redactAnalyticsUrl(value: string): string {
+  try {
+    const url = new URL(value, window.location.origin);
+    return `${url.origin}${url.pathname}`;
+  } catch {
+    return value.split(/[?#]/, 1)[0];
+  }
+}
+
+function sensitivePath(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  try {
+    return SENSITIVE_ROUTE.test(new URL(value, window.location.origin).pathname);
+  } catch {
+    return SENSITIVE_ROUTE.test(value.split(/[?#]/, 1)[0]);
+  }
+}
+
+function redactSecrets(value: unknown, key = ''): unknown {
+  if (typeof value === 'string') {
+    if (/url|href|referrer/i.test(key) || /^[a-z]+:\/\//i.test(value)) {
+      return redactAnalyticsUrl(value);
+    }
+    return value.replace(SECRET_VALUE, '$1$2=[redacted]');
+  }
+  if (Array.isArray(value)) return value.map((item) => redactSecrets(item, key));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([childKey, child]) => [
+        childKey,
+        redactSecrets(child, childKey),
+      ]),
+    );
+  }
+  return value;
+}
+
+export function sanitizePostHogEvent(event: CaptureResult | null): CaptureResult | null {
+  if (!event) return null;
+  const eventUrl = event.properties?.$current_url;
+  if (sensitivePath(eventUrl) || sensitivePath(window.location.href)) return null;
+  return redactSecrets(event) as CaptureResult;
+}
+
+export const maskReplayText = (): string => '[masked]';
+
+export const POSTHOG_PRIVACY_CONFIG = {
+  mask_all_text: true,
+  mask_all_element_attributes: true,
+  autocapture: { url_ignorelist: [SENSITIVE_ROUTE] },
+  session_recording: {
+    maskAllInputs: true,
+    maskTextFn: maskReplayText,
+  },
+  get_current_url: redactAnalyticsUrl,
+  before_send: sanitizePostHogEvent,
+} as const;
 
 /**
  * Initialize PostHog. Safe to call multiple times — subsequent calls are no-ops.
@@ -40,13 +101,7 @@ export function initPostHog(): void {
 
   posthog.init(POSTHOG_KEY, {
     api_host: POSTHOG_HOST,
-    // Capture clicks, inputs, and page views automatically
-    autocapture: true,
-    // Enable session recording
-    session_recording: {
-      maskAllInputs: true,
-      maskTextSelector: '[data-ph-mask]',
-    },
+    ...POSTHOG_PRIVACY_CONFIG,
     // Respect Do Not Track browser setting
     respect_dnt: true,
     // Capture page views manually via the router hook for SPA accuracy
@@ -97,7 +152,7 @@ export function trackEvent(
 export function trackPageView(path?: string): void {
   if (!initialized) return;
   posthog.capture('$pageview', {
-    ...(path ? { $current_url: window.location.origin + path } : {}),
+    ...(path ? { $current_url: redactAnalyticsUrl(window.location.origin + path) } : {}),
   });
 }
 

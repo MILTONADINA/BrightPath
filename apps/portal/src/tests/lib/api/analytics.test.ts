@@ -20,6 +20,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import {
   getDashboardStats,
+  decodeDashboardStats,
   getAttendanceTrends,
   getAttendanceByClass,
   getFinancialTrends,
@@ -59,12 +60,30 @@ describe('api/analytics', () => {
 
   it('getDashboardStats calls GET /analytics/dashboard/stats', async () => {
     mockGet.mockResolvedValue({
-      data: { totalStudents: 1000, activeStudents: 980, totalStaff: 50, totalClasses: 20, attendanceRate: 0.95, collectionRate: 0.88 },
+      data: {
+        totalStudents: 1000,
+        activeStudents: 980,
+        totalStaff: 50,
+        totalClasses: 20,
+        attendanceRate: 0.95,
+        collectionRate: 0.88,
+        passRate: 0.9,
+        revenue: '90071992547409.93',
+        currency: 'USD',
+        pendingInvites: 0,
+      },
     });
     const result = await getDashboardStats();
     expect(mockGet).toHaveBeenCalledWith('/analytics/dashboard/stats');
     expect(result.totalStudents).toBe(1000);
     expect(result.attendanceRate).toBe(0.95);
+    expect(result.revenue).toBe('90071992547409.93');
+  });
+
+  it('decodeDashboardStats rejects non-canonical exact-money strings', () => {
+    expect(() =>
+      decodeDashboardStats({ revenue: '090071992547409.93' }),
+    ).toThrow(/Invalid dashboard revenue response/);
   });
 
   // ---- Attendance Analytics ----
@@ -95,14 +114,55 @@ describe('api/analytics', () => {
   // ---- Financial Analytics ----
 
   it('getFinancialTrends calls GET /analytics/finance/trends', async () => {
-    mockGet.mockResolvedValue({ data: [{ month: '2026-01', invoiced: 100000, collected: 85000, outstanding: 15000 }] });
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          month: '2026-01',
+          invoiced: '100000.00',
+          collected: '85000.00',
+          outstanding: '15000.00',
+        },
+      ],
+    });
     const result = await getFinancialTrends(12);
     expect(mockGet).toHaveBeenCalledWith('/analytics/finance/trends', { params: { months: 12 } });
-    expect(result[0].collected).toBe(85000);
+    expect(result[0].collected).toBe('85000.00');
+  });
+
+  it('getFinancialTrends rejects numeric wire money', async () => {
+    mockGet.mockResolvedValue({
+      data: [{
+        month: '2026-01',
+        invoiced: 9007199254740992,
+        collected: '1.00',
+        outstanding: '0.00',
+      }],
+    });
+
+    await expect(getFinancialTrends()).rejects.toThrow(
+      'Invalid financial trend invoiced at index 0',
+    );
+  });
+
+  it('getFinancialTrends preserves exact values above MAX_SAFE_INTEGER', async () => {
+    mockGet.mockResolvedValue({
+      data: [{
+        month: '2026-01',
+        invoiced: '9007199254740993.01',
+        collected: '9007199254740992.99',
+        outstanding: '0.02',
+      }],
+    });
+
+    const [trend] = await getFinancialTrends();
+    expect(trend.invoiced).toBe('9007199254740993.01');
+    expect(trend.collected).toBe('9007199254740992.99');
   });
 
   it('getRevenueByPaymentMethod calls GET /analytics/finance/revenue-by-method', async () => {
-    mockGet.mockResolvedValue({ data: { mpesa: 50000, cash: 20000 } });
+    mockGet.mockResolvedValue({
+      data: { mpesa: '50000.00', cash: '20000.00' },
+    });
     const result = await getRevenueByPaymentMethod('2026-01-01', '2026-03-31');
     expect(mockGet).toHaveBeenCalledWith('/analytics/finance/revenue-by-method', {
       params: { startDate: '2026-01-01', endDate: '2026-03-31' },
@@ -149,10 +209,10 @@ describe('api/analytics', () => {
   });
 
   it('fetchEngagementMetrics calls GET /analytics/engagement/metrics', async () => {
-    mockGet.mockResolvedValue({ data: [{ date: '2026-01-01', active_users: 100 }] });
+    mockGet.mockResolvedValue({ data: { logins: 100, assignmentSubmissions: 25, period: '30d' } });
     const result = await fetchEngagementMetrics(14);
-    expect(mockGet).toHaveBeenCalledWith('/analytics/engagement/metrics', { params: { days: 14 } });
-    expect(result[0].active_users).toBe(100);
+    expect(mockGet).toHaveBeenCalledWith('/analytics/engagement/metrics');
+    expect(result.logins).toBe(100);
   });
 
   // ---- School Statistics ----

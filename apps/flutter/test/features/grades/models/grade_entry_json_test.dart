@@ -55,7 +55,7 @@ void main() {
       expect(entry.studentName, 'Kwame Asante');
     });
 
-    test('fromJson auto-calculates letter grade when marks present but grade absent', () {
+    test('fromJson does not invent a letter when the server omitted it', () {
       final json = {
         'student_id': 's-3',
         'student_name': 'Test Student',
@@ -65,7 +65,7 @@ void main() {
       final entry = GradeEntryModel.fromJson(json, maxMarks: 100);
 
       expect(entry.marksObtained, 65);
-      expect(entry.letterGrade, 'D');
+      expect(entry.letterGrade, isNull);
     });
 
     test('fromJson defaults maxMarks to 100 when not provided', () {

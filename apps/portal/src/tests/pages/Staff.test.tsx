@@ -9,6 +9,13 @@ const mockSetSearchParams = vi.fn();
 let mockSearchParams = new URLSearchParams();
 const mockCanPerformAction = vi.fn(() => true);
 const mockStaffDirectoryTab = vi.fn(() => <div data-testid="staff-directory-tab">Staff Directory</div>);
+const statsState = vi.hoisted(() => ({
+  current: {
+    data: { totalStaff: 25, teachers: 18, nonTeaching: 7 },
+    error: null as Error | null,
+    refetch: vi.fn(),
+  },
+}));
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
@@ -17,7 +24,11 @@ vi.mock('react-router-dom', () => ({
 }));
 
 vi.mock('@/hooks/useStaff', () => ({
-  useStaffStats: () => ({ data: { totalStaff: 25, teachers: 18, admin: 4, support: 3 } }),
+  useStaffStats: () => statsState.current,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: { title: string }) => <div data-testid="stats-error">{title}</div>,
 }));
 
 vi.mock('@/hooks/useCapabilities', () => ({
@@ -42,6 +53,11 @@ describe('Staff page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSearchParams = new URLSearchParams();
+    statsState.current = {
+      data: { totalStaff: 25, teachers: 18, nonTeaching: 7 },
+      error: null,
+      refetch: vi.fn(),
+    };
   });
 
   it('renders without crash', () => {
@@ -60,6 +76,23 @@ describe('Staff page', () => {
     expect(screen.getByText('Teachers')).toBeInTheDocument();
     expect(screen.getByText('25')).toBeInTheDocument();
     expect(screen.getByText('18')).toBeInTheDocument();
+  });
+
+  // INV-TRUTH-002: the backend exposes one nonTeaching count and no support
+  // classification, so the UI must not manufacture a fourth measurement.
+  it('labels the real non-teaching count and renders no invented support card', () => {
+    render(<Staff />);
+    expect(screen.getByText('Non-teaching')).toBeInTheDocument();
+    expect(screen.getByText('7')).toBeInTheDocument();
+    expect(screen.queryByText('Support')).toBeNull();
+    expect(screen.queryByText('Admin')).toBeNull();
+  });
+
+  it('renders a distinct error panel instead of zero staff totals on failure', () => {
+    statsState.current = { data: undefined as never, error: new Error('stats outage'), refetch: vi.fn() };
+    render(<Staff />);
+    expect(screen.getByTestId('stats-error')).toHaveTextContent('Failed to load staff totals');
+    expect(screen.queryByText('Total Staff')).toBeNull();
   });
 
   it('shows tab triggers', () => {

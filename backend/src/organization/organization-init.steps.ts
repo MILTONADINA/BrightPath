@@ -1,12 +1,15 @@
 import { Prisma } from '@prisma/client';
+import { NotFoundException } from '@nestjs/common';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { mergeJsonbColumn } from '../common/jsonb-merge.util';
 
 export interface PostRpcParams {
   userId: string;
   tenantId: string;
-  schoolId: string | null;
+  organizationId: string;
   countryCode: string;
+  currencyCode: string;
+  timezone: string;
   fullName: string;
   userEmail: string;
   dto: InitializeOrgDto;
@@ -24,8 +27,10 @@ export async function applyPostRpcConfiguration(
   {
     userId,
     tenantId,
-    schoolId,
+    organizationId,
     countryCode,
+    currencyCode,
+    timezone,
     fullName,
     userEmail,
     dto,
@@ -33,52 +38,61 @@ export async function applyPostRpcConfiguration(
 ): Promise<void> {
   await tx.tenants.update({
     where: { id: tenantId },
-    data: { slug: dto.slug, name: dto.orgName, country_code: countryCode },
+    // The signup RPC allocates the globally-unique final slug in the same
+    // transaction that creates the tenant. Never replace it post-commit with
+    // the caller's deterministic preview slug: a collision here would strand
+    // an otherwise-created tenant and make every retry fail.
+    data: {
+      name: dto.orgName,
+      country_code: countryCode,
+      country_preset_id: countryCode,
+      currency: currencyCode,
+      timezone,
+    },
   });
 
-  const orgs = await tx.organizations.findMany({
-    where: { tenant_id: tenantId },
-    take: 1,
+  const organization = await tx.organizations.findFirst({
+    where: { id: organizationId, tenant_id: tenantId },
   });
 
-  if (orgs.length > 0) {
-    const orgId = orgs[0].id;
-
-    await tx.organizations.update({
-      where: { id: orgId },
-      data: {
-        name: dto.orgName,
-        address: dto.address,
-        city: dto.city,
-        postal_code: dto.postalCode,
-        phone: dto.phone,
-        email: dto.email,
-        website: dto.website,
-        principal_name: dto.principalName,
-        established_year: dto.establishedYear,
-      },
-    });
-
-    // R75: merge the four onboarding keys atomically instead of the previous
-    // read-modify-write (read settings -> spread in JS -> write the whole
-    // column). This step is deliberately resumable, so a re-run could race a
-    // concurrent setSchoolActive/updateSchoolBasic — both of which merge
-    // logo_url/motto/preferences/suspension into this SAME column — and the
-    // stale spread silently reverted their keys. Same tx, so it commits or
-    // rolls back with the scalar update above.
-    await mergeJsonbColumn(tx, {
-      table: 'organizations',
-      column: 'settings',
-      id: orgId,
-      tenantId,
-      patch: {
-        curriculum: dto.curriculum,
-        boarding_type: dto.boardingType,
-        gender: dto.gender,
-        capacity: dto.capacity,
-      },
-    });
+  if (!organization) {
+    throw new NotFoundException('Root organization not found in tenant');
   }
+
+  await tx.organizations.update({
+    where: { id: organization.id },
+    data: {
+      name: dto.orgName,
+      address: dto.address,
+      city: dto.city,
+      postal_code: dto.postalCode,
+      phone: dto.phone,
+      email: dto.email,
+      website: dto.website,
+      principal_name: dto.principalName,
+      established_year: dto.establishedYear,
+    },
+  });
+
+  // R75: merge the four onboarding keys atomically instead of the previous
+  // read-modify-write (read settings -> spread in JS -> write the whole
+  // column). This step is deliberately resumable, so a re-run could race a
+  // concurrent setSchoolActive/updateSchoolBasic — both of which merge
+  // logo_url/motto/preferences/suspension into this SAME column — and the
+  // stale spread silently reverted their keys. Same tx, so it commits or
+  // rolls back with the scalar update above.
+  await mergeJsonbColumn(tx, {
+    table: 'organizations',
+    column: 'settings',
+    id: organization.id,
+    tenantId,
+    patch: {
+      curriculum: dto.curriculum,
+      boarding_type: dto.boardingType,
+      gender: dto.gender,
+      capacity: dto.capacity,
+    },
+  });
 
   await tx.profiles.upsert({
     where: { id: userId },
@@ -87,15 +101,15 @@ export async function applyPostRpcConfiguration(
       tenant_id: tenantId,
       // Dual-write Q-3 transition. school_id is the legacy column name;
       // organization_id is the canonical going-forward column.
-      school_id: schoolId,
-      organization_id: schoolId,
+      school_id: organizationId,
+      organization_id: organizationId,
       full_name: fullName,
       email: userEmail,
     },
     update: {
       tenant_id: tenantId,
-      school_id: schoolId,
-      organization_id: schoolId,
+      school_id: organizationId,
+      organization_id: organizationId,
       full_name: fullName,
       email: userEmail,
     },
@@ -109,21 +123,5 @@ export async function applyPostRpcConfiguration(
     await tx.user_roles.create({
       data: { user_id: userId, tenant_id: tenantId, role },
     });
-  }
-
-  if (dto.setupType === SetupType.GROUP) {
-    const schoolCount = await tx.organizations.count({
-      where: { tenant_id: tenantId, type: 'secondary' },
-    });
-    if (schoolCount === 0) {
-      await tx.organizations.create({
-        data: {
-          tenant_id: tenantId,
-          name: dto.orgName,
-          type: 'secondary',
-          is_active: true,
-        },
-      });
-    }
   }
 }

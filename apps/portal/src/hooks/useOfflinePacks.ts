@@ -24,7 +24,7 @@ export function useOfflinePacks(classId?: string) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: packs, isLoading } = useQuery({
+  const { data: packs, isLoading, error, refetch } = useQuery({
     queryKey: ["offline-packs", classId, profile?.tenant_id],
     // fetchOfflinePacks(classId?) derives tenant from the JWT — passing tenant_id
     // leading pushed classId into a dropped slot (classId filter = tenant UUID).
@@ -37,7 +37,7 @@ export function useOfflinePacks(classId?: string) {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "offline_packs");
       const result = await offlineApi.createOfflinePack({ ...packData, tenant_id: profile.tenant_id });
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "offline_pack.created", entityType: "offline_pack", entityId: result?.id, details: { title: packData.title } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "offline_pack.created", entityType: "offline_pack", entityId: result?.id, details: { name: packData.name } });
       return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["offline-packs"] }); toast({ title: "Offline pack created", description: "Content is now available for offline download." }); },
@@ -56,7 +56,9 @@ export function useOfflinePacks(classId?: string) {
     onError: (error: unknown) => { toast({ title: "Download failed", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" }); },
   });
 
-  return { packs: packs || [], isLoading, createPack: createMutation.mutate, downloadPack: downloadMutation.mutate, isCreating: createMutation.isPending, isDownloading: downloadMutation.isPending };
+  // INV-TRUTH-001: callers need the rejected read and a real retry; exposing
+  // only `packs || []` made an outage indistinguishable from no available packs.
+  return { packs: packs || [], isLoading, error, refetch, createPack: createMutation.mutate, downloadPack: downloadMutation.mutate, canDownload: offlineApi.OFFLINE_PACK_DOWNLOAD_AVAILABLE, isCreating: createMutation.isPending, isDownloading: downloadMutation.isPending };
 }
 
 // ============================================================================
@@ -70,7 +72,7 @@ export function useOfflinePacksForPage() {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["offline-packs", profile?.tenant_id],
-    queryFn: () => fetchPacksForPage(profile!.tenant_id!),
+    queryFn: fetchPacksForPage,
     enabled: !!profile?.tenant_id,
   });
 }
@@ -125,4 +127,3 @@ export function useCreatePackForPage(
     },
   });
 }
-

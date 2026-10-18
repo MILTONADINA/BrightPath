@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { QuotaStatus } from './entitlements.service';
@@ -8,6 +12,8 @@ import {
   resolveQuotaFallback,
 } from './entitlements-quota-limit.helper';
 import { incrementEntitlementUsage } from './entitlements-quota-usage.helper';
+import { canonicalQuotaKey, isSeatQuotaKey } from './quota-counter-key';
+import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class EntitlementsQuotaService {
@@ -23,32 +29,29 @@ export class EntitlementsQuotaService {
     counterKey: string,
     increment: number = 1,
   ): Promise<QuotaStatus> {
-    const response = await this.supabase
-      .getClient()
-      .rpc('check_quota_available', {
-        p_tenant_id: tenantId,
-        p_counter_key: counterKey,
-        p_increment: increment,
-      });
-
-    const { error } = response;
-    const data = response.data as QuotaStatus | null;
-
-    if (error) {
-      this.logger.warn(
-        `Quota RPC failed (${error.message}), using Prisma fallback`,
-      );
+    counterKey = canonicalQuotaKey(counterKey);
+    if (isSeatQuotaKey(counterKey)) {
       return this.checkQuotaFallback(tenantId, counterKey, increment);
     }
+    // INV-CONTRACT-008: check_quota_available exists in neither the applied
+    // schema nor any migration. The applied Prisma policy below is therefore
+    // canonical, not an error fallback hidden behind a guaranteed 404 RPC.
+    const status = await this.checkQuotaFallback(
+      tenantId,
+      counterKey,
+      increment,
+    );
 
-    return data!;
+    const { periodEnd } = await tenantLocalMonthInstantBounds(
+      this.prisma,
+      tenantId,
+    );
+    return { ...status, period_end: periodEnd.toISOString() };
   }
 
   /**
-   * The RPC does not exist in supabase/migrations, so this fallback is the
-   * de-facto implementation. It used to hardcode limit=100 for every tenant;
-   * it now resolves the tenant's REAL cap (tenants.max_students) and fails
-   * OPEN when no cap is configured — see entitlements-quota-limit.helper.ts.
+   * Resolve quota state exclusively from applied-schema data.
+   * Seat checks resolve the tenant's stored student/staff caps directly.
    */
   private checkQuotaFallback(
     tenantId: string,
@@ -66,13 +69,11 @@ export class EntitlementsQuotaService {
 
   /**
    * ENFORCEMENT entry point for creation paths: throws the canonical 403
-   * DomainException (QUOTA.STUDENTS_LIMIT / QUOTA.EXCEEDED) when the tenant's
+   * DomainException (QUOTA.STUDENTS_LIMIT / QUOTA.STAFF_LIMIT) when the tenant's
    * configured quota would be exceeded, resolves with the status otherwise.
    * A tenant with no configured cap fails OPEN and is never blocked.
-   * NOT CALLED BY ANY CREATION PATH (2026-07-26): wired in and reverted the
-   * same day, because tenants.max_students is `Int? @default(100)` so enforcing
-   * it blocks enrolment at every school. Kept ready for a real cap source —
-   * see MEGA_SWEEP_BACKLOG.md. Do not wire it to max_students again.
+   * Student/staff creation paths enforce the same caps inside their write
+   * transactions; this method remains the advisory/status entry point.
    */
   async enforceQuotaForCreate(
     tenantId: string,
@@ -108,25 +109,32 @@ export class EntitlementsQuotaService {
     counterKey: string,
     incrementBy: number = 1,
   ): Promise<void> {
+    try {
+      await this.incrementUsageRequired(tenantId, counterKey, incrementBy);
+    } catch {
+      // Existing post-operation metering callers remain best-effort. The
+      // dedicated API uses incrementUsageRequired so it never acknowledges loss.
+    }
+  }
+
+  incrementUsageRequired(
+    tenantId: string,
+    counterKey: string,
+    incrementBy: number = 1,
+  ): Promise<void> {
     return incrementEntitlementUsage(
       this.prisma,
       this.logger,
       tenantId,
-      counterKey,
+      canonicalQuotaKey(counterKey),
       incrementBy,
     );
   }
 
   async getCurrentUsage(tenantId: string, counterKey: string): Promise<number> {
-    const now = new Date();
-    const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const periodEnd = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      0,
-      23,
-      59,
-      59,
+    const { periodStart, periodEnd } = await tenantLocalMonthInstantBounds(
+      this.prisma,
+      tenantId,
     );
 
     const { data, error } = await this.supabase
@@ -139,13 +147,17 @@ export class EntitlementsQuotaService {
       .lte('period_end', periodEnd.toISOString())
       .maybeSingle();
 
-    if (error) return 0;
+    if (error) {
+      throw new ServiceUnavailableException(
+        'Quota usage is temporarily unavailable',
+      );
+    }
 
     const usageData = data as { count_value?: number } | null;
     return usageData?.count_value || 0;
   }
 
-  /** Checked insert (supabase-js never throws) — see helper for rationale. */
+  /** Best-effort write to the applied audit_logs contract. */
   logEntitlementDenial(
     tenantId: string,
     userId: string | null,
@@ -154,7 +166,7 @@ export class EntitlementsQuotaService {
     requestedAction?: string,
     metadata?: Record<string, unknown>,
   ): Promise<void> {
-    return insertEntitlementDenial(this.supabase.getClient(), this.logger, {
+    return insertEntitlementDenial(this.prisma, this.logger, {
       tenant_id: tenantId,
       user_id: userId,
       feature_key: featureKey,

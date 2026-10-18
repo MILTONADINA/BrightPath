@@ -6,10 +6,16 @@ import { CommunicationSettingsService } from './communication-settings.service';
 import { CommunicationRolePermissionsService } from './communication-role-permissions.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+
+type CommunicationSettingsRequest = Request & RoleScopedRequest;
 
 const req = (over: Record<string, unknown> = {}) =>
-  ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
+  ({
+    user: { tenant_id: 't-1', sub: 'u-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+    ...over,
+  }) as unknown as CommunicationSettingsRequest;
 
 describe('CommunicationSettingsController', () => {
   let controller: CommunicationSettingsController;
@@ -49,18 +55,20 @@ describe('CommunicationSettingsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('getSettings delegates with the caller tenant', async () => {
+  it('tenant-wide caller: getSettings delegates with the caller tenant', async () => {
     await controller.getSettings(req());
     expect(settings.getSettings).toHaveBeenCalledWith('t-1');
   });
 
   it('getInstitutionLevel delegates with the caller tenant', async () => {
-    const result = await controller.getInstitutionLevel(req());
+    const result = await controller.getInstitutionLevel(
+      req({ organizationScope: undefined }),
+    );
     expect(settings.getInstitutionLevel).toHaveBeenCalledWith('t-1');
     expect(result).toEqual({ institution_level: 'secondary' });
   });
 
-  it('saveSettings delegates + audits', async () => {
+  it('tenant-wide caller: saveSettings delegates + audits', async () => {
     await controller.saveSettings({ enable_sms: true }, req());
     expect(settings.saveSettings).toHaveBeenCalledWith('t-1', {
       enable_sms: true,
@@ -70,7 +78,7 @@ describe('CommunicationSettingsController', () => {
     );
   });
 
-  it('listPermissions + upsertPermission delegate', async () => {
+  it('tenant-wide caller: listPermissions + upsertPermission delegate', async () => {
     await controller.listPermissions(req());
     expect(permissions.list).toHaveBeenCalledWith('t-1');
     await controller.upsertPermission(
@@ -97,4 +105,33 @@ describe('CommunicationSettingsController', () => {
       controller.upsertPermission({ role: 'x' }, req({ user: {} })),
     ).toThrow(ForbiddenException);
   });
+
+  it.each([
+    ['school-scoped', { tenantWide: false, organizationIds: ['school-a'] }],
+    ['missing', undefined],
+  ])(
+    'rejects every tenant-global settings/permissions operation when organization scope is %s',
+    (_label, organizationScope) => {
+      const restricted = req({ organizationScope });
+      const operations = [
+        () => controller.getSettings(restricted),
+        () => controller.saveSettings({ enable_sms: true }, restricted),
+        () => controller.listPermissions(restricted),
+        () =>
+          controller.upsertPermission(
+            { role: 'teacher', can_send: true },
+            restricted,
+          ),
+      ];
+
+      for (const operation of operations) {
+        expect(operation).toThrow(ForbiddenException);
+      }
+      expect(settings.getSettings).not.toHaveBeenCalled();
+      expect(settings.saveSettings).not.toHaveBeenCalled();
+      expect(permissions.list).not.toHaveBeenCalled();
+      expect(permissions.upsert).not.toHaveBeenCalled();
+      expect(audit.log).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -5,7 +5,7 @@ import {
 } from "@/lib/api/student-import";
 import { useToast } from "@/hooks/useToast";
 
-import { exportAOAToExcel } from "@/lib/excel-utils";
+import { downloadWorkbook } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
@@ -86,7 +86,7 @@ export function useStudentImportTemplates() {
         prodConsole.warn("Could not add class dropdown:", error);
       }
 
-      await exportAOAToExcel(data, "students_template", "Students");
+      await downloadWorkbook(workbook, "students_template.xlsx");
     } else {
       const csv = data.map((row) => row.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });

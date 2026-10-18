@@ -14,7 +14,12 @@ import {
   ApiTags,
   ApiOperation,
   ApiConsumes,
+  ApiBody,
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiExtraModels,
+  ApiOkResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import {
   DocumentsUploadService,
@@ -26,6 +31,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
+import {
+  DocumentDownloadResponseDto,
+  DocumentResponseDto,
+} from './dto/document-response.dto';
 
 const WRITE_ROLES = [
   UserRole.ADMIN,
@@ -52,7 +61,16 @@ export class DocumentsUploadController {
   @Roles(...WRITE_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
+  @ApiExtraModels(CreateDocumentDto)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
   @ApiOperation({ summary: 'Upload a file to storage and return its URL' })
+  @ApiOkResponse({ type: DocumentDownloadResponseDto })
   uploadFile(
     @UploadedFile() file: UploadedFileLike | undefined,
     @Req() req: AuthenticatedRequest,
@@ -65,7 +83,20 @@ export class DocumentsUploadController {
   @Roles(...WRITE_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      allOf: [
+        { $ref: getSchemaPath(CreateDocumentDto) },
+        {
+          type: 'object',
+          required: ['file'],
+          properties: { file: { type: 'string', format: 'binary' } },
+        },
+      ],
+    },
+  })
   @ApiOperation({ summary: 'Create a document (multipart upload + metadata)' })
+  @ApiCreatedResponse({ type: DocumentResponseDto })
   create(
     @UploadedFile() file: UploadedFileLike | undefined,
     @Body() dto: CreateDocumentDto,

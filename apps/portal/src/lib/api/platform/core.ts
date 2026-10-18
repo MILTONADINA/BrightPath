@@ -4,25 +4,34 @@
 
 import { backendApi } from '../backend-api-client';
 import type {
-  PlatformStats, Tenant, SupportTicket, SubscriptionPlan,
-  AuditLogEntry, ScheduledJob, TransferRequest,
+  PlatformStats, Tenant, SupportTicket, SupportTicketPage, SubscriptionPlan,
+  AuditLogEntry, SecurityAuditEvent, ScheduledJob, TransferRequest,
   ReviewTransferRequestPayload, ReviewTransferRequestResponse,
-  TenantSubscription, UpsertTenantSubscriptionPayload, RateLimitConfig,
+  TenantSubscription, UpsertTenantSubscriptionPayload,
   TenantAnalyticsComparisonRow,
   PlatformRevenueTotal,
 } from './types';
+import type { UpsertSubscriptionPlanInput } from '../financial/subscription-management';
 import { PlanTemplate } from "@/types/common";
+import { fetchBoundedRows } from '../bounded-rows';
+import { fetchAllPlatformTenantRows } from './tenant-pages';
+import {
+  normalizePlanTemplates,
+  normalizePlatformRevenue,
+  normalizePlatformStats,
+  normalizeSubscriptionPlans,
+  normalizeTenantAnalyticsComparison,
+} from './core-money-response';
 
 // Dashboard
 export async function fetchPlatformStats(): Promise<PlatformStats> {
-    const { data } = await backendApi.get<PlatformStats>('/platform/stats');
-    return data;
+    const { data } = await backendApi.get<unknown>('/platform/stats');
+    return normalizePlatformStats(data);
 }
 
 // Tenant Management
 export async function fetchTenants(): Promise<Tenant[]> {
-    const { data } = await backendApi.get<Tenant[]>('/platform/tenants');
-    return data;
+    return fetchAllPlatformTenantRows<Tenant>();
 }
 
 export async function fetchTenantById(id: string): Promise<Tenant | null> {
@@ -40,8 +49,8 @@ export async function fetchTenantAnalytics(tenantId: string) {
 }
 
 export async function fetchTenantAnalyticsComparison(): Promise<TenantAnalyticsComparisonRow[]> {
-    const { data } = await backendApi.get<TenantAnalyticsComparisonRow[]>('/platform/tenants/analytics-comparison');
-    return Array.isArray(data) ? data : [];
+    const { data } = await backendApi.get<unknown>('/platform/tenants/analytics-comparison');
+    return normalizeTenantAnalyticsComparison(data);
 }
 
 export async function fetchTenantCountsByLevel(): Promise<Record<string, number>> {
@@ -51,27 +60,37 @@ export async function fetchTenantCountsByLevel(): Promise<Record<string, number>
 
 // Subscription & Billing
 export async function fetchSubscriptionPlans(): Promise<SubscriptionPlan[]> {
-    const { data } = await backendApi.get<SubscriptionPlan[]>('/platform/subscription-plans');
-    return data;
+    const { data } = await backendApi.get<unknown>('/platform/subscription-plans');
+    return normalizeSubscriptionPlans(data);
 }
 
-export async function upsertSubscriptionPlan(plan: Partial<SubscriptionPlan>) {
+// UpsertSubscriptionPlanDto — NOT the SubscriptionPlan read row. It whitelists
+// { id?, name, tier, monthly_price, yearly_price } only, and both prices are
+// @IsExactMoney decimal STRINGS: a JSON number is rejected with 400
+// (INV-MONEY-002). The canonical input type lives with the other writer of this
+// route so the two cannot drift apart.
+export async function upsertSubscriptionPlan(plan: UpsertSubscriptionPlanInput) {
     await backendApi.post('/platform/subscription-plans', plan);
 }
 
 // Returns a currency-qualified total, not a bare number: the endpoint used to
 // sum payments.amount across tenants billing in different currencies.
 export async function fetchPlatformRevenue(startDate: string, endDate: string): Promise<PlatformRevenueTotal> {
-    const { data } = await backendApi.get<PlatformRevenueTotal>('/platform/revenue', {
+    const { data } = await backendApi.get<unknown>('/platform/revenue', {
         params: { startDate, endDate }
     });
-    return data;
+    return normalizePlatformRevenue(data);
 }
 
 // Support Tickets
-export async function fetchSupportTickets(status?: string): Promise<SupportTicket[]> {
-    const { data } = await backendApi.get<SupportTicket[]>('/platform/support-tickets', {
-        params: { status }
+export async function fetchSupportTickets(params: {
+    status?: string;
+    search?: string;
+    after?: string;
+    limit?: number;
+} = {}): Promise<SupportTicketPage> {
+    const { data } = await backendApi.get<SupportTicketPage>('/platform/support-tickets', {
+        params
     });
     return data;
 }
@@ -95,11 +114,27 @@ export async function fetchPlatformAuditLogs(limit = 100): Promise<AuditLogEntry
     return data;
 }
 
-export async function fetchSecurityAuditLogs(limit = 100) {
-    const { data } = await backendApi.get<AuditLogEntry[]>('/platform/audit-logs/security', {
-        params: { limit }
-    });
-    return data;
+/**
+ * Ceiling on security-event rows materialised into the browser (INV-TRUTH-006).
+ *
+ * `/platform/audit-logs/security` takes only `PlatformPaginationQueryDto`
+ * (limit + after) — there is no date predicate that could bound the walk, and
+ * the trail is platform-wide and tenant-independent. `pageSize` below is a PAGE
+ * size, not a row budget (callers such as `useSecurityAuditLogs(limit)` pass
+ * their "limit" straight into it), so without this ceiling one page mount walks
+ * the entire security history into one array.
+ */
+export const SECURITY_AUDIT_MAX_ROWS = 5000;
+
+export async function fetchSecurityAuditLogs(pageSize = 100): Promise<SecurityAuditEvent[]> {
+    return fetchBoundedRows<SecurityAuditEvent>(
+        'The platform security audit trail',
+        SECURITY_AUDIT_MAX_ROWS,
+        (after) =>
+            backendApi.get<SecurityAuditEvent[]>('/platform/audit-logs/security', {
+                params: { limit: pageSize, ...(after ? { after } : {}) }
+            })
+    );
 }
 
 // Scheduled Jobs
@@ -113,8 +148,15 @@ export async function updateScheduledJob(id: string, job: Partial<ScheduledJob>)
 }
 
 // System Health
-export async function fetchSystemHealth() {
-    const { data } = await backendApi.get<{ database: string; storage: string; functions: string; lastChecked: string }>('/platform/system/health');
+export interface PlatformSystemHealth {
+    database: string;
+    storage: string;
+    functions: string;
+    lastChecked: string;
+}
+
+export async function fetchSystemHealth(): Promise<PlatformSystemHealth> {
+    const { data } = await backendApi.get<PlatformSystemHealth>('/platform/system/health');
     return data;
 }
 
@@ -126,12 +168,28 @@ export async function fetchLiveActivityFeed(limit = 50) {
 }
 
 // Transfer Requests
+/**
+ * Ceiling on transfer-request rows materialised per status (INV-TRUTH-006).
+ * `reviewed` is an append-only history with no date predicate on the endpoint,
+ * so the exhaustive walk needs a bound it cannot exceed.
+ */
+export const TRANSFER_REQUEST_MAX_ROWS = 5000;
+
 export async function fetchTransferRequests(): Promise<TransferRequest[]> {
-    const { data } = await backendApi.get('/platform/transfer-requests');
-    // backendApi unwraps {success,data}; tolerate a paginated {data,meta} body too.
-    return Array.isArray(data)
-        ? (data as TransferRequest[])
-        : (((data as { data?: TransferRequest[] })?.data) ?? []);
+    const fetchStatus = (status: 'pending' | 'reviewed') =>
+        fetchBoundedRows<TransferRequest>(
+            `The ${status} transfer-request list`,
+            TRANSFER_REQUEST_MAX_ROWS,
+            (after) =>
+                backendApi.get<TransferRequest[]>('/platform/transfer-requests', {
+                    params: { limit: 100, status, ...(after ? { after } : {}) }
+                })
+        );
+    const [pending, reviewed] = await Promise.all([
+        fetchStatus('pending'),
+        fetchStatus('reviewed')
+    ]);
+    return [...pending, ...reviewed];
 }
 
 export async function reviewTransferRequest(
@@ -164,19 +222,8 @@ export async function upsertTenantSubscription(
 
 // Plans
 export async function fetchAllPlans(): Promise<PlanTemplate[]> {
-  const { data } = await backendApi.get<PlanTemplate[]>('/platform/plans');
-  return data;
-}
-
-// Rate Limits
-export async function fetchRateLimitConfigs(): Promise<RateLimitConfig[]> {
-  const { data } = await backendApi.get<RateLimitConfig[]>('/platform/rate-limits');
-  return data;
-}
-
-export async function updateRateLimitConfig(id: string, config: Partial<RateLimitConfig>): Promise<RateLimitConfig> {
-  const { data } = await backendApi.patch<RateLimitConfig>(`/platform/rate-limits/${id}`, config);
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/plans');
+  return normalizePlanTemplates(data);
 }
 
 // Platform Layout

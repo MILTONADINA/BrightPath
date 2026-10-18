@@ -86,7 +86,7 @@ export class PlatformRevenueService {
       subscription_plan:
         t.tenant_subscription?.plan_catalog?.display_name ?? null,
       student_count: countByTenant.get(t.id) ?? 0,
-      status: t.status,
+      status: String(t.status).toLowerCase(),
       created_date: toIso(t.created_at),
     }));
   }

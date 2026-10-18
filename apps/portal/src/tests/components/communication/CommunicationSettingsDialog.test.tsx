@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,7 +10,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -25,8 +25,18 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.f
 // Defining these ONCE keeps every render's reference identical, as in production.
 const commMocks = vi.hoisted(() => ({
   settings: { require_approval: false },
-  settingsResult: { data: undefined as { require_approval: boolean } | undefined },
-  permissionsResult: { data: [] as unknown[] },
+  settingsResult: {
+    data: undefined as { require_approval: boolean } | undefined,
+    isLoading: false,
+    error: null as Error | null,
+    refetch: vi.fn(),
+  },
+  permissionsResult: {
+    data: [] as unknown[],
+    isLoading: false,
+    error: null as Error | null,
+    refetch: vi.fn(),
+  },
   allowedRecipientsResult: { data: [] as unknown[] },
   updateSettingsResult: { mutateAsync: vi.fn(), isPending: false },
   updatePermissionResult: { mutate: vi.fn(), isPending: false },
@@ -95,6 +105,15 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('CommunicationSettingsDialog', () => {
+  beforeEach(() => {
+    commMocks.settingsResult.data = commMocks.settings;
+    commMocks.settingsResult.isLoading = false;
+    commMocks.settingsResult.error = null;
+    commMocks.permissionsResult.data = [];
+    commMocks.permissionsResult.isLoading = false;
+    commMocks.permissionsResult.error = null;
+  });
+
   it('renders nothing when open is false', () => {
     const { container } = wrap(<CommunicationSettingsDialog open={false} onOpenChange={vi.fn()} />);
     expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
@@ -133,5 +152,20 @@ describe('CommunicationSettingsDialog', () => {
   it('shows Require Global Approval label', () => {
     wrap(<CommunicationSettingsDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText('Require Global Approval')).toBeTruthy();
+  });
+
+  it('shows unavailable instead of editable defaults when a settings read fails', async () => {
+    commMocks.settingsResult.data = undefined;
+    commMocks.settingsResult.error = new Error('settings read failed');
+    wrap(<CommunicationSettingsDialog open={true} onOpenChange={vi.fn()} />);
+    expect(await screen.findByText('Communication settings unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Require Global Approval')).toBeNull();
+    expect(screen.getByText('Save Global Settings')).toBeDisabled();
+  });
+
+  it('labels missing permission rows as unconfigured rather than disabled false switches', async () => {
+    wrap(<CommunicationSettingsDialog open={true} onOpenChange={vi.fn()} />);
+    expect((await screen.findAllByText('Not configured — system defaults apply')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Can Send')).toBeNull();
   });
 });

@@ -10,7 +10,12 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    roles: [],
+    hasRole: () => false,
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -23,18 +28,30 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 
+vi.mock('@/lib/utils', () => ({
+  formatCurrency: (amount: unknown, currency: string) =>
+    `${currency} ${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(amount))}`,
+}));
+
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [
-      { id: 'tpl-1', name: 'Professional', pricing: { base_monthly: 5000 } },
-      { id: 'tpl-2', name: 'Enterprise', pricing: { base_monthly: 15000 } },
-    ] }),
+    get: vi.fn().mockResolvedValue({
+      data: {
+        items: [
+          { id: 'tpl-1', name: 'Professional', pricing: { base_monthly: 5000, currency: 'USD' } },
+          { id: 'tpl-2', name: 'Enterprise', pricing: { base_monthly: 15000 } },
+        ],
+        total: 2,
+        hasMore: false,
+        nextCursor: null,
+      },
+    }),
     post: vi.fn().mockResolvedValue({ data: {} }),
   },
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  Dialog: ({ children, open }: any) => (open ? <div data-testid="dialog">{children}</div> : null),
   DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <div data-testid="dialog-title">{children}</div>,
@@ -44,12 +61,18 @@ vi.mock('@/components/ui/dialog', () => ({
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled, ...props }: any) => (
-    <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
+    <button onClick={onClick} disabled={disabled} {...props}>
+      {children}
+    </button>
   ),
 }));
 
 vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, htmlFor, ...props }: any) => <label htmlFor={htmlFor} {...props}>{children}</label>,
+  Label: ({ children, htmlFor, ...props }: any) => (
+    <label htmlFor={htmlFor} {...props}>
+      {children}
+    </label>
+  ),
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
@@ -68,7 +91,11 @@ vi.mock('@/components/ui/textarea', () => ({
 vi.mock('@/components/ui/select', () => ({
   Select: ({ children, value, onValueChange }: any) => (
     <div data-testid="select" data-value={value}>
-      <select value={value} onChange={(e) => onValueChange?.(e.target.value)} data-testid="select-native">
+      <select
+        value={value}
+        onChange={(e) => onValueChange?.(e.target.value)}
+        data-testid="select-native"
+      >
         {children}
       </select>
     </div>
@@ -80,7 +107,11 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, variant, ...props }: any) => <span data-testid="badge" data-variant={variant} {...props}>{children}</span>,
+  Badge: ({ children, variant, ...props }: any) => (
+    <span data-testid="badge" data-variant={variant} {...props}>
+      {children}
+    </span>
+  ),
 }));
 
 import { UpgradeRequestDialog } from '@/components/settings/UpgradeRequestDialog';
@@ -88,12 +119,19 @@ import { backendApi } from '@/lib/backend-api';
 
 const postMock = backendApi.post as unknown as ReturnType<typeof vi.fn>;
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 describe('UpgradeRequestDialog', () => {
-  beforeEach(() => { postMock.mockClear(); });
+  beforeEach(() => {
+    postMock.mockClear();
+  });
   it('does not render when open is false', () => {
     wrap(<UpgradeRequestDialog open={false} onOpenChange={vi.fn()} currentPlan={null} />);
     expect(screen.queryByTestId('dialog')).toBeNull();
@@ -180,6 +218,21 @@ describe('UpgradeRequestDialog', () => {
     expect(screen.getByTestId('select')).toBeTruthy();
   });
 
+  it('shows a retryable plan-list failure instead of a false empty selector', async () => {
+    vi.mocked(backendApi.get).mockRejectedValueOnce(new Error('offline'));
+    wrap(<UpgradeRequestDialog open={true} onOpenChange={vi.fn()} currentPlan={null} />);
+    expect(await screen.findByText('Plan list unavailable')).toBeTruthy();
+    expect(screen.getByText('Retry')).toBeTruthy();
+    expect(screen.queryByText('No plans available')).toBeNull();
+  });
+
+  it('uses each pricing row currency and surfaces an omitted unit as unknown', async () => {
+    wrap(<UpgradeRequestDialog open={true} onOpenChange={vi.fn()} currentPlan={null} />);
+    expect(await screen.findByText('- USD 5,000/mo')).toBeTruthy();
+    expect(screen.getByText('- Currency unavailable')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('KES');
+  });
+
   it('POSTs only DTO-whitelisted fields (no organization_id/requested_by/status)', async () => {
     wrap(<UpgradeRequestDialog open={true} onOpenChange={vi.fn()} currentPlan={null} />);
     const textarea = screen.getByPlaceholderText(/Tell us what features/);
@@ -214,6 +267,7 @@ describe('UpgradeRequestDialog', () => {
 
   it('sends a real template UUID when a concrete plan is selected', async () => {
     wrap(<UpgradeRequestDialog open={true} onOpenChange={vi.fn()} currentPlan={null} />);
+    await screen.findByText('- USD 5,000/mo');
     fireEvent.change(screen.getByTestId('select-native'), { target: { value: 'tpl-1' } });
     const textarea = screen.getByPlaceholderText(/Tell us what features/);
     fireEvent.change(textarea, { target: { value: 'Upgrade me' } });

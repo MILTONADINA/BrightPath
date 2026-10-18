@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, act } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, act, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,11 +9,14 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/components/ui/skeleton', () => ({
   Skeleton: ({ children, ...props }: any) => <div data-testid="skeleton" {...props}>{children}</div>
@@ -74,9 +77,19 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TeacherAssessments', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     const { container } = wrap(<TeacherAssessments />);
     expect(container).toBeTruthy();
+  });
+
+  it('opens with assessments.due_date on the tenant day (INV-TIME-001)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    const { getByText } = wrap(<TeacherAssessments />);
+    fireEvent.click(getByText('Create Assessment'));
+    expect(capturedFormData.date).toBe('2026-08-22');
   });
 
   it('sends term_id as undefined (not empty string) when no current term exists', async () => {

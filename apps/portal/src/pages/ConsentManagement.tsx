@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 const channelConfig: Record<
   MessageChannel,
@@ -47,7 +48,7 @@ export default function ConsentManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: consents, isLoading } = useQuery({
+  const { data: consents, isLoading, error, refetch } = useQuery({
     queryKey: ["consents", user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
@@ -110,6 +111,9 @@ export default function ConsentManagement() {
       });
     },
   });
+
+  // INV-TRUTH-001: an unreadable consent record must not become editable opt-out defaults.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

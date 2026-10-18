@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiBearerAuth,
   ApiParam,
+  ApiProperty,
+  ApiPropertyOptional,
 } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,11 +25,18 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { MessageOptInsService, OptInChannel } from './message-opt-ins.service';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  listConfiguredMessageChannels,
+  MessageChannelView,
+} from './message-channel-registry.helper';
 
 class UpdateOptInDto {
+  @ApiProperty({ enum: ['sms', 'whatsapp', 'push'] })
   @IsEnum(['sms', 'whatsapp', 'push'])
   channelType!: OptInChannel;
 
+  @ApiPropertyOptional({ type: Boolean })
   @IsOptional()
   @IsBoolean()
   optedIn?: boolean;
@@ -36,9 +45,8 @@ class UpdateOptInDto {
 /**
  * MessagePrefsController — messaging channel registry & per-user opt-ins.
  *
- * Opt-ins are now backed by the message_opt_ins table; the channel registry
- * still returns an empty list (no message_channels table). Reads/writes are
- * tenant-scoped via the caller's JWT.
+ * Opt-ins are backed by message_opt_ins; the registry projects safe metadata
+ * from the canonical SMS, WhatsApp and email integration stores.
  */
 @ApiTags('Message Preferences')
 @ApiBearerAuth('supabase-jwt')
@@ -46,7 +54,10 @@ class UpdateOptInDto {
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles()
 export class MessagePrefsController {
-  constructor(private readonly optIns: MessageOptInsService) {}
+  constructor(
+    private readonly optIns: MessageOptInsService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   /**
    * Messaging consent is self-service: a user may only read/write their own
@@ -60,9 +71,11 @@ export class MessagePrefsController {
 
   @Get('channels')
   @ApiOperation({ summary: 'List messaging channels for the tenant' })
-  @ApiResponse({ status: 200, description: 'Channels (empty until backed)' })
-  listChannels(): unknown[] {
-    return [];
+  @ApiResponse({ status: 200, description: 'Configured channel metadata' })
+  listChannels(
+    @CurrentUser() user: { sub: string },
+  ): Promise<MessageChannelView[]> {
+    return listConfiguredMessageChannels(this.prisma, user.sub);
   }
 
   @Get('opt-ins/:userId')

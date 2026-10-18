@@ -1,6 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  resolveTenantCalendarDateInput,
+  resolveTenantLocalDate,
+} from '../common/tenant-timezone.util';
 import { applyActiveTransition } from './enrollment-status-guard';
 import { EnrollmentUpdateInput } from './enrollment-update-input';
 
@@ -40,15 +43,22 @@ export async function applyEnrollmentUpdate(
       });
     }
     if (updates.status === 'withdrawn') {
+      const withdrawnAt = updates.withdrawal_date
+        ? (
+            await resolveTenantCalendarDateInput(
+              prisma,
+              tenantId,
+              updates.withdrawal_date,
+            )
+          ).toISOString()
+        : new Date().toISOString();
       // The portal uses this PATCH path for withdrawal. Persist its optional
       // reason/date instead of returning 200 while silently discarding them.
       return applyActiveTransition(prisma, tenantId, id, {
         status: 'withdrawn',
         transfer_details: {
           withdrawal_reason: updates.withdrawal_reason ?? 'Not specified',
-          withdrawn_at: updates.withdrawal_date
-            ? new Date(updates.withdrawal_date).toISOString()
-            : new Date().toISOString(),
+          withdrawn_at: withdrawnAt,
         },
       });
     }

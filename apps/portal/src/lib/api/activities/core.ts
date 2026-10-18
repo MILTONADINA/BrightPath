@@ -127,6 +127,6 @@ export async function recordSessionAttendance(sessionId: string, attendees: Arra
 // ============================================================================
 
 export async function getActivityStats(): Promise<ActivityStats> {
-  const { data } = await backendApi.get<ActivityStats>('/activities/stats');
+  const { data } = await backendApi.get<ActivityStats>('/activities/stats/overview');
   return data;
 }

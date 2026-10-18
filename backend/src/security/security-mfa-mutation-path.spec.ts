@@ -14,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Security2faController } from './security-2fa.controller';
 import { Security2faService } from './security-2fa.service';
 import { SecurityService } from './security.service';
+import { deriveAppliedMfaFactorVersion } from '../auth/user-mfa-version-fallback.helper';
 
 const JWT_SECRET = 'mfa-mutation-path-secret';
 const SUPABASE_URL = 'https://mfa-mutation-path.supabase.co';
@@ -132,12 +133,24 @@ describe('MFA mutation HTTP guard path', () => {
   });
 
   it('allows rotation after this exact session completes MFA', async () => {
+    const updatedAt = new Date('2026-07-01T00:00:00.000Z');
+    const version = deriveAppliedMfaFactorVersion(
+      'factor-1',
+      'cipher-factor-1',
+      updatedAt,
+    );
     prisma.user_mfa.findFirst.mockResolvedValue({
       id: 'factor-1',
+      secret_encrypted: 'cipher-factor-1',
       verified_at: new Date('2026-07-01T00:00:00.000Z'),
+      updated_at: updatedAt,
     });
     prisma.user_sessions.findFirst.mockResolvedValue({
-      device_info: { mfa_verified_at: '2026-07-02T00:00:00.000Z' },
+      device_info: {
+        mfa_verified_at: '2026-07-02T00:00:00.000Z',
+        mfa_factor_id: 'factor-1',
+        mfa_factor_version: version,
+      },
     });
 
     await request(app.getHttpServer())

@@ -4,6 +4,12 @@
 **Phase**: Validation & Testing (Phase 3)  
 **Tester**: _____________
 
+> **Historical checklist / current release gate:** no production profile is
+> approved and ADR-007 remains Proposed. Do not deploy or invoke hosted email,
+> auth, payment, webhook or other Edge business flows from this checklist. The
+> only current hosted expectation is the reviewed containment `503`; functional
+> scenarios resume only under an explicitly approved release profile.
+
 ---
 
 ## Overview
@@ -79,17 +85,15 @@ This document provides a comprehensive manual testing checklist for all Phase 1 
 
 ### 1.4 Email Service Integration
 
-- [ ] Check `.env` for `RESEND_API_KEY`
-- [ ] Deploy edge function: `npx supabase functions deploy send-verification-email`
-- [ ] Test email delivery:
-  - [ ] Sign up with real email address
-  - [ ] Verify email arrives within 30 seconds
-  - [ ] Check email formatting is correct
-  - [ ] 6-digit code is clearly visible
-  - [ ] Branding looks professional
-- [ ] Test edge function logs for errors
+- [ ] Do not provision/read a real provider key for this no-profile check
+- [ ] Complete the exact containment deployment/orphan receipts in
+      `docs/OWNER_ACTIONS.md`
+- [ ] Confirm a non-effectful hosted request returns
+      `503 EDGE_RELEASE_AUTHORITY_UNAVAILABLE` without handler CORS headers
+- [ ] Confirm provider logs contain no email attempt caused by that request
 
-**Expected Result**: Emails are delivered successfully
+**Expected Result**: No email handler or provider is invoked. Delivery testing
+is pending an accepted ADR-007 envelope and owner-approved profile.
 
 ---
 

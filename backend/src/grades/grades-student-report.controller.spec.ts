@@ -39,12 +39,20 @@ describe('GradesStudentReportController', () => {
 
   it('gradeCard delegates with caller + studentId', async () => {
     await controller.studentGradeCard('stu-1', req);
-    expect(report.gradeCard).toHaveBeenCalledWith('user-1', 'stu-1');
+    expect(report.gradeCard).toHaveBeenCalledWith('user-1', 'stu-1', false, {
+      userId: 'user-1',
+      roles: [],
+    });
   });
 
   it('subjectPerformance delegates with caller + studentId', async () => {
     await controller.studentSubjectPerformance('stu-1', req);
-    expect(report.subjectPerformance).toHaveBeenCalledWith('user-1', 'stu-1');
+    expect(report.subjectPerformance).toHaveBeenCalledWith(
+      'user-1',
+      'stu-1',
+      false,
+      { userId: 'user-1', roles: [] },
+    );
   });
 
   it('studentStats delegates with caller + studentId + termId', async () => {
@@ -53,6 +61,8 @@ describe('GradesStudentReportController', () => {
       'user-1',
       'stu-1',
       'term-1',
+      false,
+      { userId: 'user-1', roles: [] },
     );
   });
 
@@ -62,6 +72,8 @@ describe('GradesStudentReportController', () => {
       'user-1',
       'stu-1',
       undefined,
+      false,
+      { userId: 'user-1', roles: [] },
     );
   });
 });

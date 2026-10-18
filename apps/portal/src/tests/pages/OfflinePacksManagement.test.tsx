@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -21,12 +21,17 @@ const mockDownload = vi.fn();
 let mockPacks: any[] = [];
 let mockCourses: any[] = [];
 let mockDepartments: any[] = [];
+const readFailures = vi.hoisted(() => ({ packs: null as Error | null, courses: null as Error | null, departments: null as Error | null }));
 vi.mock('@/hooks/useOfflinePacks', () => ({
-  useOfflinePacksForPage: () => ({ data: mockPacks }),
-  useCoursesForPacks: () => ({ data: mockCourses }),
-  useDepartmentsForPacks: () => ({ data: mockDepartments }),
+  useOfflinePacksForPage: () => ({ data: mockPacks, error: readFailures.packs, refetch: vi.fn() }),
+  useCoursesForPacks: () => ({ data: mockCourses, error: readFailures.courses, refetch: vi.fn() }),
+  useDepartmentsForPacks: () => ({ data: mockDepartments, error: readFailures.departments, refetch: vi.fn() }),
   useCreatePackForPage: () => ({ mutate: vi.fn(), isPending: false }),
-  useOfflinePacks: () => ({ downloadPack: mockDownload, isDownloading: false }),
+  useOfflinePacks: () => ({ downloadPack: mockDownload, canDownload: false, isDownloading: false }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: any) => <div data-testid="packs-error">{title}</div>,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -79,6 +84,9 @@ describe('OfflinePacksManagement', () => {
     mockPacks = [];
     mockCourses = [];
     mockDepartments = [];
+    readFailures.packs = null;
+    readFailures.courses = null;
+    readFailures.departments = null;
   });
 
   it('renders without crashing', () => {
@@ -86,13 +94,13 @@ describe('OfflinePacksManagement', () => {
     expect(container).toBeTruthy();
   });
 
-  it('wires the per-pack Download button to downloadPack (R9-29)', () => {
+  it('does not advertise an analytics-only call as a content download', () => {
     mockPacks = [{ id: 'pack-1', name: 'Math T1', description: 'd', size_bytes: 1024 }];
     wrap(<OfflinePacksManagement />);
-    const downloadBtn = screen.getByText('Download').closest('button')!;
+    const downloadBtn = screen.getByText('Content download unavailable').closest('button')!;
     fireEvent.click(downloadBtn);
-    expect(mockDownload).toHaveBeenCalledTimes(1);
-    expect(mockDownload.mock.calls[0][0]).toMatchObject({ packId: 'pack-1' });
+    expect(downloadBtn).toBeDisabled();
+    expect(mockDownload).not.toHaveBeenCalled();
   });
 
   it('renders course and department dropdown options from the reference hooks (R10-16)', () => {
@@ -110,5 +118,13 @@ describe('OfflinePacksManagement', () => {
     expect(screen.getByText('Science')).toBeTruthy();
     expect(screen.getByText('Sciences')).toBeTruthy();
     expect(screen.getByText('Humanities')).toBeTruthy();
+  });
+
+  it.each(['packs', 'courses', 'departments'] as const)('renders an error instead of empty pack content when %s rejects', (read) => {
+    readFailures[read] = new Error('offline');
+    wrap(<OfflinePacksManagement />);
+    expect(screen.getByTestId('packs-error')).toHaveTextContent('Failed to load offline packs');
+    expect(screen.queryByText('No offline packs yet')).toBeNull();
+    expect(screen.queryByText('Create Pack')).toBeNull();
   });
 });

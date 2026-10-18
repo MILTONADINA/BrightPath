@@ -1,68 +1,17 @@
 /**
- * Maintenance Mode and HOD Audit hooks
+ * HOD audit hooks
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import {
-  fetchMaintenanceConfig,
-  saveMaintenanceConfig,
   fetchOrphanedHODs,
   fetchDepartmentsForAudit,
   assignHodToDepartment,
-  type MaintenanceConfig,
 } from "@/lib/api/platform";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
-
-// ============================================================================
-// MAINTENANCE MODE HOOKS
-// ============================================================================
-
-export function useMaintenanceConfig() {
-  return useQuery({
-    queryKey: ["maintenance-mode"],
-    queryFn: fetchMaintenanceConfig,
-  });
-}
-
-export function useSaveMaintenanceConfig() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (config: MaintenanceConfig) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "manage", "maintenance");
-
-      await saveMaintenanceConfig(config);
-
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: "maintenance.updated",
-        entityType: "platform_config",
-        entityId: "maintenance",
-        details: { enabled: config.enabled },
-      });
-
-      return config;
-    },
-    onSuccess: (_, config) => {
-      queryClient.invalidateQueries({ queryKey: ["maintenance-mode"] });
-      toast.success(
-        config.enabled
-          ? "Maintenance mode enabled"
-          : "Maintenance mode disabled"
-      );
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to update: ${error.message}`);
-    },
-  });
-}
 
 // ============================================================================
 // HOD AUDIT HOOKS

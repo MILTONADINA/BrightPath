@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ---------- mocks ----------
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signOut: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock('@/integrations/supabase/client', () => ({
   },
 }));
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import {
   signInWithOAuth,
   resetPasswordForEmail,
@@ -199,13 +199,22 @@ describe('authService', () => {
       expect(result.user.id).toBe('u1');
     });
 
-    it('throws on invalid credentials', async () => {
+    it('maps resolved provider detail to the stable credential failure', async () => {
       auth.signInWithPassword.mockResolvedValueOnce({
         data: null,
-        error: new Error('Invalid login credentials'),
+        error: new Error('User not found'),
       });
       await expect(signInWithPassword('user@test.com', 'wrong')).rejects.toThrow(
-        'Invalid login credentials'
+        'Invalid email or password'
+      );
+    });
+
+    it('maps a thrown provider diagnostic to the same stable failure', async () => {
+      auth.signInWithPassword.mockRejectedValueOnce(
+        new Error('account disabled: internal diagnostic'),
+      );
+      await expect(signInWithPassword('user@test.com', 'wrong')).rejects.toThrow(
+        'Invalid email or password',
       );
     });
   });

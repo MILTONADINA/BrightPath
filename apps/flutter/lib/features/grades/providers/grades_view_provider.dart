@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/self_scope.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/auth/role_implications.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/offline_error.dart';
 import '../data/grades_cache.dart';
-import 'grade_base_versions.dart' show unwrapPaginatedGradeList;
+import '../domain/grade_numeric_values.dart';
+import 'grade_history_pager.dart';
 
 /// Roles permitted on the staff grade list (`GET /grades`).
 /// Mirrors the backend @Roles on that route — anything outside this set would
@@ -35,7 +37,7 @@ final gradesProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final api = ref.read(apiClientProvider);
   final auth = ref.watch(authProvider);
-  final roles = auth.roles;
+  final roles = expandRoleImplications(auth.roles);
   final userId = auth.user?.id;
   final tenantId = auth.tenantId;
   final dao = ref.read(gradesDaoProvider);
@@ -69,7 +71,7 @@ final gradesProvider =
     // results, not the generic grades error that the network-only path showed.
     if (tenantId != null && feedScope != null && isOfflineDioError(error)) {
       final cached = await readCachedGrades(dao, tenantId, feedScope);
-      if (cached != null) return cached.rows;
+      if (cached != null) return cached.rows.map(flattenGrade).toList();
     }
     rethrow;
   }
@@ -84,30 +86,27 @@ Future<List<Map<String, dynamic>>> _fetchGrades({
 }) async {
   // Staff (and not also a student/parent): recent grades across the tenant.
   if (isStaff) {
-    final response =
-        await api.get<dynamic>('/grades', queryParameters: {'limit': 100});
-    // GET /grades returns {data, meta} which the global interceptor wraps
-    // again — rows live at body.data.data.
-    return unwrapPaginatedGradeList(response.data)
-        .whereType<Map<String, dynamic>>()
-        .map(flattenGrade)
-        .toList();
+    final rows = await fetchAllGradeHistoryPages(api, '/grades');
+    return rows.map(flattenGrade).toList();
   }
   if (userId == null) return const <Map<String, dynamic>>[];
 
   if (isStudent) {
     final studentId = await resolveOwnStudentId(api, userId);
     if (studentId == null) return const <Map<String, dynamic>>[];
-    final response = await api.get<dynamic>('/grades/student/$studentId');
-    return unwrapList(response.data).map(flattenGrade).toList();
+    final rows = await fetchAllGradeHistoryPages(
+      api,
+      '/grades/student/$studentId',
+    );
+    return rows.map(flattenGrade).toList();
   }
 
   if (isParent) {
     final childIds = await resolveLinkedStudentIds(api, userId);
     final out = <Map<String, dynamic>>[];
     for (final id in childIds) {
-      final response = await api.get<dynamic>('/grades/student/$id');
-      out.addAll(unwrapList(response.data).map(flattenGrade));
+      final rows = await fetchAllGradeHistoryPages(api, '/grades/student/$id');
+      out.addAll(rows.map(flattenGrade));
     }
     return out;
   }
@@ -133,15 +132,13 @@ Map<String, dynamic> flattenGrade(Map<String, dynamic> g) {
   final studentName = students is Map
       ? '${students['first_name'] ?? ''} ${students['last_name'] ?? ''}'.trim()
       : null;
+  final values = requireGradeNumericValues(g);
   return {
     ...g,
-    'score': _asNum(g['score']) ?? _asNum(g['marks_obtained']),
+    'score': values.score,
     // Raw grades rows carry their own max_marks column; the enriched
     // self-service rows nest it under assessments.max_marks.
-    'total_marks': g['total_marks'] ??
-        g['max_marks'] ??
-        (assessments is Map ? assessments['max_marks'] : null) ??
-        100,
+    'total_marks': values.total,
     'subject_name':
         g['subject_name'] ?? (subjects is Map ? subjects['name'] : null),
     'name': g['name'] ?? (assessments is Map ? assessments['name'] : null),
@@ -151,13 +148,4 @@ Map<String, dynamic> flattenGrade(Map<String, dynamic> g) {
     if (studentName != null && studentName.isNotEmpty)
       'student_name': g['student_name'] ?? studentName,
   };
-}
-
-/// Coerce a JSON value to a [num]. Prisma `Decimal` columns (e.g.
-/// `marks_obtained`) arrive as strings like `"85.00"`, so accept both numeric
-/// and string forms; anything else (incl. null) yields null.
-num? _asNum(dynamic v) {
-  if (v is num) return v;
-  if (v is String) return num.tryParse(v);
-  return null;
 }

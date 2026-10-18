@@ -1,6 +1,12 @@
+import {
+  decimalMinorUnits,
+  decimalMoneyFromMinorUnits,
+  type DecimalMoneyString,
+} from "./exact-money.ts";
+
 export type InvoiceLedgerAmounts = {
-  total_amount: number | string;
-  amount_paid?: number | string | null;
+  total_amount: DecimalMoneyString;
+  amount_paid?: DecimalMoneyString | null;
 };
 
 /**
@@ -17,25 +23,32 @@ export type InvoiceLedgerAmounts = {
  */
 export function invoiceOutstandingAmount(
   invoice: InvoiceLedgerAmounts,
-): number {
-  const total = Number(invoice.total_amount);
-  const paid = Number(invoice.amount_paid ?? 0);
-  if (!Number.isFinite(total) || !Number.isFinite(paid)) return 0;
-
-  const totalMinor = Math.round(total * 100);
-  const paidMinor = Math.round(paid * 100);
-  return Math.max(0, totalMinor - paidMinor) / 100;
+): DecimalMoneyString {
+  const totalMinor = decimalMinorUnits(invoice.total_amount);
+  const paidMinor = invoice.amount_paid === null ||
+      invoice.amount_paid === undefined
+    ? 0n
+    : decimalMinorUnits(invoice.amount_paid);
+  if (totalMinor === null || paidMinor === null) return "0.00";
+  return decimalMoneyFromMinorUnits(
+    totalMinor > paidMinor ? totalMinor - paidMinor : 0n,
+  );
 }
 
 /** Keep only invoices whose derived ledger debt is positive. */
 export function invoicesWithOutstandingAmount<
   T extends InvoiceLedgerAmounts,
 >(invoices: T[]): T[] {
-  return invoices.filter((invoice) => invoiceOutstandingAmount(invoice) > 0);
+  return invoices.filter((invoice) =>
+    (decimalMinorUnits(invoiceOutstandingAmount(invoice)) ?? 0n) > 0n
+  );
 }
 
 function formattedOutstandingAmount(invoice: InvoiceLedgerAmounts): string {
-  return invoiceOutstandingAmount(invoice).toLocaleString();
+  const [whole, fraction = "00"] = invoiceOutstandingAmount(invoice).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const displayFraction = fraction.replace(/0+$/, "");
+  return displayFraction ? `${grouped}.${displayFraction}` : grouped;
 }
 
 export function buildScheduledFeeReminderMessage(params: {

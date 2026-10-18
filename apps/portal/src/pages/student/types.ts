@@ -74,7 +74,15 @@ export interface StudentSubmissionView {
   score?: number | null;
   grade?: string | null;
   feedback?: string | null;
-  text_content?: string | null;
+  /**
+   * The WIRE column is `submission_text` (assignment_submissions.submission_text).
+   * `text_content` is the REQUEST DTO's name only — save-draft.dto.ts /
+   * create-submission.dto.ts translate it to `submission_text` on write and it
+   * never comes back. Reading `text_content` off the response meant a saved
+   * draft reloaded EMPTY, and the next Save Draft then wrote that empty string
+   * over the stored answer.
+   */
+  submission_text?: string | null;
   submission_notes?: string | null;
   submitted_at?: string | null;
   is_late?: boolean;

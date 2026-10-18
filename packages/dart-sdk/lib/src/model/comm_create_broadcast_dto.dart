@@ -16,7 +16,8 @@ part 'comm_create_broadcast_dto.g.dart';
 /// * [recipientType] - Recipient type (role or group)
 /// * [filterIds] - Filter to specific IDs within the recipient type
 @BuiltValue()
-abstract class CommCreateBroadcastDto implements Built<CommCreateBroadcastDto, CommCreateBroadcastDtoBuilder> {
+abstract class CommCreateBroadcastDto
+    implements Built<CommCreateBroadcastDto, CommCreateBroadcastDtoBuilder> {
   /// Broadcast message text
   @BuiltValueField(wireName: r'message')
   String get message;
@@ -31,18 +32,25 @@ abstract class CommCreateBroadcastDto implements Built<CommCreateBroadcastDto, C
 
   CommCreateBroadcastDto._();
 
-  factory CommCreateBroadcastDto([void updates(CommCreateBroadcastDtoBuilder b)]) = _$CommCreateBroadcastDto;
+  factory CommCreateBroadcastDto([
+    void updates(CommCreateBroadcastDtoBuilder b),
+  ]) = _$CommCreateBroadcastDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommCreateBroadcastDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CommCreateBroadcastDto> get serializer => _$CommCreateBroadcastDtoSerializer();
+  static Serializer<CommCreateBroadcastDto> get serializer =>
+      _$CommCreateBroadcastDtoSerializer();
 }
 
-class _$CommCreateBroadcastDtoSerializer implements PrimitiveSerializer<CommCreateBroadcastDto> {
+class _$CommCreateBroadcastDtoSerializer
+    implements PrimitiveSerializer<CommCreateBroadcastDto> {
   @override
-  final Iterable<Type> types = const [CommCreateBroadcastDto, _$CommCreateBroadcastDto];
+  final Iterable<Type> types = const [
+    CommCreateBroadcastDto,
+    _$CommCreateBroadcastDto,
+  ];
 
   @override
   final String wireName = r'CommCreateBroadcastDto';
@@ -77,7 +85,11 @@ class _$CommCreateBroadcastDtoSerializer implements PrimitiveSerializer<CommCrea
     CommCreateBroadcastDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -141,4 +153,3 @@ class _$CommCreateBroadcastDtoSerializer implements PrimitiveSerializer<CommCrea
     return result.build();
   }
 }
-

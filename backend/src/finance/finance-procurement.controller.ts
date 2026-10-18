@@ -17,7 +17,7 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceProcurementService } from './finance-procurement.service';
 import {
   CreateRequisitionDto,
@@ -36,34 +36,45 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 export class FinanceProcurementController {
   constructor(private readonly procurement: FinanceProcurementService) {}
 
-  private sub(req: Request): string {
+  private sub(req: RoleScopedRequest): string {
     return req.user?.sub ?? '';
   }
 
   @Get('stats')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Procurement dashboard stats' })
-  stats(@Req() req: Request) {
-    return this.procurement.stats(this.sub(req));
+  stats(@Req() req: RoleScopedRequest) {
+    return this.procurement.stats(this.sub(req), req.organizationScope);
   }
 
   @Get('requisitions')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'List purchase requisitions' })
   @ApiQuery({ name: 'limit', required: false })
-  listRequisitions(@Req() req: Request, @Query('limit') limit?: string) {
+  listRequisitions(
+    @Req() req: RoleScopedRequest,
+    @Query('limit') limit?: string,
+  ) {
     const nLimit = limit ? parseInt(limit, 10) : 20;
     return this.procurement.listRequisitions(
       this.sub(req),
       Number.isNaN(nLimit) ? 20 : nLimit,
+      req.organizationScope,
     );
   }
 
   @Post('requisitions')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Create a purchase requisition' })
-  createRequisition(@Req() req: Request, @Body() dto: CreateRequisitionDto) {
-    return this.procurement.createRequisition(this.sub(req), dto);
+  createRequisition(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: CreateRequisitionDto,
+  ) {
+    return this.procurement.createRequisition(
+      this.sub(req),
+      dto,
+      req.organizationScope,
+    );
   }
 
   @Patch('requisitions/:id')
@@ -71,24 +82,29 @@ export class FinanceProcurementController {
   @ApiOperation({ summary: 'Update a requisition status' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateRequisition(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateRequisitionDto,
   ) {
-    return this.procurement.updateRequisitionStatus(this.sub(req), id, dto);
+    return this.procurement.updateRequisitionStatus(
+      this.sub(req),
+      id,
+      dto,
+      req.organizationScope,
+    );
   }
 
   @Get('orders')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'List purchase orders' })
-  listOrders(@Req() req: Request) {
-    return this.procurement.listOrders(this.sub(req));
+  listOrders(@Req() req: RoleScopedRequest) {
+    return this.procurement.listOrders(this.sub(req), req.organizationScope);
   }
 
   @Get('suppliers')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'List suppliers' })
-  listSuppliers(@Req() req: Request) {
-    return this.procurement.listSuppliers(this.sub(req));
+  listSuppliers(@Req() req: RoleScopedRequest) {
+    return this.procurement.listSuppliers(this.sub(req), req.organizationScope);
   }
 }

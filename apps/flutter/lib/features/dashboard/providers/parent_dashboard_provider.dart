@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../grades/screens/grades_screen.dart';
+import '../../grades/domain/grade_numeric_values.dart';
 
 /// One subject result for the parent's recent-grades summary, derived from the
 /// real grades feed (`GET /grades/assessments`).
@@ -15,15 +16,10 @@ class ParentGrade {
     this.authoritativeLetter,
   });
 
-  /// Uses the official grade when supplied, with a legacy percentage fallback.
-  String get letter {
-    if (authoritativeLetter != null) return authoritativeLetter!;
-    if (percentage >= 90) return 'A';
-    if (percentage >= 80) return 'B';
-    if (percentage >= 70) return 'C';
-    if (percentage >= 60) return 'D';
-    if (percentage >= 50) return 'E';
-    return 'F';
+  /// The backend-assigned tenant-scale letter, or null when none was stored.
+  String? get letter {
+    final normalized = authoritativeLetter?.trim();
+    return normalized == null || normalized.isEmpty ? null : normalized;
   }
 }
 
@@ -35,9 +31,8 @@ final parentRecentGradesProvider =
   final assessments = await ref.watch(gradesProvider.future);
 
   final grades = assessments.map((g) {
-    final score = (g['score'] as num?)?.toDouble() ?? 0;
-    final total = (g['total_marks'] as num?)?.toDouble() ?? 100;
-    final pct = total > 0 ? (score / total * 100).round() : 0;
+    final values = requireGradeNumericValues(g);
+    final pct = (values.score / values.total * 100).round();
     final subject =
         g['subject_name'] as String? ?? g['name'] as String? ?? 'Subject';
     return ParentGrade(

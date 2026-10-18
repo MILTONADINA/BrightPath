@@ -8,6 +8,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { DECORATORS, getSchemaPath } from '@nestjs/swagger';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { IS_PUBLIC_KEY } from '../auth/public.decorator';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import {
   InvitationLookupErrorResponseDto,
   InvitationPreviewResponseDto,
@@ -126,20 +128,25 @@ describe('OnboardingController', () => {
   });
 
   describe('POST endpoints', () => {
+    it('requires authentication for both onboarding OTP handlers', () => {
+      for (const handler of [
+        OnboardingController.prototype.sendOtp,
+        OnboardingController.prototype.verifyOtp,
+      ]) {
+        expect(Reflect.getMetadata(IS_PUBLIC_KEY, handler)).not.toBe(true);
+        expect(Reflect.getMetadata(SKIP_ROLES_KEY, handler)).toBe(true);
+      }
+    });
+
     it('should send OTP', async () => {
       service.sendOtp.mockResolvedValue({ verificationId: 'v1' });
       expect(
-        await controller.sendOtp(
-          { identifier: 'test@test.com' } as any,
-          '1.2.3.4',
-          user,
-        ),
+        await controller.sendOtp({ identifier: 'test@test.com' } as any, user),
       ).toEqual({ verificationId: 'v1' });
-      expect(service.sendOtp).toHaveBeenCalledWith(
-        'test@test.com',
-        '1.2.3.4',
-        'u1',
-      );
+      expect(service.sendOtp).toHaveBeenCalledWith('test@test.com', {
+        userId: 'u1',
+        email: 'test@test.com',
+      });
     });
 
     it('should accept invitation', async () => {
@@ -209,7 +216,10 @@ describe('OnboardingController', () => {
         invitationToken: 'tok',
       } as any);
       expect(result.success).toBe(false);
-      expect(result.error).toContain('TX failed');
+      expect(result.error).toBe(
+        'Could not accept this invitation. Please try again, or ask your administrator to resend it.',
+      );
+      expect(result.error).not.toContain('TX failed');
     });
 
     it('should reject when authenticated user email differs from invitation email', async () => {
@@ -327,14 +337,14 @@ describe('OnboardingController', () => {
           code: '123456',
           identifier: 'test@test.com',
         } as any,
-        '1.2.3.4',
+        user,
       );
       expect(result).toEqual({ success: true });
       expect(service.verifyOtp).toHaveBeenCalledWith(
         'v1',
         '123456',
         'test@test.com',
-        '1.2.3.4',
+        { userId: 'u1', email: 'test@test.com' },
       );
     });
   });

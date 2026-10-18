@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n_context.dart';
 import '../timetable_time.dart';
 
 class TimetableSlotCard extends StatelessWidget {
@@ -20,7 +21,7 @@ class TimetableSlotCard extends StatelessWidget {
     final subject = (subjects is Map ? subjects['name'] as String? : null) ??
         slot['subject_name'] as String? ??
         slot['subject'] as String? ??
-        'Class';
+        context.l10n.classFallback;
     final staff = slot['staff'];
     final profiles = staff is Map ? staff['profiles'] : null;
     final teacher =

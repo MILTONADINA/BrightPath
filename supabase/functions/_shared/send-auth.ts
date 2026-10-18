@@ -26,11 +26,56 @@
 // identity — never trusted from the request body.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isDisabledProfileStatus } from "./profile-access.ts";
 
 export type SendAuthResult =
   | { kind: "service" }
   | { kind: "user"; userId: string; tenantId: string }
   | { kind: "error"; error: string; status: number };
+
+export type ServiceSendAuthResult =
+  | { kind: "service" }
+  | { kind: "error"; error: string; status: number };
+
+/** Authorize raw provider relays; ordinary tenant JWTs are never sufficient. */
+export async function authorizeServiceSendCaller(
+  req: Request,
+): Promise<ServiceSendAuthResult> {
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) {
+    return {
+      kind: "error",
+      error: "Missing authorization header",
+      status: 401,
+    };
+  }
+
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token) {
+    return {
+      kind: "error",
+      error: "Missing authorization header",
+      status: 401,
+    };
+  }
+
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!serviceKey) {
+    return {
+      kind: "error",
+      error: "Messaging service authorization is unavailable",
+      status: 503,
+    };
+  }
+  if (!timingSafeEqual(token, serviceKey)) {
+    return {
+      kind: "error",
+      error: "Messaging relay requires an internal service caller",
+      status: 403,
+    };
+  }
+  return { kind: "service" };
+}
 
 /**
  * Authorize a caller of a privileged send-* edge function.
@@ -90,11 +135,21 @@ export async function authorizeSendCaller(
     supabaseUrl,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
-  const { data: profile } = await service
+  const { data: profile, error: profileError } = await service
     .from("profiles")
-    .select("tenant_id")
+    .select("tenant_id, status")
     .eq("id", userData.user.id)
     .maybeSingle();
+  if (profileError) {
+    return {
+      kind: "error",
+      error: "Unable to verify account status",
+      status: 503,
+    };
+  }
+  if (isDisabledProfileStatus(profile?.status)) {
+    return { kind: "error", error: "Account is not active", status: 401 };
+  }
   if (!profile?.tenant_id) {
     return { kind: "error", error: "No tenant for user", status: 403 };
   }

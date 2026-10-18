@@ -18,8 +18,18 @@ async function errorsFor(payload: Record<string, unknown>) {
 describe('CreateClinicVisitDto', () => {
   it('accepts a minimal valid payload', async () => {
     expect(
-      await errorsFor({ student_id: STUDENT, complaint: 'Headache' }),
+      await errorsFor({
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+      }),
     ).toEqual([]);
+  });
+
+  it('requires the tenant-local visit date instead of guessing from DB time', async () => {
+    expect(
+      await errorsFor({ student_id: STUDENT, complaint: 'Headache' }),
+    ).toContain('visit_date');
   });
 
   it('accepts a full valid payload', async () => {
@@ -38,10 +48,20 @@ describe('CreateClinicVisitDto', () => {
         weight: 42.5,
         referred_to: 'City Hospital',
         return_to_class: false,
-        attended_by: STUDENT,
         notes: 'n',
       }),
     ).toEqual([]);
+  });
+
+  it('rejects attended_by because the authenticated caller is stamped server-side', async () => {
+    expect(
+      await errorsFor({
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+        attended_by: STUDENT,
+      }),
+    ).toContain('attended_by');
   });
 
   it('requires student_id to be a UUID', async () => {
@@ -140,13 +160,18 @@ describe('CreateClinicVisitDto', () => {
         id: '22222222-2222-4222-8222-222222222222',
         student_id: STUDENT,
         complaint: 'Headache',
+        visit_date: '2026-06-04',
       }),
     ).toEqual([]);
   });
 
   it('is valid with no id at all (id is optional)', async () => {
     expect(
-      await errorsFor({ student_id: STUDENT, complaint: 'Headache' }),
+      await errorsFor({
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+      }),
     ).toEqual([]);
   });
 

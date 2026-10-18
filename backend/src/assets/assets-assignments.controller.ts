@@ -18,8 +18,9 @@ import {
 import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { AssignAssetDto, TransferAssetsDto } from './dto/assets.dto';
+import { ASSET_ADMIN_ROLES } from './assets-policy.roles';
 
 @ApiTags('Assets')
 @ApiBearerAuth('supabase-jwt')
@@ -30,7 +31,7 @@ export class AssetsAssignmentsController {
 
   // ========== ASSET ASSIGNMENTS ==========
   @Post(':id/assign')
-  @Roles(UserRole.ADMIN)
+  @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Assign asset to a user' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Asset assigned' })
@@ -43,7 +44,7 @@ export class AssetsAssignmentsController {
   }
 
   @Post(':id/unassign')
-  @Roles(UserRole.ADMIN)
+  @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Unassign asset from user' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Asset unassigned' })
@@ -55,7 +56,7 @@ export class AssetsAssignmentsController {
   }
 
   @Post('transfer')
-  @Roles(UserRole.ADMIN)
+  @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Transfer assets between users' })
   @ApiResponse({ status: 200, description: 'Assets transferred' })
   transferAssets(
@@ -67,7 +68,7 @@ export class AssetsAssignmentsController {
 
   // ========== STATS ==========
   @Get('stats/overview')
-  @Roles(UserRole.ADMIN)
+  @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Get asset statistics' })
   @ApiResponse({ status: 200, description: 'Asset statistics' })
   getStats(@Request() req: { user: { sub: string } }) {

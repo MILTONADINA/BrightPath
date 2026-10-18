@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useCommunications, useSendCommunication, getCommunicationIcon, getCommunicationColor, CommunicationWithDetails } from "@/hooks/useCommunication";
+import { useSendCommunication, getCommunicationIcon, getCommunicationColor, CommunicationWithDetails } from "@/hooks/useCommunication";
 import { CreateCommunicationDialog } from "./CommunicationDialog";
 import { formatDistanceToNow } from "date-fns";
 import { deleteCommunication } from "@/lib/api/notifications";
@@ -23,6 +23,8 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
+import { useCommunicationPages } from "@/hooks/useCommunicationPages";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 export function CommunicationsTab() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -30,7 +32,16 @@ export function CommunicationsTab() {
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
   const queryClient = useQueryClient();
 
-  const { data: communications, isLoading } = useCommunications(50);
+  const {
+    data,
+    isLoading,
+    error,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useCommunicationPages(50);
+  const communications = data?.pages.flatMap((page) => page.data) ?? [];
   const sendMutation = useSendCommunication();
 
   const handleSend = async (id: string) => {
@@ -84,6 +95,8 @@ export function CommunicationsTab() {
         <CardContent>
           {isLoading ? (
             <div>Loading communications...</div>
+          ) : error ? (
+            <ErrorState error={error} title="Communications unavailable" retry={() => void refetch()} />
           ) : !communications || communications.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: '2px dashed', borderColor: 'divider' }}>
               <ChatIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
@@ -186,6 +199,17 @@ export function CommunicationsTab() {
                 ))}
               </TableBody>
             </Table>
+          )}
+          {hasNextPage && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+              <Button
+                variant="outline"
+                onClick={() => void fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? "Loading…" : "Load older communications"}
+              </Button>
+            </Box>
           )}
         </CardContent>
       </Card>

@@ -97,6 +97,19 @@ test('a partial two-cycle graph proof cannot satisfy the required gate', () => {
   assert.match(graphSummaryProblems('PASS: two complete release\/reconciliation cycles\n', 0), /passed=1\/6/);
 });
 
+// The merged required context retains the stack's detectors alongside bootstrap.
+test('removing an inherited detector or proof command is refused', () => {
+  for (const command of [
+    'node scripts/scan-edge-unchecked-writes.mjs',
+    'node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs',
+    'run_proof scripts/shrink-only-ratchet.test.mjs 13',
+    'node scripts/check-spec-traceability.mjs --selftest',
+    'python3 scripts/check-flutter-money-scale.py',
+  ]) {
+    reject({ gate: current.gate.replace(command, 'true') }, /source and proof commands/);
+  }
+});
+
 const ON_VARIABLE = RUNNER_EXPRESSION;
 const jobYaml = (extra, runsOn = ON_VARIABLE, header = 'on: push') => `name: x
 ${header}

@@ -255,16 +255,18 @@ export async function updateKCPEStudentProgress(
 
 export async function getKCPEStats(
   _tenantId: string,
-  _studentId?: string
+  studentId?: string
 ): Promise<KCPEStats> {
-  // GET /institution/primary/kcpe-stats takes no params and returns
+  // GET /institution/primary/kcpe-stats accepts an optional student_id and returns
   // {averageScore, modulesCompleted, totalModules, topSubject, weakestSubject};
   // map it into the KCPEStats shape the page consumes.
   const { data } = await backendApi.get<{
     averageScore: number;
     modulesCompleted: number;
     totalModules: number;
-  }>('/institution/primary/kcpe-stats');
+  }>('/institution/primary/kcpe-stats', {
+    params: studentId ? { student_id: studentId } : undefined,
+  });
   const completedModules = data.modulesCompleted ?? 0;
   const totalModules = data.totalModules ?? 0;
   return {

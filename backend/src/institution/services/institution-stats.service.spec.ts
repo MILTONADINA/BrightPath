@@ -11,6 +11,7 @@ describe('InstitutionStatsService', () => {
     profiles: { findUnique: jest.Mock };
     tenants: { findUnique: jest.Mock };
     student_clubs: { count: jest.Mock };
+    student_pathway_selections: { count: jest.Mock };
     child_milestone_progress: { count: jest.Mock };
     daily_activity_reports: { count: jest.Mock };
     lms_assignments: { count: jest.Mock };
@@ -26,6 +27,7 @@ describe('InstitutionStatsService', () => {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },
       student_clubs: { count: jest.fn().mockResolvedValue(2) },
+      student_pathway_selections: { count: jest.fn().mockResolvedValue(3) },
       child_milestone_progress: { count: jest.fn().mockResolvedValue(5) },
       daily_activity_reports: { count: jest.fn().mockResolvedValue(1) },
       lms_assignments: { count: jest.fn().mockResolvedValue(3) },
@@ -79,9 +81,12 @@ describe('InstitutionStatsService', () => {
   });
 
   // ---- happy paths + tenant scoping ------------------------------------
-  it('juniorSecondaryStats counts active clubs, pathways always 0', async () => {
+  it('juniorSecondaryStats derives active clubs and approved pathways', async () => {
     const res = await service.juniorSecondaryStats(U);
-    expect(res).toEqual({ activePathways: 0, clubCount: 2 });
+    expect(res).toEqual({ activePathways: 3, clubCount: 2 });
+    expect(prisma.student_pathway_selections.count).toHaveBeenCalledWith({
+      where: { tenant_id: T, status: 'approved' },
+    });
     expect(prisma.student_clubs.count).toHaveBeenCalledWith({
       where: { tenant_id: T, is_active: true },
     });

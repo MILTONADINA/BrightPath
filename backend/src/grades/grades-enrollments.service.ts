@@ -13,6 +13,10 @@ import {
   mapEnrollmentRow,
 } from './grades-enrollments-mapping.helper';
 import type { StudentEnrollmentRow } from './grades-enrollments-mapping.helper';
+import {
+  assertStudentCourseEnrollmentScope,
+  assertStudentCourseStudentScope,
+} from '../academic/student-course-enrollment-scope.helper';
 
 export type { StudentEnrollmentRow } from './grades-enrollments-mapping.helper';
 
@@ -39,9 +43,19 @@ export class GradesEnrollmentsService {
     userId: string,
     studentId: string,
     termId?: string,
+    roles?: string[],
   ): Promise<StudentEnrollmentRow[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
+    if (roles) {
+      await assertStudentCourseStudentScope(
+        this.prisma,
+        tenantId,
+        userId,
+        studentId,
+        roles,
+      );
+    }
     const rows = await this.prisma.student_course_enrollments.findMany({
       where: {
         tenant_id: tenantId,
@@ -60,14 +74,25 @@ export class GradesEnrollmentsService {
     userId: string,
     studentId: string,
     dto: GradesCreateEnrollmentDto,
+    roles?: string[],
   ): Promise<StudentEnrollmentRow> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new ForbiddenException('No tenant context');
-    const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException('Student not found');
+    if (roles) {
+      await assertStudentCourseStudentScope(
+        this.prisma,
+        tenantId,
+        userId,
+        studentId,
+        roles,
+      );
+    } else {
+      const student = await this.prisma.students.findFirst({
+        where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
+      if (!student) throw new NotFoundException('Student not found');
+    }
     const course = await this.prisma.courses.findFirst({
       where: { id: dto.courseId, tenant_id: tenantId },
       select: { id: true },
@@ -126,9 +151,19 @@ export class GradesEnrollmentsService {
     userId: string,
     enrollmentId: string,
     dto: GradesUpdateEnrollmentDto,
+    roles?: string[],
   ): Promise<StudentEnrollmentRow> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new ForbiddenException('No tenant context');
+    if (roles) {
+      await assertStudentCourseEnrollmentScope(
+        this.prisma,
+        tenantId,
+        userId,
+        enrollmentId,
+        roles,
+      );
+    }
     const existing = await this.prisma.student_course_enrollments.findFirst({
       where: { id: enrollmentId, tenant_id: tenantId },
       select: { id: true },

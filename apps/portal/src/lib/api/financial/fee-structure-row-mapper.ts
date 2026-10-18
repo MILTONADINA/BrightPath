@@ -1,4 +1,5 @@
 import type { FeeStructure } from './types';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 export type RawFeeStructureWireRow = Omit<FeeStructure, 'amount'> & {
     amount: string;
@@ -13,10 +14,7 @@ export type RawFeeStructureListWireRow = RawFeeStructureWireRow & {
 export function mapFeeStructureRow(
     row: RawFeeStructureWireRow | FeeStructure,
 ): FeeStructure {
-    // Prisma Decimal is a JSON string. Leaving it unchanged makes `sum +
-    // amount` concatenate fee totals, e.g. KES 01000.00500.00.
-    if (typeof row.amount !== 'string') return row as FeeStructure;
-    return { ...row, amount: Number(row.amount) };
+    return { ...row, amount: toExactMoneyString(row.amount, 'fee structure amount') };
 }
 
 export function mapFeeStructureRows(

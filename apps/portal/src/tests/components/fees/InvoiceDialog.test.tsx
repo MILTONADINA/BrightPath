@@ -14,6 +14,7 @@ const mockCreateInvoice = vi.fn();
 let mockIsCreating = false;
 let mockInvoiceCurrency: string | undefined = 'KES';
 let mockInvoiceCurrencyError: Error | null = null;
+let mockTenantTimezone = 'Africa/Nairobi';
 vi.mock('@/hooks/useFees', () => ({
   useCreateInvoice: () => ({
     mutate: mockCreateInvoice,
@@ -56,6 +57,13 @@ vi.mock('@/hooks/useInvoiceCurrency', () => ({
   }),
 }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: mockTenantTimezone },
+    isLoading: false,
+  }),
+}));
+
 vi.mock('@/components/fees/InvoiceNotificationOptions', () => ({
   InvoiceNotificationOptions: () => React.createElement('div', { 'data-testid': 'notification-options' }),
 }));
@@ -64,6 +72,7 @@ import { CreateInvoiceDialog } from '@/components/fees/InvoiceDialog';
 
 describe('CreateInvoiceDialog', () => {
   let queryClient: QueryClient;
+  const originalTimezone = process.env.TZ;
 
   const defaultProps = {
     open: true,
@@ -75,12 +84,18 @@ describe('CreateInvoiceDialog', () => {
     mockIsCreating = false;
     mockInvoiceCurrency = 'KES';
     mockInvoiceCurrencyError = null;
+    mockTenantTimezone = 'Africa/Nairobi';
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
   });
 
   afterEach(() => {
+    vi.useRealTimers();
+    // Restore the runner's own zone. Assigning `undefined` to process.env
+    // stores the string "undefined", which Node resolves as UTC, so delete.
+    if (originalTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimezone;
     cleanup();
     queryClient.clear();
   });
@@ -130,9 +145,12 @@ describe('CreateInvoiceDialog', () => {
     expect(screen.getByText('Add Item')).toBeInTheDocument();
   });
 
-  it('should render notification options', () => {
+  it('does not advertise delivery channels that invoice creation does not dispatch', () => {
     renderDialog();
-    expect(screen.getByTestId('notification-options')).toBeInTheDocument();
+    expect(screen.queryByTestId('notification-options')).not.toBeInTheDocument();
+    expect(screen.queryByText('Send Notification to Parent/Guardian')).not.toBeInTheDocument();
+    expect(screen.queryByText('Send Email')).not.toBeInTheDocument();
+    expect(screen.queryByText('Send SMS')).not.toBeInTheDocument();
   });
 
   it('should render Cancel and Create buttons', () => {
@@ -194,6 +212,19 @@ describe('CreateInvoiceDialog', () => {
   });
 
   it('submits a CreateInvoiceWithItemsDto-shaped payload (invoice_number/academic_year_id/issue_date/notes, no top-level description)', () => {
+    // invoices.issue_date is `@db.Date`: the tenant's calendar day is
+    // authoritative even when the operator's device is in another zone.
+    process.env.TZ = 'America/New_York';
+    mockTenantTimezone = 'Africa/Nairobi';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-10T00:30:00+03:00'));
+    // Both UTC and the device still read D-1, so only tenant-zone conversion
+    // can produce the expected issue date below.
+    expect(new Date().toISOString().slice(0, 10)).toBe('2026-08-09');
+    expect(new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/New_York',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date())).toBe('2026-08-09');
     renderDialog();
     // Select student (first trigger) and term (second trigger).
     fireEvent.mouseDown(screen.getByText('Select student'));
@@ -215,12 +246,22 @@ describe('CreateInvoiceDialog', () => {
       academic_year_id: 'ay-1',
       due_date: '2026-12-31',
       notes: '',
-      total_amount: 15000,
+      // INV-MONEY-002: CreateInvoiceWithItemsDto money fields are @IsExactMoney —
+      // exact decimal strings summed in minor units, never JSON numbers.
+      total_amount: '15000.00',
     });
     expect(payload.invoice_number).toMatch(/^INV-\d+$/);
-    expect(payload.issue_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(payload.issue_date).toBe('2026-08-10');
     expect(payload.client_request_id).toBeTruthy();
+    expect(payload.items).toHaveLength(1);
+    expect(payload.items[0]).toEqual({
+      description: 'Tuition', amount: '15000', fee_profile_id: undefined,
+      quantity: 1, unit_price: '15000',
+    });
     expect(payload).not.toHaveProperty('description');
+    expect(payload).not.toHaveProperty('sendNotification');
+    expect(payload).not.toHaveProperty('sendEmail');
+    expect(payload).not.toHaveProperty('sendSMS');
     // Currency is display-only here: the backend derives it from the tenant,
     // and the whitelisted create DTO rejects a client-authored currency field.
     expect(payload).not.toHaveProperty('currency');
@@ -264,6 +305,38 @@ describe('CreateInvoiceDialog', () => {
     fireEvent.click(within(screen.getByRole('listbox')).getByText(/Tuition Fee/));
     expect(screen.getByPlaceholderText('Description (e.g., Tuition Fee)')).toHaveValue('Tuition Fee');
     expect(screen.getByPlaceholderText('Amount (KES)')).toHaveValue(50000);
+  });
+
+  it('switching to Manual Entry clears profile-derived values and provenance', () => {
+    renderDialog();
+    const feeProfileSelect = screen.getAllByRole('combobox')[2];
+    fireEvent.mouseDown(feeProfileSelect);
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/Tuition Fee/));
+    expect(screen.getByPlaceholderText('Description (e.g., Tuition Fee)')).toHaveValue('Tuition Fee');
+    expect(screen.getByPlaceholderText('Amount (KES)')).toHaveValue(50000);
+
+    fireEvent.mouseDown(screen.getAllByRole('combobox')[2]);
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('Manual Entry'));
+    expect(screen.getByPlaceholderText('Description (e.g., Tuition Fee)')).toHaveValue('');
+    expect(screen.getByPlaceholderText('Amount (KES)')).toHaveValue(null);
+
+    fireEvent.change(screen.getByPlaceholderText('Description (e.g., Tuition Fee)'), {
+      target: { value: 'Custom activity' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Amount (KES)'), { target: { value: '1200' } });
+    fireEvent.mouseDown(screen.getByText('Select student'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/John Doe/));
+    fireEvent.mouseDown(screen.getByText('Term 1'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/Term 1 \(Current\)/));
+    fireEvent.change(screen.getByLabelText('Due Date *'), { target: { value: '2026-12-31' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Invoice' }));
+
+    expect(mockCreateInvoice).toHaveBeenCalledTimes(1);
+    const item = mockCreateInvoice.mock.calls[0][0].items[0];
+    expect(item.description).toBe('Custom activity');
+    // The typed text survives to the request body; @IsExactMoney rejects a number.
+    expect(item.amount).toBe('1200');
+    expect(item.fee_profile_id).toBeUndefined();
   });
 
   it('previews invoice amounts in the authoritative tenant currency', () => {

@@ -46,7 +46,10 @@ describe('GradesAssessmentsController', () => {
     expect(controller).toBeDefined();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    userRoles: ['teacher'],
+  };
 
   describe('create', () => {
     it('should delegate to gradesService.createAssessment', async () => {
@@ -55,6 +58,7 @@ describe('GradesAssessmentsController', () => {
       expect(mockGradesService.createAssessment).toHaveBeenCalledWith(
         { name: 'Quiz 1' },
         'u1',
+        ['teacher'],
       );
       expect(result).toEqual({ id: 'a1' });
     });
@@ -64,11 +68,15 @@ describe('GradesAssessmentsController', () => {
     it('should list assessments with filters', async () => {
       mockGradesService.findAllAssessments.mockResolvedValue([]);
       await controller.findAll('term1', 'c1', 'sub1', req);
-      expect(mockGradesService.findAllAssessments).toHaveBeenCalledWith('t1', {
-        termId: 'term1',
-        classId: 'c1',
-        subjectId: 'sub1',
-      });
+      expect(mockGradesService.findAllAssessments).toHaveBeenCalledWith(
+        't1',
+        {
+          termId: 'term1',
+          classId: 'c1',
+          subjectId: 'sub1',
+        },
+        { userId: 'u1', roles: ['teacher'] },
+      );
     });
   });
 
@@ -79,6 +87,11 @@ describe('GradesAssessmentsController', () => {
         name: 'Midterm',
       });
       const result = await controller.findOne('a1', req);
+      expect(mockGradesService.findAssessmentById).toHaveBeenCalledWith(
+        'a1',
+        't1',
+        { userId: 'u1', roles: ['teacher'] },
+      );
       expect(result).toEqual({ id: 'a1', name: 'Midterm' });
     });
   });
@@ -117,6 +130,11 @@ describe('GradesAssessmentsController', () => {
     it('should delete assessment', async () => {
       mockGradesService.deleteAssessment.mockResolvedValue({ count: 1 });
       const result = await controller.remove('a1', req);
+      expect(mockGradesService.deleteAssessment).toHaveBeenCalledWith(
+        'a1',
+        't1',
+        { userId: 'u1', roles: ['teacher'] },
+      );
       expect(result).toEqual({ count: 1 });
     });
   });
@@ -127,6 +145,12 @@ describe('GradesAssessmentsController', () => {
         .fn()
         .mockResolvedValue({ count: 5 });
       const result = await controller.getStatistics('a1', req);
+      expect(
+        (mockGradesService as any).getAssessmentStatistics,
+      ).toHaveBeenCalledWith('a1', 't1', {
+        userId: 'u1',
+        roles: ['teacher'],
+      });
       expect(result).toEqual({ count: 5 });
     });
   });
@@ -160,6 +184,40 @@ describe('GradesAssessmentsController', () => {
         userId: 'u1',
         roles: ['teacher'],
       });
+    });
+  });
+
+  it('forwards only route-authorized roles to assessment operations', async () => {
+    const scopedReq: any = {
+      user: { sub: 'multi-role', tenant_id: 'tenant-1' },
+      userRoles: ['principal', 'teacher'],
+      authorizedRoles: ['teacher'],
+    };
+    (mockGradesService as any).updateAssessmentStatus = jest.fn();
+    await controller.create({ name: 'Quiz' } as any, scopedReq);
+    await controller.update('a1', { name: 'Quiz 2' } as any, scopedReq);
+    await controller.updateStatus(
+      'a1',
+      { status: 'submitted' } as any,
+      scopedReq,
+    );
+
+    expect(mockGradesService.createAssessment).toHaveBeenCalledWith(
+      { name: 'Quiz' },
+      'multi-role',
+      ['teacher'],
+    );
+    expect(mockGradesService.updateAssessment).toHaveBeenCalledWith(
+      'a1',
+      'tenant-1',
+      { name: 'Quiz 2' },
+      { userId: 'multi-role', roles: ['teacher'] },
+    );
+    expect(
+      (mockGradesService as any).updateAssessmentStatus,
+    ).toHaveBeenCalledWith('a1', 'tenant-1', 'submitted', {
+      userId: 'multi-role',
+      roles: ['teacher'],
     });
   });
 

@@ -34,6 +34,8 @@ function isPrivileged(roles?: string[]): boolean {
 
 /** Caller identity for object-level (assessor) authorization. */
 export interface CompetencyAssessmentCaller {
+  /** Auth user id used to resolve the authorizing role row and its school. */
+  actorUserId?: string;
   userId: string;
   roles?: string[];
 }

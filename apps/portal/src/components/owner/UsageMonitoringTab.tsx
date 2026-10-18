@@ -2,45 +2,22 @@ import { useQuery } from "@tanstack/react-query";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import BusinessIcon from "@mui/icons-material/Business";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { fetchNetworkStats } from "@/lib/api/owner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-
-interface NetworkUsage {
-  tenants: number;
-  active_users: number;
-  students: number;
-  api_calls: number | null;
-  storage_gb: number | null;
-  bandwidth_gb: number | null;
-  period: string;
-}
-
-interface NetworkUsageResponse {
-  success: boolean;
-  usage: NetworkUsage;
-}
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function UsageMonitoringTab() {
   const { profile } = useAuth();
 
-  const { data: usage, isLoading } = useQuery({
+  const { data: usage, isLoading, error, refetch } = useQuery({
     queryKey: ["network-usage", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
-      try {
-        const result = await invokeEdgeFunction<NetworkUsageResponse>("get-network-usage", {
-          tenant_id: profile.tenant_id,
-        });
-        return result?.usage ?? null;
-      } catch (error) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Usage fetch error:", error);
-        return null;
-      }
+      return fetchNetworkStats();
     },
     enabled: !!profile?.tenant_id,
   });
@@ -49,9 +26,29 @@ export function UsageMonitoringTab() {
     return <LoadingSpinner />;
   }
 
-  const totalStudents = usage?.students ?? 0;
-  const totalUsers = usage?.active_users ?? 0;
-  const activeSchools = usage?.tenants ?? 0;
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Network usage could not be loaded"
+        message="No usage totals are shown because the measurement failed."
+        retry={() => { void refetch(); }}
+      />
+    );
+  }
+
+  if (!usage) {
+    return (
+      <Card>
+        <CardHeader><CardTitle>Network Usage</CardTitle></CardHeader>
+        <CardContent>Usage has not been measured for this organisation yet.</CardContent>
+      </Card>
+    );
+  }
+
+  const totalStudents = usage.totalStudents;
+  const totalStaff = usage.totalStaff;
+  const activeSchools = usage.totalSchools;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -72,13 +69,13 @@ export function UsageMonitoringTab() {
 
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Users</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Staff</CardTitle>
             <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalUsers}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalStaff}</Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
-              Active accounts in the network
+              Currently employed across the network
             </Box>
           </CardContent>
         </Card>
@@ -102,7 +99,7 @@ export function UsageMonitoringTab() {
         <CardHeader>
           <CardTitle>Network Usage</CardTitle>
           <CardDescription>
-            Real-time counts across all tenants{usage?.period ? ` for the current ${usage.period}` : ""}
+            Current authoritative counts across the owner tenant
           </CardDescription>
         </CardHeader>
         <CardContent>

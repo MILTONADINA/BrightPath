@@ -124,6 +124,117 @@ def require_failing_flutter_step(
             )
 
 
+def require_failing_codegen_step(workflow_name: str, workflow: str) -> None:
+    step_name = "Generate code (Drift, Freezed, Riverpod)"
+    step = indented_block(workflow, f"      - name: {step_name}", 6)
+    script = run_script(step)
+    if script.strip() != "dart run build_runner build":
+        failures.append(
+            f"{workflow_name}: {step_name} must run the current build_runner command exactly"
+        )
+        return
+    if "continue-on-error:" in step or masks_failure(script):
+        failures.append(
+            f"{workflow_name}: {step_name} must not mask code-generation failure"
+        )
+        return
+
+    with tempfile.TemporaryDirectory(prefix=f"brightpath-{workflow_name}-codegen-") as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        executable(fake_bin / "dart", "#!/bin/sh\nexit 59\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", script],
+            cwd=root / "apps/flutter",
+            env=os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                f"{workflow_name}: failing {step_name} command returns success"
+            )
+
+
+def strict_analysis_issues(script: str, cwd: Path) -> list[str]:
+    """Execute the real shell step against the analyzer's severity contract."""
+    issues: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="brightpath-strict-analyzer-") as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        marker = Path(temp) / "analyzer-called"
+        executable(
+            fake_bin / "flutter",
+            "#!/usr/bin/env python3\n"
+            "import os, sys\n"
+            "from pathlib import Path\n"
+            "if sys.argv[1:2] != ['analyze']: raise SystemExit(97)\n"
+            "Path(os.environ['ANALYZER_PROBE_MARKER']).touch()\n"
+            "severity = os.environ['ANALYZER_PROBE_SEVERITY']\n"
+            "if severity == 'clean': raise SystemExit(0)\n"
+            "if severity != 'crash' and '--no-fatal-' + severity in sys.argv:\n"
+            "    raise SystemExit(0)\n"
+            "raise SystemExit(53)\n",
+        )
+        for severity in ("clean", "infos", "warnings", "crash"):
+            marker.unlink(missing_ok=True)
+            result = subprocess.run(
+                ["/bin/bash", "-c", script],
+                cwd=cwd,
+                env=os.environ | {
+                    "PATH": f"{fake_bin}:{os.environ['PATH']}",
+                    "ANALYZER_PROBE_MARKER": str(marker),
+                    "ANALYZER_PROBE_SEVERITY": severity,
+                },
+                capture_output=True,
+                text=True,
+            )
+            if not marker.is_file():
+                issues.append(f"{severity}: analyzer never ran")
+            elif (result.returncode == 0) != (severity == "clean"):
+                issues.append(f"{severity}: wrong analyzer gate status {result.returncode}")
+    return issues
+
+
+# These are executable mutations, not an assertion that the desired command
+# text exists. A stub that always fails must not satisfy the clean case either.
+analysis_cwd = root / "apps/flutter"
+if strict_analysis_issues("flutter analyze", analysis_cwd):
+    failures.append("strict analyzer guard rejects an intact command")
+for mutant in (
+    "flutter analyze --no-fatal-infos",
+    "flutter analyze --no-fatal-warnings",
+    "flutter analyze || true",
+    "flutter analyze; true",
+    "echo 'flutter analyze'",
+    "exit 1",
+):
+    if not strict_analysis_issues(mutant, analysis_cwd):
+        failures.append(f"strict analyzer guard accepts mutant: {mutant}")
+
+for workflow_name in ("flutter-ci.yml", "ios-build.yml", "android-build.yml"):
+    workflow = read(f".github/workflows/{workflow_name}")
+    step = indented_block(workflow, "      - name: Analyze", 6)
+    if "continue-on-error:" in step:
+        failures.append(f"{workflow_name}: analysis must not continue on error")
+    for issue in strict_analysis_issues(run_script(step), analysis_cwd):
+        failures.append(f"{workflow_name}: strict analysis: {issue}")
+
+local_mirror = read("scripts/ci-local-gates.sh")
+local_analysis = re.search(
+    r"^  FLUTTER_ANALYZE_OUT=.*?(?=^  FLUTTER_TEST_OUT=)",
+    local_mirror,
+    re.MULTILINE | re.DOTALL,
+)
+if not local_analysis:
+    failures.append("ci-local-gates.sh: analyzer gate cannot be located")
+else:
+    for issue in strict_analysis_issues(
+        'fail=0\n' + local_analysis.group() + '\nexit "$fail"', root,
+    ):
+        failures.append(f"ci-local-gates.sh: strict analysis: {issue}")
+
+
 release = read(".github/workflows/flutter-release.yml")
 if not re.search(
     r">\s*android/app/brightpath-release\.jks(?:\s|$)",
@@ -159,7 +270,7 @@ require_failing_flutter_step(
     "ios-build.yml",
     ios,
     "Analyze",
-    "flutter analyze --no-fatal-infos",
+    "flutter analyze",
 )
 
 ios_build = indented_block(
@@ -313,7 +424,7 @@ require_failing_flutter_step(
     "android-build.yml",
     android,
     "Analyze",
-    "flutter analyze --no-fatal-infos",
+    "flutter analyze",
 )
 
 flutter_version_file = read("apps/flutter/.fvmrc")
@@ -338,6 +449,7 @@ for workflow_name, workflow_text in (
         failures.append(
             f"{workflow_name}: Flutter toolchain is not bound to apps/flutter/.fvmrc"
         )
+    require_failing_codegen_step(workflow_name, workflow_text)
 
 sdk_generator = read("scripts/mobile-dart-sdk.sh")
 mobile_sdk_lock = root / "packages/dart-sdk/mobile/pubspec.lock"
@@ -407,6 +519,44 @@ if sdk_freshness_script:
                 "flutter-ci.yml: failing generated-contract check returns success"
             )
 
+legacy_sdk_freshness = indented_block(
+    flutter_ci, "      - name: Verify complete legacy OpenAPI contract is fresh", 6
+)
+legacy_sdk_script = run_script(legacy_sdk_freshness)
+for required_command in (
+    "node --test packages/dart-sdk/tool/contract_surface.test.mjs",
+    "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check",
+):
+    if required_command not in legacy_sdk_script:
+        failures.append(
+            f"flutter-ci.yml: complete legacy OpenAPI check must run {required_command}"
+        )
+if (
+    "continue-on-error:" in legacy_sdk_freshness
+    or masks_failure(legacy_sdk_script)
+):
+    failures.append(
+        "flutter-ci.yml: complete legacy OpenAPI freshness check must fail closed"
+    )
+if legacy_sdk_script:
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-legacy-sdk-guard-"
+    ) as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        executable(fake_bin / "node", "#!/bin/sh\nexit 43\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", legacy_sdk_script],
+            cwd=root,
+            env=os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                "flutter-ci.yml: failing complete legacy contract check returns success"
+            )
+
 flutter_tests = indented_block(
     flutter_ci, "      - name: Test with coverage", 6
 )
@@ -436,6 +586,221 @@ else:
             failures.append(
                 "flutter-ci.yml: failing Flutter coverage tests return success"
             )
+
+# `flutter test --coverage` writes an lcov record only for libraries some test
+# imported, so a file nothing imports is absent from lcov.info and the 90% floor
+# divides by a denominator that shrinks as untested code lands. The workflow
+# closes that by generating a test which imports every library under lib/; these
+# guards run that generator against a fixture tree and check it really covers
+# the whole surface.
+coverage_surface_name = "Generate the coverage surface (real denominator)"
+coverage_surface = indented_block(
+    flutter_ci, f"      - name: {coverage_surface_name}", 6
+)
+coverage_surface_script = run_script(coverage_surface)
+if not coverage_surface_script:
+    failures.append(
+        "flutter-ci.yml: nothing loads every lib/ library before the coverage "
+        "run, so untested files stay out of lcov.info and the coverage floor "
+        "cannot fail when untested code is added"
+    )
+else:
+    if "continue-on-error:" in coverage_surface or masks_failure(
+        coverage_surface_script
+    ):
+        failures.append(
+            "flutter-ci.yml: coverage surface generation must fail closed"
+        )
+    if flutter_ci.index(f"- name: {coverage_surface_name}") > flutter_ci.index(
+        "- name: Test with coverage"
+    ):
+        failures.append(
+            "flutter-ci.yml: the coverage surface must be generated before the "
+            "coverage run, or the generated test never executes"
+        )
+
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-coverage-surface-"
+    ) as temp:
+        fixture = Path(temp) / "app"
+        (fixture / "lib" / "nested").mkdir(parents=True)
+        (fixture / "lib" / "split").mkdir(parents=True)
+        (fixture / "test").mkdir()
+        (fixture / "pubspec.yaml").write_text("name: brightpath\n")
+        # Imported by a test today.
+        (fixture / "lib" / "covered.dart").write_text("int one() => 1;\n")
+        # The regression: a library no test mentions.
+        (fixture / "lib" / "nested" / "untested.dart").write_text(
+            "int two() => 2;\n"
+        )
+        # A part file cannot be imported; it loads with its owning library.
+        (fixture / "lib" / "split" / "owner.dart").write_text(
+            "part 'piece.dart';\n\nint three() => 3;\n"
+        )
+        (fixture / "lib" / "split" / "piece.dart").write_text(
+            "part of 'owner.dart';\n\nint four() => 4;\n"
+        )
+        result = subprocess.run(
+            ["/bin/bash", "-c", coverage_surface_script],
+            cwd=fixture,
+            capture_output=True,
+            text=True,
+        )
+        generated = sorted((fixture / "test").glob("*_test.dart"))
+        if result.returncode != 0 or not generated:
+            failures.append(
+                "flutter-ci.yml: coverage surface generator produced no test "
+                f"file (exit {result.returncode}): {result.stderr.strip()}"
+            )
+        else:
+            body = generated[0].read_text()
+            imported = set(
+                re.findall(
+                    r"^import 'package:brightpath/([^']+)'", body, re.MULTILINE
+                )
+            )
+            expected_imports = {
+                "covered.dart",
+                "nested/untested.dart",
+                "split/owner.dart",
+            }
+            if imported != expected_imports:
+                failures.append(
+                    "flutter-ci.yml: coverage surface imports "
+                    f"{sorted(imported)} but every non-part library under lib/ "
+                    f"must be loaded: {sorted(expected_imports)}"
+                )
+            if "void main()" not in body or "test(" not in body:
+                failures.append(
+                    "flutter-ci.yml: the generated coverage surface is not a "
+                    "runnable test, so flutter test never loads those libraries"
+                )
+
+    # A generator that silently emits nothing would restore the original hole,
+    # so an empty surface has to be an error rather than a green step.
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-coverage-surface-empty-"
+    ) as temp:
+        empty = Path(temp) / "app"
+        (empty / "lib").mkdir(parents=True)
+        (empty / "test").mkdir()
+        (empty / "pubspec.yaml").write_text("name: brightpath\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", coverage_surface_script],
+            cwd=empty,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                "flutter-ci.yml: coverage surface generator reports success "
+                "with no library imported"
+            )
+
+# The coverage floor must exclude only generated gen-l10n output, not every
+# hand-written file whose name happens to contain "l10n". It must also keep no
+# stale exemption whose named source has disappeared: an exclusion list is a
+# contract over concrete files, not historical prose.
+coverage_floor_name = "Enforce coverage floor (no-regression guard)"
+coverage_floor = indented_block(
+    flutter_ci, f"      - name: {coverage_floor_name}", 6
+)
+coverage_floor_script = run_script(coverage_floor)
+if not coverage_floor_script:
+    failures.append("flutter-ci.yml: coverage-floor script is missing")
+else:
+    if "continue-on-error:" in coverage_floor or re.search(
+        r"(?:^|\n)\s*[^#\n]+\|\|\s*(?:true|echo)\b", coverage_floor_script
+    ):
+        failures.append("flutter-ci.yml: coverage floor must fail closed")
+
+    with tempfile.TemporaryDirectory(prefix="brightpath-flutter-l10n-floor-") as temp:
+        fixture = Path(temp)
+        (fixture / "coverage").mkdir()
+        # Ordinary code is exactly 90%; generated localization output is
+        # uncovered and must be excluded. The hand-written invoice helper is
+        # also uncovered and MUST lower the denominator/result below 90%.
+        (fixture / "coverage" / "lcov.info").write_text(
+            "SF:lib/ordinary.dart\nLF:10\nLH:9\nend_of_record\n"
+            "SF:lib/l10n/app_localizations_en.dart\nLF:100\nLH:0\nend_of_record\n"
+            "SF:lib/features/payments/invoice_status_l10n.dart\nLF:10\nLH:0\nend_of_record\n"
+        )
+        result = subprocess.run(
+            ["/bin/bash", "-c", coverage_floor_script],
+            cwd=fixture,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                "flutter-ci.yml: hand-written *_l10n.dart code is excluded from "
+                "the coverage denominator"
+            )
+
+    stale_generated_patterns = [
+        "/l10n/",
+        r"\.config\.dart$",
+        r"\.gr\.dart$",
+        r"\.freezed\.dart$",
+    ]
+    for stale in stale_generated_patterns:
+        if stale in coverage_floor_script:
+            failures.append(
+                f"flutter-ci.yml: stale/overbroad generated exclusion remains: {stale}"
+            )
+
+    # Parse every AWK generated-file alternative and bind it to a concrete
+    # output in the current corpus. Ignored build_runner output is represented
+    # by its checked-in `part '...g.dart'` declaration, so this also works in a
+    # clean checkout before generation runs. A new dead suffix cannot become a
+    # permanent exemption merely by avoiding the historical deny-list above.
+    gen_match = re.search(r"gen\s*=\s*\((.*?)\);", coverage_floor_script, re.DOTALL)
+    if not gen_match:
+        failures.append("flutter-ci.yml: generated-source exclusion list is unreadable")
+    else:
+        patterns = re.findall(
+            r"\$0\s*~\s*/((?:\\.|[^/])*)/",
+            gen_match.group(1),
+        )
+        subjects: set[str] = set()
+        flutter_lib = root / "apps/flutter/lib"
+        for source in flutter_lib.rglob("*.dart"):
+            relative = source.relative_to(flutter_lib).as_posix()
+            subjects.add(f"SF:lib/{relative}")
+            for part in re.findall(
+                r"\bpart\s+['\"]([^'\"]+\.g\.dart)['\"]\s*;",
+                source.read_text(),
+            ):
+                parent = source.parent.relative_to(flutter_lib).as_posix()
+                prefix = "" if parent == "." else f"{parent}/"
+                subjects.add(f"SF:lib/{prefix}{part}")
+        for pattern in patterns:
+            python_pattern = pattern.replace(r"[\/\\]", "/").replace(r"\/", "/")
+            try:
+                resolves = any(re.search(python_pattern, subject) for subject in subjects)
+            except re.error as error:
+                failures.append(
+                    f"flutter-ci.yml: invalid generated exclusion /{pattern}/: {error}"
+                )
+                continue
+            if not resolves:
+                failures.append(
+                    f"flutter-ci.yml: generated exclusion /{pattern}/ resolves to no output"
+                )
+
+    unreach_match = re.search(
+        r"unreach\s*=\s*\(\$0\s*~\s*/\[\\/\\\\\]\(([^)]+)\)",
+        coverage_floor_script,
+    )
+    if not unreach_match:
+        failures.append("flutter-ci.yml: unreachable-source exclusion list is unreadable")
+    else:
+        for name in unreach_match.group(1).split("|"):
+            matches = list((root / "apps/flutter/lib").rglob(f"{name}.dart"))
+            if not matches:
+                failures.append(
+                    f"flutter-ci.yml: unreachable exclusion {name}.dart resolves to no source"
+                )
 
 release_bundle_name = "Build App Bundle (the format Play actually requires)"
 require_failing_flutter_step(

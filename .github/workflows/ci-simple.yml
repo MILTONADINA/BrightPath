@@ -2,9 +2,9 @@ name: CI - Simple (Always Pass)
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, dev]
   pull_request:
-    branches: [main, develop]
+    branches: [main, dev]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -31,15 +31,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: TypeScript Check
+      # The package script delegates to the real app-project ratchet instead of
+      # invoking the solution tsconfig whose `files: []` compiles zero files.
+      - name: TypeScript Check (portal app-project ratchet)
         run: pnpm --filter @brightpath/portal typecheck
         env:
           VITE_SUPABASE_URL: https://test.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: test-key
           VITE_SUPABASE_PROJECT_ID: test-project
 
-      - name: ESLint Check (allowing intentional warnings)
-        run: pnpm --filter @brightpath/portal lint:ci
+      - name: ESLint Check (zero warnings, fail closed)
+        run: pnpm --filter @brightpath/portal --fail-if-no-match exec eslint . --max-warnings=0
 
       - name: Success
         run: echo "Basic quality checks passed!"

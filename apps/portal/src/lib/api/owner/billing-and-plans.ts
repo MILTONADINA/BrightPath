@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 
 // ============================================================================
 // PLAN INSTANCES (owner-level)
@@ -42,9 +43,25 @@ export async function fetchAllPlanInstances(limit = 100): Promise<OwnerPlanInsta
   return data;
 }
 
+/**
+ * A single overage-invoice line.
+ *
+ * `unit_price` and `amount` map to OverageInvoiceItemDto fields carrying
+ * `@IsExactMoney`: the backend rejects a JSON number outright, so money leaves
+ * the client as an exact decimal string (build it with `toExactMoneyString`).
+ * `quantity` stays a number — it is `@IsNumber({ maxDecimalPlaces: 4 })`, not
+ * money.
+ */
+export interface OverageInvoiceItemInput {
+  description: string;
+  quantity: number;
+  unit_price: string;
+  amount: string;
+}
+
 export async function generateOverageInvoice(params: {
   tenantId: string;
-  items: Array<{ description: string; quantity: number; unit_price: number; amount: number }>;
+  items: OverageInvoiceItemInput[];
 }): Promise<unknown> {
   const { data } = await backendApi.post('/owner/billing/overage-invoice', params);
   return data;
@@ -101,9 +118,27 @@ export interface PlanTemplateRow {
   updated_at: string;
 }
 
+interface PlanTemplatePage {
+  items: PlanTemplateRow[];
+  total: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
 export async function fetchPlanTemplates(): Promise<PlanTemplateRow[]> {
-  const { data } = await backendApi.get<PlanTemplateRow[]>('/plan-templates');
-  return data;
+  return fetchAllRows<PlanTemplateRow>(async (cursor) => {
+    const { data } = await backendApi.get<PlanTemplatePage>('/plan-templates', {
+      params: { limit: 100, ...(cursor ? { cursor } : {}) },
+    });
+    return {
+      data: data.items,
+      meta: {
+        hasMore: data.hasMore,
+        nextCursor: data.nextCursor,
+        total: data.total,
+      },
+    };
+  }, { resource: 'Plan template catalogue' });
 }
 
 export interface UpdatePlanTemplateInput {

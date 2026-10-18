@@ -1,24 +1,16 @@
-// Pure helper for the MTN-webhook payment-received notification (R32-02/04).
-//
-// Extracted so the canonical column-contract mapping can be unit-tested
-// WITHOUT booting the serve() handler (which would require a live DB).
-//
-// DATA CONTRACT — the `notifications` table (backend/prisma/schema.prisma model
-// `notifications`) has:
-//   recipient_id (UUID, NOT NULL, FK -> public_users.id)
-//   subject      (NOT NULL)
-//   body         (NOT NULL)
-//   type         (NOT NULL)
-//   tenant_id, channel, metadata (nullable / defaulted)
-// There is NO title / message / user_id column. The PRE-FIX insert used
-//   { recipient_id: pendingPayment.student_id, title, message }
-// which (1) wrote a students.id RECORD PK into a public_users(id) FK,
-// (2) targeted non-existent columns, and (3) omitted the NOT-NULL subject/body.
-// The correct recipient is the paying student's USER identity == students.profile_id.
+import {
+  type MobileMoneyNotificationPayment,
+  persistMobileMoneyPaymentNotification,
+} from "../_shared/mobile-money-payment-notification.ts";
+
+// DATA CONTRACT — notifications.recipient_id references public.users(id).
+// students.profile_id instead references public.profiles(id), so neither a
+// students.id nor a students.profile_id is the recipient FK. Parent-facing
+// payment receipts resolve guardians.user_id, whose FK is public.users(id).
 
 export interface PaymentNotificationRow {
   recipient_id: string;
-  tenant_id: string | null;
+  tenant_id: string;
   subject: string;
   body: string;
   type: string;
@@ -28,22 +20,36 @@ export interface PaymentNotificationRow {
 
 /**
  * Builds the canonical `notifications` row for an MTN mobile-money fee payment.
- * `profileId` MUST be the student's profile_id (== public_users.id), never a
- * students.id record PK.
+ * `recipientId` MUST be guardians.user_id (a public.users FK), never either
+ * students.id or students.profile_id.
  */
 export function buildMtnPaymentNotification(
-  profileId: string,
-  tenantId: string | null,
-  amount: number,
+  recipientId: string,
+  tenantId: string,
+  amount: string,
+  currency: string,
   paymentId: string,
 ): PaymentNotificationRow {
   return {
-    recipient_id: profileId,
+    recipient_id: recipientId,
     tenant_id: tenantId,
     subject: "Payment Received",
-    body: `MTN Mobile Money payment of ${amount} received successfully.`,
+    body:
+      `MTN Mobile Money payment of ${currency} ${amount} received successfully.`,
     type: "payment",
     channel: "in_app",
-    metadata: { payment_id: paymentId, provider: "mtn" },
+    metadata: { payment_id: paymentId, provider: "mtn", currency },
   };
+}
+
+export function persistMtnPaymentNotification(
+  client: { from(table: string): any },
+  payment: MobileMoneyNotificationPayment,
+) {
+  return persistMobileMoneyPaymentNotification(
+    client,
+    "mtn",
+    payment,
+    buildMtnPaymentNotification,
+  );
 }

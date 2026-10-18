@@ -1,9 +1,13 @@
 import { useEffect, useCallback } from "react";
 import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import { flushClientSessionData } from "./auth-helpers";
 import type { Profile, UserRole } from "./auth-types";
+import type {
+  UserDataLoadOptions,
+  UserDataLoadResult,
+} from "./useProfileManager";
 
 interface SessionManagerCallbacks {
   setUser: (user: User | null) => void;
@@ -12,7 +16,14 @@ interface SessionManagerCallbacks {
   setRoles: (roles: UserRole[]) => void;
   setIsLoading: (loading: boolean) => void;
   invalidateUserData: () => void;
-  fetchUserData: (userId: string, userEmail?: string, accessToken?: string) => Promise<void>;
+  resetAuthorityVersion: () => void;
+  transitionAuthority: () => void;
+  fetchUserData: (
+    userId: string,
+    userEmail?: string,
+    accessToken?: string,
+    options?: UserDataLoadOptions,
+  ) => Promise<UserDataLoadResult | undefined>;
 }
 
 /**
@@ -29,6 +40,8 @@ export function useSessionManager({
   setRoles,
   setIsLoading,
   invalidateUserData,
+  resetAuthorityVersion,
+  transitionAuthority,
   fetchUserData,
 }: SessionManagerCallbacks) {
   // Auth state listener + initial session check
@@ -47,8 +60,20 @@ export function useSessionManager({
       const identityChanged = nextUserId !== activeUserId;
       const hadIdentity = activeUserId !== null;
       const shouldClearIdentity = identityChanged || event === "SIGNED_OUT";
+      // Supabase emits TOKEN_REFRESHED in the background and can emit SIGNED_IN
+      // again when an already-authenticated tab regains focus. For the same
+      // identity these are authority probes, not transitions by themselves.
+      const isSameIdentityAuthorityProbe =
+        nextUserId !== null &&
+        nextUserId === activeUserId &&
+        (event === "TOKEN_REFRESHED" || event === "SIGNED_IN");
+      const authorityChanged =
+        identityChanged || (event !== undefined && !isSameIdentityAuthorityProbe);
+
+      if (authorityChanged) transitionAuthority();
 
       if (shouldClearIdentity) {
+        resetAuthorityVersion();
         invalidateUserData();
         setProfile(null);
         setRoles([]);
@@ -80,6 +105,7 @@ export function useSessionManager({
       session: Session,
       flushPromise: Promise<void>,
       revision: number,
+      options: UserDataLoadOptions = {},
     ) => {
       if (timeoutId) clearTimeout(timeoutId);
       timeoutId = setTimeout(() => {
@@ -97,6 +123,7 @@ export function useSessionManager({
               session.user.id,
               session.user.email,
               session.access_token,
+              options,
             );
           })
           .catch((error) => {
@@ -124,7 +151,10 @@ export function useSessionManager({
       // caches so roles are re-fetched with the new session token. This
       // prevents cross-user role-cache poisoning (e.g. a teacher inheriting an
       // admin's cached roles and landing on the admin dashboard).
-      if (event === "SIGNED_IN") {
+      const isSameIdentityAuthorityProbe =
+        session?.user.id === activeUserId &&
+        (event === "TOKEN_REFRESHED" || event === "SIGNED_IN");
+      if (event === "SIGNED_IN" && !isSameIdentityAuthorityProbe) {
         try {
           for (let i = sessionStorage.length - 1; i >= 0; i--) {
             const k = sessionStorage.key(i);
@@ -143,14 +173,18 @@ export function useSessionManager({
 
       // Defer Supabase calls with setTimeout to prevent blocking auth refresh
       if (session?.user) {
-        scheduleUserData(session, flushPromise, revision);
+        scheduleUserData(session, flushPromise, revision, {
+          bypassRolesCache: event !== undefined,
+          compareAuthority: isSameIdentityAuthorityProbe,
+        });
       }
     });
 
     // THEN check for existing session
     supabase.auth
       .getSession()
-      .then(({ data: { session } }) => {
+      .then(({ data: { session }, error }) => {
+        if (error) throw error;
         // Any auth event observed after getSession started is newer than this
         // initial snapshot and must win.
         if (!isMounted || authRevision !== 0) return;
@@ -176,11 +210,13 @@ export function useSessionManager({
   }, [
     fetchUserData,
     invalidateUserData,
+    resetAuthorityVersion,
     setUser,
     setSession,
     setProfile,
     setRoles,
     setIsLoading,
+    transitionAuthority,
   ]);
 
   // CRITICAL FIX: Safety timeout to prevent infinite loading state

@@ -1,0 +1,124 @@
+import { NotFoundException } from '@nestjs/common';
+import {
+  deleteDriverLocked,
+  deleteRouteLocked,
+  deleteRouteStopLocked,
+  deleteVehicleLocked,
+} from './transport-delete.helper';
+
+function lockedPrisma(tx: Record<string, unknown>) {
+  return {
+    $transaction: jest.fn(
+      (callback: (client: Record<string, unknown>) => unknown) => callback(tx),
+    ),
+  };
+}
+
+describe('locked transport delete callbacks', () => {
+  it('checks vehicle history and deletes the same tenant row under lock', async () => {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'vehicle-a' }]),
+      fuel_logs: { count: jest.fn().mockResolvedValue(0) },
+      transport_trips: { count: jest.fn().mockResolvedValue(0) },
+      transport_vehicles: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    const prisma = lockedPrisma(tx);
+
+    await expect(
+      deleteVehicleLocked(prisma as never, 'vehicle-a', 'tenant-a'),
+    ).resolves.toEqual({ count: 1 });
+    expect(tx.fuel_logs.count).toHaveBeenCalledWith({
+      where: { vehicle_id: 'vehicle-a', tenant_id: 'tenant-a' },
+    });
+    expect(tx.transport_vehicles.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'vehicle-a', tenant_id: 'tenant-a' },
+    });
+  });
+
+  it('checks both route assignment stores before deleting', async () => {
+    const tx = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 'route-a' }])
+        .mockResolvedValueOnce([{ n: 0n }]),
+      transport_assignments: { count: jest.fn().mockResolvedValue(0) },
+      transport_routes: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    const prisma = lockedPrisma(tx);
+
+    await expect(
+      deleteRouteLocked(prisma as never, 'route-a', 'tenant-a'),
+    ).resolves.toEqual({ count: 1 });
+    expect(tx.transport_assignments.count).toHaveBeenCalledWith({
+      where: { route_id: 'route-a', tenant_id: 'tenant-a' },
+    });
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(tx.transport_routes.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'route-a', tenant_id: 'tenant-a' },
+    });
+  });
+
+  it('checks active and historical stop assignments before deleting', async () => {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'stop-a' }]),
+      transport_assignments: { count: jest.fn().mockResolvedValue(0) },
+      route_stops: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    };
+    const prisma = lockedPrisma(tx);
+
+    await expect(
+      deleteRouteStopLocked(prisma as never, 'stop-a', 'tenant-a'),
+    ).resolves.toEqual({ count: 1 });
+    expect(tx.transport_assignments.count).toHaveBeenCalledTimes(2);
+    expect(tx.route_stops.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'stop-a', tenant_id: 'tenant-a' },
+    });
+  });
+
+  it('checks trip and assignment history before deleting a driver', async () => {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'driver-a' }]),
+      transport_trips: { count: jest.fn().mockResolvedValue(0) },
+      driver_vehicle_assignments: { count: jest.fn().mockResolvedValue(0) },
+      transport_drivers: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    const prisma = lockedPrisma(tx);
+
+    await expect(
+      deleteDriverLocked(prisma as never, 'driver-a', 'tenant-a'),
+    ).resolves.toEqual({ count: 1 });
+    expect(tx.transport_trips.count).toHaveBeenCalledWith({
+      where: { driver_id: 'driver-a', tenant_id: 'tenant-a' },
+    });
+    expect(tx.driver_vehicle_assignments.count).toHaveBeenCalledWith({
+      where: { driver_id: 'driver-a', tenant_id: 'tenant-a' },
+    });
+    expect(tx.transport_drivers.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'driver-a', tenant_id: 'tenant-a' },
+    });
+  });
+
+  it('returns each resource-specific not-found error when the tenant row cannot be locked', async () => {
+    const missing = () =>
+      lockedPrisma({ $queryRaw: jest.fn().mockResolvedValue([]) }) as never;
+
+    await expect(
+      deleteVehicleLocked(missing(), 'vehicle-a', 'tenant-a'),
+    ).rejects.toEqual(new NotFoundException('Vehicle not found'));
+    await expect(
+      deleteRouteLocked(missing(), 'route-a', 'tenant-a'),
+    ).rejects.toEqual(new NotFoundException('Route not found'));
+    await expect(
+      deleteRouteStopLocked(missing(), 'stop-a', 'tenant-a'),
+    ).rejects.toEqual(new NotFoundException('Route stop not found'));
+    await expect(
+      deleteDriverLocked(missing(), 'driver-a', 'tenant-a'),
+    ).rejects.toEqual(new NotFoundException('Driver not found'));
+  });
+});

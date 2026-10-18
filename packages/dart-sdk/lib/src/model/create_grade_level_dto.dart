@@ -16,9 +16,9 @@ part 'create_grade_level_dto.g.dart';
 /// * [code] - Grade level code
 /// * [level] - Numeric level
 /// * [educationLevel] - Education level
-/// * [isActive] - Whether the grade level is active
 @BuiltValue()
-abstract class CreateGradeLevelDto implements Built<CreateGradeLevelDto, CreateGradeLevelDtoBuilder> {
+abstract class CreateGradeLevelDto
+    implements Built<CreateGradeLevelDto, CreateGradeLevelDtoBuilder> {
   /// Organization ID
   @BuiltValueField(wireName: r'organization_id')
   String? get organizationId;
@@ -39,25 +39,26 @@ abstract class CreateGradeLevelDto implements Built<CreateGradeLevelDto, CreateG
   @BuiltValueField(wireName: r'education_level')
   String get educationLevel;
 
-  /// Whether the grade level is active
-  @BuiltValueField(wireName: r'is_active')
-  bool? get isActive;
-
   CreateGradeLevelDto._();
 
-  factory CreateGradeLevelDto([void updates(CreateGradeLevelDtoBuilder b)]) = _$CreateGradeLevelDto;
+  factory CreateGradeLevelDto([void updates(CreateGradeLevelDtoBuilder b)]) =
+      _$CreateGradeLevelDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateGradeLevelDtoBuilder b) => b
-      ..isActive = true;
+  static void _defaults(CreateGradeLevelDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateGradeLevelDto> get serializer => _$CreateGradeLevelDtoSerializer();
+  static Serializer<CreateGradeLevelDto> get serializer =>
+      _$CreateGradeLevelDtoSerializer();
 }
 
-class _$CreateGradeLevelDtoSerializer implements PrimitiveSerializer<CreateGradeLevelDto> {
+class _$CreateGradeLevelDtoSerializer
+    implements PrimitiveSerializer<CreateGradeLevelDto> {
   @override
-  final Iterable<Type> types = const [CreateGradeLevelDto, _$CreateGradeLevelDto];
+  final Iterable<Type> types = const [
+    CreateGradeLevelDto,
+    _$CreateGradeLevelDto,
+  ];
 
   @override
   final String wireName = r'CreateGradeLevelDto';
@@ -94,13 +95,6 @@ class _$CreateGradeLevelDtoSerializer implements PrimitiveSerializer<CreateGrade
       object.educationLevel,
       specifiedType: const FullType(String),
     );
-    if (object.isActive != null) {
-      yield r'is_active';
-      yield serializers.serialize(
-        object.isActive,
-        specifiedType: const FullType(bool),
-      );
-    }
   }
 
   @override
@@ -109,7 +103,11 @@ class _$CreateGradeLevelDtoSerializer implements PrimitiveSerializer<CreateGrade
     CreateGradeLevelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -159,13 +157,6 @@ class _$CreateGradeLevelDtoSerializer implements PrimitiveSerializer<CreateGrade
           ) as String;
           result.educationLevel = valueDes;
           break;
-        case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.isActive = valueDes;
-          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -194,4 +185,3 @@ class _$CreateGradeLevelDtoSerializer implements PrimitiveSerializer<CreateGrade
     return result.build();
   }
 }
-

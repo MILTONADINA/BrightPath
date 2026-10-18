@@ -34,11 +34,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCreateInvoice } from "@/hooks/useFees";
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantInvoiceIssueDate } from "@/components/finance/invoice-issue-date";
+import { isExactMoneyInRange } from "@/lib/exact-money";
 
 const invoiceSchema = z.object({
   student_id: z.string().min(1, "Student is required"),
   academic_year_id: z.string().min(1, "Academic year is required"),
-  total_amount: z.string().min(1, "Amount is required"),
+  // INV-MONEY-002: CreateInvoiceWithItemsDto.total_amount is @IsExactMoney — an
+  // exact decimal string. Validate the typed text and send it verbatim; coercing
+  // it through an IEEE float both broke the contract and could round the ledger figure.
+  total_amount: z.string().min(1, "Amount is required").refine(
+    (value) => isExactMoneyInRange(value, "0", "10000000"),
+    { message: "Enter an amount up to 10,000,000 with at most 2 decimal places" },
+  ),
   due_date: z.string().min(1, "Due date is required"),
   description: z.string().optional(),
 });
@@ -58,6 +67,7 @@ export default function CreateInvoiceDialog() {
   const createInvoiceMut = useCreateInvoice();
   const isCreating = createInvoiceMut.isPending;
   const { profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
@@ -81,6 +91,7 @@ export default function CreateInvoiceDialog() {
   });
 
   const onSubmit = (values: InvoiceFormData) => {
+    if (configLoading) return;
     if (!profile?.school_id) {
       toast({
         title: "Error",
@@ -98,12 +109,12 @@ export default function CreateInvoiceDialog() {
       student_id: values.student_id,
       invoice_number: invoiceNumber,
       client_request_id: clientRequestId,
-      total_amount: parseFloat(values.total_amount),
-      // CreateInvoiceWithItemsDto requires issue_date (@IsDateString); supply a
-      // date-only string for today. `description` is not a whitelisted top-level
+      total_amount: values.total_amount,
+      // INV-TIME-001: invoices.issue_date is DATE, so "today" is the tenant's
+      // calendar day, never the browser/UTC day. `description` is not a whitelisted top-level
       // key — it maps to `notes`. `school_id` is server-derived from the JWT, so
       // sending it tripped forbidNonWhitelisted (400 "school_id should not exist").
-      issue_date: new Date().toISOString().slice(0, 10),
+      issue_date: tenantInvoiceIssueDate(locale.timezone),
       due_date: values.due_date,
       notes: values.description,
       status: "pending",
@@ -236,7 +247,7 @@ export default function CreateInvoiceDialog() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isCreating}>
+              <Button type="submit" disabled={isCreating || configLoading}>
                 {isCreating ? "Creating..." : "Create Invoice"}
               </Button>
             </Box>

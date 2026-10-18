@@ -21,23 +21,30 @@ vi.mock('@/lib/production-logger', () => ({
 const mockSignOut = vi.fn();
 const mockSignUp = vi.fn();
 const mockSignInWithOAuth = vi.fn();
+const mockSignInWithPassword = vi.fn();
 const mockUpdateUser = vi.fn();
 const mockGetUser = vi.fn();
 const mockGetSession = vi.fn();
 const mockRefreshSession = vi.fn();
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signOut: (...args: unknown[]) => mockSignOut(...args),
       signUp: (...args: unknown[]) => mockSignUp(...args),
       signInWithOAuth: (...args: unknown[]) => mockSignInWithOAuth(...args),
+      signInWithPassword: (...args: unknown[]) => mockSignInWithPassword(...args),
       updateUser: (...args: unknown[]) => mockUpdateUser(...args),
       getUser: (...args: unknown[]) => mockGetUser(...args),
       getSession: (...args: unknown[]) => mockGetSession(...args),
       refreshSession: (...args: unknown[]) => mockRefreshSession(...args),
     },
   },
+}));
+
+const mockBackendPost = vi.fn();
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: { post: (...args: unknown[]) => mockBackendPost(...args) },
 }));
 
 import {
@@ -47,6 +54,7 @@ import {
   signUp,
   signUpWithPhone,
   updatePassword,
+  changePassword,
   signInWithOAuth,
   refreshSession,
 } from '@/lib/services/authService';
@@ -215,6 +223,69 @@ describe('authService (services)', () => {
     it('throws on error', async () => {
       mockUpdateUser.mockResolvedValueOnce({ data: null, error: new Error('Too weak') });
       await expect(updatePassword('weak')).rejects.toThrow('Too weak');
+    });
+  });
+
+  describe('changePassword', () => {
+    it('reauthenticates the same user before updating the password', async () => {
+      const user = { id: 'u1', email: 'test@test.com' };
+      mockGetUser.mockResolvedValueOnce({ data: { user }, error: null });
+      mockSignInWithPassword.mockResolvedValueOnce({ data: { user }, error: null });
+      mockBackendPost.mockResolvedValueOnce({});
+      mockUpdateUser.mockResolvedValueOnce({ data: { user }, error: null });
+
+      await changePassword('CurrentPass123!', 'NewPass123!');
+
+      expect(mockSignInWithPassword).toHaveBeenCalledWith({
+        email: 'test@test.com',
+        password: 'CurrentPass123!',
+      });
+      expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'NewPass123!' });
+      expect(mockSignInWithPassword.mock.invocationCallOrder[0]).toBeLessThan(
+        mockUpdateUser.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('does not update when the current password is rejected', async () => {
+      const user = { id: 'u1', email: 'test@test.com' };
+      mockGetUser.mockResolvedValueOnce({ data: { user }, error: null });
+      mockSignInWithPassword.mockResolvedValueOnce({
+        data: { user: null },
+        error: new Error('Invalid login credentials'),
+      });
+
+      await expect(changePassword('wrong', 'NewPass123!')).rejects.toThrow(
+        'Invalid login credentials',
+      );
+      expect(mockUpdateUser).not.toHaveBeenCalled();
+      expect(mockBackendPost).not.toHaveBeenCalled();
+    });
+
+    it('does not update when reauthentication returns another identity', async () => {
+      const user = { id: 'u1', email: 'test@test.com' };
+      mockGetUser.mockResolvedValueOnce({ data: { user }, error: null });
+      mockSignInWithPassword.mockResolvedValueOnce({
+        data: { user: { id: 'u2', email: 'test@test.com' } },
+        error: null,
+      });
+
+      await expect(changePassword('CurrentPass123!', 'NewPass123!')).rejects.toThrow(
+        'Reauthentication identity mismatch',
+      );
+      expect(mockUpdateUser).not.toHaveBeenCalled();
+    });
+
+    it('continues after a session-inventory write outage', async () => {
+      const user = { id: 'u1', email: 'test@test.com' };
+      mockGetUser.mockResolvedValueOnce({ data: { user }, error: null });
+      mockSignInWithPassword.mockResolvedValueOnce({ data: { user }, error: null });
+      mockBackendPost.mockRejectedValueOnce(new Error('offline'));
+      mockUpdateUser.mockResolvedValueOnce({ data: { user }, error: null });
+
+      await expect(
+        changePassword('CurrentPass123!', 'NewPass123!'),
+      ).resolves.toEqual({ user });
+      expect(mockUpdateUser).toHaveBeenCalledTimes(1);
     });
   });
 

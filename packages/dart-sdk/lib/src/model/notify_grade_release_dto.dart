@@ -16,7 +16,8 @@ part 'notify_grade_release_dto.g.dart';
 /// * [courseName] - Course/subject name
 /// * [className] - Class name
 @BuiltValue()
-abstract class NotifyGradeReleaseDto implements Built<NotifyGradeReleaseDto, NotifyGradeReleaseDtoBuilder> {
+abstract class NotifyGradeReleaseDto
+    implements Built<NotifyGradeReleaseDto, NotifyGradeReleaseDtoBuilder> {
   /// Assessment ID
   @BuiltValueField(wireName: r'assessmentId')
   String get assessmentId;
@@ -35,18 +36,25 @@ abstract class NotifyGradeReleaseDto implements Built<NotifyGradeReleaseDto, Not
 
   NotifyGradeReleaseDto._();
 
-  factory NotifyGradeReleaseDto([void updates(NotifyGradeReleaseDtoBuilder b)]) = _$NotifyGradeReleaseDto;
+  factory NotifyGradeReleaseDto([
+    void updates(NotifyGradeReleaseDtoBuilder b),
+  ]) = _$NotifyGradeReleaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NotifyGradeReleaseDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<NotifyGradeReleaseDto> get serializer => _$NotifyGradeReleaseDtoSerializer();
+  static Serializer<NotifyGradeReleaseDto> get serializer =>
+      _$NotifyGradeReleaseDtoSerializer();
 }
 
-class _$NotifyGradeReleaseDtoSerializer implements PrimitiveSerializer<NotifyGradeReleaseDto> {
+class _$NotifyGradeReleaseDtoSerializer
+    implements PrimitiveSerializer<NotifyGradeReleaseDto> {
   @override
-  final Iterable<Type> types = const [NotifyGradeReleaseDto, _$NotifyGradeReleaseDto];
+  final Iterable<Type> types = const [
+    NotifyGradeReleaseDto,
+    _$NotifyGradeReleaseDto,
+  ];
 
   @override
   final String wireName = r'NotifyGradeReleaseDto';
@@ -84,7 +92,11 @@ class _$NotifyGradeReleaseDtoSerializer implements PrimitiveSerializer<NotifyGra
     NotifyGradeReleaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -155,4 +167,3 @@ class _$NotifyGradeReleaseDtoSerializer implements PrimitiveSerializer<NotifyGra
     return result.build();
   }
 }
-

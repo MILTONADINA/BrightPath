@@ -25,7 +25,7 @@ vi.mock('@/lib/api/financial', () => ({
   createInvoiceFromHook: vi.fn(),
   recordPaymentFromHook: vi.fn(),
 }));
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     from: vi.fn(),
     rpc: vi.fn(),

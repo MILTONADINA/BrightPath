@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useMessaging } from "@/hooks/useMessaging";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
 interface MessageChannel { id: string; channel_type: string; provider?: string; is_active?: boolean }
@@ -21,7 +22,13 @@ interface MessageOptIn { id: string; channel_type: string; opted_in?: boolean }
 
 export default function MessagingChannelsPage() {
 
-  const { channels, optIns, updateOptIn, isUpdating } = useMessaging();
+  const { channels, optIns, channelsError, optInsError, refetchChannels, refetchOptIns, updateOptIn, isUpdating } = useMessaging();
+
+  // INV-TRUTH-001: rejected channel/preference reads must not become zero cards
+  // or unchecked consent switches.
+  const readError = channelsError || optInsError;
+  if (readError) return <ErrorState error={readError} title="Failed to load messaging settings"
+    retry={() => void Promise.all([refetchChannels(), refetchOptIns()])} />;
 
   const typedChannels = (channels || []) as MessageChannel[];
   const typedOptIns = (optIns || []) as MessageOptIn[];

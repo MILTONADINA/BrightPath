@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MenuPlanDialog } from "./MenuPlanDialog";
 import { getDietaryEmoji } from "./dietary-emoji";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import {
   useCateringStats,
   useMealPlans,
@@ -26,12 +26,12 @@ import {
   DietaryRequirement,
   CreateMealPlanInput,
 } from "@/hooks/useCatering";
-
+import { mealPlanRenderKey } from "@/lib/api/catering";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function CateringDashboard() {
-
   const [activeTab, setActiveTab] = useState("menu");
   const [isMenuDialogOpen, setIsMenuDialogOpen] = useState(false);
   const [newMenu, setNewMenu] = useState<CreateMealPlanInput>({
@@ -41,14 +41,16 @@ export default function CateringDashboard() {
     sides: "",
     dessert: "",
   });
-
-  // Use hooks
-  const { data: stats, isLoading: statsLoading, } = useCateringStats();
-  const { data: mealPlans, isLoading: mealsLoading } = useMealPlans(14);
-  const { data: inventory, } = useKitchenInventory();
-  const { data: dietary, isLoading: dietaryLoading } = useDietaryRequirements();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useCateringStats();
+  const { data: mealPlans, isLoading: mealsLoading, error: mealsError, refetch: refetchMeals } = useMealPlans(14);
+  const { data: inventory, error: inventoryError, refetch: refetchInventory } = useKitchenInventory();
+  const { data: dietary, isLoading: dietaryLoading, error: dietaryError, refetch: refetchDietary } = useDietaryRequirements();
 
   const createMenuMutation = useCreateMealPlan();
+  // INV-TRUTH-001: rejected catering reads are not zero meals/stock and do not
+  // prove that menus, inventory, or dietary requirements are absent.
+  const readError = statsError || mealsError || inventoryError || dietaryError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchMeals(), refetchInventory(), refetchDietary()])} />;
 
   const handleCreateMenu = () => {
     createMenuMutation.mutate(newMenu, {
@@ -152,12 +154,12 @@ export default function CateringDashboard() {
               ) : mealPlans && mealPlans.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {mealPlans.map((meal: MealPlan) => (
-                    <Box key={meal.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                    <Box key={mealPlanRenderKey(meal)} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                         <Box component="span" sx={{ fontSize: '1.5rem' }}>{getMealIcon(meal.meal_type)}</Box>
                         <div>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Box component="h4" sx={{ fontWeight: 500 }}>{format(new Date(meal.date), "EEEE, MMM d")}</Box>
+                            <Box component="h4" sx={{ fontWeight: 500 }}>{formatDbDate(meal.date, "EEEE, MMM d")}</Box>
                             <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>{meal.meal_type}</Badge>
                           </Box>
                           <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{meal.main_course}</Box>

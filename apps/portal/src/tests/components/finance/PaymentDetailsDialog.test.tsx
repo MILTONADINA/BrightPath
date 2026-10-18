@@ -53,6 +53,7 @@ const wrap = (ui: React.ReactElement) => render(
 const basePayment = {
   id: 'pay-1',
   amount: 5000,
+  currency: 'NGN',
   payment_method: 'mpesa',
   payment_date: '2026-01-15T10:00:00Z',
   created_at: '2026-01-15T10:00:00Z',
@@ -92,9 +93,10 @@ describe('PaymentDetailsDialog', () => {
     expect(screen.getByText('Payment Details')).toBeTruthy();
   });
 
-  it('displays payment amount', () => {
+  it('displays the amount in the payment row currency', () => {
     wrap(<PaymentDetailsDialog payment={basePayment as any} open={true} onOpenChange={vi.fn()} onDownloadReceipt={vi.fn()} />);
-    expect(screen.getByText('$5,000')).toBeTruthy();
+    expect(screen.getByText('₦ 5,000')).toBeTruthy();
+    expect(screen.queryByText(/\$|KSh/)).toBeNull();
   });
 
   it('displays payment method', () => {

@@ -26,7 +26,7 @@ type CreateHouseInput = Omit<
 >;
 
 export async function fetchHouses(): Promise<House[]> {
-  const { data } = await backendApi.get<House[]>('/activities/houses');
+  const { data } = await backendApi.get<House[]>('/activities/houses/list');
   return data;
 }
 

@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -13,29 +12,25 @@ part 'create_attendance_record_dto.g.dart';
 ///
 /// Properties:
 /// * [classId] - Class ID
-/// * [date] - Date of attendance
+/// * [date] - Date of attendance (must be within last 2 years, not future)
 /// * [termId] - Academic term ID
-/// * [sessionType] - Session type
 /// * [subjectId] - Subject ID (if lesson-level attendance)
 /// * [notes] - Notes or comments
 @BuiltValue()
-abstract class CreateAttendanceRecordDto implements Built<CreateAttendanceRecordDto, CreateAttendanceRecordDtoBuilder> {
+abstract class CreateAttendanceRecordDto
+    implements
+        Built<CreateAttendanceRecordDto, CreateAttendanceRecordDtoBuilder> {
   /// Class ID
   @BuiltValueField(wireName: r'class_id')
   String get classId;
 
-  /// Date of attendance
+  /// Date of attendance (must be within last 2 years, not future)
   @BuiltValueField(wireName: r'date')
   String get date;
 
   /// Academic term ID
   @BuiltValueField(wireName: r'term_id')
   String? get termId;
-
-  /// Session type
-  @BuiltValueField(wireName: r'session_type')
-  CreateAttendanceRecordDtoSessionTypeEnum? get sessionType;
-  // enum sessionTypeEnum {  morning,  afternoon,  full_day,  lesson,  };
 
   /// Subject ID (if lesson-level attendance)
   @BuiltValueField(wireName: r'subject_id')
@@ -47,18 +42,25 @@ abstract class CreateAttendanceRecordDto implements Built<CreateAttendanceRecord
 
   CreateAttendanceRecordDto._();
 
-  factory CreateAttendanceRecordDto([void updates(CreateAttendanceRecordDtoBuilder b)]) = _$CreateAttendanceRecordDto;
+  factory CreateAttendanceRecordDto([
+    void updates(CreateAttendanceRecordDtoBuilder b),
+  ]) = _$CreateAttendanceRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAttendanceRecordDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateAttendanceRecordDto> get serializer => _$CreateAttendanceRecordDtoSerializer();
+  static Serializer<CreateAttendanceRecordDto> get serializer =>
+      _$CreateAttendanceRecordDtoSerializer();
 }
 
-class _$CreateAttendanceRecordDtoSerializer implements PrimitiveSerializer<CreateAttendanceRecordDto> {
+class _$CreateAttendanceRecordDtoSerializer
+    implements PrimitiveSerializer<CreateAttendanceRecordDto> {
   @override
-  final Iterable<Type> types = const [CreateAttendanceRecordDto, _$CreateAttendanceRecordDto];
+  final Iterable<Type> types = const [
+    CreateAttendanceRecordDto,
+    _$CreateAttendanceRecordDto,
+  ];
 
   @override
   final String wireName = r'CreateAttendanceRecordDto';
@@ -85,13 +87,6 @@ class _$CreateAttendanceRecordDtoSerializer implements PrimitiveSerializer<Creat
         specifiedType: const FullType(String),
       );
     }
-    if (object.sessionType != null) {
-      yield r'session_type';
-      yield serializers.serialize(
-        object.sessionType,
-        specifiedType: const FullType(CreateAttendanceRecordDtoSessionTypeEnum),
-      );
-    }
     if (object.subjectId != null) {
       yield r'subject_id';
       yield serializers.serialize(
@@ -114,7 +109,11 @@ class _$CreateAttendanceRecordDtoSerializer implements PrimitiveSerializer<Creat
     CreateAttendanceRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -149,13 +148,6 @@ class _$CreateAttendanceRecordDtoSerializer implements PrimitiveSerializer<Creat
             specifiedType: const FullType(String),
           ) as String;
           result.termId = valueDes;
-          break;
-        case r'session_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateAttendanceRecordDtoSessionTypeEnum),
-          ) as CreateAttendanceRecordDtoSessionTypeEnum;
-          result.sessionType = valueDes;
           break;
         case r'subject_id':
           final valueDes = serializers.deserialize(
@@ -199,27 +191,3 @@ class _$CreateAttendanceRecordDtoSerializer implements PrimitiveSerializer<Creat
     return result.build();
   }
 }
-
-class CreateAttendanceRecordDtoSessionTypeEnum extends EnumClass {
-
-  /// Session type
-  @BuiltValueEnumConst(wireName: r'morning')
-  static const CreateAttendanceRecordDtoSessionTypeEnum morning = _$createAttendanceRecordDtoSessionTypeEnum_morning;
-  /// Session type
-  @BuiltValueEnumConst(wireName: r'afternoon')
-  static const CreateAttendanceRecordDtoSessionTypeEnum afternoon = _$createAttendanceRecordDtoSessionTypeEnum_afternoon;
-  /// Session type
-  @BuiltValueEnumConst(wireName: r'full_day')
-  static const CreateAttendanceRecordDtoSessionTypeEnum fullDay = _$createAttendanceRecordDtoSessionTypeEnum_fullDay;
-  /// Session type
-  @BuiltValueEnumConst(wireName: r'lesson')
-  static const CreateAttendanceRecordDtoSessionTypeEnum lesson = _$createAttendanceRecordDtoSessionTypeEnum_lesson;
-
-  static Serializer<CreateAttendanceRecordDtoSessionTypeEnum> get serializer => _$createAttendanceRecordDtoSessionTypeEnumSerializer;
-
-  const CreateAttendanceRecordDtoSessionTypeEnum._(String name): super(name);
-
-  static BuiltSet<CreateAttendanceRecordDtoSessionTypeEnum> get values => _$createAttendanceRecordDtoSessionTypeEnumValues;
-  static CreateAttendanceRecordDtoSessionTypeEnum valueOf(String name) => _$createAttendanceRecordDtoSessionTypeEnumValueOf(name);
-}
-

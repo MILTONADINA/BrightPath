@@ -23,22 +23,23 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { ToggleFeatureFlagDto } from './dto/toggle-feature-flag.dto';
 import { OrganizationCreateFeatureFlagDto } from './dto/create-feature-flag.dto';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
 
 /**
  * Per-tenant feature-flag override writes for the caller's tenant. Kept in its
  * own controller to stay within the 150-line controller god-file limit. The
- * tenant is always derived from the JWT; an ADMIN/PRINCIPAL/OWNER of the tenant
- * may toggle overrides for their own tenant only.
+ * tenant is always derived from the JWT; a tenant-root ADMIN/OWNER may toggle
+ * overrides for their own tenant only.
  */
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
 @Controller('organization')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, OrganizationTenantRootGuard)
 export class OrganizationFeatureFlagsController {
   constructor(private readonly featureFlags: OrganizationFeatureFlagsService) {}
 
   @Post('feature-flags')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
   @ApiOperation({
     summary: 'Create (upsert) a per-tenant feature-flag override',
   })
@@ -61,7 +62,7 @@ export class OrganizationFeatureFlagsController {
   }
 
   @Patch('feature-flags/:key')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
   @ApiOperation({
     summary: 'Set a per-tenant feature-flag override by flag key',
   })
@@ -86,7 +87,7 @@ export class OrganizationFeatureFlagsController {
   }
 
   @Patch('feature-flags/:id/toggle')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
   @ApiOperation({
     summary: 'Toggle a per-tenant feature-flag override by flag id',
   })

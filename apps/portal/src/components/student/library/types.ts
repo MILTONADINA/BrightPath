@@ -30,7 +30,7 @@ export interface BorrowedBook {
   due_date: string;
   return_date?: string | null;
   status: string;
-  fine_amount?: number | null;
+  fine_amount?: string | null;
   book?: LibraryBook;
 }
 

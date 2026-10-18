@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStaffAssignments } from "@/hooks/queries/useStaff";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
 
@@ -38,12 +39,17 @@ export default function StaffAssignmentsPage() {
 
   const [staffId, setStaffId] = useState("");
 
-  const { data: assignments, isLoading, } = useStaffAssignments(staffId);
+  const { data: assignments, isLoading, error, refetch } = useStaffAssignments(staffId);
 
   const typedAssignments = (assignments || []) as unknown as Assignment[];
   const uniqueClasses = new Set(
     typedAssignments.map(a => a.classes?.name).filter(Boolean)
   ).size;
+
+  // INV-TRUTH-001: an assignment read outage must not become zero subjects,
+  // zero classes, and "No assignments found" for the selected staff member.
+  if (staffId && error) return <ErrorState error={error} title="Failed to load staff assignments"
+    retry={() => void refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

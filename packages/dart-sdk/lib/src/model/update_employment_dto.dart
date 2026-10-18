@@ -18,7 +18,8 @@ part 'update_employment_dto.g.dart';
 /// * [endDate] - Employment end date
 /// * [isCurrent] - Is this current employment
 @BuiltValue()
-abstract class UpdateEmploymentDto implements Built<UpdateEmploymentDto, UpdateEmploymentDtoBuilder> {
+abstract class UpdateEmploymentDto
+    implements Built<UpdateEmploymentDto, UpdateEmploymentDtoBuilder> {
   /// Company name
   @BuiltValueField(wireName: r'company_name')
   String? get companyName;
@@ -45,18 +46,24 @@ abstract class UpdateEmploymentDto implements Built<UpdateEmploymentDto, UpdateE
 
   UpdateEmploymentDto._();
 
-  factory UpdateEmploymentDto([void updates(UpdateEmploymentDtoBuilder b)]) = _$UpdateEmploymentDto;
+  factory UpdateEmploymentDto([void updates(UpdateEmploymentDtoBuilder b)]) =
+      _$UpdateEmploymentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateEmploymentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateEmploymentDto> get serializer => _$UpdateEmploymentDtoSerializer();
+  static Serializer<UpdateEmploymentDto> get serializer =>
+      _$UpdateEmploymentDtoSerializer();
 }
 
-class _$UpdateEmploymentDtoSerializer implements PrimitiveSerializer<UpdateEmploymentDto> {
+class _$UpdateEmploymentDtoSerializer
+    implements PrimitiveSerializer<UpdateEmploymentDto> {
   @override
-  final Iterable<Type> types = const [UpdateEmploymentDto, _$UpdateEmploymentDto];
+  final Iterable<Type> types = const [
+    UpdateEmploymentDto,
+    _$UpdateEmploymentDto,
+  ];
 
   @override
   final String wireName = r'UpdateEmploymentDto';
@@ -116,7 +123,11 @@ class _$UpdateEmploymentDtoSerializer implements PrimitiveSerializer<UpdateEmplo
     UpdateEmploymentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -201,4 +212,3 @@ class _$UpdateEmploymentDtoSerializer implements PrimitiveSerializer<UpdateEmplo
     return result.build();
   }
 }
-

@@ -20,6 +20,11 @@ const FinanceReports = () => {
     setDateRange,
     invoices,
     isLoadingInvoices,
+    invoicesError,
+    refetchInvoices,
+    isLoadingPayments,
+    paymentsError,
+    refetchPayments,
     handleExport,
   } = useFinanceExport();
 
@@ -29,9 +34,14 @@ const FinanceReports = () => {
     selectedStudent,
     setSelectedStudent,
     isGeneratingStatement,
+    isLoadingStudents,
     isLoadingStatement,
     students,
+    studentsError,
+    refetchStudents,
     statementData,
+    statementError,
+    refetchStatement,
     handleGenerateStatementPDF,
   } = useStatementGeneration();
 
@@ -75,7 +85,12 @@ const FinanceReports = () => {
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
         isLoadingInvoices={isLoadingInvoices}
+        isLoadingPayments={isLoadingPayments}
         invoiceCount={invoices?.length}
+        invoicesError={invoicesError}
+        onRetryInvoices={() => { void refetchInvoices(); }}
+        paymentsError={paymentsError}
+        onRetryPayments={() => { void refetchPayments(); }}
         isExporting={isExporting}
         onExport={handleExport}
       />
@@ -86,7 +101,12 @@ const FinanceReports = () => {
         students={students}
         selectedStudent={selectedStudent}
         onStudentChange={setSelectedStudent}
+        isLoadingStudents={isLoadingStudents}
+        studentsError={studentsError}
+        onRetryStudents={() => { void refetchStudents(); }}
         isLoadingStatement={isLoadingStatement}
+        statementError={statementError}
+        onRetryStatement={() => { void refetchStatement(); }}
         statementData={statementData}
         isGeneratingStatement={isGeneratingStatement}
         onGenerate={handleGenerateStatementPDF}

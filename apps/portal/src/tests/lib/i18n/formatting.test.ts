@@ -6,10 +6,28 @@
  * covered by integration/component tests; here we test pure functions only.)
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
-import { formatDate, formatNumber, formatCurrency, formatRelativeTime } from '@/lib/i18n/formatting';
+import { describe, it, expect, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { code: 'fr-SN', timezone: 'Africa/Dakar' },
+    currency: { code: 'XOF' },
+  }),
+}));
+
+import { formatDate, formatNumber, formatCurrency, formatRelativeTime, useFormattingOptions } from '@/lib/i18n/formatting';
 
 describe('lib/i18n/formatting.ts', () => {
+  it('reads locale, timezone and currency from tenant config rather than the profile payload', () => {
+    const { result } = renderHook(() => useFormattingOptions());
+    expect(result.current).toEqual({
+      locale: 'fr-SN',
+      timezone: 'Africa/Dakar',
+      currency: 'XOF',
+    });
+  });
+
   // ===== formatDate =====
   describe('formatDate', () => {
     it('formats a Date object to a locale string', () => {
@@ -100,9 +118,10 @@ describe('lib/i18n/formatting.ts', () => {
       expect(result).toContain('1,500');
     });
 
-    it('defaults to KES when no currency provided', () => {
+    it('fails closed when no currency is provided', () => {
       const result = formatCurrency(5000, { locale: 'en-KE' });
-      expect(typeof result).toBe('string');
+      expect(result).toBe('Currency unavailable');
+      expect(result).not.toContain('KSh');
     });
 
     it('formats NGN (Nigerian Naira)', () => {

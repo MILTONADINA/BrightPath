@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/auth_service.dart';
 
-/// Maps a raw auth error to a localized, user-safe message. Shared by the
-/// sign-in and password-recovery flows so both surface identical wording.
-String authErrorMessage(dynamic error) {
+/// Maps a raw password-recovery error to localized, user-safe copy.
+/// Primary sign-in deliberately uses one identity-opaque message instead.
+String passwordRecoveryErrorMessage(dynamic error) {
   final msg = error.toString().toLowerCase();
   if (msg.contains('invalid login')) return 'Invalid email or password';
   if (msg.contains('network')) {
@@ -49,7 +49,7 @@ Future<void> sendPasswordReset({
       ),
     );
   } catch (e) {
-    error = authErrorMessage(e);
+    error = passwordRecoveryErrorMessage(e);
   } finally {
     if (isMounted()) setState(false, error);
   }

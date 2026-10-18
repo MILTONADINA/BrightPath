@@ -21,6 +21,9 @@ describe('payments-aggregates.util', () => {
   beforeEach(() => {
     prisma = {
       profiles: { findUnique: jest.fn() },
+      // The method rollup is narrowed to the tenant's own currency, so the
+      // tenant row is read for its unit.
+      tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
       payments: { findFirst: jest.fn() },
       $queryRaw: jest.fn(),
     };
@@ -49,11 +52,15 @@ describe('payments-aggregates.util', () => {
 
       const result = await paymentsByMethod(svc(), userId);
 
-      const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+      const aggregateCall = prisma.$queryRaw.mock.calls.find(([query]) =>
+        query.strings.join('?').includes('GROUP BY p.payment_method'),
+      );
+      expect(aggregateCall).toBeDefined();
+      const sql = aggregateCall![0].strings.join('?');
       expect(sql).toContain('p.tenant_id');
       expect(sql).toContain("p.status = 'completed'");
       expect(sql).toContain('GROUP BY p.payment_method');
-      expect(result).toEqual([{ method: 'mpesa', amount: 50000 }]);
+      expect(result).toEqual([{ method: 'mpesa', amount: '50000.00' }]);
     });
 
     it('coerces a null _sum.amount to 0', async () => {
@@ -64,7 +71,18 @@ describe('payments-aggregates.util', () => {
 
       const result = await paymentsByMethod(svc(), userId);
 
-      expect(result).toEqual([{ method: 'cash', amount: 0 }]);
+      expect(result).toEqual([{ method: 'cash', amount: '0.00' }]);
+    });
+
+    it('rejects malformed aggregate money instead of returning zero', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      prisma.$queryRaw.mockResolvedValue([
+        { method: 'cash', amount: { bad: true }, count: 1 },
+      ]);
+
+      await expect(paymentsByMethod(svc(), userId)).rejects.toThrow(
+        'malformed stored money',
+      );
     });
 
     it('applies start/end date filters when provided', async () => {
@@ -73,7 +91,11 @@ describe('payments-aggregates.util', () => {
 
       await paymentsByMethod(svc(), userId, '2026-01-01', '2026-06-30');
 
-      const query = prisma.$queryRaw.mock.calls[0][0] as {
+      const aggregateCall = prisma.$queryRaw.mock.calls.find(([query]) =>
+        query.strings.join('?').includes('GROUP BY p.payment_method'),
+      );
+      expect(aggregateCall).toBeDefined();
+      const query = aggregateCall![0] as {
         strings: string[];
         values: unknown[];
       };

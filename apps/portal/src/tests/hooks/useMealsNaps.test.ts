@@ -3,6 +3,11 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { tenantTodayMock, tenantWallClockTimeMock } = vi.hoisted(() => ({
+  tenantTodayMock: vi.fn(() => '2026-08-21'),
+  tenantWallClockTimeMock: vi.fn(() => '08:30:45'),
+}));
+
 vi.mock('@/lib/api/preprimary', () => ({
   fetchEcdChildren: vi.fn().mockResolvedValue([]),
   fetchFeedingLogs: vi.fn().mockResolvedValue([]),
@@ -15,10 +20,19 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+
+vi.mock('@/lib/date/tenant-day', () => ({
+  tenantToday: tenantTodayMock,
+  tenantWallClockTime: tenantWallClockTimeMock,
 }));
 
 vi.mock('@/lib/authorization/checkPermissions', () => ({
@@ -31,10 +45,6 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('date-fns', () => ({
-  format: vi.fn().mockReturnValue('2026-04-09'),
-}));
-
 import {
   useEcdChildren,
   useFeedingLogs,
@@ -43,6 +53,7 @@ import {
   useLogNap,
   napDurationMinutes,
 } from '@/hooks/useMealsNaps';
+import { logMeal, logNap } from '@/lib/api/preprimary';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 const mockLogAuditEvent = vi.mocked(logAuditEvent);
@@ -111,15 +122,16 @@ describe('napDurationMinutes', () => {
 describe('useLogMeal', () => {
   it('returns mutation with mutate and isPending', () => {
     const resetForm = vi.fn();
-    const { result } = renderHook(() => useLogMeal('stu1', resetForm), { wrapper });
+    const { result } = renderHook(() => useLogMeal('stu1', '2026-08-21', resetForm), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
   });
 
   it('records real snake_case meal fields in the audit event', async () => {
     mockLogAuditEvent.mockClear();
+    vi.mocked(logMeal).mockClear();
     const resetForm = vi.fn();
-    const { result } = renderHook(() => useLogMeal('stu1', resetForm), { wrapper });
+    const { result } = renderHook(() => useLogMeal('stu1', '2026-08-21', resetForm), { wrapper });
     result.current.mutate({
       meal_type: 'lunch',
       ate_amount: 'all',
@@ -131,21 +143,29 @@ describe('useLogMeal', () => {
       action: 'meal.logged',
       details: { mealType: 'lunch', ateAmount: 'all' },
     });
+    expect(logMeal).toHaveBeenCalledWith(
+      't1', 'stu1', '2026-08-21', '08:30:45', expect.any(Object), 'u1',
+    );
+    expect(tenantWallClockTimeMock).toHaveBeenCalledWith(
+      'Pacific/Kiritimati',
+      expect.any(Date),
+    );
   });
 });
 
 describe('useLogNap', () => {
   it('returns mutation object', () => {
     const resetForm = vi.fn();
-    const { result } = renderHook(() => useLogNap('stu1', resetForm), { wrapper });
+    const { result } = renderHook(() => useLogNap('stu1', '2026-08-21', resetForm), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
   });
 
   it('records nap times and computed duration in the audit event', async () => {
     mockLogAuditEvent.mockClear();
+    vi.mocked(logNap).mockClear();
     const resetForm = vi.fn();
-    const { result } = renderHook(() => useLogNap('stu1', resetForm), { wrapper });
+    const { result } = renderHook(() => useLogNap('stu1', '2026-08-21', resetForm), { wrapper });
     result.current.mutate({
       nap_start: '13:00',
       nap_end: '14:30',
@@ -157,5 +177,8 @@ describe('useLogNap', () => {
       action: 'nap.logged',
       details: { napStart: '13:00', napEnd: '14:30', duration: 90 },
     });
+    expect(logNap).toHaveBeenCalledWith(
+      't1', 'stu1', '2026-08-21', expect.any(Object), 'u1',
+    );
   });
 });

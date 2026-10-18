@@ -1,15 +1,67 @@
 #!/bin/sh
 # BrightPath pre-commit hook — prevents accidental secret commits
 
+# INV-VERIFY-011 / INV-SEC-005: secrets appear in source/JSON/YAML with `:` as
+# well as in dotenv files with `=`, and JavaScript commonly camel-cases the key.
+# Require a credential-shaped value so `process.env.SUPABASE_...` reads do not
+# become false positives. The final JWT alternative also catches a leaked token
+# that has no nearby variable name at all.
+SECRET_PATTERN="(SUPABASE[_-]?(SERVICE[_-]?ROLE[_-]?KEY|JWT[_-]?SECRET))[[:space:]\"']*[:=][[:space:]\"']*(eyJ[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]{20,}|[A-Za-z0-9+/]{32,}={0,2})|sk_live_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY"
+
+if [ "${1:-}" = "--selftest" ]; then
+  # Assemble positive fixtures at runtime so the hook's own staged source does
+  # not contain a credential-shaped literal and block the commit that installs
+  # the matcher. Each fragment is intentionally too short to match alone.
+  JWT_HEADER='eyJhbGciOiJIUzI1NiJ9'
+  JWT_PAYLOAD_A='aaaaaaaaaaaaaaaa'
+  JWT_PAYLOAD_B='bbbbbbbbbbbbbbbb'
+  BASE64_A='ABCDEFGHIJKLMNOP'
+  BASE64_B='QRSTUVWXYZabcdef'
+  SUPABASE_SECRET_PREFIX='sb_secret_'
+  POSITIVE=$(printf '%s\n' \
+    "supabaseServiceRoleKey: \"${JWT_HEADER}.payloadpayloadpayloadpayload.signature\"" \
+    "\"SUPABASE_JWT_SECRET\": \"${BASE64_A}${BASE64_B}\"" \
+    "const leaked = \"${JWT_HEADER}.${JWT_PAYLOAD_A}${JWT_PAYLOAD_A}.${JWT_PAYLOAD_B}${JWT_PAYLOAD_B}\";" \
+    "SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SECRET_PREFIX}abcdefghijklmnopqrstuvwxyz012345" \
+    | grep -ciE "$SECRET_PATTERN" || true)
+  if [ "$POSITIVE" -ne 4 ]; then
+    echo "FAIL: staged-secret matcher caught $POSITIVE/4 credential shapes."
+    exit 1
+  fi
+  if printf '%s\n' \
+      'const key = process.env.SUPABASE_SERVICE_ROLE_KEY;' \
+      'SUPABASE_JWT_SECRET=short-test-value' \
+      | grep -qiE "$SECRET_PATTERN"; then
+    echo "FAIL: staged-secret matcher rejected an environment read/short fixture."
+    exit 1
+  fi
+  echo "PASS: staged-secret matcher (4 positive, 2 negative shapes)"
+  exit 0
+fi
+
 # -------------------------------------------------------
 # 1. Block sensitive file names from being staged
 #
 # The root .gitignore exempts `apps/portal/.env.production` — it's
 # non-secret client config (backend URL, feature flags, PostHog host).
 # Real secrets live in the Vercel dashboard. Skip that one path.
+#
+# Same reasoning for apps/flutter/android/app/google-services.json, and
+# android/app/.gitignore already says so with an explicit `!google-services.json`
+# negation. That file is compiled into every APK we ship, so source secrecy buys
+# nothing; the real boundary is Firebase Security Rules plus API-key restriction
+# to the package name and release SHA-1. Blocking it here had a cost: the Google
+# Services Gradle plugin is applied unconditionally, so EVERY Android CI build
+# fails at :app:processDebugGoogleServices without it (verified on JDK 17 /
+# Gradle 8.14 — absent: exit 1, present: BUILD SUCCESSFUL).
+#
+# Scoped to that exact path on purpose: a google-services.json anywhere else,
+# and the iOS GoogleService-Info.plist, keystores and key.properties, all stay
+# blocked.
 # -------------------------------------------------------
 BLOCKED_FILES=$(git diff --cached --name-only \
   | grep -v -E '^apps/portal/\.env\.production$' \
+  | grep -v -E '^apps/flutter/android/app/google-services\.json$' \
   | grep -E \
   '\.env\.local$|\.env\.production$|\.env\.[^.]+\.local$|\.env\.[^.]+\.production$|\.env\.bak$|google-services\.json$|GoogleService-Info\.plist$|key\.properties$|\.keystore$|\.jks$' || true)
 
@@ -25,12 +77,9 @@ fi
 # -------------------------------------------------------
 # 2. Scan staged content for common secret patterns
 # -------------------------------------------------------
-SECRETS=$(git diff --cached -- \
-  ':(exclude)*.example' \
-  ':(exclude)*.md' \
-  ':(exclude)*.txt' \
-  | grep -iE \
-    '(SUPABASE_SERVICE_ROLE_KEY|SUPABASE_JWT_SECRET)[[:space:]]*=[[:space:]]*[A-Za-z0-9+/._-]{20,}|sk_live_[A-Za-z0-9]{20,}|-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY' || true)
+STAGED_ADDITIONS=$(git diff --cached --unified=0 --no-ext-diff -- \
+  | sed -n '/^+/ { /^+++/d; s/^+//; p; }')
+SECRETS=$(printf '%s\n' "$STAGED_ADDITIONS" | grep -iE "$SECRET_PATTERN" || true)
 
 if [ -n "$SECRETS" ]; then
   echo ""
@@ -55,7 +104,10 @@ echo "pre-commit: secret scan passed."
 # no node_modules writes).
 # -------------------------------------------------------
 if git diff --cached --name-only | grep -qE '^backend/package(-lock)?\.json$'; then
-  if ! (cd backend && npm ci --dry-run --ignore-scripts --no-audit --no-fund >/dev/null 2>&1); then
+  # npm otherwise walks up to the monorepo root, selects every workspace, and
+  # rejects pnpm's workspace:* protocol before it checks the backend npm lock.
+  if ! (cd backend && npm ci --dry-run --ignore-scripts --no-audit --no-fund \
+    --workspaces=false --include-workspace-root=false >/dev/null 2>&1); then
     echo ""
     echo "ERROR: backend/package.json and backend/package-lock.json fail 'npm ci --dry-run'."
     echo "Either they are genuinely out of sync (CI's npm ci will fail), or your LOCAL"

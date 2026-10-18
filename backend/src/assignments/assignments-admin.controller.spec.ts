@@ -65,6 +65,7 @@ describe('AssignmentsAdminController', () => {
         { title: 'HW 1' },
         't1',
         'u1',
+        [],
       );
       expect(result).toEqual({ id: 'asgn-1' });
     });

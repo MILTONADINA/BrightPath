@@ -1,10 +1,14 @@
 import { Controller, Get, UseGuards, Request } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { QueueStatusService, QueueStatus } from './queue-status.service';
 
 /**
@@ -19,6 +23,7 @@ import { QueueStatusService, QueueStatus } from './queue-status.service';
  * with neither a tenant nor that role is denied (403).
  */
 @ApiTags('Queues')
+@ApiBearerAuth('supabase-jwt')
 @SkipThrottle()
 @Controller('queues')
 export class QueueStatusController {
@@ -38,13 +43,14 @@ export class QueueStatusController {
   })
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
-  getStatus(@Request() req: AuthenticatedRequest): Promise<QueueStatus> {
+  getStatus(@Request() req: RoleScopedRequest): Promise<QueueStatus> {
     // Pass BOTH authorization inputs; the service fails closed if the scope
     // cannot be resolved. Roles are the normalized set RolesGuard attached.
     return this.statusService.getStatus({
       tenantId: req.user?.tenant_id,
       roles: req.userRoles,
       userId: req.user?.sub,
+      organizationScope: req.organizationScope,
     });
   }
 }

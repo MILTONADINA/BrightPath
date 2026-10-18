@@ -16,7 +16,6 @@ export interface ParsedCourse {
   code: string;
   name: string;
   program: string;
-  department?: string;
   credits?: number;
   description?: string;
 }
@@ -77,7 +76,6 @@ export function parseCSV(text: string): ParsedCourse[] {
       code: "",
       name: "",
       program: "",
-      department: undefined,
       credits: undefined,
       description: undefined,
     };
@@ -115,7 +113,6 @@ export async function parseExcel(file: File): Promise<ParsedCourse[]> {
         code: "",
         name: "",
         program: "",
-        department: undefined,
         credits: undefined,
         description: undefined,
       };
@@ -126,8 +123,6 @@ export async function parseExcel(file: File): Promise<ParsedCourse[]> {
         row.name = String(rowData.name).trim();
       if (rowData.program !== undefined)
         row.program = String(rowData.program).trim();
-      if (rowData.department !== undefined)
-        row.department = String(rowData.department).trim();
       if (rowData.credits !== undefined) {
         const credits = parseFloat(String(rowData.credits));
         row.credits = isNaN(credits) ? undefined : credits;

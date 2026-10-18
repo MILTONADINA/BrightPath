@@ -12,8 +12,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AttendanceRecord, AttendanceStatus } from "@/lib/api/student-portal";
-import { format, isSameDay, isWeekend } from "date-fns";
+import { format, isWeekend } from "date-fns";
 import Box from "@mui/material/Box";
+import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
 
 function getStatusIcon(status: AttendanceStatus) {
   switch (status) {
@@ -44,7 +45,7 @@ export function ChildAttendanceCalendar({
   isLoading,
 }: ChildAttendanceCalendarProps) {
   const getAttendanceForDate = (date: Date): AttendanceRecord | undefined => {
-    return attendanceRecords?.find(r => isSameDay(new Date(r.date), date));
+    return attendanceRecords?.find(r => dbDateLabel(r.date) === localDateLabel(date));
   };
 
   return (

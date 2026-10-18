@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/api/api_client.dart';
 import '../../data/payment_api.dart';
 import '../../domain/payment_model.dart';
+import 'mpesa_flow_state.dart';
+
+export 'mpesa_flow_state.dart';
 
 /// Payment API provider
 final paymentApiProvider = Provider<PaymentApi>((ref) {
@@ -10,51 +13,17 @@ final paymentApiProvider = Provider<PaymentApi>((ref) {
 });
 
 /// Invoices for a student — cached by studentId
-final studentInvoicesProvider =
-    FutureProvider.autoDispose.family<List<Invoice>, String>((ref, studentId) async {
+final studentInvoicesProvider = FutureProvider.autoDispose
+    .family<List<Invoice>, String>((ref, studentId) async {
   final api = ref.read(paymentApiProvider);
   return api.getStudentInvoices(studentId);
 });
-
-/// M-Pesa STK Push state
-enum MpesaFlowStatus { idle, initiating, waitingForCallback, completed, failed }
-
-class MpesaFlowState {
-  final MpesaFlowStatus status;
-  final String? checkoutRequestId;
-  final String? paymentId;
-  final String? receiptNumber;
-  final String? error;
-
-  const MpesaFlowState({
-    this.status = MpesaFlowStatus.idle,
-    this.checkoutRequestId,
-    this.paymentId,
-    this.receiptNumber,
-    this.error,
-  });
-
-  MpesaFlowState copyWith({
-    MpesaFlowStatus? status,
-    String? checkoutRequestId,
-    String? paymentId,
-    String? receiptNumber,
-    String? error,
-    bool clearError = false, // `error: null` is a no-op via ??; this clears it
-  }) =>
-      MpesaFlowState(
-        status: status ?? this.status,
-        checkoutRequestId: checkoutRequestId ?? this.checkoutRequestId,
-        paymentId: paymentId ?? this.paymentId,
-        receiptNumber: receiptNumber ?? this.receiptNumber,
-        error: clearError ? null : (error ?? this.error),
-      );
-}
 
 /// M-Pesa payment flow notifier
 class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
   Timer? _pollingTimer;
   int _pollCount = 0;
+  bool _queryInFlight = false;
   static const _maxPolls = 18; // 18 × 5s = 90s timeout
   static const _pollInterval = Duration(seconds: 5);
 
@@ -70,9 +39,12 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
   Future<void> initiate({
     required String invoiceId,
     required String phoneNumber,
-    required double amount,
+    required int amount,
   }) async {
-    state = state.copyWith(status: MpesaFlowStatus.initiating, clearError: true);
+    state = MpesaFlowState(
+      status: MpesaFlowStatus.initiating,
+      invoiceId: invoiceId,
+    );
 
     try {
       final api = ref.read(paymentApiProvider);
@@ -118,16 +90,27 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
   }
 
   Future<void> _poll() async {
+    if (_queryInFlight) return;
     _pollCount++;
     if (_pollCount > _maxPolls) {
       _pollingTimer?.cancel();
       state = state.copyWith(
-        status: MpesaFlowStatus.failed,
-        error: 'Payment timed out. Check your M-Pesa messages for confirmation.',
+        status: MpesaFlowStatus.reconciliationPending,
+        clearError: true,
       );
       return;
     }
-    await _queryStatus();
+    await _runQuery();
+  }
+
+  Future<void> _runQuery() async {
+    if (_queryInFlight) return;
+    _queryInFlight = true;
+    try {
+      await _queryStatus();
+    } finally {
+      _queryInFlight = false;
+    }
   }
 
   /// Query the backend once for the current checkout's status and resolve the
@@ -143,10 +126,22 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
       final status = await api.checkPaymentStatus(checkoutRequestId);
 
       if (status.status == 'completed') {
+        final paymentId = state.paymentId;
+        final invoiceId = state.invoiceId;
+        if (paymentId == null || invoiceId == null) return;
+        final confirmation = await api.getMpesaConfirmation(
+          paymentId: paymentId,
+          invoiceId: invoiceId,
+        );
+        // A completed provider status is not enough to render a receipt. If
+        // either authoritative money read is missing (including offline/lost
+        // responses), remain pending so the next poll/manual check can retry.
+        if (confirmation == null) return;
         _pollingTimer?.cancel();
         state = state.copyWith(
           status: MpesaFlowStatus.completed,
-          receiptNumber: status.receiptNumber,
+          receiptNumber: confirmation.receiptNumber ?? status.receiptNumber,
+          confirmation: confirmation,
         );
       } else if (status.status == 'failed' || status.status == 'cancelled') {
         // The webhook marks the payment 'cancelled' when the payer dismisses
@@ -181,11 +176,12 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
   Future<void> forceCheck() async {
     // Only meaningful while we have a checkout id and are still waiting for the
     // callback; otherwise the flow has already resolved or never started.
-    if (state.status != MpesaFlowStatus.waitingForCallback ||
+    if (state.status != MpesaFlowStatus.waitingForCallback &&
+            state.status != MpesaFlowStatus.reconciliationPending ||
         state.checkoutRequestId == null) {
       return;
     }
-    await _queryStatus();
+    await _runQuery();
   }
 
   /// Reset state for a new payment

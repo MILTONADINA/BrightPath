@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -22,6 +23,8 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import { Assessment } from "@/types/common";
+import { fetchEffectiveGradeScale } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
 
 interface BulkGradeEntrySheetProps {
   assessment: Assessment;
@@ -45,6 +48,10 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
   const { data: enrollments } = useClassEnrollments(assessment.class_id);
   const { data: existingGrades } = useAssessmentGrades(assessment.id);
   const bulkUpdateMutation = useBulkUpdateGrades();
+  const { data: gradeScale } = useQuery({
+    queryKey: ["effective-grade-scale"],
+    queryFn: fetchEffectiveGradeScale,
+  });
 
   useEffect(() => {
     if (!enrollments) return;
@@ -82,7 +89,13 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
           ? {
             ...entry,
             score: numValue,
-            grade: numValue !== null && assessment.total_marks ? calculateGrade(numValue, assessment.total_marks) : undefined,
+            grade:
+              numValue !== null && assessment.total_marks
+                ? letterFromScale(
+                    (numValue / assessment.total_marks) * 100,
+                    gradeScale,
+                  ) ?? undefined
+                : undefined,
             changed: true,
           }
           : entry
@@ -98,15 +111,6 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
       )
     );
     setSaveStatus("idle");
-  };
-
-  const calculateGrade = (score: number, totalMarks: number): string => {
-    const percentage = (score / totalMarks) * 100;
-    if (percentage >= 90) return "A";
-    if (percentage >= 80) return "B";
-    if (percentage >= 70) return "C";
-    if (percentage >= 60) return "D";
-    return "E";
   };
 
   const handleSave = async () => {

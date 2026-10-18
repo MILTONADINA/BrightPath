@@ -18,13 +18,14 @@ part 'create_equipment_dto.g.dart';
 /// * [status] - Equipment status
 /// * [location] - Location
 /// * [purchaseDate] - Purchase date
-/// * [purchasePrice] - Purchase price
+/// * [purchasePrice] - Exact decimal purchase price
 /// * [warrantyExpiry] - Warranty expiry date
 /// * [lastMaintenance] - Last maintenance date
 /// * [nextMaintenanceDue] - Next maintenance due date
 /// * [notes] - Notes
 @BuiltValue()
-abstract class CreateEquipmentDto implements Built<CreateEquipmentDto, CreateEquipmentDtoBuilder> {
+abstract class CreateEquipmentDto
+    implements Built<CreateEquipmentDto, CreateEquipmentDtoBuilder> {
   /// Equipment name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -53,9 +54,9 @@ abstract class CreateEquipmentDto implements Built<CreateEquipmentDto, CreateEqu
   @BuiltValueField(wireName: r'purchase_date')
   String? get purchaseDate;
 
-  /// Purchase price
+  /// Exact decimal purchase price
   @BuiltValueField(wireName: r'purchase_price')
-  num? get purchasePrice;
+  String? get purchasePrice;
 
   /// Warranty expiry date
   @BuiltValueField(wireName: r'warranty_expiry')
@@ -75,16 +76,19 @@ abstract class CreateEquipmentDto implements Built<CreateEquipmentDto, CreateEqu
 
   CreateEquipmentDto._();
 
-  factory CreateEquipmentDto([void updates(CreateEquipmentDtoBuilder b)]) = _$CreateEquipmentDto;
+  factory CreateEquipmentDto([void updates(CreateEquipmentDtoBuilder b)]) =
+      _$CreateEquipmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEquipmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateEquipmentDto> get serializer => _$CreateEquipmentDtoSerializer();
+  static Serializer<CreateEquipmentDto> get serializer =>
+      _$CreateEquipmentDtoSerializer();
 }
 
-class _$CreateEquipmentDtoSerializer implements PrimitiveSerializer<CreateEquipmentDto> {
+class _$CreateEquipmentDtoSerializer
+    implements PrimitiveSerializer<CreateEquipmentDto> {
   @override
   final Iterable<Type> types = const [CreateEquipmentDto, _$CreateEquipmentDto];
 
@@ -145,7 +149,7 @@ class _$CreateEquipmentDtoSerializer implements PrimitiveSerializer<CreateEquipm
       yield r'purchase_price';
       yield serializers.serialize(
         object.purchasePrice,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
     if (object.warrantyExpiry != null) {
@@ -184,7 +188,11 @@ class _$CreateEquipmentDtoSerializer implements PrimitiveSerializer<CreateEquipm
     CreateEquipmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -251,8 +259,8 @@ class _$CreateEquipmentDtoSerializer implements PrimitiveSerializer<CreateEquipm
         case r'purchase_price':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(String),
+          ) as String;
           result.purchasePrice = valueDes;
           break;
         case r'warranty_expiry':
@@ -311,4 +319,3 @@ class _$CreateEquipmentDtoSerializer implements PrimitiveSerializer<CreateEquipm
     return result.build();
   }
 }
-

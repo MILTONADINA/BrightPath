@@ -5,46 +5,30 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
-import '../../../core/offline/sync_payloads.dart';
+import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
 import '../models/grade_entry.dart';
+import '../models/grade_scale.dart';
 import 'grade_dto_mapper.dart';
 import 'grade_generated_api.dart';
+import 'grade_offline_enqueue.dart';
 import 'grade_payload_validator.dart';
+import 'grade_save_result.dart';
 
-/// Result of a grade-save attempt.
-class GradeSaveResult {
-  final bool success;
-  final bool savedOffline;
-  final String? errorMessage;
+export 'grade_save_result.dart';
 
-  const GradeSaveResult({
-    required this.success,
-    this.savedOffline = false,
-    this.errorMessage,
-  });
-}
-
-/// Posts an arbitrary JSON body (object or array) to a path on [ApiClient].
 typedef ApiPost = Future<void> Function(String path, Object body);
 
-/// Returns true when the device currently has network connectivity.
 typedef IsOnline = bool Function();
 
-/// Returns the active tenant id, or null if none.
 typedef TenantIdProvider = String? Function();
 
-/// Atomically enqueues every operation produced by one Save action.
 typedef EnqueueSyncBatch = Future<void> Function(
   List<SyncOperation> operations,
 );
 
 /// Persists graded entries to the API or to the offline sync queue.
-///
-/// Mirrors the AttendanceSaveService DI pattern: collaborators are injected
-/// as plain function typedefs so the service can be unit-tested without a
-/// Riverpod ProviderScope, secure storage, or platform channels.
 class GradeSaveService {
   // The mobile OpenAPI extraction gate requires bulk-upsert maxItems=100, and
   // the 101-row regression test proves this client boundary stays aligned.
@@ -54,14 +38,14 @@ class GradeSaveService {
   final IsOnline _isOnline;
   final EnqueueSyncBatch _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
+  final UserIdProvider _userIdProvider;
 
-  /// Default constructor wires the service from a [WidgetRef]. Production
-  /// call sites use this; tests use [GradeSaveService.withDeps].
   GradeSaveService(WidgetRef ref)
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueueSync = ref.read(enqueueSyncBatchProvider),
-        _tenantIdProvider = (() => ref.read(authProvider).tenantId);
+        _tenantIdProvider = (() => ref.read(authProvider).tenantId),
+        _userIdProvider = (() => ref.read(authProvider).user?.id);
 
   /// Constructs the service with explicit dependencies — used by tests
   /// (no Riverpod) and by [GradeEntryNotifier] (which needs to wire the
@@ -71,10 +55,12 @@ class GradeSaveService {
     required IsOnline isOnline,
     required EnqueueSyncBatch enqueueSync,
     required TenantIdProvider tenantIdProvider,
+    UserIdProvider? userIdProvider,
   })  : _apiPost = apiPost,
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
-        _tenantIdProvider = tenantIdProvider;
+        _tenantIdProvider = tenantIdProvider,
+        _userIdProvider = userIdProvider ?? (() => null);
 
   static ApiPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
@@ -93,6 +79,7 @@ class GradeSaveService {
     String? subjectId,
     String? termId,
     String? baseUpdatedAt,
+    List<GradeScaleBand>? gradeScale,
   }) {
     return {
       'assessment_id': assessmentId,
@@ -106,6 +93,12 @@ class GradeSaveService {
         for (final entry in filledEntries)
           {
             ...entry.toJson(),
+            if (gradeScale != null)
+              'letter_grade': gradeForMarks(
+                marks: entry.marksObtained!,
+                maxMarks: entry.maxMarks,
+                bands: gradeScale,
+              ),
             'class_section_id': classSectionByStudent[entry.studentId],
           },
       ],
@@ -120,12 +113,26 @@ class GradeSaveService {
     if (validationError != null) {
       return GradeSaveResult(success: false, errorMessage: validationError);
     }
+    final owner = captureSyncOwner(_tenantIdProvider, _userIdProvider);
+    if (owner == null) {
+      return const GradeSaveResult(
+        success: false,
+        errorMessage: syncOwnerUnavailableMessage,
+      );
+    }
+    final committedOnline = <String>{};
     if (_isOnline()) {
       final dtos = toCreateGradeDtos(payload);
       for (var start = 0; start < dtos.length; start += _onlineBatchSize) {
         final end = (start + _onlineBatchSize).clamp(0, dtos.length);
         try {
           await _apiPost('/grades/bulk-upsert', dtos.sublist(start, end));
+          committedOnline.addAll(
+            (payload['grades'] as List)
+                .sublist(start, end)
+                .cast<Map<String, dynamic>>()
+                .map((grade) => grade['student_id'] as String),
+          );
         } catch (e) {
           // Only the unwritten tail falls back. Earlier batches already
           // succeeded, and re-queueing them with stale base versions would
@@ -133,51 +140,56 @@ class GradeSaveService {
           if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
             final remaining = Map<String, dynamic>.from(payload);
             remaining['grades'] = (payload['grades'] as List).sublist(start);
-            return _queueOffline(remaining, originalError: e);
+            return _queueOffline(
+              remaining,
+              originalError: e,
+              owner: owner,
+              committedOnlineStudentIds: committedOnline,
+            );
           }
-          // A server response (400 validation, 409 stale-write) is a real
-          // rejection and must never become a poison offline operation.
-          return GradeSaveResult(success: false, errorMessage: '$e');
+          return GradeSaveResult(
+            success: false,
+            committedOnlineStudentIds: committedOnline,
+            errorMessage: '$e',
+          );
         }
       }
-      return const GradeSaveResult(success: true);
+      return GradeSaveResult(
+        success: true,
+        committedOnlineStudentIds: committedOnline,
+      );
     }
-    return _queueOffline(payload, originalError: null);
+    return _queueOffline(
+      payload,
+      originalError: null,
+      owner: owner,
+      committedOnlineStudentIds: committedOnline,
+    );
   }
 
   Future<GradeSaveResult> _queueOffline(
     Map<String, dynamic> payload, {
     required Object? originalError,
+    required SyncOwnerScope owner,
+    Set<String> committedOnlineStudentIds = const {},
   }) async {
     try {
-      final tenantId = _tenantIdProvider() ?? '';
-      final grades =
-          (payload['grades'] as List? ?? const []).cast<Map<String, dynamic>>();
-      final subjectId = payload['subject_id'] as String?;
-      final termId = payload['term_id'] as String?;
-      final baseDefault = payload['base_updated_at'] as String?;
-      final operations = [
-        for (final g in grades)
-          SyncPayloads.gradeOp(
-            studentId: g['student_id'] as String,
-            subjectId: subjectId!,
-            assessmentId: payload['assessment_id'] as String,
-            classSectionId: g['class_section_id'] as String,
-            termId: termId!,
-            marksObtained: g['marks_obtained'] as num,
-            maxMarks: g['max_marks'] as num,
-            letterGrade: g['letter_grade'] as String?,
-            remarks: g['remarks'] as String?,
-            tenantId: tenantId,
-            baseUpdatedAt: (g['base_updated_at'] as String?) ?? baseDefault,
-          ),
-      ];
-      await _enqueueSync(operations);
-      return const GradeSaveResult(success: true, savedOffline: true);
+      await enqueueOfflineGradePayload(
+        payload: payload,
+        tenantId: owner.tenantId,
+        authorId: owner.userId,
+        enqueue: _enqueueSync,
+      );
+      return GradeSaveResult(
+        success: true,
+        savedOffline: true,
+        committedOnlineStudentIds: committedOnlineStudentIds,
+      );
     } catch (qe) {
       // Queue-full StateError carries the actionable guidance — surface it.
       return GradeSaveResult(
         success: false,
+        committedOnlineStudentIds: committedOnlineStudentIds,
         errorMessage: qe is StateError
             ? qe.message
             : originalError?.toString() ?? 'Failed to save grades',

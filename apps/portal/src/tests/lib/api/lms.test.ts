@@ -97,7 +97,7 @@ describe('api/lms', () => {
     it('calls GET /assignments with params', async () => {
       await fetchLMSAssignments({ classId: 'cls1', isPublished: true });
       expect(mockGet).toHaveBeenCalledWith('/assignments', {
-        params: { classId: 'cls1', isPublished: true },
+        params: { classId: 'cls1', status: 'published', limit: 100 },
       });
     });
   });

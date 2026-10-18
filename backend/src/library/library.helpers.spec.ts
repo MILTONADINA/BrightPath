@@ -110,12 +110,19 @@ describe('library.helpers — race-safe copy allocation', () => {
       library_borrowings: { findFirst },
     } as any;
 
-    await allocateLibraryBookCopy(client, 'book-1', 'student-1', 'tenant-1');
+    await allocateLibraryBookCopy(
+      client,
+      'book-1',
+      'student-1',
+      'tenant-1',
+      'org-1',
+    );
 
     expect(updateMany).toHaveBeenCalledWith({
       where: {
         id: 'book-1',
         tenant_id: 'tenant-1',
+        organization_id: 'org-1',
         is_active: true,
         available_copies: { gt: 0 },
       },
@@ -137,7 +144,13 @@ describe('library.helpers — race-safe copy allocation', () => {
     } as any;
 
     await expect(
-      allocateLibraryBookCopy(client, 'book-1', 'student-1', 'tenant-1'),
+      allocateLibraryBookCopy(
+        client,
+        'book-1',
+        'student-1',
+        'tenant-1',
+        'org-1',
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
@@ -152,10 +165,16 @@ describe('library.helpers — live borrower row lock', () => {
     const client = { $queryRaw: queryRaw } as any;
 
     await expect(
-      lockLiveLibraryBorrower(client, 'staff-1', 'tenant-1', 'staff'),
+      lockLiveLibraryBorrower(client, 'staff-1', 'tenant-1', 'staff', 'org-1'),
     ).resolves.toBeUndefined();
     await expect(
-      lockLiveLibraryBorrower(client, 'student-1', 'tenant-1', 'student'),
+      lockLiveLibraryBorrower(
+        client,
+        'student-1',
+        'tenant-1',
+        'student',
+        'org-1',
+      ),
     ).rejects.toThrow('Borrower not found');
 
     expect(queryRaw.mock.calls[0][0].strings.join('')).toContain(
@@ -205,6 +224,7 @@ describe('library.helpers — reservation lifecycle', () => {
         bookId: 'book-1',
         studentId: 'student-1',
         tenantId: 'tenant-1',
+        organizationId: 'org-1',
       }),
     ).resolves.toEqual({ id: 'fresh-reservation' });
     expect(updateMany).toHaveBeenCalledWith({
@@ -241,6 +261,7 @@ describe('library.helpers — reservation lifecycle', () => {
         bookId: 'book-1',
         studentId: 'student-1',
         tenantId: 'tenant-1',
+        organizationId: 'org-1',
       }),
     ).rejects.toThrow('retired');
     expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
@@ -267,6 +288,7 @@ describe('library.helpers — reservation lifecycle', () => {
         bookId: 'book-1',
         studentId: 'student-1',
         tenantId: 'tenant-1',
+        organizationId: 'org-1',
       }),
     ).rejects.toThrow('Borrower not found');
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);

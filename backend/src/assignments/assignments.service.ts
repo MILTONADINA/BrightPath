@@ -1,35 +1,67 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
-import { Prisma } from '@prisma/client';
 import {
-  assertAssignmentMutator,
   assertAssignmentRefsInTenant,
-  buildAssignmentUpdateData,
   dedupeOrCreateAssignment,
 } from './assignment-tenant-guard';
-import { assertAssignmentHasNoSubmissions } from './assignment-delete-guard';
-import { assertMaxScoreNotBelowGradedSubmissions } from './assignment-max-score-guard';
+import { findAssignmentById, listAssignments } from './assignment-read.helper';
+import type { AssignmentListPage } from './assignment-read.helper';
+import { resolveAssignmentEffectiveRoles } from './assignment-organization-scope.helper';
+import { assertCanGradeAssignment } from './assignment-grade-authz';
+import { listParentChildAssignments } from './assignment-parent-read.helper';
 import {
-  resolveSubmissionsInclude,
-  isAssignmentStaff,
-} from './assignment-submissions-scope.helper';
+  ASSIGNMENT_MUTATE_ROLES,
+  removeScopedAssignment,
+  updateScopedAssignment,
+  verifyAssignmentOwnership,
+} from './assignment-write.helper';
+import {
+  LMS_ASSIGNMENT_METADATA_SELECT,
+  requireAssignmentMetadataSchema,
+} from './assignment-pending-schema.helper';
 
 @Injectable()
 export class AssignmentsService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(AssignmentsService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private readonly supabase: SupabaseService,
+  ) {}
 
   async create(
     createAssignmentDto: CreateAssignmentDto,
     tenantId: string,
     userId: string,
+    roles: string[] = [],
   ) {
     // R10-06: FK-validate course/class/subject against caller tenant pre-write.
     await assertAssignmentRefsInTenant(this.prisma, tenantId, {
       course_id: createAssignmentDto.course_id,
       class_id: createAssignmentDto.class_section_id,
       subject_id: createAssignmentDto.subject_id,
+      term_id: createAssignmentDto.term_id,
+    });
+    const effectiveRoles = await resolveAssignmentEffectiveRoles(
+      this.prisma,
+      tenantId,
+      createAssignmentDto.class_section_id ?? null,
+      userId,
+      roles,
+      ASSIGNMENT_MUTATE_ROLES,
+    );
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment: {
+        created_by: null,
+        class_id: createAssignmentDto.class_section_id,
+        subject_id: createAssignmentDto.subject_id ?? null,
+      },
+      userId,
+      roles: effectiveRoles,
     });
     // Idempotency: a double-submit of the create form (no X-Idempotency-Key)
     // must not duplicate the assignment — returns the existing row on a hit.
@@ -48,38 +80,22 @@ export class AssignmentsService {
     termId?: string,
     status?: string,
     roles?: string[],
+    userId?: string,
+    page?: AssignmentListPage,
   ) {
-    const where: Prisma.lms_assignmentsWhereInput = { tenant_id: tenantId };
-
-    if (courseId) where.course_id = courseId;
-    if (classId) where.class_id = classId;
-    // termId is not a column on lms_assignments. status maps to is_published.
-    if (status === 'published') where.is_published = true;
-    else if (status === 'draft') where.is_published = false;
-    // Hide drafts from non-staff (students/parents), after the status mapping.
-    if (!isAssignmentStaff(roles)) where.is_published = true;
-
-    const assignments = await this.prisma.lms_assignments.findMany({
-      where,
-      include: {
-        courses: true,
-        classes: true,
-        users: { select: { id: true, first_name: true, last_name: true } }, // Created by
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-
-    return assignments.map((a) => ({
-      ...a,
-      status: a.is_published ? 'published' : 'draft', // Map back
-      created_by_profile: a.users
-        ? {
-            id: a.users.id,
-            full_name: `${a.users.first_name} ${a.users.last_name}`,
-          }
-        : null,
-    }));
+    // Filter build + draft-visibility gate + response shaping live in
+    // assignment-read.helper.ts (tenant_id stays in the WHERE there).
+    return listAssignments(
+      this.prisma,
+      tenantId,
+      courseId,
+      classId,
+      termId,
+      status,
+      roles,
+      userId,
+      page,
+    );
   }
 
   async findOne(
@@ -88,50 +104,13 @@ export class AssignmentsService {
     userId?: string,
     roles?: string[],
   ) {
-    // Object-level auth: scope embedded submissions to the caller (student sees own; graders all).
-    const subs = await resolveSubmissionsInclude(
-      this.prisma,
-      tenantId,
-      userId,
-      roles,
-    );
-    const assignment = await this.prisma.lms_assignments.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: {
-        courses: true,
-        classes: true,
-        users: { select: { id: true, first_name: true, last_name: true } },
-        assignment_submissions: subs,
-      },
-    });
-
-    if (!assignment) return null;
-    // Draft-hide (mirrors findAll): non-staff can't read an unpublished one by id.
-    if (!isAssignmentStaff(roles) && !assignment.is_published) return null;
-    return {
-      ...assignment,
-      status: assignment.is_published ? 'published' : 'draft',
-      created_by_profile: assignment.users
-        ? {
-            id: assignment.users.id,
-            full_name: `${assignment.users.first_name} ${assignment.users.last_name}`,
-          }
-        : null,
-    };
+    // Object-level auth on the embedded submissions + the same draft-hide as
+    // findAll — see assignment-read.helper.ts.
+    return findAssignmentById(this.prisma, id, tenantId, userId, roles);
   }
 
-  private async verifyOwnership(
-    id: string,
-    tenantId: string,
-    userId?: string,
-    roles?: string[],
-  ) {
-    const assignment = await this.prisma.lms_assignments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!assignment) throw new NotFoundException(`Assignment not found`);
-    assertAssignmentMutator(assignment.created_by, userId, roles);
-    return assignment;
+  findForChild(tenantId: string, studentId: string) {
+    return listParentChildAssignments(this.prisma, tenantId, studentId);
   }
 
   async update(
@@ -141,25 +120,14 @@ export class AssignmentsService {
     userId?: string,
     roles?: string[],
   ) {
-    const existing = await this.verifyOwnership(id, tenantId, userId, roles);
-    // R10-06: re-pointing any FK at a foreign tenant is the same hole as create.
-    await assertAssignmentRefsInTenant(this.prisma, tenantId, {
-      course_id: updateAssignmentDto.course_id,
-      class_id: updateAssignmentDto.class_section_id,
-      subject_id: updateAssignmentDto.subject_id,
-    });
-    // Refuse to lower max_score below an already-graded submission.
-    await assertMaxScoreNotBelowGradedSubmissions(
+    return updateScopedAssignment(
       this.prisma,
       id,
       tenantId,
-      existing.max_score == null ? null : Number(existing.max_score),
-      updateAssignmentDto.total_points,
+      updateAssignmentDto,
+      userId,
+      roles,
     );
-    return this.prisma.lms_assignments.update({
-      where: { id },
-      data: buildAssignmentUpdateData(updateAssignmentDto),
-    });
   }
 
   async publish(
@@ -168,20 +136,38 @@ export class AssignmentsService {
     userId?: string,
     roles?: string[],
   ) {
-    await this.verifyOwnership(id, tenantId, userId, roles);
-    return this.prisma.lms_assignments.update({
-      where: { id },
-      data: { is_published: true },
-    });
+    const existing = await verifyAssignmentOwnership(
+      this.prisma,
+      id,
+      tenantId,
+      userId,
+      roles,
+    );
+    return requireAssignmentMetadataSchema(() =>
+      this.prisma.lms_assignments.update({
+        where: { id, tenant_id: tenantId, class_id: existing.class_id },
+        data: { is_published: true },
+        select: LMS_ASSIGNMENT_METADATA_SELECT,
+      }),
+    );
   }
 
   async close(id: string, tenantId: string, userId?: string, roles?: string[]) {
-    await this.verifyOwnership(id, tenantId, userId, roles);
+    const existing = await verifyAssignmentOwnership(
+      this.prisma,
+      id,
+      tenantId,
+      userId,
+      roles,
+    );
     // No 'closed' state in the schema; closing simply unpublishes.
-    return this.prisma.lms_assignments.update({
-      where: { id },
-      data: { is_published: false },
-    });
+    return requireAssignmentMetadataSchema(() =>
+      this.prisma.lms_assignments.update({
+        where: { id, tenant_id: tenantId, class_id: existing.class_id },
+        data: { is_published: false },
+        select: LMS_ASSIGNMENT_METADATA_SELECT,
+      }),
+    );
   }
 
   async remove(
@@ -190,11 +176,14 @@ export class AssignmentsService {
     userId?: string,
     roles?: string[],
   ) {
-    await this.verifyOwnership(id, tenantId, userId, roles);
-    // R20-02: delete cascade-wipes assignment_submissions — block if student work exists.
-    await assertAssignmentHasNoSubmissions(this.prisma, id, tenantId);
-    return this.prisma.lms_assignments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return removeScopedAssignment(
+      this.prisma,
+      this.supabase,
+      this.logger,
+      id,
+      tenantId,
+      userId,
+      roles,
+    );
   }
 }

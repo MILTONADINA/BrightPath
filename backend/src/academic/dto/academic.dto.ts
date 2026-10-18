@@ -12,14 +12,11 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 // ============ ACADEMIC YEARS ============
 
 export class CreateAcademicYearDto {
-  @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
-  @IsUUID()
-  tenant_id!: string;
-
   @ApiProperty({
     description: 'Academic year name',
     example: '2026-2027',
@@ -111,6 +108,9 @@ export class CreateTermDto {
   @ApiProperty({ description: 'Term number', example: 1 })
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: terms.number is int4; a practical cap
+  // rejects an overflow before Prisma turns this create into an opaque 500.
+  @Max(100)
   number!: number;
 
   @ApiProperty({ description: 'Start date', example: '2026-01-15' })
@@ -141,6 +141,7 @@ export class UpdateTermDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(100)
   number?: number;
 
   @ApiPropertyOptional({ description: 'Start date' })
@@ -402,6 +403,34 @@ export class UpdateProgramDto {
 }
 
 // ============ COURSES ============
+
+export class CoursesListQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  program_id?: string;
+
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  search?: string;
+
+  @ApiPropertyOptional({ minimum: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
 
 export class CreateCourseDto {
   @ApiProperty({ description: 'Course code', example: 'CS101', maxLength: 50 })

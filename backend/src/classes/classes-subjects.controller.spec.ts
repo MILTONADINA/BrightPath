@@ -46,6 +46,7 @@ describe('ClassesSubjectsController', () => {
     expect(mockClassesService.getSubjects).toHaveBeenCalledWith(
       'class-1',
       'tenant-1',
+      { tenantWide: false, organizationIds: [] },
     );
     expect(result).toBe(rows);
   });
@@ -56,6 +57,9 @@ describe('ClassesSubjectsController', () => {
 
     await controller.getSubjects('class-1', req);
 
-    expect(mockClassesService.getSubjects).toHaveBeenCalledWith('class-1', '');
+    expect(mockClassesService.getSubjects).toHaveBeenCalledWith('class-1', '', {
+      tenantWide: false,
+      organizationIds: [],
+    });
   });
 });

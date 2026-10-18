@@ -1,234 +1,240 @@
-// Stripe sends charge.refunded at least once, and two deliveries can run at
-// the same time. A partial refund keeps payments.status='completed', so the
-// former status-only write let both deliveries advance refunded_amount and
-// both debit the invoice before the post-settlement dedup insert ran.
-//
-// These tests model that interleaving against mutable state. The fixed helper
-// compare-and-sets metadata.refunded_amount, checks every resolved `{ error }`,
-// and checks its compensation before allowing the webhook to ACK.
+// Concurrent charge.refunded deliveries are serialized inside one PostgreSQL
+// transaction. The fake models the relay's cumulative-target semantics: calls
+// can read the old payment, but only the first target change moves either ledger.
 import {
   assert,
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { applyFeeRefund } from "./index.ts";
+import { applyFeeRefund as productionFeeRefund } from "./index.ts";
 
-type MutableRow = {
-  id: string;
-  tenant_id: string;
-  invoice_id: string;
-  amount: string;
-  status: string;
-  payment_reference: string;
-  metadata: Record<string, unknown> | null;
-};
-
-type UpdateAttempt = {
-  values: Record<string, unknown>;
-  filters: Array<[string, unknown, "eq" | "is"]>;
-};
-
-function fakeDb(
-  options: {
-    readError?: { message: string };
-    bookingError?: { message: string };
-    debitError?: { message: string };
-    rollbackError?: { message: string };
-  } = {},
+function applyFeeRefund(
+  db: Parameters<typeof productionFeeRefund>[0],
+  intentId: string,
+  eventId: string,
+  charge: Parameters<typeof productionFeeRefund>[3],
+  effectClient?: Parameters<typeof productionFeeRefund>[6],
 ) {
-  const row: MutableRow = {
-    id: "pay-1",
-    tenant_id: "11111111-1111-1111-1111-111111111111",
-    invoice_id: "22222222-2222-2222-2222-222222222222",
-    amount: "500.00",
-    status: "completed",
-    payment_reference: "pi_1",
-    metadata: null,
+  return productionFeeRefund(
+    db,
+    intentId,
+    eventId,
+    charge,
+    true,
+    "tenant",
+    effectClient,
+  );
+}
+
+function fakeAtomicRefundDb(options: {
+  readError?: { message: string };
+  rpcError?: { message: string };
+  missingRpcData?: boolean;
+} = {}) {
+  const state = {
+    payment: {
+      id: "pay-tag-500",
+      tenant_id: "11111111-1111-1111-1111-111111111137",
+      invoice_id: "22222222-2222-2222-2222-222222222913",
+      amount: "500.00",
+      currency: "USD",
+      status: "completed",
+      payment_reference: "pi_atomic_500",
+      metadata: { tag: "payment-500" } as Record<string, unknown>,
+    },
+    invoice: {
+      amountPaid: 913,
+      status: "paid",
+    },
+    effectRows: 0,
+    paymentAmountWrites: 0,
+    invoiceAmountWrites: 0,
   };
-  const updates: UpdateAttempt[] = [];
   const rpcCalls: Array<Record<string, unknown>> = [];
+  let directWrites = 0;
 
-  const jsonRefundedAmount = () => row.metadata?.refunded_amount;
-  const matches = (
-    filters: Array<[string, unknown, "eq" | "is"]>,
-  ): boolean =>
-    filters.every(([column, value, op]) => {
-      const actual = column === "metadata->>refunded_amount"
-        ? jsonRefundedAmount()
-        : (row as unknown as Record<string, unknown>)[column];
-      if (op === "is" && value === null) return actual == null;
-      if (column === "metadata->>refunded_amount") {
-        return String(actual) === String(value);
-      }
-      return actual === value;
-    });
-
-  const client = {
+  const db = {
     from(table: string) {
-      assertEquals(table, "payments");
+      assert(["payments", "subscription_payments"].includes(table));
       return {
         select(_columns: string) {
-          const filters: Array<[string, unknown, "eq" | "is"]> = [];
           const query = {
-            eq(column: string, value: unknown) {
-              filters.push([column, value, "eq"]);
+            eq(_column: string, _value: unknown) {
               return query;
             },
-            // Snapshot synchronously, before yielding, so Promise.all below
-            // accurately models both deliveries reading the same old value.
             maybeSingle() {
-              const snapshot = matches(filters) ? structuredClone(row) : null;
               return Promise.resolve({
-                data: snapshot,
-                error: options.readError ?? null,
+                data: table === "payments" && !options.readError
+                  ? structuredClone(state.payment)
+                  : null,
+                error: table === "payments" ? options.readError ?? null : null,
               });
             },
           };
           return query;
         },
-        update(values: Record<string, unknown>) {
-          const attempt: UpdateAttempt = { values, filters: [] };
-          updates.push(attempt);
-          const query = {
-            eq(column: string, value: unknown) {
-              attempt.filters.push([column, value, "eq"]);
-              return query;
-            },
-            is(column: string, value: unknown) {
-              attempt.filters.push([column, value, "is"]);
-              return query;
-            },
-            select(_columns: string) {
-              const isRollback = updates.length > 1 &&
-                values.status === "completed" &&
-                values.metadata === null;
-              if (isRollback && options.rollbackError) {
-                return Promise.resolve({
-                  data: null,
-                  error: options.rollbackError,
-                });
-              }
-              if (!isRollback && options.bookingError) {
-                return Promise.resolve({
-                  data: null,
-                  error: options.bookingError,
-                });
-              }
-              if (!matches(attempt.filters)) {
-                return Promise.resolve({ data: [], error: null });
-              }
-              Object.assign(row, values);
-              return Promise.resolve({ data: [{ id: row.id }], error: null });
-            },
-          };
-          return query;
+        update(_values: Record<string, unknown>) {
+          directWrites += 1;
+          throw new Error("refund path bypassed the atomic RPC");
         },
       };
     },
-    rpc(_fn: string, args: Record<string, unknown>) {
-      rpcCalls.push(args);
+    applyFinancialEffect(args: Record<string, unknown>) {
+      rpcCalls.push(structuredClone(args));
+      if (options.rpcError) {
+        return Promise.reject(new Error(options.rpcError.message));
+      }
+      if (options.missingRpcData) {
+        return Promise.resolve(null);
+      }
+      if (args.original_amount !== state.payment.amount) {
+        return Promise.reject(
+          new Error("provider original amount did not match locked payment"),
+        );
+      }
+
+      const target = Number(args.refunded_amount); // justified: bounded whole-major-unit concurrency test double; production stays exact strings.
+      const prior = Number(state.payment.metadata.refunded_amount ?? 0); // justified: bounded whole-major-unit concurrency test double; production stays exact strings.
+      const delta = Math.max(target - prior, 0);
+      if (delta > 0) {
+        state.invoice.amountPaid -= delta;
+        state.invoice.status = state.invoice.amountPaid > 0
+          ? "partial"
+          : "pending";
+        state.payment.metadata = {
+          ...state.payment.metadata,
+          stripe_event_id: args.event_id,
+          refunded_amount: target,
+          stripe_disputed_amount: 0,
+          stripe_financial_state: target >= Number(state.payment.amount) // justified: bounded whole-major-unit concurrency test double; production stays exact strings.
+            ? "refunded"
+            : "partially_refunded",
+        };
+        state.payment.status = target >= Number(state.payment.amount) // justified: bounded whole-major-unit concurrency test double; production stays exact strings.
+          ? "refunded"
+          : "completed";
+        state.effectRows = 1;
+        state.paymentAmountWrites += 1;
+        state.invoiceAmountWrites += 1;
+      }
+
       return Promise.resolve({
-        data: null,
-        error: options.debitError ?? null,
+        outcome: delta > 0 ? "applied" : "unchanged",
+        payment_status: state.payment.status,
+        invoice_status: state.invoice.status,
+        original_amount: state.payment.amount,
+        manual_refunded_amount: "0.00",
+        refunded_amount: target.toFixed(2),
+        disputed_amount: "0.00",
+        effective_reversal: target.toFixed(2),
+        payment_amount: (Number(state.payment.amount) - target).toFixed(2), // justified: bounded whole-major-unit concurrency test double; production stays exact strings.
+        invoice_amount_paid: state.invoice.amountPaid.toFixed(2),
       });
     },
   };
-
-  return { client, row, updates, rpcCalls };
+  return { db, state, rpcCalls, directWrites: () => directWrites };
 }
 
-Deno.test("concurrent duplicate partial refunds debit the invoice exactly once", async () => {
-  const fake = fakeDb();
+Deno.test("concurrent duplicate partial refunds move both ledgers exactly once", async () => {
+  const fake = fakeAtomicRefundDb();
   const run = () =>
-    applyFeeRefund(fake.client, "pi_1", "evt_refund_1", {
+    applyFeeRefund(fake.db, "pi_atomic_500", "evt_refund_tag_101", {
       amount_refunded: 10_000,
+      amount_captured: 50_000,
       currency: "usd",
     });
 
-  const results = await Promise.allSettled([run(), run()]);
-  assertEquals(
-    results.filter((result) => result.status === "fulfilled").length,
-    1,
-  );
-  assertEquals(
-    results.filter((result) => result.status === "rejected").length,
-    1,
-  );
-  assertEquals(fake.rpcCalls.length, 1);
-  assertEquals(fake.rpcCalls[0].p_amount, -100);
-  assertEquals(fake.row.metadata?.refunded_amount, 100);
-  assert(
-    fake.updates.every((attempt) =>
-      attempt.filters.some(([column]) =>
-        column === "metadata->>refunded_amount"
-      )
-    ),
-    "every competing booking must compare-and-set the prior refunded amount",
-  );
+  const results = await Promise.all([run(), run()]);
+  assertEquals(results, [true, true]);
+  assertEquals(fake.rpcCalls.length, 2);
+  assertEquals(fake.rpcCalls[0].original_amount, "500.00");
+  assertEquals(fake.rpcCalls[0].refunded_amount, "100.00");
+  assertEquals(fake.state.payment.metadata.refunded_amount, 100);
+  assertEquals(fake.state.payment.status, "completed");
+  assertEquals(fake.state.invoice.amountPaid, 813);
+  assertEquals(fake.state.invoice.status, "partial");
+  assertEquals(fake.state.effectRows, 1);
+  assertEquals(fake.state.paymentAmountWrites, 1);
+  assertEquals(fake.state.invoiceAmountWrites, 1);
+  assertEquals(fake.directWrites(), 0);
 });
 
-Deno.test("a resolved booking { error } throws before the invoice debit", async () => {
-  const fake = fakeDb({ bookingError: { message: "database unavailable" } });
-  await assertRejects(
-    () =>
-      applyFeeRefund(fake.client, "pi_1", "evt_refund_1", {
-        amount_refunded: 10_000,
-        currency: "usd",
-      }),
-    Error,
-    "fee refund booking failed",
-  );
-  assertEquals(fake.rpcCalls.length, 0);
-});
-
-Deno.test("a debit failure restores the exact prior refund state", async () => {
-  const fake = fakeDb({ debitError: { message: "rpc failed" } });
-  await assertRejects(
-    () =>
-      applyFeeRefund(fake.client, "pi_1", "evt_refund_1", {
-        amount_refunded: 10_000,
-        currency: "usd",
-      }),
-    Error,
-    "credit_invoice_amount_paid failed",
-  );
-  assertEquals(fake.updates.length, 2);
-  assertEquals(fake.row.status, "completed");
-  assertEquals(fake.row.metadata, null);
-});
-
-Deno.test("a resolved rollback { error } is surfaced, never silently ACKed", async () => {
-  const fake = fakeDb({
-    debitError: { message: "rpc failed" },
-    rollbackError: { message: "rollback connection lost" },
+Deno.test("a rejected relay commits neither tagged ledger", async () => {
+  const fake = fakeAtomicRefundDb({
+    rpcError: { message: "transaction aborted at invoice-tag-913" },
   });
   await assertRejects(
     () =>
-      applyFeeRefund(fake.client, "pi_1", "evt_refund_1", {
+      applyFeeRefund(fake.db, "pi_atomic_500", "evt_abort_tag_103", {
         amount_refunded: 10_000,
+        amount_captured: 50_000,
         currency: "usd",
       }),
     Error,
-    "fee refund rollback failed",
+    "transaction aborted at invoice-tag-913",
   );
+  assertEquals(fake.state.payment.metadata, { tag: "payment-500" });
+  assertEquals(fake.state.payment.status, "completed");
+  assertEquals(fake.state.invoice.amountPaid, 913);
+  assertEquals(fake.state.effectRows, 0);
+  assertEquals(fake.state.paymentAmountWrites, 0);
+  assertEquals(fake.state.invoiceAmountWrites, 0);
 });
 
-Deno.test("a refund read { error } fails closed", async () => {
-  const fake = fakeDb({ readError: { message: "read timeout" } });
+Deno.test("a relay without returned state is never acknowledged", async () => {
+  const fake = fakeAtomicRefundDb({ missingRpcData: true });
   await assertRejects(
     () =>
-      applyFeeRefund(fake.client, "pi_1", "evt_refund_1", {
+      applyFeeRefund(fake.db, "pi_atomic_500", "evt_empty_tag_107", {
         amount_refunded: 10_000,
+        amount_captured: 50_000,
         currency: "usd",
       }),
     Error,
-    "fee refund read failed",
+    "returned no state",
   );
-  assertEquals(fake.updates.length, 0);
-  assertEquals(fake.rpcCalls.length, 0);
+  assertEquals(fake.state.invoice.amountPaid, 913);
+  assertEquals(fake.state.effectRows, 0);
 });
 
-Deno.test("charge.refunded is wired through the compare-and-set helper", async () => {
+Deno.test("a refund read { error } fails closed before the relay", async () => {
+  const fake = fakeAtomicRefundDb({
+    readError: { message: "payment-tag-500 read timeout" },
+  });
+  await assertRejects(
+    () =>
+      applyFeeRefund(fake.db, "pi_atomic_500", "evt_read_tag_109", {
+        amount_refunded: 10_000,
+        amount_captured: 50_000,
+        currency: "usd",
+      }),
+    Error,
+    "payments Stripe financial lookup failed",
+  );
+  assertEquals(fake.rpcCalls.length, 0);
+  assertEquals(fake.state.invoice.amountPaid, 913);
+});
+
+Deno.test("provider capture drift cannot reverse a fee ledger", async () => {
+  const fake = fakeAtomicRefundDb();
+  await assertRejects(
+    () =>
+      applyFeeRefund(fake.db, "pi_atomic_500", "evt_original_drift_113", {
+        amount_refunded: 10_000,
+        amount_captured: 49_900,
+        currency: "usd",
+      }),
+    Error,
+    "provider original amount did not match locked payment",
+  );
+  assertEquals(fake.state.payment.metadata, { tag: "payment-500" });
+  assertEquals(fake.state.payment.status, "completed");
+  assertEquals(fake.state.invoice.amountPaid, 913);
+  assertEquals(fake.state.paymentAmountWrites, 0);
+  assertEquals(fake.state.invoiceAmountWrites, 0);
+});
+
+Deno.test("charge.refunded is wired through the atomic helper", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   const refundCase = src.slice(
     src.indexOf('case "charge.refunded"'),
@@ -236,6 +242,11 @@ Deno.test("charge.refunded is wired through the compare-and-set helper", async (
   );
   assert(
     refundCase.includes("await applyFeeRefund("),
-    "the serving handler must not bypass the tested refund claim",
+    "the serving handler must not bypass the tested atomic refund helper",
+  );
+  assert(
+    refundCase.includes("activeStripeChargeRefundSnapshot(") &&
+      refundCase.includes("authoritative_refunded_amount"),
+    "the serving handler must not trust a stale charge.refunded snapshot",
   );
 });

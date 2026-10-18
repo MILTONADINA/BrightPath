@@ -8,11 +8,12 @@ describe('MiscErrorLogsService', () => {
   let service: MiscErrorLogsService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     security_error_logs: {
       findMany: jest.fn(),
       create: jest.fn(),
       findFirst: jest.fn(),
-      update: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -26,6 +27,10 @@ describe('MiscErrorLogsService', () => {
     service = module.get(MiscErrorLogsService);
     jest.clearAllMocks();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    prisma.security_error_logs.updateMany.mockResolvedValue({ count: 1 });
   });
 
   it('throws Forbidden when no tenant', async () => {
@@ -62,7 +67,7 @@ describe('MiscErrorLogsService', () => {
   });
 
   it('resolve 404s when not in tenant', async () => {
-    prisma.security_error_logs.findFirst.mockResolvedValueOnce(null);
+    prisma.security_error_logs.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(service.resolve('u1', 'e1')).rejects.toThrow(
       NotFoundException,
     );
@@ -70,13 +75,35 @@ describe('MiscErrorLogsService', () => {
 
   it('resolve stamps resolved=true and resolver', async () => {
     prisma.security_error_logs.findFirst.mockResolvedValueOnce({ id: 'e1' });
-    prisma.security_error_logs.update.mockResolvedValue({ id: 'e1' });
     await service.resolve('u1', 'e1');
-    expect(prisma.security_error_logs.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ resolved: true, resolved_by: 'u1' }),
-      }),
+    expect(prisma.security_error_logs.updateMany).toHaveBeenCalledWith({
+      where: { id: 'e1', tenant_id: 't1', resolved: false },
+      data: expect.objectContaining({ resolved: true, resolved_by: 'u1' }),
+    });
+    expect(prisma.security_error_logs.findFirst).toHaveBeenCalledWith({
+      where: { id: 'e1', tenant_id: 't1' },
+    });
+  });
+
+  it('rejects a school-scoped principal resolving a tenant-wide incident', async () => {
+    prisma.user_roles.findMany.mockResolvedValueOnce([
+      { role: 'principal', organization_id: 'school-a' },
+    ]);
+
+    await expect(service.resolve('u1', 'e1')).rejects.toBeInstanceOf(
+      ForbiddenException,
     );
+    expect(prisma.security_error_logs.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('preserves resolution for an explicit tenant-wide principal row', async () => {
+    prisma.user_roles.findMany.mockResolvedValueOnce([
+      { role: 'principal', organization_id: null },
+    ]);
+    prisma.security_error_logs.findFirst.mockResolvedValueOnce({ id: 'e1' });
+
+    await expect(service.resolve('u1', 'e1')).resolves.toEqual({ id: 'e1' });
+    expect(prisma.security_error_logs.updateMany).toHaveBeenCalled();
   });
 });
 
@@ -186,15 +213,17 @@ describe('MiscIpWhitelistService', () => {
     await expect(service.remove('u1', 'i1')).rejects.toThrow(NotFoundException);
   });
 
+  // F0956: the answer now carries enforced_on_requests, because nothing gates
+  // an incoming request on this list — see IP_WHITELIST_ENFORCEMENT.
   it('check returns isWhitelisted true on a match', async () => {
     prisma.ip_whitelist.findFirst.mockResolvedValueOnce({ id: 'i1' });
     const res = await service.check('u1', '1.2.3.4');
-    expect(res).toEqual({ isWhitelisted: true });
+    expect(res).toEqual({ isWhitelisted: true, enforced_on_requests: false });
   });
 
   it('check returns false on no match', async () => {
     prisma.ip_whitelist.findFirst.mockResolvedValueOnce(null);
     const res = await service.check('u1', '9.9.9.9');
-    expect(res).toEqual({ isWhitelisted: false });
+    expect(res).toEqual({ isWhitelisted: false, enforced_on_requests: false });
   });
 });

@@ -4,8 +4,9 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { compareExactMoney } from "@/lib/exact-money";
+import { decodeLibraryReturnMoney } from "@/lib/api/library/return-money";
 
-// Types
 interface LibraryBook {
   id: string;
   title: string;
@@ -16,6 +17,8 @@ interface LibraryBook {
   available_copies: number;
   publisher?: string;
   publication_year?: number;
+  /** @db.Decimal + @IsExactMoney — exact decimal STRING, never a number. */
+  purchase_price?: string | null;
   location?: string;
   tenant_id: string;
   created_at: string;
@@ -30,7 +33,7 @@ interface LibraryBorrowing {
   borrowed_date: string;
   due_date: string;
   returned_date?: string | null;
-  fine_amount?: number;
+  fine_amount?: string;
   library_books?: LibraryBook;
 }
 
@@ -39,7 +42,7 @@ interface LibraryStats {
   totalBorrowed: number;
   overdueBorrowings: number;
   pendingFinesCount: number;
-  pendingFinesAmount: number;
+  pendingFinesAmount: string;
 }
 
 // ========== BOOKS ==========
@@ -240,30 +243,29 @@ export function useReturnBook() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { profile } = useAuth();
-
   return useMutation({
     mutationFn: async (borrowingId: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
       await requirePermission(profile.id, "update", "library_borrowings", borrowingId);
-
       const { data } = await backendApi.post(`/library/return/${borrowingId}`);
-
+      const returned = decodeLibraryReturnMoney<{
+        id: string;
+        fineAmount: string;
+      }>(data?.data ?? data);
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,
         action: "book.returned",
         entityType: "library_borrowing",
         entityId: borrowingId,
-        details: { fineAmount: (data?.data ?? data)?.fineAmount },
+        details: { fineAmount: returned.fineAmount },
       });
-
-      return data?.data ?? data;
+      return returned;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
-      if (data?.fineAmount > 0) {
+      if (compareExactMoney(data?.fineAmount, "0.00") === 1) {
         toast({
           title: "Book returned with fine",
           description: `Fine amount: ${data.fineAmount}`
@@ -294,5 +296,3 @@ export function useLibraryStats() {
 // Alias for backwards compatibility
 export const useAddBook = useCreateBook;
 export const useLibraryTransactions = useLibraryBorrowings;
-
-

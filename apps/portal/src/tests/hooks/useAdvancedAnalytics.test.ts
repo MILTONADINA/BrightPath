@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -20,7 +20,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -42,6 +42,7 @@ import {
   useAdvancedAnalytics,
   useClassPerformanceComparison,
 } from '@/hooks/useAdvancedAnalytics';
+import { backendApi } from '@/lib/backend-api';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -86,6 +87,107 @@ describe('useFeeCollectionAnalytics', () => {
     const { result } = renderHook(() => useFeeCollectionAnalytics(), { wrapper });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('data');
+  });
+
+  it('keeps unsafe-cent totals exact while deriving collection buckets', async () => {
+    vi.mocked(backendApi.get)
+      .mockResolvedValueOnce({
+        data: {
+          currency: 'KES',
+          collection_rate: 100,
+          total_invoiced: '90071992547409.91',
+          total_collected: '90071992547409.81',
+        },
+      });
+
+    const { result } = renderHook(() => useFeeCollectionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toMatchObject({
+      totalInvoiced: '90071992547409.91',
+      statusBreakdown: {
+        paid: '90071992547409.81',
+        pending: '0.10',
+        overdue: null,
+      },
+    });
+  });
+
+  it('rejects malformed authoritative collection totals and rates instead of inventing zeros', async () => {
+    vi.mocked(backendApi.get)
+      .mockResolvedValueOnce({
+        data: {
+          currency: 'KES',
+          collection_rate: 'bad',
+          total_invoiced: 'bad',
+          total_collected: '10.00',
+        },
+      });
+
+    const { result } = renderHook(() => useFeeCollectionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.error).toMatchObject({
+      message: 'Fee collection response is incomplete or invalid',
+    });
+  });
+
+  it.each([
+    {
+      label: 'collected exceeds invoiced',
+      payload: {
+        currency: 'KES',
+        collection_rate: 100,
+        total_invoiced: '100.00',
+        total_collected: '150.00',
+      },
+    },
+    {
+      label: 'rate contradicts the exact totals',
+      payload: {
+        currency: 'KES',
+        collection_rate: 90,
+        total_invoiced: '100.00',
+        total_collected: '80.00',
+      },
+    },
+  ])('rejects an impossible authoritative snapshot: $label', async ({ payload }) => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({ data: payload });
+
+    const { result } = renderHook(() => useFeeCollectionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.error).toMatchObject({
+      message: 'Fee collection response is incomplete or invalid',
+    });
+  });
+
+  it('does not combine a separately timed overdue cohort into the collection snapshot', async () => {
+    vi.mocked(backendApi.get)
+      .mockResolvedValueOnce({
+        data: {
+          currency: 'KES',
+          collection_rate: 100,
+          total_invoiced: '100.00',
+          total_collected: '100.00',
+        },
+      })
+      // This stale but individually valid response must remain unused until
+      // the backend publishes a shared generation/cutoff contract.
+      .mockResolvedValueOnce({ data: { currency: 'KES', total: '100.00' } });
+
+    const callsBefore = vi.mocked(backendApi.get).mock.calls.length;
+    const { result } = renderHook(() => useFeeCollectionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.statusBreakdown).toEqual({
+      paid: '100.00',
+      pending: '0.00',
+      overdue: null,
+    });
+    expect(vi.mocked(backendApi.get).mock.calls.length - callsBefore).toBe(1);
   });
 });
 
@@ -134,8 +236,12 @@ describe('useClassPerformanceComparison', () => {
     expect(result.current).toHaveProperty('data');
   });
 
-  it('is disabled when academicYearId is empty', () => {
+  it('omits the academic-year query parameter instead of substituting a school id', async () => {
+    vi.mocked(backendApi.get).mockClear();
     const { result } = renderHook(() => useClassPerformanceComparison(''), { wrapper });
-    expect(result.current.fetchStatus).toBe('idle');
+    await waitFor(() => expect(result.current.fetchStatus).toBe('idle'));
+    expect(backendApi.get).toHaveBeenCalledWith(
+      '/analytics/advanced/class-performance',
+    );
   });
 });

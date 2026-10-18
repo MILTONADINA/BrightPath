@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/select";
 import { Box } from "@mui/material";
 import type { CommunicationFormData } from "./hooks/useCommunicationDialog";
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
 interface CommunicationComposeFormProps {
   formData: CommunicationFormData;
@@ -33,7 +34,9 @@ export function CommunicationComposeForm({ formData, setFormData }: Communicatio
             <SelectContent sx={{ fontSize: { sm: '0.875rem' } }}>
               <SelectItem value="sms">{"\u{1F4F1}"} SMS</SelectItem>
               <SelectItem value="email">{"\u{1F4E7}"} Email</SelectItem>
-              <SelectItem value="whatsapp">{"\u{1F4AC}"} WhatsApp</SelectItem>
+              <SelectItem value="whatsapp" disabled={!WHATSAPP_CAPABILITY.available}>
+                {"\u{1F4AC}"} WhatsApp (Unavailable)
+              </SelectItem>
             </SelectContent>
           </Select>
         </Box>

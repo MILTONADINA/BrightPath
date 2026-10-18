@@ -110,7 +110,7 @@ export function ConsentToggles({
 
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', gap: 1 }}>
             <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-              <Label htmlFor="analytics">Analytics & Performance</Label>
+              <Label htmlFor="analytics">Analytics &amp; Performance</Label>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Help us improve by sharing anonymous usage data
               </Box>

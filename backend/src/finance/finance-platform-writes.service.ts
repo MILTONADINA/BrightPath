@@ -17,16 +17,16 @@ import {
 import { assertPlatformAdminCaller } from './credit-note-apply.helper';
 import {
   applySubscriptionCoverage,
+  assertPayableSubscriptionInvoiceStatus,
   assertSubscriptionPaymentWithinBalance,
   lockSubscriptionInvoice,
 } from './subscription-invoice-lock.helper';
 import { createTenantSubscriptionInvoice } from './subscription-invoice-create.helper';
+import { assertSubscriptionPaymentMethod } from './subscription-payment-method.helper';
+import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { completedSubscriptionPaymentReplay } from './subscription-payment-replay.helper';
 
-/**
- * Fee-profile creation (tenant-scoped) + platform-admin subscription writes
- * (delete a plan, generate a tenant invoice). Tenant from the JWT for the
- * tenant-scoped op; platform ops are role-gated at the controller.
- */
+/** Tenant-scoped fee profiles plus platform-authorized subscription writes. */
 @Injectable()
 export class FinancePlatformWritesService {
   constructor(
@@ -107,7 +107,7 @@ export class FinancePlatformWritesService {
     // Cross-tenant by design: the billed tenant comes from the invoice row.
     const inv = await this.prisma.subscription_invoices.findFirst({
       where: { id: invoiceId },
-      select: { tenant_id: true },
+      select: { tenant_id: true, currency: true },
     });
     if (!inv) throw new NotFoundException('Subscription invoice not found');
     const t = inv.tenant_id;
@@ -116,14 +116,20 @@ export class FinancePlatformWritesService {
     } catch (e) {
       // Two concurrent submits can both miss the pre-insert dedup read; the
       // partial unique index P2002s the loser — return the winner's row.
-      if ((e as { code?: string })?.code === 'P2002' && dto.transactionId) {
+      if ((e as { code?: string })?.code === 'P2002') {
         const existing = await findSubscriptionPaymentByReference(
           this.prisma,
           t,
           invoiceId,
           dto.transactionId,
         );
-        if (existing) return { paymentId: existing.id };
+        if (existing) {
+          return completedSubscriptionPaymentReplay(
+            existing,
+            dto,
+            (inv.currency ?? PLATFORM_DEFAULT_CURRENCY).toUpperCase(),
+          );
+        }
       }
       throw e;
     }
@@ -135,17 +141,18 @@ export class FinancePlatformWritesService {
     dto: RecordSubscriptionPaymentDto,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      // Serialize concurrent settlements of the SAME invoice: the coverage
-      // recompute below is READ COMMITTED, so two partials each miss the
-      // other's insert and leave a fully-covered invoice 'partial' forever.
-      // Taken BEFORE the read. See subscription-invoice-lock.helper.ts.
+      // Serialize settlements before reading or recomputing invoice coverage.
       await lockSubscriptionInvoice(tx, invoiceId, t);
       const inv = await tx.subscription_invoices.findFirst({
         where: { id: invoiceId, tenant_id: t },
-        select: { id: true, total_amount: true, currency: true },
+        select: { id: true, total_amount: true, currency: true, status: true },
       });
       if (!inv) throw new NotFoundException('Subscription invoice not found');
       const now = new Date();
+      const invoiceCurrency = (
+        inv.currency ?? PLATFORM_DEFAULT_CURRENCY
+      ).toUpperCase();
+      const method = assertSubscriptionPaymentMethod(dto, invoiceCurrency);
       // Idempotency backstop (see subscription-payment-idempotency.helper): a
       // double-click / retry must NOT insert a 2nd 'completed' row that the
       // coverage aggregate below double-counts into a phantom overpayment.
@@ -155,7 +162,9 @@ export class FinancePlatformWritesService {
         dto,
         now,
       });
-      if (dup) return { paymentId: dup.id };
+      if (dup)
+        return completedSubscriptionPaymentReplay(dup, dto, invoiceCurrency);
+      assertPayableSubscriptionInvoiceStatus(inv.status);
       const currency = await assertSubscriptionPaymentWithinBalance(tx, {
         tenantId: t,
         invoiceId,
@@ -169,8 +178,8 @@ export class FinancePlatformWritesService {
           invoice_id: invoiceId,
           amount: dto.amount,
           currency,
-          payment_method: dto.method,
-          payment_reference: dto.transactionId ?? null,
+          payment_method: method,
+          payment_reference: dto.transactionId,
           status: 'completed',
           processed_at: now,
         },

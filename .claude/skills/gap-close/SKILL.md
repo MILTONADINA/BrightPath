@@ -1,23 +1,37 @@
 ---
 name: gap-close
-description: Surgically remediate one registered gap by ID (e.g. SG-2, ARCH-1, AUD-2:StaffImport). Use when the user says "close gap <ID>". Scopes edits to that gap's files; guarded zones end in a diff review.
+description: Use when closing one registered BrightPath requirement or finding.
 ---
-Input: a gap ID from docs/STACK_GAPS.md or docs/TECH_DEBT.md.
 
-1. Read the gap's register entry; extract its exact file paths and its stated
-   verification criteria. If the entry lacks either, FIRST fix the register
-   entry (add paths + a concrete verification command), then proceed.
-2. Restrict all edits to those paths. If any path is a guarded zone
-   (backend/src/auth/**, payment handlers, supabase/migrations/**,
-   security-relevant schema.prisma): present the proposed diff and STOP for
-   owner approval before applying.
-3. Apply the smallest correct fix. Add a regression guard for the issue-class
-   (semgrep rule under .claude/semgrep/, ESLint rule, dart rule, or hook).
-4. Run the gap's verification command. Capture command + raw output.
-5. Invoke /verify for the affected domain. Only on the gatekeeper's PASS,
-   update the register entry to CLOSED with the evidence attached and the
-   "Last updated" header refreshed.
-6. If it cannot be closed now, set DEFERRED with an explicit trigger condition
-   + justification — never silently drop it.
+# BrightPath gap-close adapter
 
-Never close on intention. Never inflate a score.
+Use `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` for the finding's
+normative clause, `docs/audit/VERIFICATION.md` for its closure evidence, and
+`docs/architecture/MASTERPIECE_WORKFLOW.md` for traceability, lifecycle, and
+material decisions. Historical gap registers and handoffs cannot override them.
+
+## Closure requirements
+
+- Link the requested ID to its approved outcome, falsifiable invariant clause
+  (or `NEW-CLAUSE`), acceptance criterion, affected boundary, production signal,
+  and recovery control. Correct a materially wrong requirement before making
+  code green against it.
+- Satisfy the general clause across the admitted scope, including sibling
+  violations. Preserve unrelated and historical behaviour.
+- Retain independent regression and preservation evidence plus mutation proof
+  that the enforcing check fails on the defect and passes after restoration.
+  Use the relevant canonical battery and its independent closure review.
+- Record `CLOSED` only when every acceptance link is current and exact. Use
+  `FIXED_NOT_LIVE`, `BLOCKED`, or `DEFERRED` with owner, trigger, risk, and
+  expiry when that is the truthful state.
+
+Continue through the requested repair, affected validation, and evidence
+recording without extra checkpoints for reversible local work. A new material
+product, security, data, compatibility, production, cost, or irreversible
+decision needs the responsible engineer's authorization; an existing applicable
+decision need not be requested again. This skill does not authorize production
+mutation.
+
+Never close on intention, containment alone, a type check in place of a build,
+an old log, author-only review, or a weakened test. A disabled route may remove
+current impact while its dormant implementation remains an activation blocker.

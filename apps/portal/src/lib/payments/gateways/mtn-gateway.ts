@@ -5,6 +5,7 @@ import {
     PaymentStatusResponse,
 } from '../payment-gateway';
 import { backendApi } from '@/lib/api/backendApi';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 /**
  * MTN MoMo Gateway Implementation
@@ -32,7 +33,8 @@ export class MtnMomoGateway implements PaymentGateway {
                     invoiceId: request.metadata?.invoiceId as string | undefined,
                     reference: request.reference,
                     phoneNumber: request.phoneNumber,
-                    amount: request.amount,
+                    // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney.
+                    amount: toExactMoneyString(request.amount),
                     currency: request.currency,
                     student_id: request.metadata?.studentId as string | undefined,
                 },
@@ -67,7 +69,7 @@ export class MtnMomoGateway implements PaymentGateway {
         const { data: payment } = await backendApi.get<{
             id: string;
             status: string;
-            amount: number;
+            amount: string;
             payment_reference: string | null;
             [key: string]: unknown;
         }>(`/finance/payments/${transactionId}`);

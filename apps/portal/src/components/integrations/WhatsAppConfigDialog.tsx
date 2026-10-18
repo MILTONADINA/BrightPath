@@ -4,20 +4,14 @@ import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchWhatsappDialogSettings, upsertWhatsappDialogSettings, testWhatsappConnection } from "@/lib/api/settings";
@@ -37,13 +31,11 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
     phone_number_id: "",
     business_account_id: "",
     access_token: "",
-    webhook_verify_token: "",
     is_enabled: false,
-    is_sandbox: true,
   });
 
   // Load existing WhatsApp settings
-  const { data: whatsappSettings, isLoading } = useQuery({
+  const { data: whatsappSettings, isLoading, error, refetch } = useQuery({
     queryKey: ["whatsapp-settings", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
@@ -60,9 +52,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
         phone_number_id: whatsappSettings.phone_number_id || "",
         business_account_id: whatsappSettings.business_account_id || "",
         access_token: "",
-        webhook_verify_token: "",
         is_enabled: whatsappSettings.is_active ?? false,
-        is_sandbox: whatsappSettings.is_sandbox ?? true,
       });
     }
   }, [whatsappSettings]);
@@ -75,8 +65,8 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
       }
 
       // DTO whitelist: provider/api_key/phone_number_id/business_account_id/
-      // is_active (mirror SMSConfigDialog). access_token→api_key,
-      // is_enabled→is_active; tenant_id/webhook_verify_token/is_sandbox dropped.
+      // is_active (mirror SMSConfigDialog). Webhook verification and provider
+      // environment are deployment-owned and therefore are not editable here.
       await upsertWhatsappDialogSettings({
         phone_number_id: formData.phone_number_id.trim() || undefined,
         business_account_id: formData.business_account_id.trim() || undefined,
@@ -109,7 +99,6 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
       const data = await testWhatsappConnection({
         phone_number_id: formData.phone_number_id,
         access_token: formData.access_token,
-        is_sandbox: formData.is_sandbox,
       });
 
       if (data?.success) {
@@ -144,6 +133,10 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
             <LoadingSpinner />
           </Box>
+        ) : error ? (
+          // A read outage must not expose blank fields as persisted settings
+          // that the user can accidentally save over (INV-TRUTH-001).
+          <ErrorState error={error} retry={() => void refetch()} />
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             <Alert>
@@ -153,10 +146,10 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
                   To get started with WhatsApp Business API, you need to:
                 </Box>
                 <Box component="ol" sx={{ listStyleType: 'decimal', listStylePosition: 'inside', display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem', pl: 0 }}>
-                  <li>Create a Meta Business account</li>
-                  <li>Set up a WhatsApp Business App</li>
-                  <li>Get your Phone Number ID, Business Account ID, and Access Token</li>
-                  <li>Configure webhook URL: <Box component="code" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 0.5, py: 0.25, borderRadius: 1 }}>{webhookUrl}</Box></li>
+                  <Box component="li">Create a Meta Business account</Box>
+                  <Box component="li">Set up a WhatsApp Business App</Box>
+                  <Box component="li">Get your Phone Number ID, Business Account ID, and Access Token</Box>
+                  <Box component="li">Configure webhook URL: <Box component="code" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 0.5, py: 0.25, borderRadius: 1 }}>{webhookUrl}</Box></Box>
                 </Box>
                 <Box
                   component="a"
@@ -212,29 +205,13 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
               </Box>
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="webhook_verify_token">Webhook Verify Token</Label>
-              <Input
-                id="webhook_verify_token"
-                value={formData.webhook_verify_token}
-                onChange={(e) => setFormData({ ...formData, webhook_verify_token: e.target.value })}
-                placeholder="Enter webhook verify token (optional)"
-              />
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                Token used to verify webhook requests from Meta
-              </Box>
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-                <Label>Sandbox Mode</Label>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Use test credentials for development</Box>
-              </Box>
-              <Switch
-                checked={formData.is_sandbox}
-                onCheckedChange={(checked) => setFormData({ ...formData, is_sandbox: checked })}
-              />
-            </Box>
+            <Alert>
+              <AlertDescription>
+                Webhook verification tokens and the provider environment are
+                deployment-managed. Change them through the secure deployment
+                configuration; saving this tenant form does not alter them.
+              </AlertDescription>
+            </Alert>
 
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
@@ -297,4 +274,3 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
     </Dialog>
   );
 }
-

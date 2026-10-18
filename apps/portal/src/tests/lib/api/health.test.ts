@@ -24,6 +24,7 @@ import {
   fetchImmunizationRecords,
   getUpcomingVaccinations,
   fetchMedicalRecords,
+  fetchMedicalRecordStatistics,
   fetchMedicalRecordByStudent,
   createMedicalRecord,
   updateMedicalRecord,
@@ -63,12 +64,28 @@ describe('api/health', () => {
 
   describe('fetchClinicVisits', () => {
     it('calls GET /clinic-visits with params', async () => {
+      mockGet.mockResolvedValue({ data: { data: [], meta: { page: 1, limit: 100, total: 0 } } });
       await fetchClinicVisits({ studentId: 's1' });
-      expect(mockGet).toHaveBeenCalledWith('/clinic-visits', { params: { studentId: 's1' } });
+      expect(mockGet).toHaveBeenCalledWith('/clinic-visits', {
+        params: { studentId: 's1', page: 1, limit: 100 },
+      });
+    });
+
+    it('follows metadata so visit 101 remains in the interval result', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({ id: `cv${index}` }));
+      mockGet
+        .mockResolvedValueOnce({ data: { data: first, meta: { page: 1, limit: 100, total: 101 } } })
+        .mockResolvedValueOnce({ data: { data: [{ id: 'cv100' }], meta: { page: 2, limit: 100, total: 101 } } });
+
+      const result = await fetchClinicVisits({ startDate: '2026-07-26', endDate: '2026-08-24' });
+      expect(result).toHaveLength(101);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/clinic-visits', {
+        params: { startDate: '2026-07-26', endDate: '2026-08-24', page: 2, limit: 100 },
+      });
     });
 
     it('returns array', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'cv1' }] });
+      mockGet.mockResolvedValue({ data: { data: [{ id: 'cv1' }], meta: { page: 1, limit: 100, total: 1 } } });
       const result = await fetchClinicVisits({});
       expect(result).toHaveLength(1);
     });
@@ -76,8 +93,11 @@ describe('api/health', () => {
 
   describe('getStudentClinicHistory', () => {
     it('calls GET /clinic-visits/student/:id', async () => {
+      mockGet.mockResolvedValue({ data: { data: [], meta: { page: 1, limit: 100, total: 0 } } });
       await getStudentClinicHistory('s1');
-      expect(mockGet).toHaveBeenCalledWith('/clinic-visits/student/s1');
+      expect(mockGet).toHaveBeenCalledWith('/clinic-visits/student/s1', {
+        params: { page: 1, limit: 100 },
+      });
     });
   });
 
@@ -117,9 +137,22 @@ describe('api/health', () => {
   });
 
   describe('fetchMedicalRecords', () => {
-    it('calls GET /medical-records', async () => {
-      await fetchMedicalRecords();
-      expect(mockGet).toHaveBeenCalledWith('/medical-records');
+    it('passes pagination and server search to GET /medical-records', async () => {
+      mockGet.mockResolvedValue({ data: { items: [{ id: 'mr101' }], meta: { page: 3, limit: 50, total: 101, hasMore: false } } });
+      const result = await fetchMedicalRecords('tenant-1', 3, 50, 'ADM-101');
+      expect(mockGet).toHaveBeenCalledWith('/medical-records', {
+        params: { page: 3, limit: 50, search: 'ADM-101' },
+      });
+      expect(result.items[0].id).toBe('mr101');
+      expect(result.meta.total).toBe(101);
+    });
+
+    it('reads safety totals from the authoritative aggregate endpoint', async () => {
+      mockGet.mockResolvedValue({ data: { totalRecords: 205, conditionsFlagged: 17, allergiesFlagged: 101 } });
+      await expect(fetchMedicalRecordStatistics()).resolves.toEqual({
+        totalRecords: 205, conditionsFlagged: 17, allergiesFlagged: 101,
+      });
+      expect(mockGet).toHaveBeenCalledWith('/medical-records/statistics');
     });
   });
 

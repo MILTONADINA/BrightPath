@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -15,6 +16,7 @@ import {
   ApiBearerAuth,
   ApiResponse,
   ApiParam,
+  ApiPropertyOptional,
 } from '@nestjs/swagger';
 import {
   IsBoolean,
@@ -24,38 +26,50 @@ import {
   MaxLength,
 } from 'class-validator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { ReportTemplatesService } from './report-templates.service';
+import {
+  FeatureEntitlementGuard,
+  RequireEntitlement,
+} from '../entitlements/feature-entitlement.guard';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 class ReportTemplateBodyDto {
+  @ApiPropertyOptional({ maxLength: 200 })
   @IsOptional()
   @IsString()
   @MaxLength(200)
   name?: string;
 
+  @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
   description?: string;
 
+  @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   report_type?: string;
 
+  @ApiPropertyOptional({ type: Object })
   @IsOptional()
   @IsObject()
   query_config?: Record<string, unknown>;
 
+  @ApiPropertyOptional({ type: Object })
   @IsOptional()
   @IsObject()
   visualization_config?: Record<string, unknown>;
 
+  @ApiPropertyOptional({ type: Object })
   @IsOptional()
   @IsObject()
   filters?: Record<string, unknown>;
 
+  @ApiPropertyOptional({ type: Boolean })
   @IsOptional()
   @IsBoolean()
   is_public?: boolean;
@@ -71,16 +85,25 @@ const TPL_ROLES = [
 @ApiTags('Reports')
 @ApiBearerAuth('supabase-jwt')
 @Controller('reports')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
+@RequireEntitlement('custom_reports')
 export class ReportTemplatesController {
   constructor(private readonly service: ReportTemplatesService) {}
+
+  private tenantWide(req: RoleScopedRequest): string | undefined {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required for report templates',
+    );
+    return req.user.tenant_id;
+  }
 
   @Get('templates')
   @Roles(...TPL_ROLES)
   @ApiOperation({ summary: 'List saved report templates for the tenant' })
   @ApiResponse({ status: 200, description: 'List of report templates' })
-  getReportTemplates(@CurrentUser() user: { sub: string }) {
-    return this.service.list(user.sub);
+  getReportTemplates(@Req() req: RoleScopedRequest) {
+    return this.service.list(this.tenantWide(req));
   }
 
   @Post('templates')
@@ -89,8 +112,9 @@ export class ReportTemplatesController {
   createReportTemplate(
     @Body() dto: ReportTemplateBodyDto,
     @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.create(user.sub, dto);
+    return this.service.create(this.tenantWide(req), user.sub, dto);
   }
 
   @Patch('templates/:id')
@@ -100,9 +124,9 @@ export class ReportTemplatesController {
   updateReportTemplate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReportTemplateBodyDto,
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.update(user.sub, id, dto);
+    return this.service.update(this.tenantWide(req), id, dto);
   }
 
   @Delete('templates/:id')
@@ -111,8 +135,8 @@ export class ReportTemplatesController {
   @ApiParam({ name: 'id', format: 'uuid' })
   deleteReportTemplate(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.remove(user.sub, id);
+    return this.service.remove(this.tenantWide(req), id);
   }
 }

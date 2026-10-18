@@ -6,16 +6,23 @@ import { StaffAssignmentsService } from './staff-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
+jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
+  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('StaffService', () => {
   let service: StaffService;
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   const mockPrismaService = {
+    organizations: { findFirst: jest.fn() },
     staff: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateManyAndReturn: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
     },
@@ -46,6 +53,11 @@ describe('StaffService', () => {
       findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
       groupBy: jest.fn().mockResolvedValue([{ role: 'admin' }]),
     },
+    security_audit_events: {
+      create: jest.fn().mockResolvedValue({}),
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     // Support both Prisma transaction forms used by the staff facade.
     $transaction: jest.fn(function (operation: unknown) {
       if (typeof operation === 'function') {
@@ -60,6 +72,10 @@ describe('StaffService', () => {
       admin: {
         createUser: jest.fn().mockResolvedValue({
           data: { user: { id: 'user-123' } },
+          error: null,
+        }),
+        listUsers: jest.fn().mockResolvedValue({
+          data: { users: [], nextPage: null },
           error: null,
         }),
       },
@@ -116,6 +132,9 @@ describe('StaffService', () => {
       }
       return Promise.all(operation as Promise<unknown>[]);
     });
+    (mockPrismaService as any).$queryRaw = jest
+      .fn()
+      .mockResolvedValue([{ locked: true }]);
   });
 
   afterEach(() => {
@@ -160,6 +179,7 @@ describe('StaffService', () => {
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
+            security_audit_events: mockPrismaService.security_audit_events,
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
@@ -224,6 +244,7 @@ describe('StaffService', () => {
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
+            security_audit_events: mockPrismaService.security_audit_events,
             profiles: { upsert: profilesUpsertMock },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
@@ -306,6 +327,7 @@ describe('StaffService', () => {
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
+            security_audit_events: mockPrismaService.security_audit_events,
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: jest.fn().mockResolvedValue(mockStaff) },
@@ -501,6 +523,10 @@ describe('StaffService', () => {
         tenantId: 'tenant-1',
         organizationId: 'org-9',
         employmentType: 'permanent',
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['org-9'],
+        },
       });
 
       expect(mockPrismaService.staff.findMany).toHaveBeenCalledWith(
@@ -524,19 +550,40 @@ describe('StaffService', () => {
       };
       mockPrismaService.staff.findFirst.mockResolvedValue(mockStaff);
 
-      const result = await service.findOne('staff-1', 'tenant-1');
+      const result = await service.findOne(
+        'staff-1',
+        'tenant-1',
+        tenantWideScope,
+      );
 
       expect(result).toEqual(mockStaff);
       const arg = mockPrismaService.staff.findFirst.mock.calls[0][0];
-      expect(arg.where).toEqual({
-        id: 'staff-1',
-        tenant_id: 'tenant-1',
-        deleted_at: null,
-      });
+      expect(arg.where).toEqual(
+        expect.objectContaining({
+          id: 'staff-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          users: { is: { tenant_id: 'tenant-1' } },
+        }),
+      );
+      expect(arg.where.AND).toEqual([
+        {
+          OR: [
+            { profile_id: null },
+            { profiles: { is: { tenant_id: 'tenant-1' } } },
+          ],
+        },
+      ]);
       // users is a secret-stripped SELECT (no password_hash/two_factor_secret).
       expect(arg.include.users.select.password_hash).toBeUndefined();
       expect(arg.include.users.select.two_factor_secret).toBeUndefined();
-      expect(arg.include.profiles).toBe(true);
+      // INV-CONTRACT-008: this used to assert `profiles === true`, i.e. it
+      // pinned the P2022 — a bare include projects the desired model's
+      // `school_id`, which production does not have. profiles must be an
+      // explicit applied-schema SELECT that never names school_id.
+      expect(arg.include.profiles.select.school_id).toBeUndefined();
+      expect(arg.include.profiles.select.id).toBe(true);
+      expect(arg.include.profiles.select.full_name).toBe(true);
     });
 
     it('should return null when staff not found', async () => {
@@ -551,24 +598,30 @@ describe('StaffService', () => {
   describe('update', () => {
     it('should update staff record after tenant verification', async () => {
       const existing = { id: 'staff-1', tenant_id: 'tenant-1' };
-      mockPrismaService.staff.findFirst.mockResolvedValue(existing);
-      mockPrismaService.staff.update.mockResolvedValue({
-        ...existing,
-        designation: 'Senior Teacher',
-      });
+      mockPrismaService.staff.updateManyAndReturn.mockResolvedValue([
+        { ...existing, designation: 'Senior Teacher' },
+      ]);
 
-      const result = await service.update('staff-1', 'tenant-1', {
-        designation: 'Senior Teacher',
-      });
+      const result = await service.update(
+        'staff-1',
+        'tenant-1',
+        { designation: 'Senior Teacher' },
+        tenantWideScope,
+      );
 
       expect(result.designation).toBe('Senior Teacher');
     });
 
     it('should throw BadRequestException when staff not found for tenant', async () => {
-      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+      mockPrismaService.staff.updateManyAndReturn.mockResolvedValue([]);
 
       await expect(
-        service.update('bad-id', 'tenant-1', { designation: 'X' }),
+        service.update(
+          'bad-id',
+          'tenant-1',
+          { designation: 'X' },
+          tenantWideScope,
+        ),
       ).rejects.toThrow('Staff member not found');
     });
   });
@@ -628,6 +681,31 @@ describe('StaffService', () => {
       expect(result.fullTime).toBe(35);
       expect(result.partTime).toBe(10);
       expect(result.contract).toBe(5);
+    });
+
+    it('authorizes an organization against the actor before scoped counts', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.staff.count.mockResolvedValue(0);
+
+      await service.getStats('tenant-1', 'org-1', 'principal-1', {
+        tenantWide: false,
+        organizationIds: ['org-1'],
+      });
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'org-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'principal-1', tenant_id: 'tenant-1' },
+        }),
+      );
+      for (const [args] of mockPrismaService.staff.count.mock.calls) {
+        expect(args.where.organization_id).toBe('org-1');
+      }
     });
   });
 
@@ -702,11 +780,14 @@ describe('StaffService', () => {
         isClassTeacher: true,
       });
 
-      // Both writes must be batched into a single atomic $transaction — not
-      // two sequential awaits where a create failure strands the reassigned
-      // class_teacher_id with no assignment row.
+      // The advisory lock and both writes share one transaction callback.
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-      expect(mockPrismaService.$transaction.mock.calls[0][0]).toHaveLength(2);
+      expect(mockPrismaService.$transaction.mock.calls[0][0]).toEqual(
+        expect.any(Function),
+      );
+      expect((mockPrismaService as any).$queryRaw).toHaveBeenCalled();
+      expect(mockPrismaService.classes.updateMany).toHaveBeenCalled();
+      expect(mockPrismaService.subject_assignments.create).toHaveBeenCalled();
       expect(result).toEqual({ id: 'assign-1' });
     });
 

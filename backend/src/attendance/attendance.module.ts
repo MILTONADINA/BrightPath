@@ -10,6 +10,8 @@ import { AttendanceController } from './attendance.controller';
 import { AttendanceWriteController } from './attendance-write.controller';
 import { AttendanceStatsController } from './attendance-stats.controller';
 import { AttendanceSessionsController } from './attendance-sessions.controller';
+import { AttendanceMarkableClassesController } from './attendance-markable-classes.controller';
+import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
 import { NotificationModule } from '../notifications/notification.module';
 
 @Module({
@@ -22,12 +24,14 @@ import { NotificationModule } from '../notifications/notification.module';
     AttendanceStatsService,
     AttendanceTrendsService,
     AttendanceSessionsService,
+    AttendanceMarkableClassesService,
   ],
   controllers: [
     AttendanceController,
     AttendanceWriteController,
     AttendanceStatsController,
     AttendanceSessionsController,
+    AttendanceMarkableClassesController,
   ],
   exports: [AttendanceService],
 })

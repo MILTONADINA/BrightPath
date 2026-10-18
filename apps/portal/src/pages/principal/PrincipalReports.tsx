@@ -10,7 +10,7 @@ const PrincipalReports = () => {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Reports & Insights</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Reports &amp; Insights</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             School-level academic and engagement reports
           </Box>

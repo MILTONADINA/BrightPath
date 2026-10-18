@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/time/tenant_clock.dart';
+import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:brightpath/features/dashboard/providers/teacher_dashboard_provider.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
 
@@ -42,10 +44,22 @@ Map<String, dynamic> _row({
   };
 }
 
+// The school day comes from the TENANT calendar, never the device clock:
+// this instant is 2026-08-21 (Friday) in UTC but already 2026-08-22
+// (Saturday) in Africa/Nairobi, so a provider that still read
+// `DateTime.now().weekday` would filter to the wrong day here.
+final _tenantClock = TenantClock(
+  'Africa/Nairobi',
+  instant: () => DateTime.parse('2026-08-21T21:30:00Z'),
+);
+
 ProviderContainer _containerWith(List<Map<String, dynamic>> entries) {
   final container = ProviderContainer(
     overrides: [
       timetableProvider.overrideWith((ref) async => entries),
+      // tenantClockProvider watches authProvider, which reads
+      // Supabase.instance — unavailable in a unit test. Pin the tenant clock.
+      tenantClockProvider.overrideWithValue(_tenantClock),
     ],
   );
   addTearDown(container.dispose);
@@ -54,8 +68,9 @@ ProviderContainer _containerWith(List<Map<String, dynamic>> entries) {
 
 void main() {
   group('teacherScheduleProvider — real backend row shape', () {
-    final todayName = _dayNames[DateTime.now().weekday]!;
-    final otherDay = _dayNames[DateTime.now().weekday == 7 ? 1 : 7]!;
+    final tenantWeekday = _tenantClock.weekday;
+    final todayName = _dayNames[tenantWeekday]!;
+    final otherDay = _dayNames[tenantWeekday == 7 ? 1 : 7]!;
 
     test('maps the day-NAME string + nested subject/class (no crash)',
         () async {
@@ -68,8 +83,7 @@ void main() {
         ),
       ]);
 
-      final slots =
-          await container.read(teacherScheduleProvider.future);
+      final slots = await container.read(teacherScheduleProvider.future);
 
       expect(slots, hasLength(1));
       expect(slots.first.time, '08:00');
@@ -154,7 +168,7 @@ void main() {
         () async {
       final container = _containerWith([
         _row(
-          dayOfWeek: '${DateTime.now().weekday}',
+          dayOfWeek: '$tenantWeekday',
           start: '07:30:00',
           subjectName: 'Science',
           sectionName: 'Form 3 North',

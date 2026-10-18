@@ -4,6 +4,8 @@ import { OrganizationBillingReadService } from './organization-billing-read.serv
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthUser } from '../auth/authenticated-request.interface';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { SKIP_SUBSCRIPTION_KEY } from '../common/decorators/skip-subscription.decorator';
 
 describe('OrganizationBillingReadController', () => {
   let controller: OrganizationBillingReadController;
@@ -88,5 +90,30 @@ describe('OrganizationBillingReadController', () => {
     mockService.currentUsage.mockReturnValue(snap);
     expect(controller.currentUsage(user)).toBe(snap);
     expect(mockService.currentUsage).toHaveBeenCalledWith('user-1', 'tenant-1');
+  });
+
+  it.each(['listInvoices', 'listPaymentMethods'] as const)(
+    '%s remains reachable for authenticated billing recovery',
+    (method) => {
+      expect(
+        Reflect.getMetadata(
+          SKIP_SUBSCRIPTION_KEY,
+          OrganizationBillingReadController.prototype[method],
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it.each([
+    'listInvoices',
+    'listPaymentMethods',
+    'listUsage',
+    'currentUsage',
+  ] as const)('%s preserves advertised ORG_ADMIN billing access', (method) => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      OrganizationBillingReadController.prototype[method],
+    );
+    expect(roles).toContain(UserRole.ORG_ADMIN);
   });
 });

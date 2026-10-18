@@ -119,10 +119,11 @@ describe('quotaService', () => {
       expect(result).toBe(0);
     });
 
-    it('returns 0 on API error (graceful fallback)', async () => {
+    it('surfaces an API error instead of publishing measured zero', async () => {
       mockGet.mockRejectedValueOnce(new Error('Network error'));
-      const result = await getCurrentUsage('tenant-1', 'students');
-      expect(result).toBe(0);
+      await expect(getCurrentUsage('tenant-1', 'students')).rejects.toThrow(
+        'Network error',
+      );
     });
   });
 

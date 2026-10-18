@@ -1,7 +1,8 @@
-import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AtRiskStudent, computeAtRiskStudents } from './engagement-risk.util';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { analyticsOrganizationWhere } from './analytics-access-scope.helper';
 
 /** One scanned student — exactly the columns the risk scorer needs. */
 interface ScannedStudent {
@@ -24,9 +25,6 @@ export const AT_RISK_SCAN_PAGE_SIZE = 500;
  * scored at all).
  */
 export const AT_RISK_RESULT_LIMIT = 100;
-
-/** Runaway backstop for the keyset scan — see scanAtRiskStudents. */
-export const AT_RISK_MAX_SCAN_PAGES = 500;
 
 /**
  * A returned at-risk row plus the truncation disclosure. `totalAtRisk` is the
@@ -65,30 +63,26 @@ export async function scanAtRiskStudents(
   tenantId: string,
   limit: number = AT_RISK_RESULT_LIMIT,
   pageSize: number = AT_RISK_SCAN_PAGE_SIZE,
+  organizationScope?: ActorOrganizationScope,
 ): Promise<AtRiskStudentRow[]> {
   let cursor: string | null = null;
   let totalAtRisk = 0;
   let top: AtRiskStudent[] = [];
 
-  // Runaway backstop, NOT a product cap. The scan costs 2 aggregate queries per
-  // page, so a 20k-student tenant is ~80 round trips on one dashboard request.
-  // AT_RISK_MAX_SCAN_PAGES bounds that at a level far above any real tenant
-  // (500 x 500 = 250,000 active students); hitting it means either an
-  // implausible tenant or a paging bug, so it is logged loudly rather than
-  // silently truncating — a silent stop here would reintroduce exactly the
-  // "list looks complete but isn't" failure this fix exists to remove.
-  for (let page = 0; ; page++) {
-    if (page >= AT_RISK_MAX_SCAN_PAGES) {
-      new Logger('AtRiskScan').error(
-        `at-risk scan hit the ${AT_RISK_MAX_SCAN_PAGES}-page ceiling for tenant ${tenantId} ` +
-          `(> ${AT_RISK_MAX_SCAN_PAGES * pageSize} active students scanned); results are TRUNCATED`,
-      );
-      break;
-    }
+  // INV-TRUTH-004: exhaust the stable cursor until the database returns a
+  // short page. The former 500-page backstop returned `totalAtRisk` as an
+  // authoritative total after silently abandoning later students; a server
+  // log was not a completeness signal to the caller.
+  // R121-20 / INV-TRUTH-006: this scan streams each page into database
+  // aggregates and retains only scalar totals plus the bounded top `limit`.
+  for (;;) {
     const where: Prisma.studentsWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
       current_status: 'active',
+      ...(organizationScope
+        ? analyticsOrganizationWhere(organizationScope)
+        : {}),
     };
     if (cursor) where.id = { gt: cursor };
 
@@ -117,7 +111,9 @@ export async function scanAtRiskStudents(
           deleted_at: null,
           student_id: { in: studentIds },
         },
-        _avg: { marks_obtained: true },
+        // `percentage` is generated per grade from marks/max_marks. Averaging
+        // raw marks would compare unlike 20-, 50-, and 100-mark scales.
+        _avg: { percentage: true },
       }),
       prisma.attendance_entries.groupBy({
         by: ['student_id', 'status'],
@@ -126,7 +122,15 @@ export async function scanAtRiskStudents(
       }),
     ]);
 
-    const flagged = computeAtRiskStudents(students, gradeAgg, attendanceAgg);
+    const normalizedGradeAgg = gradeAgg.map((row) => ({
+      student_id: row.student_id,
+      _avg: { marks_obtained: row._avg.percentage },
+    }));
+    const flagged = computeAtRiskStudents(
+      students,
+      normalizedGradeAgg,
+      attendanceAgg,
+    );
     totalAtRisk += flagged.length;
 
     // Keep only the worst `limit` seen so far — the working set never grows

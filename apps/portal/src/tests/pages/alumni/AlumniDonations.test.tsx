@@ -3,19 +3,20 @@ import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+let donationStatsError: Error | null = null;
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
   useAlumniDonations: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAlumniDonationStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAlumniDonationStats: () => ({ data: [], isLoading: false, error: donationStatsError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/hooks/useAlumni', () => ({
@@ -71,6 +72,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AlumniDonations', () => {
+  it('INV-TRUTH-001: distinguishes a donation stats outage from zero gifts', () => { donationStatsError = new Error('offline'); const { getByTestId, queryByText } = wrap(<AlumniDonations />); expect(getByTestId('errorstate')).toBeTruthy(); expect(queryByText('Total Donations')).toBeNull(); donationStatsError = null; });
   it('renders without crashing', () => {
     const { container } = wrap(<AlumniDonations />);
     expect(container).toBeTruthy();

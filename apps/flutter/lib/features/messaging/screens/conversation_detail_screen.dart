@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../l10n/l10n_context.dart';
 import '../providers/messages_providers.dart';
 import '../../../core/auth/auth_service.dart';
+import '../data/message_client_id.dart';
 import 'conversation_detail_body.dart';
 
 /// Conversation detail screen — shows messages in a conversation with real-time
-/// updates via Supabase Realtime and optimistic message sending.
+/// updates via durable backend hints, authoritative REST catch-up, and
+/// optimistic message sending.
 ///
 /// When [embedded] is true (desktop master-detail), no Scaffold / AppBar is
 /// rendered — the parent shell provides the chrome.
@@ -65,20 +68,26 @@ class _ConversationDetailScreenState
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
     if (text.isEmpty || _isSending) return;
+    final submittedValue = _messageController.value;
 
     setState(() => _isSending = true);
-    _messageController.clear();
 
     try {
       await ref
           .read(conversationMessagesProvider(widget.conversationId))
           .sendMessage(text);
+      if (_messageController.value == submittedValue) {
+        _messageController.clear();
+      }
       _scrollToBottom();
     } catch (e) {
+      debugPrint('[Messages] send failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to send message: $e'),
+            content: Text(
+              context.l10n.couldNotSendMessage,
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -102,10 +111,9 @@ class _ConversationDetailScreenState
   /// R74: self-describing context persisted with each image upload so the
   /// service can POST /messages with the resolved attachment URL independent of
   /// widget lifecycle. A fresh stable clientMessageId makes retries idempotent.
-  Map<String, dynamic> _buildReconcileContext(String currentUserId) => {
+  Map<String, dynamic> _buildReconcileContext() => {
         'conversationId': widget.conversationId,
-        'clientMessageId':
-            '${currentUserId}_${DateTime.now().millisecondsSinceEpoch}',
+        'clientMessageId': newMessageClientId(),
         'content': '',
       };
 
@@ -142,18 +150,19 @@ class _ConversationDetailScreenState
       onSend: _sendMessage,
       onToggleAttachmentPicker: _toggleAttachmentPicker,
       onImageUploaded: _onImageUploaded,
-      buildReconcileContext: () => _buildReconcileContext(currentUserId),
+      buildReconcileContext: _buildReconcileContext,
       onRetry: () =>
           ref // R63: invalidate the CONTROLLER too, not just the stream
             ..invalidate(conversationMessagesProvider(widget.conversationId))
             ..invalidate(
-                conversationMessagesStateProvider(widget.conversationId)),
+              conversationMessagesStateProvider(widget.conversationId),
+            ),
     );
 
     if (widget.embedded) return body;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Conversation')),
+      appBar: AppBar(title: Text(context.l10n.conversation)),
       body: body,
     );
   }

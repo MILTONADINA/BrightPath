@@ -28,6 +28,8 @@ import { AcademicTimetableInitController } from './academic-timetable-init.contr
 import { AcademicTimetableInitService } from './academic-timetable-init.service';
 import { AcademicEnrollmentCreateController } from './academic-enrollment-create.controller';
 import { AcademicEnrollmentCreateService } from './academic-enrollment-create.service';
+import { ProgramPagesController } from './program-pages.controller';
+import { ProgramPagesService } from './program-pages.service';
 
 @Module({
   controllers: [
@@ -47,6 +49,7 @@ import { AcademicEnrollmentCreateService } from './academic-enrollment-create.se
     AcademicYearsCompatController,
     AcademicTimetableInitController,
     AcademicEnrollmentCreateController,
+    ProgramPagesController,
   ],
   providers: [
     AcademicTimetableInitService,
@@ -56,6 +59,7 @@ import { AcademicEnrollmentCreateService } from './academic-enrollment-create.se
     GradeLevelsService,
     CoursesService,
     ProgramsService,
+    ProgramPagesService,
     ResearchProjectsService,
     ProgramEnrollmentsService,
     CourseMaterialsService,

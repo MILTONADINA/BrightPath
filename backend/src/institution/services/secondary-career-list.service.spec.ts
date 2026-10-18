@@ -57,6 +57,14 @@ describe('SecondaryCareerListService (R5-14)', () => {
     );
   });
 
+  it('never forwards a non-finite internal limit to Prisma', async () => {
+    findMany.mockResolvedValue([]);
+    await service.listCareerAssessments('u1', Number.NaN);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 100 }),
+    );
+  });
+
   it('getCareerStats derives unique counseled students + pending follow-ups from full-set DB aggregates', async () => {
     // totalSessions = count without a follow_up_date filter; pendingReviews =
     // count with one. Match on the where shape so the assertion is order-free.
@@ -113,11 +121,12 @@ describe('SecondaryCareerListService (R5-14)', () => {
     expect(text).not.toMatch(/LIMIT/i);
   });
 
-  it('getCareerStats does not throw if the student count fails', async () => {
+  it('getCareerStats propagates a failed student count instead of reporting zero', async () => {
     careerCount.mockResolvedValue(0);
     queryRaw.mockResolvedValue([{ students_counseled: 0n }]);
-    studentsCount.mockRejectedValue(new Error('no grade model'));
-    const stats = await service.getCareerStats('u1');
-    expect(stats.totalForm4Students).toBe(0);
+    const databaseFailure = new Error('student count unavailable');
+    studentsCount.mockRejectedValue(databaseFailure);
+
+    await expect(service.getCareerStats('u1')).rejects.toBe(databaseFailure);
   });
 });

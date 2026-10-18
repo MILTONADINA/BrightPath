@@ -10,8 +10,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { format } from "date-fns";
 import { toast } from "sonner";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import {
   useStaffRecord,
   useTeacherClassSubjects,
@@ -40,6 +41,7 @@ interface ClassSection {
 
 const TeacherAssessments = () => {
   const { user, profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -49,7 +51,7 @@ const TeacherAssessments = () => {
     name: "",
     assessment_type: "quiz",
     total_marks: 100,
-    date: format(new Date(), "yyyy-MM-dd"),
+    date: "",
     course_id: "",
     class_id: "",
   });
@@ -76,11 +78,17 @@ const TeacherAssessments = () => {
       name: "",
       assessment_type: "quiz",
       total_marks: 100,
-      date: format(new Date(), "yyyy-MM-dd"),
+      // INV-TIME-001: assessments.due_date is DATE, so defaults come from the tenant day.
+      date: tenantToday(locale.timezone),
       course_id: "",
       class_id: "",
     });
   }
+
+  const openCreateDialog = () => {
+    resetForm();
+    setCreateDialogOpen(true);
+  };
 
   const handleCreate = async () => {
     if (!formData.name || !formData.course_id || !formData.class_id) {
@@ -145,7 +153,7 @@ const TeacherAssessments = () => {
           title="Assessments"
           description="Create and manage assessments for your courses"
         />
-        <Button onClick={() => setCreateDialogOpen(true)}>
+        <Button onClick={openCreateDialog} disabled={configLoading}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Assessment
         </Button>
@@ -165,7 +173,7 @@ const TeacherAssessments = () => {
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         onDelete={(id) => deleteMutation.mutate(id)}
-        onCreateClick={() => setCreateDialogOpen(true)}
+        onCreateClick={openCreateDialog}
       />
 
       <CreateAssessmentDialog
@@ -174,7 +182,7 @@ const TeacherAssessments = () => {
         formData={formData}
         onFormDataChange={setFormData}
         onSubmit={handleCreate}
-        isPending={createMutation.isPending}
+        isPending={createMutation.isPending || configLoading}
         courses={teacherCourses as Course[] | undefined}
         classes={teacherClasses as ClassSection[] | undefined}
       />

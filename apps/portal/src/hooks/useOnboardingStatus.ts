@@ -12,6 +12,7 @@ interface OnboardingStatus {
   persona: OnboardingPersona | null;
   shouldRedirect: boolean;
   redirectPath: string | null;
+  error?: unknown;
 }
 
 export function useOnboardingStatus() {
@@ -51,7 +52,8 @@ export function useOnboardingStatus() {
           return;
         }
 
-        // Real error (RLS, network, etc.) - log but don't block
+        // INV-TRUTH-001: a real profile failure is not evidence that this user
+        // needs onboarding. Preserve the error so the route can fail visibly.
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Error fetching profile in onboarding check:", {
           code: errorWithCode.code,
@@ -59,13 +61,13 @@ export function useOnboardingStatus() {
           details: errorWithCode.details,
           hint: errorWithCode.hint,
         });
-        // For 500 errors, assume user needs onboarding (safer than blocking)
         setStatus({
           isLoading: false,
           isComplete: false,
-          persona: "school_admin",
-          shouldRedirect: !isOnOnboardingRoute,
-          redirectPath: "/onboarding/school-admin",
+          persona: null,
+          shouldRedirect: false,
+          redirectPath: null,
+          error: profileError,
         });
         return;
       }
@@ -177,23 +179,26 @@ export function useOnboardingStatus() {
         persona: null,
         shouldRedirect: false,
         redirectPath: null,
+        error,
       });
     }
   }, [user, isOnOnboardingRoute]);
 
-  // CRITICAL FIX: Add timeout fallback to prevent infinite loading
-  // If checkOnboardingStatus doesn't complete in 10s, assume complete
+  // INV-TRUTH-001: a timeout is not proof onboarding is complete. End the
+  // spinner with an explicit retryable error, never an invented access fact.
   useEffect(() => {
     if (!status.isLoading) return;
     
     const timeoutId = setTimeout(() => {
-      prodConsole.warn('[useOnboardingStatus] Timeout reached (10s), assuming onboarding complete to prevent infinite loading');
+      const error = new Error('Onboarding status verification timed out');
+      prodConsole.warn('[useOnboardingStatus] Timeout reached (10s)', error);
       setStatus({
         isLoading: false,
-        isComplete: true,
+        isComplete: false,
         persona: null,
         shouldRedirect: false,
         redirectPath: null,
+        error,
       });
     }, 10000); // 10 second timeout
     
@@ -215,5 +220,10 @@ export function useOnboardingStatus() {
     checkOnboardingStatus();
   }, [user, checkOnboardingStatus]);
 
-  return status;
+  const refetch = React.useCallback(() => {
+    setStatus((current) => ({ ...current, isLoading: true, error: undefined }));
+    void checkOnboardingStatus();
+  }, [checkOnboardingStatus]);
+
+  return { ...status, refetch };
 }

@@ -1,73 +1,48 @@
-import { test, expect } from '@playwright/test';
+import { authRequirements, test, expect } from './auth.fixture';
+import { expectAuthenticatedView, realPageErrors } from './authenticated-view';
 
 /**
  * Notifications E2E Tests
  *
  * Covers email notifications, push notifications, and in-app notifications.
- * Without real Supabase auth, protected routes redirect. These smoke tests
- * verify the routes exist and the notification center/preferences pages mount.
+ * Authenticated cases use a real admin principal and prove each protected view
+ * mounted before evaluating runtime errors.
  */
 test.describe('Notifications Flow', () => {
   test.describe('Authenticated notifications routes', () => {
-    test.beforeEach(async ({ page }) => {
-      // Set mock auth state
-      await page.goto('/');
-      await page.evaluate(() => {
-        localStorage.setItem('sb-auth-token', JSON.stringify({
-          access_token: 'mock-token-for-e2e',
-          refresh_token: 'mock-refresh',
-          expires_at: Date.now() + 3600000,
-          user: { id: 'e2e-user', email: 'user@example.com', role: 'school_admin' },
-        }));
-      });
-    });
+    test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
 
     // E2E-NOTIF-01: Email notification preferences
-    test('notification preferences page renders without crashing', async ({ page }) => {
+    test('notification preferences page renders without crashing', async ({ adminPage: page }) => {
       const errors: string[] = [];
       page.on('pageerror', (err) => errors.push(err.message));
 
-      await page.goto('/settings/notifications');
-      await page.waitForLoadState('networkidle');
+      await page.goto('/settings/notifications', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(page, '/settings/notifications', /notification preferences/i);
 
-      const realErrors = errors.filter(e =>
-        !e.includes('ResizeObserver') &&
-        !e.includes('Loading chunk') &&
-        !e.includes('Failed to fetch')
-      );
-      expect(realErrors).toHaveLength(0);
+      expect(realPageErrors(errors)).toHaveLength(0);
     });
 
     // E2E-NOTIF-02: Push notifications (system notifications dashboard)
-    test('system notifications dashboard renders without crashing', async ({ page }) => {
+    test('system notifications dashboard renders without crashing', async ({ adminPage: page }) => {
       const errors: string[] = [];
       page.on('pageerror', (err) => errors.push(err.message));
 
-      await page.goto('/admin/system-notifications');
-      await page.waitForLoadState('networkidle');
+      await page.goto('/admin/system-notifications', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(page, '/admin/system-notifications', /system notifications/i);
 
-      const realErrors = errors.filter(e =>
-        !e.includes('ResizeObserver') &&
-        !e.includes('Loading chunk') &&
-        !e.includes('Failed to fetch')
-      );
-      expect(realErrors).toHaveLength(0);
+      expect(realPageErrors(errors)).toHaveLength(0);
     });
 
     // E2E-NOTIF-03: In-app notification center
-    test('notification center renders without crashing', async ({ page }) => {
+    test('notification center renders without crashing', async ({ adminPage: page }) => {
       const errors: string[] = [];
       page.on('pageerror', (err) => errors.push(err.message));
 
-      await page.goto('/notifications');
-      await page.waitForLoadState('networkidle');
+      await page.goto('/notifications', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(page, '/notifications', /notification center/i);
 
-      const realErrors = errors.filter(e =>
-        !e.includes('ResizeObserver') &&
-        !e.includes('Loading chunk') &&
-        !e.includes('Failed to fetch')
-      );
-      expect(realErrors).toHaveLength(0);
+      expect(realPageErrors(errors)).toHaveLength(0);
     });
   });
 

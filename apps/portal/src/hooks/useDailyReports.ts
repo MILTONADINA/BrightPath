@@ -5,7 +5,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { useStableTenantDay } from '@/hooks/useStableTenantDay';
 import {
   fetchEcdChildren,
   fetchTodaysReports,
@@ -20,6 +21,17 @@ import {
 export type { ChildInfo, DailyActivityReport, DailyReportFormData };
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
+
+/**
+ * INV-TIME-001: daily_activity_reports.report_date is @db.Date. The old hooks
+ * derived it from the browser's day, so remote staff could read/write/send a
+ * different report row than the tenant-local backend regarded as "today".
+ */
+export function useDailyReportDay() {
+  const { locale, isLoading } = useTenantConfig();
+  const today = useStableTenantDay(locale.timezone, null, !isLoading);
+  return { today: today ?? '', isReady: Boolean(today) };
+}
 
 /**
  * Hook to fetch ECD children for reports
@@ -37,13 +49,12 @@ export function useEcdChildrenForReports() {
 /**
  * Hook to fetch today's reports
  */
-export function useTodaysReports() {
+export function useTodaysReports(reportDay: string) {
   const { profile } = useAuth();
-  const today = format(new Date(), "yyyy-MM-dd");
   return useQuery({
-    queryKey: ["daily-reports", profile?.tenant_id, today],
-    queryFn: () => fetchTodaysReports(profile!.tenant_id!, today),
-    enabled: !!profile?.tenant_id,
+    queryKey: ["daily-reports", profile?.tenant_id, reportDay],
+    queryFn: () => fetchTodaysReports(profile!.tenant_id!, reportDay),
+    enabled: !!profile?.tenant_id && Boolean(reportDay),
     staleTime: 2 * 60 * 1000,
   });
 }
@@ -51,12 +62,11 @@ export function useTodaysReports() {
 /**
  * Hook to fetch existing report for selected child
  */
-export function useChildReport(studentId?: string) {
-  const today = format(new Date(), "yyyy-MM-dd");
+export function useChildReport(studentId: string | undefined, reportDay: string) {
   return useQuery({
-    queryKey: ["child-report", studentId, today],
-    queryFn: () => fetchChildReport(studentId!, today),
-    enabled: !!studentId,
+    queryKey: ["child-report", studentId, reportDay],
+    queryFn: () => fetchChildReport(studentId!, reportDay),
+    enabled: !!studentId && Boolean(reportDay),
     staleTime: 2 * 60 * 1000,
   });
 }
@@ -64,19 +74,19 @@ export function useChildReport(studentId?: string) {
 /**
  * Hook to save daily report
  */
-export function useSaveDailyReport(studentId: string) {
+export function useSaveDailyReport(studentId: string, reportDay: string) {
   const { user, profile } = useAuth();
   const queryClient = useQueryClient();
-  const today = format(new Date(), "yyyy-MM-dd");
 
   return useMutation({
     mutationFn: async (data: DailyReportFormData) => {
       if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!reportDay) throw new Error("School timezone is still loading");
 
       // Check permission for first item as proxy or general update
       await requirePermission(user.id, "create", "daily_report");
 
-      const result = await saveDailyActivityReport(profile.tenant_id, studentId, today, data, user.id);
+      const result = await saveDailyActivityReport(profile.tenant_id, studentId, reportDay, data, user.id);
 
       await logAuditEvent({
         userId: user.id,
@@ -103,12 +113,12 @@ export function useSaveDailyReport(studentId: string) {
 /**
  * Hook to send report to parent
  */
-export function useSendReportToParent(studentId: string) {
+export function useSendReportToParent(studentId: string, reportDay: string) {
   const queryClient = useQueryClient();
-  const today = format(new Date(), "yyyy-MM-dd");
 
   return useMutation({
     mutationFn: async () => {
+      if (!reportDay) throw new Error("School timezone is still loading");
       await logAuditEvent({
         userId: "system", // Or current user if available in context
         tenantId: "system",
@@ -116,7 +126,7 @@ export function useSendReportToParent(studentId: string) {
         entityType: "daily_report",
         entityId: studentId,
       });
-      return sendDailyReportToParent(studentId, today);
+      return sendDailyReportToParent(studentId, reportDay);
     },
     onSuccess: () => {
       toast.success("Report sent to parent!");

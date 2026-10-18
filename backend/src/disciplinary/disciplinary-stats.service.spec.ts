@@ -161,6 +161,7 @@ describe('DisciplinaryStatsService', () => {
 
       expect(result.totalIncidents).toBe(50);
       expect(result.activeSanctions).toBe(5);
+      expect(result.totalSanctions).toBe(5);
       expect(result.pendingHearings).toBe(3);
     });
 
@@ -250,6 +251,12 @@ describe('DisciplinaryStatsService', () => {
         mockPrismaService.disciplinary_sanctions.count.mock.calls[0][0].where
           .behavior_incidents,
       ).toEqual({ deleted_at: null });
+      expect(
+        mockPrismaService.disciplinary_sanctions.count.mock.calls[1][0].where,
+      ).toEqual({
+        tenant_id: 'tenant-4',
+        behavior_incidents: { deleted_at: null },
+      });
       expect(
         mockPrismaService.disciplinary_hearings.count.mock.calls[0][0].where
           .behavior_incidents,

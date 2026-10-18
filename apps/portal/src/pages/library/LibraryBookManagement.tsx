@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLibraryBooks, useLibraryStats, useCreateBook } from "@/hooks/useLibrary";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 import Box from "@mui/material/Box";
 
@@ -46,6 +47,7 @@ export default function LibraryBookManagement() {
   const { data: books, isLoading, error } = useLibraryBooks();
   const { data: stats, error: statsError } = useLibraryStats();
   const createBook = useCreateBook();
+  const { formatCurrency } = useTenantConfig();
 
   const handleCreate = () => {
     const trimmedIsbn = newBook.isbn.trim();
@@ -114,7 +116,7 @@ export default function LibraryBookManagement() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Fines</CardTitle>
             <MenuBookIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>KES {stats?.pendingFinesAmount || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{formatCurrency(stats?.pendingFinesAmount ?? '0.00')}</Box></CardContent>
         </Card>
       </Box>
 

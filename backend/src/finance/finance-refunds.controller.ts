@@ -7,6 +7,7 @@ import {
   Query,
   UseGuards,
   Request,
+  Headers,
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
@@ -15,18 +16,23 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiOkResponse,
   ApiBearerAuth,
+  ApiHeader,
 } from '@nestjs/swagger';
 import { RefundsService } from './refunds.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRefundDto } from './dto/create-refund.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
-
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-}
+import { CreateFullRefundDto } from './dto/create-full-refund.dto';
+import { RefundsQueryDto } from './dto/finance-list-query.dto';
+import {
+  RefundMutationResponseDto,
+  RefundPageResponseDto,
+} from './dto/finance-paged-response.dto';
+import { requireRefundIdempotencyKey } from './refund-idempotency.helper';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -35,40 +41,93 @@ interface AuthenticatedRequest {
 export class FinanceRefundsController {
   constructor(private readonly refundsService: RefundsService) {}
 
+  @Post('refunds/full')
+  @Throttle({ long: { ttl: 60000, limit: 3 } })
+  @ApiOperation({
+    summary: 'Request a full refund using current refundable headroom',
+  })
+  @ApiHeader({
+    name: 'idempotency-key',
+    required: true,
+    description: 'Stable key in the form refund:<payment UUID>:<operation id>',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Refund request created',
+    type: RefundMutationResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Payment has no refundable headroom',
+  })
+  @ApiResponse({ status: 404, description: 'Payment not found' })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  async createFullRefund(
+    @Request() req: RoleScopedRequest,
+    @Body() dto: CreateFullRefundDto,
+    @Headers('idempotency-key') operationKey?: string,
+  ) {
+    const tenantId = req.user.tenant_id ?? '';
+    if (!tenantId) throw new BadRequestException('Tenant not found');
+    const key = requireRefundIdempotencyKey(dto.payment_id, operationKey);
+    return this.refundsService.createFull(
+      tenantId,
+      req.user.sub,
+      dto,
+      req.organizationScope,
+      key,
+    );
+  }
+
   @Post('refunds')
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @ApiOperation({ summary: 'Request a refund for a payment' })
+  @ApiHeader({
+    name: 'idempotency-key',
+    required: true,
+    description: 'Stable key in the form refund:<payment UUID>:<operation id>',
+  })
   @ApiResponse({ status: 201, description: 'Refund request created' })
   @ApiResponse({ status: 400, description: 'Invalid refund amount or payment' })
   @ApiResponse({ status: 404, description: 'Payment not found' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   async createRefund(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() dto: CreateRefundDto,
+    @Headers('idempotency-key') operationKey?: string,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    return this.refundsService.create(tenantId, req.user.sub, dto);
+    const key = requireRefundIdempotencyKey(dto.payment_id, operationKey);
+    return this.refundsService.create(
+      tenantId,
+      req.user.sub,
+      dto,
+      req.organizationScope,
+      key,
+    );
   }
 
   @Get('refunds')
   @ApiOperation({ summary: 'List refunds' })
-  @ApiResponse({ status: 200, description: 'List of refunds' })
+  @ApiOkResponse({ type: RefundPageResponseDto })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   async findAllRefunds(
-    @Request() req: AuthenticatedRequest,
-    @Query() pagination: PaginationQueryDto,
-    @Query('status') status?: string,
+    @Request() req: RoleScopedRequest,
+    @Query() query: RefundsQueryDto,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    const limit = pagination.limit ?? 25;
-    const page = pagination.page ?? 1;
-    return this.refundsService.findAll(tenantId, {
-      status,
-      skip: (page - 1) * limit,
-      take: limit,
-    });
+    const limit = query.limit ?? 25;
+    return this.refundsService.findAll(
+      tenantId,
+      {
+        status: query.status,
+        take: limit,
+        after: query.after,
+      },
+      req.organizationScope,
+    );
   }
 
   @Get('refunds/:id')
@@ -77,11 +136,11 @@ export class FinanceRefundsController {
   @ApiResponse({ status: 404, description: 'Refund not found' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   async findOneRefund(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    return this.refundsService.findOne(id, tenantId);
+    return this.refundsService.findOne(id, tenantId, req.organizationScope);
   }
 }

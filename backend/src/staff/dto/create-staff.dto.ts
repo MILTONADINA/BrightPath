@@ -74,6 +74,15 @@ export class CreateStaffDto {
   @IsUUID()
   departmentId?: string;
 
+  @ApiPropertyOptional({
+    description: 'Department name supplied by CSV import workflows',
+    maxLength: 255,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  department?: string;
+
   @ApiProperty({
     description: 'Date of hire (ISO 8601)',
     example: '2025-01-15',

@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -11,60 +12,60 @@ part 'create_incident_dto.g.dart';
 /// CreateIncidentDto
 ///
 /// Properties:
-/// * [studentId] - Student ID involved
-/// * [incidentType] - Type of incident
-/// * [description] - Incident description
-/// * [severity] - Severity level
-/// * [incidentDate] - Date of the incident
-/// * [status] - Incident status
-/// * [location] - Location of incident
-/// * [witnesses] - Witnesses
+/// * [id] - Client-supplied id (offline idempotency)
+/// * [incidentType] - Incident type
+/// * [severity]
+/// * [title]
+/// * [description]
+/// * [location]
+/// * [occurredAt] - When the incident occurred (defaults to now)
+/// * [actionTaken]
 @BuiltValue()
-abstract class CreateIncidentDto implements Built<CreateIncidentDto, CreateIncidentDtoBuilder> {
-  /// Student ID involved
-  @BuiltValueField(wireName: r'student_id')
-  String get studentId;
+abstract class CreateIncidentDto
+    implements Built<CreateIncidentDto, CreateIncidentDtoBuilder> {
+  /// Client-supplied id (offline idempotency)
+  @BuiltValueField(wireName: r'id')
+  String get id;
 
-  /// Type of incident
+  /// Incident type
   @BuiltValueField(wireName: r'incident_type')
   String get incidentType;
 
-  /// Incident description
+  @BuiltValueField(wireName: r'severity')
+  CreateIncidentDtoSeverityEnum get severity;
+  // enum severityEnum {  low,  medium,  high,  critical,  };
+
+  @BuiltValueField(wireName: r'title')
+  String get title;
+
   @BuiltValueField(wireName: r'description')
   String get description;
 
-  /// Severity level
-  @BuiltValueField(wireName: r'severity')
-  String get severity;
-
-  /// Date of the incident
-  @BuiltValueField(wireName: r'incident_date')
-  String get incidentDate;
-
-  /// Incident status
-  @BuiltValueField(wireName: r'status')
-  String? get status;
-
-  /// Location of incident
   @BuiltValueField(wireName: r'location')
-  String? get location;
+  String get location;
 
-  /// Witnesses
-  @BuiltValueField(wireName: r'witnesses')
-  String? get witnesses;
+  /// When the incident occurred (defaults to now)
+  @BuiltValueField(wireName: r'occurred_at')
+  DateTime? get occurredAt;
+
+  @BuiltValueField(wireName: r'action_taken')
+  String? get actionTaken;
 
   CreateIncidentDto._();
 
-  factory CreateIncidentDto([void updates(CreateIncidentDtoBuilder b)]) = _$CreateIncidentDto;
+  factory CreateIncidentDto([void updates(CreateIncidentDtoBuilder b)]) =
+      _$CreateIncidentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateIncidentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateIncidentDto> get serializer => _$CreateIncidentDtoSerializer();
+  static Serializer<CreateIncidentDto> get serializer =>
+      _$CreateIncidentDtoSerializer();
 }
 
-class _$CreateIncidentDtoSerializer implements PrimitiveSerializer<CreateIncidentDto> {
+class _$CreateIncidentDtoSerializer
+    implements PrimitiveSerializer<CreateIncidentDto> {
   @override
   final Iterable<Type> types = const [CreateIncidentDto, _$CreateIncidentDto];
 
@@ -76,9 +77,9 @@ class _$CreateIncidentDtoSerializer implements PrimitiveSerializer<CreateInciden
     CreateIncidentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'student_id';
+    yield r'id';
     yield serializers.serialize(
-      object.studentId,
+      object.id,
       specifiedType: const FullType(String),
     );
     yield r'incident_type';
@@ -86,39 +87,37 @@ class _$CreateIncidentDtoSerializer implements PrimitiveSerializer<CreateInciden
       object.incidentType,
       specifiedType: const FullType(String),
     );
+    yield r'severity';
+    yield serializers.serialize(
+      object.severity,
+      specifiedType: const FullType(CreateIncidentDtoSeverityEnum),
+    );
+    yield r'title';
+    yield serializers.serialize(
+      object.title,
+      specifiedType: const FullType(String),
+    );
     yield r'description';
     yield serializers.serialize(
       object.description,
       specifiedType: const FullType(String),
     );
-    yield r'severity';
+    yield r'location';
     yield serializers.serialize(
-      object.severity,
+      object.location,
       specifiedType: const FullType(String),
     );
-    yield r'incident_date';
-    yield serializers.serialize(
-      object.incidentDate,
-      specifiedType: const FullType(String),
-    );
-    if (object.status != null) {
-      yield r'status';
+    if (object.occurredAt != null) {
+      yield r'occurred_at';
       yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(String),
+        object.occurredAt,
+        specifiedType: const FullType(DateTime),
       );
     }
-    if (object.location != null) {
-      yield r'location';
+    if (object.actionTaken != null) {
+      yield r'action_taken';
       yield serializers.serialize(
-        object.location,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.witnesses != null) {
-      yield r'witnesses';
-      yield serializers.serialize(
-        object.witnesses,
+        object.actionTaken,
         specifiedType: const FullType(String),
       );
     }
@@ -130,7 +129,11 @@ class _$CreateIncidentDtoSerializer implements PrimitiveSerializer<CreateInciden
     CreateIncidentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -145,12 +148,12 @@ class _$CreateIncidentDtoSerializer implements PrimitiveSerializer<CreateInciden
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'student_id':
+        case r'id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.studentId = valueDes;
+          result.id = valueDes;
           break;
         case r'incident_type':
           final valueDes = serializers.deserialize(
@@ -159,33 +162,26 @@ class _$CreateIncidentDtoSerializer implements PrimitiveSerializer<CreateInciden
           ) as String;
           result.incidentType = valueDes;
           break;
+        case r'severity':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateIncidentDtoSeverityEnum),
+          ) as CreateIncidentDtoSeverityEnum;
+          result.severity = valueDes;
+          break;
+        case r'title':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.title = valueDes;
+          break;
         case r'description':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
           result.description = valueDes;
-          break;
-        case r'severity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.severity = valueDes;
-          break;
-        case r'incident_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.incidentDate = valueDes;
-          break;
-        case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.status = valueDes;
           break;
         case r'location':
           final valueDes = serializers.deserialize(
@@ -194,12 +190,19 @@ class _$CreateIncidentDtoSerializer implements PrimitiveSerializer<CreateInciden
           ) as String;
           result.location = valueDes;
           break;
-        case r'witnesses':
+        case r'occurred_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.occurredAt = valueDes;
+          break;
+        case r'action_taken':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.witnesses = valueDes;
+          result.actionTaken = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -230,3 +233,27 @@ class _$CreateIncidentDtoSerializer implements PrimitiveSerializer<CreateInciden
   }
 }
 
+class CreateIncidentDtoSeverityEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'low')
+  static const CreateIncidentDtoSeverityEnum low =
+      _$createIncidentDtoSeverityEnum_low;
+  @BuiltValueEnumConst(wireName: r'medium')
+  static const CreateIncidentDtoSeverityEnum medium =
+      _$createIncidentDtoSeverityEnum_medium;
+  @BuiltValueEnumConst(wireName: r'high')
+  static const CreateIncidentDtoSeverityEnum high =
+      _$createIncidentDtoSeverityEnum_high;
+  @BuiltValueEnumConst(wireName: r'critical')
+  static const CreateIncidentDtoSeverityEnum critical =
+      _$createIncidentDtoSeverityEnum_critical;
+
+  static Serializer<CreateIncidentDtoSeverityEnum> get serializer =>
+      _$createIncidentDtoSeverityEnumSerializer;
+
+  const CreateIncidentDtoSeverityEnum._(String name) : super(name);
+
+  static BuiltSet<CreateIncidentDtoSeverityEnum> get values =>
+      _$createIncidentDtoSeverityEnumValues;
+  static CreateIncidentDtoSeverityEnum valueOf(String name) =>
+      _$createIncidentDtoSeverityEnumValueOf(name);
+}

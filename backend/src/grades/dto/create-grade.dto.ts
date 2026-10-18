@@ -52,8 +52,9 @@ export class CreateGradeDto {
     example: 85,
     minimum: 0,
     maximum: 9999.99,
+    multipleOf: 0.01,
   })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   // marks_obtained is Decimal(6,2) in the DB — cap at 9999.99 so an oversized
   // value cannot overflow the column (or the generated percentage Decimal(5,2)).
@@ -79,6 +80,7 @@ export class CreateGradeDto {
   @ApiPropertyOptional({
     description: 'Letter grade (e.g., A, B+, C)',
     example: 'A',
+    maxLength: 5,
   })
   @IsString()
   @IsOptional()
@@ -93,6 +95,8 @@ export class CreateGradeDto {
     type: 'integer',
     format: 'int32',
     example: 12,
+    minimum: 0,
+    maximum: 2147483647,
   })
   @IsInt()
   // Bound to the int4 column range so an oversized value 400s at the
@@ -106,6 +110,7 @@ export class CreateGradeDto {
   @ApiPropertyOptional({
     description: 'Teacher remarks',
     example: 'Excellent performance',
+    maxLength: 2000,
   })
   @IsString()
   @IsOptional()

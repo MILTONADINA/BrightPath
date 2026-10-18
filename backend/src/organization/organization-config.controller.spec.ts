@@ -152,7 +152,7 @@ describe('OrganizationConfigController', () => {
   // R121: the tenant-wide config WRITE must be admin-gated (was @SkipRoles —
   // any STUDENT/PARENT could clobber school-wide config).
   describe('@Roles metadata', () => {
-    it('saveTenantConfig is role-gated to ADMIN/OWNER/PRINCIPAL (no @SkipRoles)', () => {
+    it('saveTenantConfig preserves advertised ORG_ADMIN access (no @SkipRoles)', () => {
       const roles = Reflect.getMetadata(
         ROLES_KEY,
         OrganizationConfigController.prototype.saveTenantConfig,
@@ -161,6 +161,7 @@ describe('OrganizationConfigController', () => {
         UserRole.ADMIN,
         UserRole.OWNER,
         UserRole.PRINCIPAL,
+        UserRole.ORG_ADMIN,
       ]);
       const skip = Reflect.getMetadata(
         SKIP_ROLES_KEY,

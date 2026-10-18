@@ -29,11 +29,11 @@ vi.mock('@/lib/api/lms', () => ({
 }));
 
 vi.mock('jszip', () => {
-  const mockZip = {
-    file: vi.fn(),
-    generateAsync: vi.fn().mockResolvedValue(new Blob(['zip'], { type: 'application/zip' })),
-  };
-  return { default: vi.fn(() => mockZip) };
+  class MockZip {
+    file = vi.fn();
+    generateAsync = vi.fn().mockResolvedValue(new Blob(['zip'], { type: 'application/zip' }));
+  }
+  return { default: MockZip };
 });
 
 const mockToast = vi.fn();
@@ -195,6 +195,34 @@ describe('usePDFGeneration', () => {
 
       expect(mockToast).toHaveBeenCalledWith(
         expect.objectContaining({ title: 'Report Generated' })
+      );
+    });
+  });
+
+  describe('generateBulkReportCards', () => {
+    it('passes the selected sections to every generated student PDF', async () => {
+      mockFetchClassEnrollmentsForReports.mockResolvedValue([
+        { student_id: 'student-tagged', student_name: 'Tagged Learner' },
+      ]);
+      mockPdfGeneratorGenerateReportCard.mockResolvedValue(
+        new Blob(['tagged-pdf'], { type: 'application/pdf' })
+      );
+      const sections = { grades: false, attendance: true, comments: false };
+      const { result } = renderHook(() => usePDFGeneration());
+
+      await act(async () => {
+        await result.current.generateBulkReportCards('class-tagged', 'term-tagged', sections);
+      });
+
+      expect(mockPdfGeneratorGenerateReportCard).toHaveBeenCalledTimes(1);
+      expect(mockPdfGeneratorGenerateReportCard).toHaveBeenCalledWith(
+        'student-tagged',
+        'term-tagged',
+        sections
+      );
+      expect(downloadFile).toHaveBeenCalledWith(
+        'blob:mock-url',
+        'report-cards-class-class-tagged.zip'
       );
     });
   });

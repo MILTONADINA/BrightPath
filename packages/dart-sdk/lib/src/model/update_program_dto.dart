@@ -23,7 +23,8 @@ part 'update_program_dto.g.dart';
 /// * [admissionRequirements] - Admission requirements
 /// * [isActive] - Whether the program is active
 @BuiltValue()
-abstract class UpdateProgramDto implements Built<UpdateProgramDto, UpdateProgramDtoBuilder> {
+abstract class UpdateProgramDto
+    implements Built<UpdateProgramDto, UpdateProgramDtoBuilder> {
   /// Organization ID
   @BuiltValueField(wireName: r'organization_id')
   String? get organizationId;
@@ -70,16 +71,19 @@ abstract class UpdateProgramDto implements Built<UpdateProgramDto, UpdateProgram
 
   UpdateProgramDto._();
 
-  factory UpdateProgramDto([void updates(UpdateProgramDtoBuilder b)]) = _$UpdateProgramDto;
+  factory UpdateProgramDto([void updates(UpdateProgramDtoBuilder b)]) =
+      _$UpdateProgramDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateProgramDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateProgramDto> get serializer => _$UpdateProgramDtoSerializer();
+  static Serializer<UpdateProgramDto> get serializer =>
+      _$UpdateProgramDtoSerializer();
 }
 
-class _$UpdateProgramDtoSerializer implements PrimitiveSerializer<UpdateProgramDto> {
+class _$UpdateProgramDtoSerializer
+    implements PrimitiveSerializer<UpdateProgramDto> {
   @override
   final Iterable<Type> types = const [UpdateProgramDto, _$UpdateProgramDto];
 
@@ -176,7 +180,11 @@ class _$UpdateProgramDtoSerializer implements PrimitiveSerializer<UpdateProgramD
     UpdateProgramDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -296,4 +304,3 @@ class _$UpdateProgramDtoSerializer implements PrimitiveSerializer<UpdateProgramD
     return result.build();
   }
 }
-

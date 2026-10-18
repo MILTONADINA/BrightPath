@@ -8,6 +8,7 @@ import {
   IsIn,
   MaxLength,
   Matches,
+  ValidateIf,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -297,16 +298,20 @@ export class CreateStudentDto {
     description: 'Class section UUID',
     example: 'c3d4e5f6-a7b8-9012-cdef-123456789012',
   })
+  @ValidateIf((dto: CreateStudentDto) =>
+    Boolean(dto.class_section_id || dto.academic_year_id),
+  )
   @IsUUID()
-  @IsOptional()
   class_section_id?: string;
 
   @ApiPropertyOptional({
     description: 'Academic year UUID',
     example: 'd4e5f6a7-b8c9-0123-defa-234567890123',
   })
+  @ValidateIf((dto: CreateStudentDto) =>
+    Boolean(dto.class_section_id || dto.academic_year_id),
+  )
   @IsUUID()
-  @IsOptional()
   academic_year_id?: string;
 
   // === Tenant context ===

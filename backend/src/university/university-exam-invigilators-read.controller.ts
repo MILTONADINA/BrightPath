@@ -6,11 +6,12 @@ import {
   ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 const EXAM_ADMIN_ROLES = [
   UserRole.ADMIN,
@@ -41,8 +42,11 @@ export class UniversityExamInvigilatorsReadController {
   @ApiResponse({ status: 200, description: 'Invigilator assignments returned' })
   listInvigilators(
     @Query('timetableId') timetableId: string | undefined,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.invigilators.listInvigilators(req.user?.sub ?? '', timetableId);
+    return this.invigilators.listInvigilators(
+      universityAuthorizationContext(req),
+      timetableId,
+    );
   }
 }

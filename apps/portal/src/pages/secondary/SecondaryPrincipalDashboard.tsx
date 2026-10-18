@@ -13,14 +13,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSchoolStats } from '@/hooks/useSchoolStats';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import Box from "@mui/material/Box";
-import { alpha } from "@mui/material/styles";
 import { SecondaryUniversityTab } from './SecondaryUniversityTab';
 
 const SecondaryPrincipalDashboard: React.FC = () => {
@@ -64,37 +62,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
       icon: SchoolIcon,
       color: '#22c55e',
       bgColor: '#f0fdf4'
-    },
-    {
-      title: 'Mean Grade',
-      value: '-',
-      icon: EmojiEventsIcon,
-      color: '#a855f7',
-      bgColor: '#faf5ff'
-    },
-    {
-      title: 'Uni. Admissions',
-      value: '0%',
-      icon: BusinessIcon,
-      color: '#f97316',
-      bgColor: '#fff7ed'
     }
-  ];
-
-  // Subject combinations (streams)
-  const subjectCombinations = [
-    { name: 'Sciences', code: 'SCI', students: 120, subjects: 'Phy, Chem, Bio, Math' },
-    { name: 'Arts', code: 'ART', students: 85, subjects: 'Hist, Geo, CRE, Kis' },
-    { name: 'Commerce', code: 'COM', students: 95, subjects: 'Bus, Acc, Econ, Math' },
-    { name: 'Technical', code: 'TEC', students: 45, subjects: 'DnT, CS, Math, Physics' }
-  ];
-
-  // Form ranking (simulated)
-  const formRanking = [
-    { form: 'Form 4', meanScore: 62.5, topStream: 'Form 4A', improvement: '+2.3' },
-    { form: 'Form 3', meanScore: 58.2, topStream: 'Form 3B', improvement: '+1.8' },
-    { form: 'Form 2', meanScore: 55.8, topStream: 'Form 2A', improvement: '+0.5' },
-    { form: 'Form 1', meanScore: 52.3, topStream: 'Form 1C', improvement: '+3.1' }
   ];
 
   // Quick actions
@@ -105,15 +73,6 @@ const SecondaryPrincipalDashboard: React.FC = () => {
     { label: 'KCSE Analytics', href: '/secondary/kcse', icon: TrendingUpIcon },
     { label: 'Career Counseling', href: '/secondary/careers', icon: WorkIcon },
     { label: 'Prefect Board', href: '/secondary/prefects', icon: EmojiEventsIcon }
-  ];
-
-  // University application stats (simulated)
-  const universityStats = [
-    { university: 'University of Nairobi', applications: 45, accepted: 38 },
-    { university: 'Kenyatta University', applications: 52, accepted: 44 },
-    { university: 'Strathmore University', applications: 28, accepted: 22 },
-    { university: 'JKUAT', applications: 35, accepted: 30 },
-    { university: 'Moi University', applications: 22, accepted: 18 }
   ];
 
   return (
@@ -146,7 +105,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
       </Box>
 
       {/* Stats Cards */}
-      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+      <Box data-testid="secondary-backed-stats" sx={{ gridTemplateColumns: { lg: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statsCards.map((stat) => (
           <Card key={stat.title}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -170,64 +129,21 @@ const SecondaryPrincipalDashboard: React.FC = () => {
         </TabsList>
 
         <TabsContent value="academic" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {/* Subject Combinations */}
-          <Card>
+          <Card data-testid="academic-analytics-unavailable">
             <CardHeader>
               <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <MenuBookIcon sx={{ height: 20, width: 20 }} />
-                Subject Combinations
+                Academic analytics unavailable
               </CardTitle>
-              <CardDescription>Student distribution by subject stream</CardDescription>
+              <CardDescription>
+                Subject-combination and form-performance data are not available from the school analytics service.
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
-                {subjectCombinations.map((combo) => (
-                  <Box
-                    key={combo.code} sx={{ border: 2, borderColor: 'divider', '&:hover': { borderColor: (t) => alpha(t.palette.primary.main, 0.5) }, transition: 'color 150ms, background-color 150ms, border-color 150ms', p: 2, borderRadius: '8px' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                      <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem' }}>{combo.name}</Box>
-                      <Badge>{combo.code}</Badge>
-                    </Box>
-                    <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{combo.students}</Box>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>{combo.subjects}</Box>
-                  </Box>
-                ))}
-              </Box>
-            </CardContent>
-          </Card>
-
-          {/* Form Performance */}
-          <Card>
-            <CardHeader>
-              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <TrendingUpIcon sx={{ height: 20, width: 20 }} />
-                Form Performance
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {formRanking.map((form) => (
-                  <Box key={form.form} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                      <Box sx={{ width: '64px', fontWeight: 700, fontSize: '1.125rem' }}>{form.form}</Box>
-                      <div>
-                        <Box component="p" sx={{ fontSize: '0.875rem' }}>Top Stream: {form.topStream}</Box>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'success.main' }}>↑ {form.improvement}</Box>
-                      </div>
-                    </Box>
-                    <Box sx={{ textAlign: 'right' }}>
-                      <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{form.meanScore}%</Box>
-                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Mean Score</Box>
-                    </Box>
-                  </Box>
-                ))}
-              </Box>
-            </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="university" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <SecondaryUniversityTab universityStats={universityStats} />
+          <SecondaryUniversityTab universityStats={[]} />
         </TabsContent>
 
         <TabsContent value="actions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -237,7 +153,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
               <CardDescription>Common secondary school management tasks</CardDescription>
             </CardHeader>
             <CardContent>
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, 1fr)' }, gap: 2 }}>
+              <Box data-testid="secondary-quick-actions" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, 1fr)' }, gap: 2 }}>
                 {quickActions.map((action) => (
                   <Button 
                     key={action.href} 
@@ -255,36 +171,16 @@ const SecondaryPrincipalDashboard: React.FC = () => {
             </CardContent>
           </Card>
 
-          {/* Upcoming Events */}
-          <Card>
+          <Card data-testid="calendar-unavailable">
             <CardHeader>
               <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
-                Upcoming Events
+                School calendar unavailable
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                {[
-                  { event: 'KCSE Registration Deadline', date: 'Jan 15', type: 'deadline' },
-                  { event: 'Form 4 Mock Exams', date: 'Jan 20-31', type: 'exam' },
-                  { event: 'Career Day', date: 'Feb 5', type: 'event' },
-                  { event: 'University Fair', date: 'Feb 12', type: 'event' },
-                  { event: 'Parent-Teacher Meeting', date: 'Feb 20', type: 'meeting' }
-                ].map((event) => (
-                  <Box key={event.event} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
-                    <div>
-                      <Box component="p" sx={{ fontWeight: 500 }}>{event.event}</Box>
-                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{event.date}</Box>
-                    </div>
-                    <Badge variant={
-                      event.type === 'deadline' ? 'destructive' :
-                      event.type === 'exam' ? 'default' : 'outline'
-                    }>
-                      {event.type}
-                    </Badge>
-                  </Box>
-                ))}
+              <Box sx={{ color: 'text.secondary' }}>
+                Upcoming tenant events are not available on this dashboard.
               </Box>
             </CardContent>
           </Card>

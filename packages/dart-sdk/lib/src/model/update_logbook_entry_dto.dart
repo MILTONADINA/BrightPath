@@ -11,42 +11,54 @@ part 'update_logbook_entry_dto.g.dart';
 /// UpdateLogbookEntryDto
 ///
 /// Properties:
-/// * [activities] 
-/// * [skillsLearned] 
-/// * [challenges] 
-/// * [supervisorComments] 
-/// * [hours] 
+/// * [entryDate]
+/// * [activitiesDescription]
+/// * [skillsLearned]
+/// * [weekNumber]
+/// * [supervisorComments]
+/// * [supervisorSignatureUrl]
 @BuiltValue()
-abstract class UpdateLogbookEntryDto implements Built<UpdateLogbookEntryDto, UpdateLogbookEntryDtoBuilder> {
-  @BuiltValueField(wireName: r'activities')
-  String? get activities;
+abstract class UpdateLogbookEntryDto
+    implements Built<UpdateLogbookEntryDto, UpdateLogbookEntryDtoBuilder> {
+  @BuiltValueField(wireName: r'entry_date')
+  String? get entryDate;
+
+  @BuiltValueField(wireName: r'activities_description')
+  String? get activitiesDescription;
 
   @BuiltValueField(wireName: r'skills_learned')
   String? get skillsLearned;
 
-  @BuiltValueField(wireName: r'challenges')
-  String? get challenges;
+  @BuiltValueField(wireName: r'week_number')
+  num? get weekNumber;
 
   @BuiltValueField(wireName: r'supervisor_comments')
   String? get supervisorComments;
 
-  @BuiltValueField(wireName: r'hours')
-  num? get hours;
+  @BuiltValueField(wireName: r'supervisor_signature_url')
+  String? get supervisorSignatureUrl;
 
   UpdateLogbookEntryDto._();
 
-  factory UpdateLogbookEntryDto([void updates(UpdateLogbookEntryDtoBuilder b)]) = _$UpdateLogbookEntryDto;
+  factory UpdateLogbookEntryDto([
+    void updates(UpdateLogbookEntryDtoBuilder b),
+  ]) = _$UpdateLogbookEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateLogbookEntryDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateLogbookEntryDto> get serializer => _$UpdateLogbookEntryDtoSerializer();
+  static Serializer<UpdateLogbookEntryDto> get serializer =>
+      _$UpdateLogbookEntryDtoSerializer();
 }
 
-class _$UpdateLogbookEntryDtoSerializer implements PrimitiveSerializer<UpdateLogbookEntryDto> {
+class _$UpdateLogbookEntryDtoSerializer
+    implements PrimitiveSerializer<UpdateLogbookEntryDto> {
   @override
-  final Iterable<Type> types = const [UpdateLogbookEntryDto, _$UpdateLogbookEntryDto];
+  final Iterable<Type> types = const [
+    UpdateLogbookEntryDto,
+    _$UpdateLogbookEntryDto,
+  ];
 
   @override
   final String wireName = r'UpdateLogbookEntryDto';
@@ -56,10 +68,17 @@ class _$UpdateLogbookEntryDtoSerializer implements PrimitiveSerializer<UpdateLog
     UpdateLogbookEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.activities != null) {
-      yield r'activities';
+    if (object.entryDate != null) {
+      yield r'entry_date';
       yield serializers.serialize(
-        object.activities,
+        object.entryDate,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.activitiesDescription != null) {
+      yield r'activities_description';
+      yield serializers.serialize(
+        object.activitiesDescription,
         specifiedType: const FullType(String),
       );
     }
@@ -70,11 +89,11 @@ class _$UpdateLogbookEntryDtoSerializer implements PrimitiveSerializer<UpdateLog
         specifiedType: const FullType(String),
       );
     }
-    if (object.challenges != null) {
-      yield r'challenges';
+    if (object.weekNumber != null) {
+      yield r'week_number';
       yield serializers.serialize(
-        object.challenges,
-        specifiedType: const FullType(String),
+        object.weekNumber,
+        specifiedType: const FullType(num),
       );
     }
     if (object.supervisorComments != null) {
@@ -84,11 +103,11 @@ class _$UpdateLogbookEntryDtoSerializer implements PrimitiveSerializer<UpdateLog
         specifiedType: const FullType(String),
       );
     }
-    if (object.hours != null) {
-      yield r'hours';
+    if (object.supervisorSignatureUrl != null) {
+      yield r'supervisor_signature_url';
       yield serializers.serialize(
-        object.hours,
-        specifiedType: const FullType(num),
+        object.supervisorSignatureUrl,
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -99,7 +118,11 @@ class _$UpdateLogbookEntryDtoSerializer implements PrimitiveSerializer<UpdateLog
     UpdateLogbookEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -114,12 +137,19 @@ class _$UpdateLogbookEntryDtoSerializer implements PrimitiveSerializer<UpdateLog
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'activities':
+        case r'entry_date':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.activities = valueDes;
+          result.entryDate = valueDes;
+          break;
+        case r'activities_description':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.activitiesDescription = valueDes;
           break;
         case r'skills_learned':
           final valueDes = serializers.deserialize(
@@ -128,12 +158,12 @@ class _$UpdateLogbookEntryDtoSerializer implements PrimitiveSerializer<UpdateLog
           ) as String;
           result.skillsLearned = valueDes;
           break;
-        case r'challenges':
+        case r'week_number':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.challenges = valueDes;
+            specifiedType: const FullType(num),
+          ) as num;
+          result.weekNumber = valueDes;
           break;
         case r'supervisor_comments':
           final valueDes = serializers.deserialize(
@@ -142,12 +172,12 @@ class _$UpdateLogbookEntryDtoSerializer implements PrimitiveSerializer<UpdateLog
           ) as String;
           result.supervisorComments = valueDes;
           break;
-        case r'hours':
+        case r'supervisor_signature_url':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.hours = valueDes;
+            specifiedType: const FullType(String),
+          ) as String;
+          result.supervisorSignatureUrl = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -177,4 +207,3 @@ class _$UpdateLogbookEntryDtoSerializer implements PrimitiveSerializer<UpdateLog
     return result.build();
   }
 }
-

@@ -25,12 +25,13 @@ part 'update_book_dto.g.dart';
 /// * [shelfLocation] - Shelf/location identifier
 /// * [condition] - Physical condition of the book
 /// * [purchaseDate] - Date of purchase
-/// * [purchasePrice] - Purchase price
+/// * [purchasePrice] - Exact decimal purchase price
 /// * [isActive] - Whether the book is active
 /// * [coverImageUrl] - URL to cover image
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class UpdateBookDto implements Built<UpdateBookDto, UpdateBookDtoBuilder> {
+abstract class UpdateBookDto
+    implements Built<UpdateBookDto, UpdateBookDtoBuilder> {
   /// Book title
   @BuiltValueField(wireName: r'title')
   String? get title;
@@ -87,9 +88,9 @@ abstract class UpdateBookDto implements Built<UpdateBookDto, UpdateBookDtoBuilde
   @BuiltValueField(wireName: r'purchase_date')
   String? get purchaseDate;
 
-  /// Purchase price
+  /// Exact decimal purchase price
   @BuiltValueField(wireName: r'purchase_price')
-  num? get purchasePrice;
+  String? get purchasePrice;
 
   /// Whether the book is active
   @BuiltValueField(wireName: r'is_active')
@@ -105,13 +106,15 @@ abstract class UpdateBookDto implements Built<UpdateBookDto, UpdateBookDtoBuilde
 
   UpdateBookDto._();
 
-  factory UpdateBookDto([void updates(UpdateBookDtoBuilder b)]) = _$UpdateBookDto;
+  factory UpdateBookDto([void updates(UpdateBookDtoBuilder b)]) =
+      _$UpdateBookDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateBookDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateBookDto> get serializer => _$UpdateBookDtoSerializer();
+  static Serializer<UpdateBookDto> get serializer =>
+      _$UpdateBookDtoSerializer();
 }
 
 class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
@@ -228,7 +231,7 @@ class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
       yield r'purchase_price';
       yield serializers.serialize(
         object.purchasePrice,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
     if (object.isActive != null) {
@@ -260,7 +263,11 @@ class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
     UpdateBookDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -376,8 +383,8 @@ class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
         case r'purchase_price':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(String),
+          ) as String;
           result.purchasePrice = valueDes;
           break;
         case r'is_active':
@@ -429,4 +436,3 @@ class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
     return result.build();
   }
 }
-

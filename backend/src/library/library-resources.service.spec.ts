@@ -4,6 +4,141 @@ import { LibraryResourcesService } from './library-resources.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ResourceAccessLevel } from './dto/library-resources.dto';
 
+/**
+ * Tagged fixtures: every row's title states what it IS, so a value arriving
+ * from the wrong source cannot coincidentally satisfy an assertion.
+ * Caller under test is `u1` in tenant `t1`.
+ */
+const RESOURCES = [
+  {
+    id: 'pub-1',
+    tenant_id: 't1',
+    deleted_at: null,
+    is_published: true,
+    created_by: 'author-x',
+    resource_type: 'course_material',
+    title: 'PUBLISHED-VISIBLE',
+  },
+  {
+    id: 'draft-other',
+    tenant_id: 't1',
+    deleted_at: null,
+    is_published: false,
+    created_by: 'author-x',
+    resource_type: 'assessment',
+    title: 'DRAFT-SECRET-ASSESSMENT',
+  },
+  {
+    id: 'draft-mine',
+    tenant_id: 't1',
+    deleted_at: null,
+    is_published: false,
+    created_by: 'u1',
+    resource_type: 'assessment',
+    title: 'DRAFT-OWN',
+  },
+  {
+    id: 'draft-granted',
+    tenant_id: 't1',
+    deleted_at: null,
+    is_published: false,
+    created_by: 'author-x',
+    resource_type: 'assessment',
+    title: 'DRAFT-GRANTED-TO-U1',
+  },
+  {
+    id: 'other-tenant',
+    tenant_id: 't2',
+    deleted_at: null,
+    is_published: true,
+    created_by: 'author-x',
+    resource_type: 'assessment',
+    title: 'OTHER-TENANT',
+  },
+  {
+    id: 'soft-deleted',
+    tenant_id: 't1',
+    deleted_at: new Date('2026-01-01T00:00:00.000Z'),
+    is_published: true,
+    created_by: 'author-x',
+    resource_type: 'assessment',
+    title: 'SOFT-DELETED',
+  },
+];
+
+/**
+ * One live grant plus four that must NOT count: expired, addressed to another
+ * user, issued in another tenant, and written against a different
+ * resource_type. Together they pin every dimension of the grant predicate.
+ */
+const GRANTS = [
+  {
+    id: 'g-live',
+    tenant_id: 't1',
+    resource_type: 'shared_resource',
+    resource_id: 'draft-granted',
+    user_id: 'u1',
+    permission: 'view',
+    expires_at: null,
+  },
+  {
+    id: 'g-expired',
+    tenant_id: 't1',
+    resource_type: 'shared_resource',
+    resource_id: 'draft-other',
+    user_id: 'u1',
+    permission: 'view',
+    expires_at: new Date('2020-01-01T00:00:00.000Z'),
+  },
+  {
+    id: 'g-other-user',
+    tenant_id: 't1',
+    resource_type: 'shared_resource',
+    resource_id: 'draft-other',
+    user_id: 'someone-else',
+    permission: 'view',
+    expires_at: null,
+  },
+  {
+    id: 'g-other-tenant',
+    tenant_id: 't2',
+    resource_type: 'shared_resource',
+    resource_id: 'draft-other',
+    user_id: 'u1',
+    permission: 'view',
+    expires_at: null,
+  },
+  {
+    id: 'g-wrong-type',
+    tenant_id: 't1',
+    resource_type: 'book',
+    resource_id: 'draft-other',
+    user_id: 'u1',
+    permission: 'view',
+    expires_at: null,
+  },
+];
+
+/**
+ * Minimal in-memory evaluator for the WHERE shapes this service builds, so the
+ * access tests assert on ROWS RETURNED rather than on a query object.
+ */
+function matches(row: any, where: any): boolean {
+  return Object.entries(where ?? {}).every(([key, cond]) => {
+    if (key === 'OR') return (cond as any[]).some((c) => matches(row, c));
+    if (key === 'AND') return (cond as any[]).every((c) => matches(row, c));
+    const value = row[key];
+    if (cond !== null && typeof cond === 'object' && !(cond instanceof Date)) {
+      const c = cond as Record<string, any>;
+      if ('in' in c) return c.in.includes(value);
+      if ('not' in c) return value !== c.not;
+      if ('gt' in c) return value != null && value > c.gt;
+      return false;
+    }
+    return (value ?? null) === (cond ?? null);
+  });
+}
+
 describe('LibraryResourcesService', () => {
   let service: LibraryResourcesService;
   let prisma: any;
@@ -11,6 +146,7 @@ describe('LibraryResourcesService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
+      user_roles: { findMany: jest.fn() },
       shared_resources: {
         findFirst: jest.fn(),
         findMany: jest.fn(),
@@ -20,6 +156,7 @@ describe('LibraryResourcesService', () => {
       organizations: { findFirst: jest.fn() },
       resource_permissions: {
         findFirst: jest.fn(),
+        findMany: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
       },
@@ -33,36 +170,124 @@ describe('LibraryResourcesService', () => {
     }).compile();
     service = module.get(LibraryResourcesService);
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    // Default caller: a plain TEACHER — the role the draft leak exposed.
+    prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+    prisma.resource_permissions.findMany.mockResolvedValue([]);
+    prisma.resource_permissions.findFirst.mockResolvedValue(null);
   });
 
   afterEach(() => jest.clearAllMocks());
 
+  /** Back the mocked Prisma with the fixture tables above. */
+  function wireData(grants: any[] = GRANTS) {
+    prisma.shared_resources.findMany.mockImplementation(
+      async ({ where, take }: any) =>
+        RESOURCES.filter((r) => matches(r, where)).slice(
+          0,
+          take ?? RESOURCES.length,
+        ),
+    );
+    prisma.shared_resources.findFirst.mockImplementation(
+      async ({ where }: any) =>
+        RESOURCES.find((r) => matches(r, where)) ?? null,
+    );
+    prisma.resource_permissions.findMany.mockImplementation(
+      async ({ where }: any) =>
+        grants
+          .filter((g) => matches(g, where))
+          .map((g) => ({ resource_id: g.resource_id })),
+    );
+    prisma.resource_permissions.findFirst.mockImplementation(
+      async ({ where }: any) => grants.find((g) => matches(g, where)) ?? null,
+    );
+  }
+
+  const idsOf = (rows: any[]) => rows.map((r) => r.id);
+
   describe('list', () => {
-    it('scopes to the caller tenant, excludes soft-deleted rows, and caps the page', async () => {
-      prisma.shared_resources.findMany.mockResolvedValue([{ id: 'res1' }]);
+    // ---- F0919 regression -------------------------------------------------
+    // list() used to filter on tenant_id/deleted_at/resource_type alone, so an
+    // UNPUBLISHED assessment authored by someone else came back in full to any
+    // teacher in the tenant.
+    it("hides another author's unpublished draft from a teacher with no grant", async () => {
+      wireData([]);
 
-      const rows = await service.list('u1', { resource_type: 'assessment' });
+      const rows = await service.list('u1', {});
+      const ids = idsOf(rows);
 
-      expect(rows).toEqual([{ id: 'res1' }]);
-      expect(prisma.shared_resources.findMany).toHaveBeenCalledWith({
-        where: {
-          tenant_id: 't1',
-          deleted_at: null,
-          resource_type: 'assessment',
-        },
-        orderBy: { created_at: 'desc' },
-        take: 100,
-      });
+      expect(ids.length).toBeGreaterThan(0);
+      expect(ids).not.toContain('draft-other');
+      expect(rows.map((r: any) => r.title)).not.toContain(
+        'DRAFT-SECRET-ASSESSMENT',
+      );
+      // …while the caller's own draft and published rows still come back.
+      expect(ids).toContain('draft-mine');
+      expect(ids).toContain('pub-1');
     });
 
-    it('honours an explicit limit and omits the type filter when absent', async () => {
+    // ---- F0919 regression: grants were written but never read --------------
+    // The one live grant addressed to u1 reveals its resource. The four decoy
+    // grants (expired / other user / other tenant / other resource_type) all
+    // point at `draft-other`, which must stay hidden.
+    it('reveals a draft to the grantee, and only for a live in-tenant grant', async () => {
+      wireData();
+
+      const ids = idsOf(await service.list('u1', {}));
+
+      expect(ids).toContain('draft-granted');
+      expect(ids).not.toContain('draft-other');
+    });
+
+    // ---- preservation -----------------------------------------------------
+    it('still returns published resources to a teacher holding no grants', async () => {
+      wireData([]);
+
+      const rows = await service.list('u1', {});
+
+      expect(rows.length).toBeGreaterThan(0);
+      expect(idsOf(rows)).toContain('pub-1');
+    });
+
+    it('lets a library manager (principal, via a legacy alias row) see tenant drafts', async () => {
+      wireData([]);
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'headmaster' }]);
+
+      const ids = idsOf(await service.list('u1', {}));
+
+      expect(ids).toContain('draft-other');
+      expect(ids).toContain('draft-mine');
+      expect(prisma.resource_permissions.findMany).not.toHaveBeenCalled();
+    });
+
+    it('scopes to the caller tenant, excludes soft-deleted rows, and applies the type filter', async () => {
+      wireData([]);
+
+      const ids = idsOf(
+        await service.list('u1', { resource_type: 'assessment' }),
+      );
+
+      expect(ids).toEqual(['draft-mine']);
+      expect(ids).not.toContain('other-tenant');
+      expect(ids).not.toContain('soft-deleted');
+      expect(ids).not.toContain('pub-1'); // course_material, filtered out by type
+    });
+
+    it('caps the page at 100 by default and honours an explicit limit', async () => {
+      wireData([]);
+
+      await service.list('u1', {});
+      expect(prisma.shared_resources.findMany.mock.calls[0][0].take).toBe(100);
+
+      const limited = await service.list('u1', { limit: 1 });
+      expect(limited).toHaveLength(1);
+      expect(prisma.shared_resources.findMany.mock.calls[1][0].take).toBe(1);
+    });
+
+    it('returns an empty list when the tenant genuinely has nothing readable', async () => {
+      wireData([]);
       prisma.shared_resources.findMany.mockResolvedValue([]);
-      await service.list('u1', { limit: 10 });
-      expect(prisma.shared_resources.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1', deleted_at: null },
-        orderBy: { created_at: 'desc' },
-        take: 10,
-      });
+
+      await expect(service.list('u1', {})).resolves.toEqual([]);
     });
   });
 
@@ -114,16 +339,81 @@ describe('LibraryResourcesService', () => {
     });
   });
 
+  describe('publish / grantPermission object-level authorization', () => {
+    // The read predicate (buildResourceListWhere) grants read via
+    // is_published OR created_by OR an active resource_permissions grant. Both
+    // WRITE paths used to require only that the resource was in the caller's
+    // tenant, so any teacher could publish a colleague's draft tenant-wide, or
+    // mint themselves a grant on it — the read rule bypassing itself. Worse, a
+    // teacher holding only a `view` grant could re-grant at any level.
+    it('REGRESSION: a non-creator, non-manager cannot publish a colleague draft', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'someone-else',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+
+      await expect(service.publish('res1', 'u1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.shared_resources.update).not.toHaveBeenCalled();
+    });
+
+    it('REGRESSION: a non-creator, non-manager cannot grant themselves access', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'someone-else',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+
+      await expect(
+        service.grantPermission(
+          { resource_id: 'res1', access_level: 'view', user_id: 'u1' } as never,
+          'u1',
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses with 404, not 403, so ids cannot be probed', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'someone-else',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+
+      await expect(service.publish('res1', 'u1')).rejects.toThrow(
+        'Shared resource not found',
+      );
+    });
+
+    it('PRESERVATION: a library manager may still publish what they did not create', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'someone-else',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'principal' }]);
+      prisma.shared_resources.update.mockResolvedValue({ id: 'res1' });
+
+      await expect(service.publish('res1', 'u1')).resolves.toBeDefined();
+      expect(prisma.shared_resources.update).toHaveBeenCalled();
+    });
+  });
+
   describe('publish', () => {
     it('flips is_published and stamps published_at', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      // The CREATOR publishes their own resource — the legitimate case.
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+      });
       prisma.shared_resources.update.mockResolvedValue({ id: 'res1' });
 
       await service.publish('res1', 'u1');
 
       expect(prisma.shared_resources.findFirst).toHaveBeenCalledWith({
         where: { id: 'res1', tenant_id: 't1', deleted_at: null },
-        select: { id: true },
+        select: { id: true, created_by: true },
       });
       expect(prisma.shared_resources.update).toHaveBeenCalledWith({
         where: { id: 'res1' },
@@ -152,7 +442,10 @@ describe('LibraryResourcesService', () => {
 
   describe('grantPermission', () => {
     it('maps access_level to permission and stamps granted_by', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+      });
       prisma.resource_permissions.create.mockResolvedValue({ id: 'p1' });
 
       await service.grantPermission(
@@ -177,7 +470,10 @@ describe('LibraryResourcesService', () => {
     });
 
     it('defaults user_id and expires_at to null when omitted', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+      });
       prisma.resource_permissions.create.mockResolvedValue({ id: 'p2' });
 
       await service.grantPermission(
@@ -201,7 +497,10 @@ describe('LibraryResourcesService', () => {
     });
 
     it('refreshes expires_at on a duplicate grant instead of inserting (R85 idempotency upsert)', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+      });
       prisma.resource_permissions.findFirst.mockResolvedValue({ id: 'perm1' });
       prisma.resource_permissions.update.mockResolvedValue({ id: 'perm1' });
 
@@ -235,15 +534,15 @@ describe('LibraryResourcesService', () => {
 
   describe('logUsage', () => {
     it('appends a usage log row scoped to the caller', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      wireData([]);
       prisma.resource_usage_logs.create.mockResolvedValue({ id: 'log1' });
 
-      await service.logUsage('res1', { action: 'download' }, 'u1');
+      await service.logUsage('pub-1', { action: 'download' }, 'u1');
 
       expect(prisma.resource_usage_logs.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 't1',
-          resource_id: 'res1',
+          resource_id: 'pub-1',
           user_id: 'u1',
           action: 'download',
         }),
@@ -251,10 +550,10 @@ describe('LibraryResourcesService', () => {
     });
 
     it('passes metadata and nulls a missing action', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      wireData([]);
       prisma.resource_usage_logs.create.mockResolvedValue({ id: 'log2' });
 
-      await service.logUsage('res1', { metadata: { ip: '1.2.3.4' } }, 'u1');
+      await service.logUsage('pub-1', { metadata: { ip: '1.2.3.4' } }, 'u1');
 
       const data = prisma.resource_usage_logs.create.mock.calls[0][0].data;
       expect(data.action).toBeNull();
@@ -262,10 +561,51 @@ describe('LibraryResourcesService', () => {
     });
 
     it('throws 404 when the resource is not in the caller tenant', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue(null);
-      await expect(service.logUsage('res1', {}, 'u1')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      wireData([]);
+      await expect(
+        service.logUsage('other-tenant', {}, 'u1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.resource_usage_logs.create).not.toHaveBeenCalled();
+    });
+
+    // ---- F0919 regression: tenancy alone was treated as access ------------
+    // STUDENT reaches this route, and logUsage only asserted tenant ownership,
+    // so any caller could confirm and touch an unpublished draft by id.
+    it("refuses usage against another author's unpublished draft (404, no log row)", async () => {
+      wireData([]);
+
+      await expect(
+        service.logUsage('draft-other', { action: 'view' }, 'u1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.resource_usage_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('allows usage on the caller’s own draft', async () => {
+      wireData([]);
+      prisma.resource_usage_logs.create.mockResolvedValue({ id: 'log3' });
+
+      await service.logUsage('draft-mine', { action: 'view' }, 'u1');
+
+      expect(prisma.resource_usage_logs.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('allows usage on a draft the caller holds a live grant on', async () => {
+      wireData();
+      prisma.resource_usage_logs.create.mockResolvedValue({ id: 'log4' });
+
+      await service.logUsage('draft-granted', { action: 'view' }, 'u1');
+
+      expect(prisma.resource_usage_logs.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('allows a library manager usage on any tenant draft', async () => {
+      wireData([]);
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'school_admin' }]);
+      prisma.resource_usage_logs.create.mockResolvedValue({ id: 'log5' });
+
+      await service.logUsage('draft-other', { action: 'view' }, 'u1');
+
+      expect(prisma.resource_usage_logs.create).toHaveBeenCalledTimes(1);
     });
   });
 });

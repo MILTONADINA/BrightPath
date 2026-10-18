@@ -2,22 +2,21 @@
  * Tests for useSchoolsDirectory hook
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockSetSearchParams = vi.fn();
+const ownerApi = vi.hoisted(() => ({ context: vi.fn(), schools: vi.fn() }));
 
 vi.mock('react-router-dom', () => ({
   useSearchParams: () => [new URLSearchParams(), mockSetSearchParams],
 }));
 
 vi.mock('@/lib/api/owner', () => ({
-  fetchOwnerContext: vi.fn().mockResolvedValue({ organization_id: 'org1' }),
-  fetchSchoolsDirectoryList: vi.fn().mockResolvedValue([
-    { id: 'sc1', name: 'School A', status: 'active', school_type: 'secondary' },
-  ]),
+  fetchOwnerContext: ownerApi.context,
+  fetchSchoolsDirectoryList: ownerApi.schools,
   createSchool: vi.fn().mockResolvedValue({ id: 'sc2' }),
   updateSchool: vi.fn().mockResolvedValue({ id: 'sc1' }),
   suspendSchool: vi.fn().mockResolvedValue({ id: 'sc1', status: 'suspended' }),
@@ -40,6 +39,13 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useSchoolsDirectory', () => {
+  beforeEach(() => {
+    ownerApi.context.mockReset().mockResolvedValue({ organization_id: 'org1' });
+    ownerApi.schools.mockReset().mockResolvedValue([
+      { id: 'sc1', name: 'School A', status: 'active', school_type: 'secondary' },
+    ]);
+  });
+
   it('returns all expected properties', () => {
     const { result } = renderHook(() => useSchoolsDirectory(), { wrapper });
     expect(result.current).toHaveProperty('schoolsList');
@@ -99,6 +105,19 @@ describe('useSchoolsDirectory', () => {
     expect(result.current.formData.name).toBe('School A');
   });
 
+  it('does not fabricate secondary when an existing school has no type', () => {
+    const { result } = renderHook(() => useSchoolsDirectory(), { wrapper });
+    const school = {
+      id: 'sc-missing-type',
+      name: 'School Without Type',
+      status: 'active',
+    } as any;
+
+    act(() => result.current.openEditDialog(school));
+
+    expect(result.current.formData.school_type).toBe('');
+  });
+
   it('openSuspendDialog sets selectedSchool and opens suspend dialog', () => {
     const { result } = renderHook(() => useSchoolsDirectory(), { wrapper });
     const school = { id: 'sc1', name: 'School A', status: 'active' } as any;
@@ -116,5 +135,15 @@ describe('useSchoolsDirectory', () => {
     expect(result.current.schoolsList).toEqual([
       { id: 'sc1', name: 'School A', status: 'active', school_type: 'secondary' },
     ]);
+  });
+
+  it('exposes a failed directory read instead of an empty list (INV-TRUTH-001)', async () => {
+    const failure = new Error('directory unavailable');
+    ownerApi.schools.mockRejectedValueOnce(failure);
+    const { result } = renderHook(() => useSchoolsDirectory(), { wrapper });
+    await waitFor(() => expect(result.current.schoolsError).toBe(failure));
+    expect(result.current.schoolsList).toBeUndefined();
+    act(() => result.current.refetchSchools());
+    await waitFor(() => expect(ownerApi.schools).toHaveBeenCalledTimes(2));
   });
 });

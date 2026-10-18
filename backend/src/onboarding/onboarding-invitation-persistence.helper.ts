@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 interface InvitationWrite {
   tenantId: string;
@@ -43,6 +44,7 @@ export async function persistCustomInvitation(
       tenant_id: input.tenantId,
       OR: [{ email: input.email }, { username: input.username }],
     },
+    omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
   });
 
   if (existing) {
@@ -68,7 +70,6 @@ export async function persistCustomInvitation(
         },
         data: {
           invited_by: input.invitedByUserId,
-          school_id: input.organizationId,
           organization_id: input.organizationId,
           email: input.email,
           phone: input.phone ?? null,
@@ -103,7 +104,6 @@ export async function persistCustomInvitation(
         phone: input.phone ?? null,
         role: input.role,
         tenant_id: input.tenantId,
-        school_id: input.organizationId,
         organization_id: input.organizationId,
         invited_by: input.invitedByUserId,
         invitation_token: input.token,

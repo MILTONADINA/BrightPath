@@ -48,21 +48,21 @@ Deno.test("validateGradeScore rejects non-numeric / NaN / Infinity", () => {
 });
 
 Deno.test("validateFeeAmount accepts in-range positive amounts", () => {
-  assertEquals(validateFeeAmount(0.01), 0.01);
-  assertEquals(validateFeeAmount(1500), 1500);
-  assertEquals(validateFeeAmount(1500.5), 1500.5);
-  assertEquals(validateFeeAmount("250.00"), 250);
-  assertEquals(validateFeeAmount(FEE_AMOUNT_MAX), FEE_AMOUNT_MAX);
+  assertEquals(validateFeeAmount("0.01"), "0.01");
+  assertEquals(validateFeeAmount("1500"), "1500.00");
+  assertEquals(validateFeeAmount("1500.5"), "1500.50");
+  assertEquals(validateFeeAmount("250.00"), "250.00");
+  assertEquals(validateFeeAmount(String(FEE_AMOUNT_MAX)), "10000000.00");
 });
 
 Deno.test("validateFeeAmount rejects zero and negative amounts", () => {
-  assertThrows(() => validateFeeAmount(0), Error, "amount out of range");
-  assertThrows(() => validateFeeAmount(-50), Error, "amount out of range");
+  assertThrows(() => validateFeeAmount("0"), Error, "amount out of range");
+  assertThrows(() => validateFeeAmount("-50"), Error, "amount out of range");
 });
 
 Deno.test("validateFeeAmount rejects amounts above MONEY_MAX", () => {
   assertThrows(
-    () => validateFeeAmount(FEE_AMOUNT_MAX + 1),
+    () => validateFeeAmount(String(FEE_AMOUNT_MAX + 1)),
     Error,
     "amount out of range",
   );
@@ -70,7 +70,7 @@ Deno.test("validateFeeAmount rejects amounts above MONEY_MAX", () => {
 
 Deno.test("validateFeeAmount rejects sub-cent precision", () => {
   assertThrows(
-    () => validateFeeAmount(10.005),
+    () => validateFeeAmount("10.005"),
     Error,
     "amount has too many decimal places",
   );
@@ -78,6 +78,7 @@ Deno.test("validateFeeAmount rejects sub-cent precision", () => {
 
 Deno.test("validateFeeAmount rejects non-numeric / NaN / Infinity", () => {
   assertThrows(() => validateFeeAmount("abc"), Error, "amount out of range");
+  assertThrows(() => validateFeeAmount(0.01), Error, "amount out of range");
   assertThrows(() => validateFeeAmount(null), Error, "amount out of range");
   assertThrows(() => validateFeeAmount(Infinity), Error, "amount out of range");
 });

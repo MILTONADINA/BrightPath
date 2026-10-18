@@ -12,11 +12,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Request } from 'express';
 import { BillingUsageHistoryService } from './billing-usage-history.service';
 import { BillingCustomerOrgsService } from './billing-customer-orgs.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateCustomerOrganizationDto,
@@ -37,45 +36,49 @@ export class BillingOwnerController {
     private readonly customerOrgs: BillingCustomerOrgsService,
   ) {}
 
-  private sub(req: Request): string {
+  private sub(req: RoleScopedRequest): string {
     return req.user?.sub ?? '';
   }
 
+  private tenant(req: RoleScopedRequest): string {
+    return req.user?.tenant_id ?? '';
+  }
+
   @Get('owner/usage/history')
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   @ApiOperation({ summary: 'Recent usage snapshots for the owner tenant' })
-  usageHistory(@Req() req: Request) {
-    return this.usage.history(this.sub(req));
+  usageHistory(@Req() req: RoleScopedRequest) {
+    return this.usage.history(this.sub(req), this.tenant(req));
   }
 
   @Get('owner/customer-organizations')
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   @ApiOperation({
     summary: 'List the owner tenant customer organizations with billing info',
   })
-  listCustomerOrganizations(@Req() req: Request) {
-    return this.customerOrgs.list(this.sub(req));
+  listCustomerOrganizations(@Req() req: RoleScopedRequest) {
+    return this.customerOrgs.list(this.sub(req), this.tenant(req));
   }
 
   @Post('organizations')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   @ApiOperation({ summary: 'Create a customer organization with billing info' })
   createOrganization(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Body() dto: CreateCustomerOrganizationDto,
   ) {
-    return this.customerOrgs.create(this.sub(req), dto);
+    return this.customerOrgs.create(this.sub(req), dto, this.tenant(req));
   }
 
   @Patch('organizations/:id')
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   @ApiOperation({ summary: 'Update a customer organization' })
   updateOrganization(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: UpdateCustomerOrganizationDto,
   ) {
-    return this.customerOrgs.update(this.sub(req), id, dto);
+    return this.customerOrgs.update(this.sub(req), id, dto, this.tenant(req));
   }
 }

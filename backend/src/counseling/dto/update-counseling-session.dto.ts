@@ -1,13 +1,12 @@
-import { PartialType } from '@nestjs/swagger';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import { CounselingCreateSessionDto } from './create-counseling-session.dto';
 
 /**
- * Patch a counseling session. All fields optional. The portal's status toggle
- * patches `{ status }`; tenant scoping is enforced server-side so a session can
- * never move across tenants.
+ * Patch editable session details. Lifecycle status is intentionally absent:
+ * complete/cancel use their compare-and-set action routes.
  * The qualified class name keeps Swagger from publishing the disciplinary
  * module's narrower patch fields for this route.
  */
 export class CounselingUpdateSessionDto extends PartialType(
-  CounselingCreateSessionDto,
+  OmitType(CounselingCreateSessionDto, ['status'] as const),
 ) {}

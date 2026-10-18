@@ -28,6 +28,7 @@ import {
   UpdateExamSessionDto,
   ExamSessionsQueryDto,
 } from './dto/exams.dto';
+import { EXAM_SESSION_WRITE_ROLES } from './exam-session-policy.roles';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
@@ -39,7 +40,7 @@ export class ExamsSessionsController {
   // ============ SESSIONS ============
 
   @Post('sessions')
-  @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
+  @Roles(...EXAM_SESSION_WRITE_ROLES)
   @ApiOperation({ summary: 'Create an exam session' })
   @ApiResponse({ status: 201, description: 'Exam session created' })
   createSession(@Body() dto: CreateExamSessionDto, @Req() req: Request) {

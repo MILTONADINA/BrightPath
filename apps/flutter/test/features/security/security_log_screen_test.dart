@@ -150,7 +150,7 @@ void main() {
       );
     });
 
-    testWidgets('a provider error shows the calm empty state (no error wall)',
+    testWidgets('a provider error is not rendered as an empty rounds log',
         (tester) async {
       await _pumpLog(
         tester,
@@ -163,7 +163,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('No rounds yet'), findsOneWidget);
+      expect(find.text('Error'), findsOneWidget);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+      expect(find.text('No rounds yet'), findsNothing);
     });
 
     testWidgets('pull-to-refresh re-queries the rounds provider',
@@ -240,7 +242,7 @@ void main() {
       );
     });
 
-    testWidgets('a provider error shows the calm empty state (no error wall)',
+    testWidgets('a provider error is not rendered as an empty incidents log',
         (tester) async {
       await _pumpLog(
         tester,
@@ -254,7 +256,9 @@ void main() {
       await tester.pumpAndSettle();
       await switchToIncidents(tester);
 
-      expect(find.text('No incidents yet'), findsOneWidget);
+      expect(find.text('Error'), findsOneWidget);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+      expect(find.text('No incidents yet'), findsNothing);
     });
 
     testWidgets('pull-to-refresh re-queries the incidents provider',

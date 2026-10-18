@@ -72,15 +72,9 @@ export class IntegrationsTestService {
           details: { access_token: '***' },
         };
       }
-    } catch (err: unknown) {
-      const e = err as {
-        response?: { data?: { errorMessage?: string } };
-        message?: string;
-      };
-      const errorMsg =
-        e.response?.data?.errorMessage || e.message || 'Unknown error';
-      this.logger.error(`MPesa connection check failed: ${errorMsg}`);
-      return { success: false, error: `Connection failed: ${errorMsg}` };
+    } catch {
+      this.logger.error('MPesa connection check failed');
+      return { success: false, error: 'Connection test failed' };
     }
     return {
       success: false,
@@ -119,18 +113,9 @@ export class IntegrationsTestService {
           details: { access_token: '***' },
         };
       }
-    } catch (err: unknown) {
-      const e = err as {
-        response?: { data?: { error_description?: string; message?: string } };
-        message?: string;
-      };
-      const errorMsg =
-        e.response?.data?.error_description ||
-        e.response?.data?.message ||
-        e.message ||
-        'Unknown error';
-      this.logger.error(`Airtel Money connection check failed: ${errorMsg}`);
-      return { success: false, error: `Connection failed: ${errorMsg}` };
+    } catch {
+      this.logger.error('Airtel Money connection check failed');
+      return { success: false, error: 'Connection test failed' };
     }
     return {
       success: false,
@@ -156,15 +141,9 @@ export class IntegrationsTestService {
           details: { account_id: '***' },
         };
       }
-    } catch (err: unknown) {
-      const e = err as {
-        response?: { data?: { error?: { message?: string } } };
-        message?: string;
-      };
-      const errorMsg =
-        e.response?.data?.error?.message || e.message || 'Unknown error';
-      this.logger.error(`Stripe connection check failed: ${errorMsg}`);
-      return { success: false, error: `Connection failed: ${errorMsg}` };
+    } catch {
+      this.logger.error('Stripe connection check failed');
+      return { success: false, error: 'Connection test failed' };
     }
     return { success: false, error: 'Connection failed' };
   }

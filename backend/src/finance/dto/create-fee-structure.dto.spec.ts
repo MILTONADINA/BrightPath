@@ -19,7 +19,9 @@ describe('FinanceCreateFeeStructureDto billing fields (R41-02)', () => {
     return plainToInstance(FinanceCreateFeeStructureDto, {
       name: 'Tuition Fee - Term 1',
       category: 'tuition',
-      amount: 25000,
+      // INV-MONEY-002: fees.amount is @db.Decimal — an exact decimal STRING
+      // crosses the boundary, never a JSON number (which IEEE-754 could round).
+      amount: '25000.00',
       billing_frequency: 'termly',
       is_mandatory: true,
       academic_year_id: ACADEMIC_YEAR_ID,

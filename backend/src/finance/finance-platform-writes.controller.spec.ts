@@ -46,7 +46,12 @@ describe('FinancePlatformWritesController', () => {
   });
 
   it('createTenantInvoice delegates with a numeric stamp', async () => {
-    const dto = { amount: 100, description: 'June', due_date: '2026-07-15' };
+    const dto = {
+      amount: 100,
+      description: 'June',
+      due_date: '2026-07-15',
+      clientRequestId: '11111111-1111-4111-8111-111111111111',
+    };
     await controller.createTenantInvoice('tenant-9', dto);
     expect(writes.createTenantInvoice).toHaveBeenCalledWith(
       'tenant-9',

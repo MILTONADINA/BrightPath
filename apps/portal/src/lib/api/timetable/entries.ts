@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllTimetableEntryRows } from '../scheduling/entry-pages';
 
 // ============================================
 // Types
@@ -35,12 +36,12 @@ export function dayNameToNumber(dayName: string): number { const idx = DAY_NAMES
 // ============================================
 
 export async function fetchTimetableEntries(filters?: { classId?: string; teacherId?: string; dayOfWeek?: string | number }): Promise<TimetableEntryWithDetails[]> {
-  const params: Record<string, string> = {};
+  const params: Record<string, unknown> = {};
   // Backend DTO whitelists `classSectionId` (forbidNonWhitelisted → 400 on unknown keys).
   if (filters?.classId) params.classSectionId = filters.classId;
   if (filters?.teacherId) params.teacherId = filters.teacherId;
   if (filters?.dayOfWeek) params.dayOfWeek = typeof filters.dayOfWeek === 'number' ? dayNumberToName(filters.dayOfWeek) : filters.dayOfWeek;
-  const { data } = await backendApi.get<TimetableEntryWithDetails[]>('/timetables/entries', { params }); return data;
+  return fetchAllTimetableEntryRows<TimetableEntryWithDetails>('/timetables/entries', params);
 }
 
 export async function fetchClassTimetable(classId: string): Promise<TimetableEntryWithDetails[]> { const { data } = await backendApi.get<TimetableEntryWithDetails[]>(`/timetables/class/${classId}/schedule`); return data; }

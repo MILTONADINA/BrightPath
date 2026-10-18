@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsString,
   IsUUID,
@@ -10,6 +11,18 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
+import { toCalendarDayIso } from './calendar-date.helper';
+
+/**
+ * F0914: every date field below maps to a `@db.Date` (calendar-day) column and
+ * is spread straight into Prisma by the controllers. `@IsDateString()` accepts
+ * the `YYYY-MM-DD` the date pickers submit, but Prisma rejects a date-only
+ * string ("premature end of input. Expected ISO-8601 DateTime"), so the request
+ * 400s with nothing written. Normalise to UTC midnight BEFORE validation; the
+ * transform never widens what `@IsDateString()` accepts.
+ */
+const CalendarDate = () => Transform(({ value }) => toCalendarDayIso(value));
 
 // ============ EQUIPMENT ============
 
@@ -54,28 +67,33 @@ export class CreateEquipmentDto {
 
   @ApiPropertyOptional({ description: 'Purchase date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   purchase_date?: string;
 
-  @ApiPropertyOptional({ description: 'Purchase price' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal purchase price',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  purchase_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  purchase_price?: string;
 
   @ApiPropertyOptional({ description: 'Warranty expiry date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   warranty_expiry?: string;
 
   @ApiPropertyOptional({ description: 'Last maintenance date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   last_maintenance?: string;
 
   @ApiPropertyOptional({ description: 'Next maintenance due date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   next_maintenance_due?: string;
 
@@ -146,6 +164,7 @@ export class CreateMaintenanceDto {
   type!: string;
 
   @ApiProperty({ description: 'Scheduled date' })
+  @CalendarDate()
   @IsDateString()
   scheduled_date!: string;
 
@@ -167,12 +186,14 @@ export class CreateMaintenanceDto {
   @MaxLength(200)
   performed_by?: string;
 
-  @ApiPropertyOptional({ description: 'Cost estimate', example: 5000 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal maintenance cost estimate',
+    type: String,
+    example: '5000.00',
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  cost?: number;
+  @IsExactMoney({ min: '0', max: '99999999.99' })
+  cost?: string;
 
   @ApiPropertyOptional({ description: 'Notes' })
   @IsOptional()
@@ -238,6 +259,7 @@ export class CreateChemicalDto {
 
   @ApiPropertyOptional({ description: 'Expiry date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   expiry_date?: string;
 
@@ -294,6 +316,7 @@ export class UpdateChemicalDto {
 
   @ApiPropertyOptional({ description: 'Expiry date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   expiry_date?: string;
 

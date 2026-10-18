@@ -49,6 +49,10 @@ describe('CommunicationController', () => {
         ...overrides,
       },
       userRoles,
+      authorizedRoleRows: userRoles.map((role) => ({
+        role,
+        organization_id: 'org-1',
+      })),
     }) as unknown as AuthenticatedRequest;
 
   beforeEach(async () => {
@@ -154,6 +158,18 @@ describe('CommunicationController', () => {
       const callArg = mockCommunicationService.sendMessage.mock.calls[0][0];
       expect(callArg.recipient_id).toBeUndefined();
     });
+
+    it('forwards the complete recipient set as one atomic service call', async () => {
+      await controller.sendMessage(mockReq(), {
+        recipients: ['r1', 'r2', 'r1'],
+        subject: 'One operation',
+        body: 'Everyone receives this together',
+      });
+      expect(mockCommunicationService.sendMessage).toHaveBeenCalledTimes(1);
+      expect(mockCommunicationService.sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ recipients: ['r1', 'r2'] }),
+      );
+    });
   });
 
   describe('getMessage', () => {
@@ -210,6 +226,7 @@ describe('CommunicationController', () => {
         query,
         1,
         25,
+        expect.any(Array),
       );
     });
 
@@ -228,6 +245,7 @@ describe('CommunicationController', () => {
         expect.objectContaining({ target_audience: 'parents' }),
         2,
         10,
+        expect.any(Array),
       );
     });
   });
@@ -236,11 +254,14 @@ describe('CommunicationController', () => {
     it('should call service with tenant_id and created_by merged into dto', async () => {
       const dto = { title: 'School Closed', body: 'Due to weather' } as any;
       await announcementsController.createAnnouncement(mockReq(), dto);
-      expect(mockCommunicationService.createAnnouncement).toHaveBeenCalledWith({
-        ...dto,
-        tenant_id: 'tenant-1',
-        created_by: 'user-1',
-      });
+      expect(mockCommunicationService.createAnnouncement).toHaveBeenCalledWith(
+        {
+          ...dto,
+          tenant_id: 'tenant-1',
+          created_by: 'user-1',
+        },
+        expect.any(Array),
+      );
     });
   });
 
@@ -257,6 +278,7 @@ describe('CommunicationController', () => {
         ['parent'],
         // caller user id — findOne needs it to apply the per-role audience gate
         'user-1',
+        expect.any(Array),
       );
       expect(result).toEqual({ id: 'a1' });
     });
@@ -270,6 +292,7 @@ describe('CommunicationController', () => {
         'a1',
         dto,
         'tenant-1',
+        expect.any(Array),
       );
     });
   });
@@ -280,6 +303,7 @@ describe('CommunicationController', () => {
       expect(mockCommunicationService.deleteAnnouncement).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        expect.any(Array),
       );
     });
   });
@@ -339,11 +363,12 @@ describe('CommunicationController', () => {
   });
 
   describe('getBroadcasts', () => {
-    it('should call service with tenant_id', async () => {
+    it('should call service with tenant_id and the scoped actor', async () => {
       mockCommunicationService.getBroadcasts.mockResolvedValue([]);
       const result = await broadcastsController.getBroadcasts(mockReq());
       expect(mockCommunicationService.getBroadcasts).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
       expect(result).toEqual([]);
     });
@@ -459,7 +484,7 @@ describe('CommunicationController', () => {
         new Error('Recipient not found'),
       );
       await expect(
-        controller.sendMessage(mockReq(), {} as any),
+        controller.sendMessage(mockReq(), { recipient_id: 'r1' } as any),
       ).rejects.toThrow('Recipient not found');
     });
 
@@ -511,6 +536,7 @@ describe('CommunicationController', () => {
         expect.anything(),
         1,
         25,
+        [],
       );
     });
   });

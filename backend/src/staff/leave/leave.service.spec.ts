@@ -48,6 +48,7 @@ describe('LeaveService', () => {
     }).compile();
 
     service = module.get<LeaveService>(LeaveService);
+    mockPrismaService.staff_leave_requests.count.mockResolvedValue(0);
   });
 
   afterEach(() => {
@@ -467,10 +468,11 @@ describe('LeaveService', () => {
       mockPrismaService.staff_leave_requests.findMany.mockResolvedValue(
         requests,
       );
+      mockPrismaService.staff_leave_requests.count.mockResolvedValue(2);
 
-      const result = await service.findAllRequests('tenant-1');
+      const result = await service.findAllRequests('tenant-1', {});
 
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
       expect(
         mockPrismaService.staff_leave_requests.findMany,
       ).toHaveBeenCalledWith(
@@ -483,7 +485,9 @@ describe('LeaveService', () => {
     it('should filter by status when provided', async () => {
       mockPrismaService.staff_leave_requests.findMany.mockResolvedValue([]);
 
-      await service.findAllRequests('tenant-1', 'approved' as any);
+      await service.findAllRequests('tenant-1', {
+        status: 'approved' as any,
+      });
 
       expect(
         mockPrismaService.staff_leave_requests.findMany,
@@ -504,9 +508,10 @@ describe('LeaveService', () => {
         { id: 'lr-1' },
       ]);
 
-      const result = await service.findByStaff('staff-1', 'tenant-1');
+      mockPrismaService.staff_leave_requests.count.mockResolvedValue(1);
+      const result = await service.findByStaff('staff-1', 'tenant-1', {});
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
       expect(
         mockPrismaService.staff_leave_requests.findMany,
       ).toHaveBeenCalledWith(
@@ -971,13 +976,13 @@ describe('LeaveService', () => {
   describe('findAll with status filter (lines 42-47)', () => {
     it('should apply status filter', async () => {
       mockPrismaService.staff_leave_requests.findMany.mockResolvedValue([]);
-      const r = await service.findAll('t1', 'PENDING' as any);
-      expect(r).toEqual([]);
+      const r = await service.findAll('t1', { status: 'PENDING' as any });
+      expect(r.data).toEqual([]);
     });
     it('should work without status', async () => {
       mockPrismaService.staff_leave_requests.findMany.mockResolvedValue([]);
-      const r = await service.findAll('t1');
-      expect(r).toEqual([]);
+      const r = await service.findAll('t1', {});
+      expect(r.data).toEqual([]);
     });
   });
 

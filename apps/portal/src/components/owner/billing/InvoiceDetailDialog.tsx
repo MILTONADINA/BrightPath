@@ -4,20 +4,30 @@ import DownloadIcon from "@mui/icons-material/Download";
 import MailIcon from "@mui/icons-material/Mail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
-import { useState } from "react";
 import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
-import { useAuth } from "@/contexts/AuthContext";
-import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+import { invoiceTaxLabel, type TaxCaptionSource } from "@/lib/invoice-tax-label";
+import { compareExactMoney, negateExactMoney } from "@/lib/exact-money";
+import {
+  type BillingInvoiceLike,
+  invoiceAmountOrNull,
+  invoicePaid,
+  invoiceOutstandingOrNull,
+  safeDate,
+} from "./billing-invoice-fields";
+
+type CurrencyBillingInvoice = BillingInvoiceLike &
+  TaxCaptionSource & { id: string; amount?: string; currency?: string | null };
 
 interface InvoiceDetailDialogProps {
-  invoice: BillingInvoice;
+  invoice: CurrencyBillingInvoice;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onRecordPayment?: (invoice: BillingInvoice) => void;
+  onRecordPayment?: (invoice: CurrencyBillingInvoice) => void;
 }
 
 export function InvoiceDetailDialog({
@@ -27,22 +37,18 @@ export function InvoiceDetailDialog({
   onRecordPayment,
 }: InvoiceDetailDialogProps) {
   const { generatePDF, generateAndEmailPDF } = usePDFInvoiceGeneration();
-  const { profile } = useAuth();
-  const [recipientEmail, setRecipientEmail] = useState(profile?.email ?? "");
 
   if (!invoice) return null;
-
-  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim());
 
   const handleDownloadPDF = () => {
     generatePDF.mutate(invoice.id);
   };
 
   const handleSendEmail = () => {
-    if (!isValidEmail || generateAndEmailPDF.isPending) return;
+    if (generateAndEmailPDF.isPending) return;
     generateAndEmailPDF.mutate({
       invoiceId: invoice.id,
-      email: recipientEmail.trim(),
+      sendOperationId: crypto.randomUUID(),
     });
   };
 
@@ -54,7 +60,24 @@ export function InvoiceDetailDialog({
     cancelled: "secondary",
   };
 
-  const balance = invoice.total_amount - (invoice.paid_amount || 0);
+  const total = invoiceAmountOrNull(invoice);
+  const paid = invoicePaid(invoice);
+  const balance = invoiceOutstandingOrNull(invoice);
+  const hasDetailedItems = [
+    invoice.base_amount,
+    invoice.usage_charges,
+    invoice.addon_charges,
+    invoice.discount_amount,
+    invoice.tax_amount,
+    invoice.subtotal,
+  ].some((value) => value !== undefined && value !== null);
+  // INV-MONEY-005: the caption comes from the tax configuration stamped on THIS
+  // invoice. With no snapshot the portal says "Tax" and asserts no rate and no
+  // jurisdiction — it must never print a statutory rate the payer never set.
+  const taxLabel = invoiceTaxLabel(invoice);
+  const formatInvoiceMoney = (amount: unknown) =>
+    formatSubscriptionMoney(amount, invoice.currency);
+  const isPositive = (amount: unknown) => compareExactMoney(amount, "0.00") === 1;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -77,20 +100,21 @@ export function InvoiceDetailDialog({
             <div>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Issue Date</Box>
               <Box component="p" sx={{ fontWeight: 500 }}>
-                {format(new Date(invoice.created_at), "MMM d, yyyy")}
+                {safeDate(invoice.created_at, (date) => format(date, "MMM d, yyyy"))}
               </Box>
             </div>
             <div>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due Date</Box>
               <Box component="p" sx={{ fontWeight: 500 }}>
-                {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "N/A"}
+                {invoice.due_date ? formatDbDate(invoice.due_date, "MMM d, yyyy") : "N/A"}
               </Box>
             </div>
             <div>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Billing Period</Box>
               <Box component="p" sx={{ fontWeight: 500 }}>
-                {format(new Date(invoice.billing_period_start), "MMM d")} -{" "}
-                {format(new Date(invoice.billing_period_end), "MMM d, yyyy")}
+                {invoice.billing_period_start && invoice.billing_period_end
+                  ? `${formatDbDate(invoice.billing_period_start, "MMM d")} - ${formatDbDate(invoice.billing_period_end, "MMM d, yyyy")}`
+                  : "-"}
               </Box>
             </div>
           </Box>
@@ -102,72 +126,57 @@ export function InvoiceDetailDialog({
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
                 <Box sx={{ flex: 1 }}>
-                  <Box component="p" sx={{ fontWeight: 500 }}>Base Subscription</Box>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly plan</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{hasDetailedItems ? "Base Subscription" : "Subscription charge"}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{hasDetailedItems ? "Monthly plan" : "Invoice amount"}</Box>
                 </Box>
                 <Box component="p" sx={{ fontWeight: 500 }}>
-                  {new Intl.NumberFormat("en-KE", {
-                    style: "currency",
-                    currency: "KES",
-                  }).format(invoice.base_amount || invoice.total_amount || 0)}
+                  {formatInvoiceMoney(hasDetailedItems ? invoice.base_amount : total ?? undefined)}
                 </Box>
               </Box>
 
-              {(invoice.usage_charges || 0) > 0 && (
+              {isPositive(invoice.usage_charges) && (
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
                   <Box sx={{ flex: 1 }}>
                     <Box component="p" sx={{ fontWeight: 500 }}>Usage Charges</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Overage fees</Box>
                   </Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.usage_charges || 0)}
+                    {formatInvoiceMoney(invoice.usage_charges)}
                   </Box>
                 </Box>
               )}
 
-              {(invoice.addon_charges || 0) > 0 && (
+              {isPositive(invoice.addon_charges) && (
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
                   <Box sx={{ flex: 1 }}>
                     <Box component="p" sx={{ fontWeight: 500 }}>Add-on Services</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Additional features</Box>
                   </Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.addon_charges || 0)}
+                    {formatInvoiceMoney(invoice.addon_charges)}
                   </Box>
                 </Box>
               )}
 
-              {(invoice.discount_amount || 0) > 0 && (
+              {isPositive(invoice.discount_amount) && (
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider', color: 'success.main' }}>
                   <Box sx={{ flex: 1 }}>
                     <Box component="p" sx={{ fontWeight: 500 }}>Discount</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Promotional discount</Box>
                   </Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
-                    -{new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.discount_amount || 0)}
+                    {formatInvoiceMoney(negateExactMoney(invoice.discount_amount))}
                   </Box>
                 </Box>
               )}
 
-              {(invoice.tax_amount || 0) > 0 && (
+              {isPositive(invoice.tax_amount) && (
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
                   <Box sx={{ flex: 1 }}>
-                    <Box component="p" sx={{ fontWeight: 500 }}>Tax (16% VAT)</Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{taxLabel}</Box>
                   </Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.tax_amount || 0)}
+                    {formatInvoiceMoney(invoice.tax_amount)}
                   </Box>
                 </Box>
               )}
@@ -180,57 +189,35 @@ export function InvoiceDetailDialog({
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Box component="p" sx={{ color: 'text.secondary' }}>Subtotal</Box>
               <Box component="p" sx={{ fontWeight: 500 }}>
-                {new Intl.NumberFormat("en-KE", {
-                  style: "currency",
-                  currency: "KES",
-                }).format(invoice.subtotal || invoice.total_amount)}
+                {formatInvoiceMoney(invoice.subtotal ?? total ?? undefined)}
               </Box>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: 700 }}>
               <p>Total</p>
               <p>
-                {new Intl.NumberFormat("en-KE", {
-                  style: "currency",
-                  currency: "KES",
-                }).format(invoice.total_amount)}
+                {formatInvoiceMoney(total ?? undefined)}
               </p>
             </Box>
-            {invoice.paid_amount > 0 && (
+            {isPositive(paid) && (
               <>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', color: 'success.main' }}>
                   <p>Paid</p>
                   <p>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.paid_amount)}
+                    {formatInvoiceMoney(paid)}
                   </p>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: 700 }}>
                   <p>Balance Due</p>
                   <p>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(balance)}
+                    {formatInvoiceMoney(balance ?? undefined)}
                   </p>
                 </Box>
               </>
             )}
           </Box>
 
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box component="label" htmlFor="invoice-email-recipient" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-              Email recipient
-            </Box>
-            <Input
-              id="invoice-email-recipient"
-              type="email"
-              placeholder="billing@example.com"
-              value={recipientEmail}
-              onChange={(e) => setRecipientEmail(e.target.value)}
-              disabled={generateAndEmailPDF.isPending}
-            />
+          <Box sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
+            Email is sent to the organization's configured billing contact, resolved securely by the server.
           </Box>
 
           <Box sx={{ display: 'flex', gap: 1 }}>
@@ -245,12 +232,12 @@ export function InvoiceDetailDialog({
             <Button
               variant="outline"
               onClick={handleSendEmail}
-              disabled={!isValidEmail || generateAndEmailPDF.isPending}
+              disabled={generateAndEmailPDF.isPending}
             >
               <MailIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              {generateAndEmailPDF.isPending ? "Sending..." : "Send Email"}
+              {generateAndEmailPDF.isPending ? "Sending..." : "Send to billing contact"}
             </Button>
-            {balance > 0 && onRecordPayment && (
+            {isPositive(balance) && onRecordPayment && (
               <Button onClick={() => onRecordPayment(invoice)}>
                 <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Record Payment

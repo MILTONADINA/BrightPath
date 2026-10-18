@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const { toast, fetchPaymentGateway, upsertPaymentGateway } = vi.hoisted(() => ({
@@ -48,13 +48,23 @@ beforeEach(() => {
 
 describe('PaymentMethodsCard', () => {
   it('renders the card title and all four methods', async () => {
-    const { getByText } = wrap(<PaymentMethodsCard />);
+    const { getByText, findByText } = wrap(<PaymentMethodsCard />);
     expect(getByText('Payment Methods')).toBeTruthy();
-    expect(getByText('M-Pesa')).toBeTruthy();
+    expect(await findByText('M-Pesa')).toBeTruthy();
     expect(getByText('Bank Transfer')).toBeTruthy();
     expect(getByText('Credit/Debit Card')).toBeTruthy();
     expect(getByText('Cash')).toBeTruthy();
     await waitFor(() => expect(fetchPaymentGateway).toHaveBeenCalledWith('mpesa'));
+  });
+
+  it('shows an explicit retry state instead of fabricated gateway statuses on read failure', async () => {
+    fetchPaymentGateway.mockRejectedValueOnce(new Error('offline'));
+    const { findByText, queryByText } = wrap(<PaymentMethodsCard />);
+
+    expect(await findByText(/No provider is being reported as inactive or unconfigured/)).toBeTruthy();
+    expect(queryByText('M-Pesa Integration')).toBeNull();
+    expect(queryByText('Inactive')).toBeNull();
+    expect(queryByText('Retry')).toBeTruthy();
   });
 
   it('rehydrates enablement state from the backend (card maps to stripe)', async () => {

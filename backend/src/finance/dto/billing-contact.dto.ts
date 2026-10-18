@@ -22,6 +22,8 @@ export class BillingContactDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @MaxLength(50)
+  // INV-CONTRACT-007: this patches organizations.phone VARCHAR(20), so the DTO
+  // must reject an overlong contact before the whole organization update fails.
+  @MaxLength(20)
   phone?: string;
 }

@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 
 // ============================================================================
 // TYPES
@@ -39,10 +40,27 @@ export interface ExeatRequest {
   students?: { id: string; first_name: string; last_name: string };
 }
 
+/**
+ * The WIRE shape of `/boarding/mess-bills` — the real `mess_bills` columns.
+ *
+ * This declared `{ amount, status, paid_date }`: three names the table does not
+ * have, so `createMessBill` posted a body CreateMessBillDto rejects outright
+ * (whitelist + forbidNonWhitelisted). The money columns are
+ * `@db.Decimal(10,2)` — INV-MONEY-002 makes them exact decimal STRINGS in both
+ * directions (`@IsExactMoney` refuses a JSON number on the way in).
+ */
 export interface MessBill {
-  id: string; tenant_id: string; hostel_allocation_id: string; amount: number;
-  billing_period_start: string; billing_period_end: string; status: string;
-  due_date?: string; paid_date?: string; created_at: string; updated_at: string;
+  id: string; tenant_id: string; hostel_allocation_id: string;
+  /** @db.Date — a calendar day, not an instant. */
+  billing_period_start: string; billing_period_end: string;
+  meal_plan_type?: string | null;
+  /** @db.Decimal(10,2) — an exact decimal string. */
+  total_amount: string;
+  /** @db.Decimal(10,2), DEFAULT 0 — an exact decimal string. */
+  amount_paid: string;
+  payment_status: string; meals_consumed?: number | null;
+  due_date?: string | null; notes?: string | null;
+  created_at: string; updated_at: string;
 }
 
 export interface BoardingStats {
@@ -57,7 +75,9 @@ export interface BoardingStats {
 type CreateDormitoryInput = Omit<Dormitory, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'warden' | 'dormitory_rooms'>;
 
 export async function fetchDormitories(type?: DormitoryType, isActive?: boolean): Promise<Dormitory[]> {
-  const { data } = await backendApi.get<Dormitory[]>('/boarding/dormitories', { params: { type, isActive } }); return data;
+  return fetchAllRows((after) => backendApi.get<Dormitory[]>('/boarding/dormitories', {
+    params: after ? { type, isActive, after } : { type, isActive },
+  }));
 }
 
 export async function fetchDormitoryById(id: string): Promise<Dormitory> {
@@ -81,7 +101,9 @@ export async function deleteDormitory(id: string): Promise<void> { await backend
 type CreateRoomInput = Omit<Room, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
 
 export async function fetchRooms(dormitoryId?: string): Promise<Room[]> {
-  const { data } = await backendApi.get<Room[]>('/boarding/rooms', { params: dormitoryId ? { dormitoryId } : undefined }); return data;
+  return fetchAllRows((after) => backendApi.get<Room[]>('/boarding/rooms', {
+    params: dormitoryId || after ? { dormitoryId, ...(after ? { after } : {}) } : undefined,
+  }));
 }
 
 export async function createRoom(input: CreateRoomInput): Promise<Room> {
@@ -101,7 +123,9 @@ export async function deleteRoom(id: string): Promise<void> { await backendApi.d
 interface AllocateBedInput { studentId: string; roomId: string; bedNumber: string; startDate: string; }
 
 export async function fetchBedAllocations(roomId?: string, studentId?: string, status?: string): Promise<BedAllocation[]> {
-  const { data } = await backendApi.get<BedAllocation[]>('/boarding/allocations', { params: { roomId, studentId, status } }); return data;
+  return fetchAllRows((after) => backendApi.get<BedAllocation[]>('/boarding/allocations', {
+    params: after ? { roomId, studentId, status, after } : { roomId, studentId, status },
+  }));
 }
 
 export async function allocateBed(input: AllocateBedInput): Promise<BedAllocation> {

@@ -16,12 +16,13 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateEmploymentDto, UpdateEmploymentDto } from './dto/alumni.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -38,13 +39,17 @@ export class AlumniEmploymentController {
   addEmployment(
     @Param('alumniId', ParseUUIDPipe) alumniId: string,
     @Body() data: CreateEmploymentDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.addEmployment(tenantId, {
-      ...data,
-      alumni_id: alumniId,
-    });
+    return this.alumniService.addEmployment(
+      tenantId,
+      {
+        ...data,
+        alumni_id: alumniId,
+      },
+      ...alumniRouteScopeArgs(req),
+    );
   }
 
   @Patch('employment/:id')
@@ -55,10 +60,15 @@ export class AlumniEmploymentController {
   updateEmployment(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateEmploymentDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.updateEmployment(id, tenantId, data);
+    return this.alumniService.updateEmployment(
+      id,
+      tenantId,
+      data,
+      ...alumniRouteScopeArgs(req),
+    );
   }
 
   @Delete('employment/:id')
@@ -68,9 +78,13 @@ export class AlumniEmploymentController {
   @ApiResponse({ status: 200, description: 'Employment record deleted' })
   deleteEmployment(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.deleteEmployment(id, tenantId);
+    return this.alumniService.deleteEmployment(
+      id,
+      tenantId,
+      ...alumniRouteScopeArgs(req),
+    );
   }
 }

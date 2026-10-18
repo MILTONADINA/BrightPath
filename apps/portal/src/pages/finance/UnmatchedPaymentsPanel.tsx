@@ -14,15 +14,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { formatCurrency } from "@/lib/utils";
 
 interface UnmatchedPayment {
   id: string;
   status?: string;
-  amount?: number;
+  amount?: string;
+  currency?: string | null;
   receipt_number?: string;
-  payment_reference?: string;
-  students?: { first_name?: string; last_name?: string; admission_number?: string };
-  invoices?: { invoice_number?: string };
+  payment_reference?: string | null;
+  students?: { first_name?: string; last_name?: string; admission_number?: string } | null;
+  invoices?: { invoice_number?: string } | null;
 }
 
 interface UnmatchedPaymentsPanelProps {
@@ -91,6 +93,13 @@ export function UnmatchedPaymentsPanel({
                 const displayRef =
                   payment.receipt_number || payment.id.substring(0, 8).toUpperCase();
                 const transactionRef = payment.payment_reference;
+                // The canonical server transition (POST /finance/payments/:id/
+                // reconcile) accepts ONLY `pending` and rejects every other
+                // status. A `processing` row is an STK push still in flight —
+                // it is shown for visibility, but offering a Reconcile control
+                // that the server will refuse would be a lie. Fail closed on a
+                // missing status too.
+                const isReconcilable = payment.status === "pending";
 
                 return (
                   <TableRow key={payment.id}>
@@ -107,7 +116,11 @@ export function UnmatchedPaymentsPanel({
                     <TableCell sx={{ fontFamily: "monospace", fontSize: "0.875rem" }}>
                       {invoiceNumber}
                     </TableCell>
-                    <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
+                    <TableCell>
+                      {payment.currency
+                        ? formatCurrency(payment.amount ?? '0.00', payment.currency)
+                        : "Currency unavailable"}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={payment.status === "pending" ? "secondary" : "default"}>
                         {payment.status || "N/A"}
@@ -120,6 +133,10 @@ export function UnmatchedPaymentsPanel({
                           sx={{ fontFamily: "monospace", fontSize: "0.875rem", color: "success.main" }}
                         >
                           {transactionRef}
+                        </Box>
+                      ) : !isReconcilable ? (
+                        <Box component="span" sx={{ fontSize: "0.875rem", color: "text.secondary" }}>
+                          Awaiting M-Pesa confirmation
                         </Box>
                       ) : (
                         <Input
@@ -138,6 +155,10 @@ export function UnmatchedPaymentsPanel({
                         <Badge variant="outline" sx={{ color: "success.main" }}>
                           <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                           Reconciled
+                        </Badge>
+                      ) : !isReconcilable ? (
+                        <Badge variant="outline" sx={{ color: "text.secondary" }}>
+                          Not yet reconcilable
                         </Badge>
                       ) : (
                         <Button

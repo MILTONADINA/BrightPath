@@ -51,7 +51,10 @@ export interface AttendancePagination {
     hasMore: boolean;
 }
 
-export function useAttendance(filters?: { classId?: string; date?: string; page?: number; limit?: number }) {
+export function useAttendance(
+    filters?: { classId?: string; date?: string; page?: number; limit?: number },
+    options?: { enabled?: boolean },
+) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
@@ -76,6 +79,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
                     : body.meta,
             };
         },
+        enabled: options?.enabled ?? true,
     });
 
     const createMutation = useMutation({
@@ -202,6 +206,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
         pagination: query.data?.pagination ?? { total: 0, page: filters?.page ?? 1, limit: filters?.limit ?? 25, hasMore: false },
         isLoading: query.isLoading,
         error: query.error,
+        refetch: query.refetch,
         markAttendance: createMutation.mutateAsync,
         createAttendanceSession: createMutation.mutateAsync,
         updateAttendance: updateMutation.mutate,

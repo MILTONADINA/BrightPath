@@ -11,17 +11,18 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { useUsageTracking } from "@/hooks/useUsageTracking";
+import { useUsageTracking, type UsageData } from "@/hooks/useUsageTracking";
+import { usePlanFeatures } from "@/hooks/usePlanFeatures";
+import { resolveUsagePlanLimit, usagePlanPercentage } from "@/lib/usage-plan-limits";
 
 import Box from "@mui/material/Box";
-
-interface UsageData { seats_used?: number; staff_count?: number; sms_sent?: number; whatsapp_sent?: number; storage_used_mb?: number; storage_gb?: number; api_calls?: number }
 
 export default function UsageTrackingDashboard() {
 
   const { currentUsage, isLoading, error } = useUsageTracking();
+  const { effectiveParameters, isLoading: planLoading } = usePlanFeatures();
 
-  if (isLoading) {
+  if (isLoading || planLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
@@ -36,6 +37,11 @@ export default function UsageTrackingDashboard() {
     );
   }
   const usage = (currentUsage || {}) as UsageData;
+  // INV-TRUTH-002: quota ceilings and tracked usage are tenant data. An
+  // unresolved plan stays "—", and null API usage stays "Not tracked" rather
+  // than becoming a plausible healthy zero.
+  const storageLimit = resolveUsagePlanLimit(effectiveParameters.storage_gb);
+  const apiCallLimit = resolveUsagePlanLimit(effectiveParameters.api_calls);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -92,8 +98,12 @@ export default function UsageTrackingDashboard() {
               <span>Used</span>
               <Box component="span" sx={{ fontWeight: 700 }}>{(usage.storage_gb || 0).toFixed(2)} GB</Box>
             </Box>
-            <Progress value={Math.min((usage.storage_gb || 0) / 10 * 100, 100)} sx={{ height: 12 }} />
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>of 10 GB allocated</Box>
+            {storageLimit !== null && (
+              <Progress value={usagePlanPercentage(usage.storage_gb || 0, storageLimit)} sx={{ height: 12 }} />
+            )}
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+              of {storageLimit === null ? "—" : `${storageLimit.toLocaleString()} GB`} allocated
+            </Box>
           </CardContent>
         </Card>
         <Card>
@@ -101,10 +111,16 @@ export default function UsageTrackingDashboard() {
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span>Total Calls</span>
-              <Box component="span" sx={{ fontWeight: 700 }}>{(usage.api_calls || 0).toLocaleString()}</Box>
+              <Box component="span" sx={{ fontWeight: 700 }}>
+                {usage.api_calls == null ? "Not tracked" : usage.api_calls.toLocaleString()}
+              </Box>
             </Box>
-            <Progress value={Math.min((usage.api_calls || 0) / 100000 * 100, 100)} sx={{ height: 12 }} />
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>of 100,000 limit</Box>
+            {usage.api_calls != null && apiCallLimit !== null && (
+              <Progress value={usagePlanPercentage(usage.api_calls, apiCallLimit)} sx={{ height: 12 }} />
+            )}
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+              of {apiCallLimit === null ? "—" : apiCallLimit.toLocaleString()} limit
+            </Box>
           </CardContent>
         </Card>
       </Box>

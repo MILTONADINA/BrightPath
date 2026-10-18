@@ -1,216 +1,170 @@
 /**
- * RBAC Route Tests
- * Unit tests for canAccessRoute and getHomeRoute for each role
+ * Per-role route access and landing route, driven through the REAL
+ * `useCapabilities` hook.
+ *
+ * WHAT THIS REPLACES. This file used to open with
+ *   import { canAccessRoute, getHomeRoute } from '@/hooks/useCapabilities';
+ * — two bindings that module has never exported (its whole index is a type
+ * re-export plus `useCapabilities`; the real `canAccessRoute` is a closure
+ * INSIDE the hook). Below its 26 assertions it then declared its own
+ * `canAccessRoute` and `getHomeRoute`, a fifteen-entry route table and an
+ * if-ladder, written in the test file. Hoisting made those the bindings the
+ * tests actually called, so all 26 passed against a private re-implementation
+ * that no shipped code imports: the routes could be renamed, the ladder
+ * reordered, or the hook deleted outright and this suite stays green.
+ *
+ * It now renders the hook the way RBACRoute.tsx consumes it and asserts on
+ * `result.current.canAccessRoute(path)` / `result.current.getHomeRoute()`.
  */
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useCapabilities } from '@/hooks/useCapabilities';
+import * as AuthContext from '@/contexts/AuthContext';
 
-import { describe, test, expect, beforeEach } from 'vitest';
-import { canAccessRoute, getHomeRoute } from '@/hooks/useCapabilities';
+const fetchHodCapabilities = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/hod', () => ({ fetchHodCapabilities }));
 
-// Mock useAuth hook
-const mockRoles: Record<string, string[]> = {
-  admin: ['admin'],
-  principal: ['principal'],
-  teacher: ['teacher'],
-  hod: ['hod'],
-  exam_officer: ['exam_officer'],
-  finance: ['finance'],
-  parent: ['parent'],
-  student: ['student'],
-  owner: ['owner'],
-  platform_admin: ['platform_admin'],
-  vendor: ['vendor'],
-};
+vi.mock('@/contexts/AuthContext');
+vi.mock('@/hooks/useEntitlements', () => ({
+  useEntitlements: () => ({
+    hasFeature: vi.fn(() => true),
+    isLoading: false,
+    entitlements: [],
+  }),
+}));
 
-describe('RBAC Route Access', () => {
-  describe('canAccessRoute', () => {
-    test('admin can access admin routes', () => {
-      const roles = mockRoles.admin;
-      const canAccess = canAccessRoute('/admin/dashboard', roles);
-      expect(canAccess).toBe(true);
-    });
+function renderFor(roles: string[]) {
+  vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+    user: { id: 'u1' },
+    profile: { tenant_id: 't1' },
+    roles: roles.map((role) => ({ role })),
+    isLoading: false,
+    hasRole: (role: string) => roles.includes(role),
+    hasAnyRole: (wanted: string[]) => wanted.some((r) => roles.includes(r)),
+    hasPermission: vi.fn(),
+    getRoleHierarchy: vi.fn(() => 0),
+  } as unknown as ReturnType<typeof AuthContext.useAuth>);
 
-    test('admin cannot access principal-only routes', () => {
-      const roles = mockRoles.admin;
-      const canAccess = canAccessRoute('/principal/dashboard', roles);
-      expect(canAccess).toBe(false);
-    });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderHook(() => useCapabilities(), {
+    wrapper: ({ children }) =>
+      React.createElement(QueryClientProvider, { client }, children),
+  });
+}
 
-    test('principal can access principal routes', () => {
-      const roles = mockRoles.principal;
-      const canAccess = canAccessRoute('/principal/dashboard', roles);
-      expect(canAccess).toBe(true);
-    });
+beforeEach(() => {
+  vi.clearAllMocks();
+  fetchHodCapabilities.mockResolvedValue({ verifyGrades: false, departmentIds: [] });
+});
 
-    test('teacher can access teacher routes', () => {
-      const roles = mockRoles.teacher;
-      const canAccess = canAccessRoute('/teacher/home', roles);
-      expect(canAccess).toBe(true);
-    });
+describe('RBAC route access (real useCapabilities)', () => {
+  // Each role's own dashboard, from the role capability tables the app ships.
+  const OWN_ROUTE: Array<[string, string]> = [
+    ['admin', '/admin/dashboard'],
+    ['principal', '/principal/dashboard'],
+    ['teacher', '/teacher/home'],
+    ['hod', '/hod/dashboard'],
+    ['exam_officer', '/exam/dashboard'],
+    ['finance', '/finance/dashboard'],
+    ['parent', '/parent/home'],
+    ['student', '/student/home'],
+    ['owner', '/owner/dashboard'],
+    ['platform_admin', '/platform-admin'],
+  ];
 
-    test('hod can access hod routes', () => {
-      const roles = mockRoles.hod;
-      const canAccess = canAccessRoute('/hod/dashboard', roles);
-      expect(canAccess).toBe(true);
-    });
-
-    test('exam_officer can access exam routes', () => {
-      const roles = mockRoles.exam_officer;
-      const canAccess = canAccessRoute('/exam/dashboard', roles);
-      expect(canAccess).toBe(true);
-    });
-
-    test('finance can access finance routes', () => {
-      const roles = mockRoles.finance;
-      const canAccess = canAccessRoute('/finance/dashboard', roles);
-      expect(canAccess).toBe(true);
-    });
-
-    test('parent can access parent routes', () => {
-      const roles = mockRoles.parent;
-      const canAccess = canAccessRoute('/parent/home', roles);
-      expect(canAccess).toBe(true);
-    });
-
-    test('student can access student routes', () => {
-      const roles = mockRoles.student;
-      const canAccess = canAccessRoute('/student/home', roles);
-      expect(canAccess).toBe(true);
-    });
-
-    test('owner can access owner routes', () => {
-      const roles = mockRoles.owner;
-      const canAccess = canAccessRoute('/owner/dashboard', roles);
-      expect(canAccess).toBe(true);
-    });
-
-    test('platform_admin can access platform routes', () => {
-      const roles = mockRoles.platform_admin;
-      const canAccess = canAccessRoute('/platform-admin', roles);
-      expect(canAccess).toBe(true);
-    });
-
-    test('vendor can access subscription routes', () => {
-      const roles = mockRoles.vendor;
-      const canAccess = canAccessRoute('/platform-admin/subscriptions', roles);
-      expect(canAccess).toBe(true);
-    });
-
-    test('vendor cannot access platform admin dashboard', () => {
-      const roles = mockRoles.vendor;
-      const canAccess = canAccessRoute('/platform-admin', roles);
-      expect(canAccess).toBe(false);
-    });
-
-    test('vendor cannot access platform tenants', () => {
-      const roles = mockRoles.vendor;
-      const canAccess = canAccessRoute('/platform-admin/tenants', roles);
-      expect(canAccess).toBe(false);
-    });
+  it.each(OWN_ROUTE)('%s can reach %s', (role, route) => {
+    const { result } = renderFor([role]);
+    expect(result.current.canAccessRoute(route)).toBe(true);
   });
 
-  describe('getHomeRoute', () => {
-    test('returns /platform-admin/subscriptions for vendor', () => {
-      const route = getHomeRoute(mockRoles.vendor);
-      expect(route).toBe('/platform-admin/subscriptions');
-    });
+  it.each(OWN_ROUTE)('a student cannot reach the %s route %s', (role, route) => {
+    if (role === 'student') return;
+    const { result } = renderFor(['student']);
+    expect(result.current.canAccessRoute(route)).toBe(false);
+  });
 
-    test('returns /platform-admin for platform_admin', () => {
-      const route = getHomeRoute(mockRoles.platform_admin);
-      expect(route).toBe('/platform-admin');
-    });
+  it('a parent cannot reach admin or finance routes', () => {
+    const { result } = renderFor(['parent']);
+    expect(result.current.canAccessRoute('/admin/dashboard')).toBe(false);
+    expect(result.current.canAccessRoute('/finance/dashboard')).toBe(false);
+  });
 
-    test('returns /owner/dashboard for owner', () => {
-      const route = getHomeRoute(mockRoles.owner);
-      expect(route).toBe('/owner/dashboard');
-    });
+  /**
+   * The vendor entry is why a hand-written table is dangerous: vendor is rank 1
+   * in the hierarchy but is explicitly "platform metrics only, no school data".
+   */
+  it('vendor reaches its subscription surface and nothing tenant-owned', () => {
+    const { result } = renderFor(['vendor']);
+    expect(result.current.canAccessRoute('/platform-admin/subscriptions')).toBe(true);
+    expect(result.current.canAccessRoute('/admin/dashboard')).toBe(false);
+    expect(result.current.canAccessRoute('/finance/dashboard')).toBe(false);
+    expect(result.current.canAccessRoute('/student/home')).toBe(false);
+  });
 
-    test('returns /admin/dashboard for admin', () => {
-      const route = getHomeRoute(mockRoles.admin);
-      expect(route).toBe('/admin/dashboard');
-    });
+  it('platform_admin does not thereby inherit a tenant admin surface', () => {
+    const { result } = renderFor(['platform_admin']);
+    expect(result.current.canAccessRoute('/platform-admin/tenants')).toBe(true);
+    expect(result.current.canAccessRoute('/admin/dashboard')).toBe(false);
+  });
 
-    test('returns /principal/dashboard for principal', () => {
-      const route = getHomeRoute(mockRoles.principal);
-      expect(route).toBe('/principal/dashboard');
-    });
+  it('a role with no capability entry reaches nothing', () => {
+    const { result } = renderFor(['some_unmapped_role']);
+    expect(result.current.canAccessRoute('/admin/dashboard')).toBe(false);
+    expect(result.current.canAccessRoute('/dashboard')).toBe(false);
+  });
 
-    test('returns /exam/dashboard for exam_officer', () => {
-      const route = getHomeRoute(mockRoles.exam_officer);
-      expect(route).toBe('/exam/dashboard');
-    });
+  it('matches child paths under an allowed prefix, not by substring', () => {
+    const { result } = renderFor(['admin']);
+    expect(result.current.canAccessRoute('/admin/dashboard/')).toBe(true);
+    expect(result.current.canAccessRoute('/admin/dashboard/students')).toBe(true);
+    // A sibling that merely SHARES a prefix must not be admitted.
+    expect(result.current.canAccessRoute('/admin/dashboard-secret')).toBe(false);
+  });
 
-    test('returns /hod/dashboard for hod', () => {
-      const route = getHomeRoute(mockRoles.hod);
-      expect(route).toBe('/hod/dashboard');
-    });
-
-    test('returns /finance/dashboard for finance', () => {
-      const route = getHomeRoute(mockRoles.finance);
-      expect(route).toBe('/finance/dashboard');
-    });
-
-    test('returns /teacher/home for teacher', () => {
-      const route = getHomeRoute(mockRoles.teacher);
-      expect(route).toBe('/teacher/home');
-    });
-
-    test('returns /parent/home for parent', () => {
-      const route = getHomeRoute(mockRoles.parent);
-      expect(route).toBe('/parent/home');
-    });
-
-    test('returns /student/home for student', () => {
-      const route = getHomeRoute(mockRoles.student);
-      expect(route).toBe('/student/home');
-    });
-
-    test('returns /dashboard as fallback for unknown roles', () => {
-      const route = getHomeRoute([]);
-      expect(route).toBe('/dashboard');
-    });
+  it('combines the routes of every held role', () => {
+    const { result } = renderFor(['teacher', 'finance']);
+    expect(result.current.canAccessRoute('/teacher/home')).toBe(true);
+    expect(result.current.canAccessRoute('/finance/dashboard')).toBe(true);
   });
 });
 
-// Helper functions to test (these would need to be exported from useCapabilities)
-function canAccessRoute(path: string, roles: string[]): boolean {
-  // This is a simplified version - actual implementation uses useCapabilities hook
-  // For testing, we'd need to extract the logic or mock the hook
-  const routeRoles: Record<string, string[]> = {
-    '/admin/dashboard': ['admin'],
-    '/principal/dashboard': ['principal'],
-    '/teacher/home': ['teacher'],
-    '/hod/dashboard': ['hod'],
-    '/exam/dashboard': ['exam_officer'],
-    '/finance/dashboard': ['finance'],
-    '/parent/home': ['parent'],
-    '/student/home': ['student'],
-    '/owner/dashboard': ['owner'],
-    '/platform-admin': ['platform_admin'], // Platform admin only
-    '/platform-admin/tenants': ['platform_admin'], // Platform admin only
-    '/platform-admin/feature-flags': ['platform_admin'], // Platform admin only
-    '/platform-admin/audit-logs': ['platform_admin'], // Platform admin only
-    '/platform-admin/subscriptions': ['platform_admin', 'vendor'], // Both can access
-    '/platform-admin/transfers': ['platform_admin', 'vendor'], // Both can access
-  };
+describe('getHomeRoute (real useCapabilities)', () => {
+  const LANDING: Array<[string, string]> = [
+    ['platform_admin', '/platform-admin'],
+    ['vendor', '/vendor/dashboard'],
+    ['owner', '/owner/dashboard'],
+    ['admin', '/admin/dashboard'],
+    ['principal', '/principal/dashboard'],
+    ['exam_officer', '/exam/dashboard'],
+    ['hod', '/hod/dashboard'],
+    ['finance', '/finance/dashboard'],
+    ['teacher', '/teacher/home'],
+    ['parent', '/parent/home'],
+    ['student', '/student/home'],
+  ];
 
-  const requiredRoles = routeRoles[path];
-  if (!requiredRoles) return true; // Public route
+  it.each(LANDING)('%s lands on %s', (role, route) => {
+    const { result } = renderFor([role]);
+    expect(result.current.getHomeRoute()).toBe(route);
+  });
 
-  return requiredRoles.some(role => roles.includes(role));
-}
+  it('falls back to /dashboard for an unmapped role', () => {
+    const { result } = renderFor(['some_unmapped_role']);
+    expect(result.current.getHomeRoute()).toBe('/dashboard');
+  });
 
-function getHomeRoute(roles: string[]): string {
-  if (roles.includes('platform_admin')) return '/platform-admin';
-  if (roles.includes('vendor')) return '/platform-admin/subscriptions'; // Vendor sees subscriptions only
-  if (roles.includes('owner')) return '/owner/dashboard';
-  if (roles.includes('admin')) return '/admin/dashboard';
-  if (roles.includes('principal')) return '/principal/dashboard';
-  if (roles.includes('exam_officer')) return '/exam/dashboard';
-  if (roles.includes('hod')) return '/hod/dashboard';
-  if (roles.includes('finance')) return '/finance/dashboard';
-  if (roles.includes('teacher')) return '/teacher/home';
-  if (roles.includes('parent')) return '/parent/home';
-  if (roles.includes('student')) return '/student/home';
-  return '/dashboard';
-}
-
+  it('resolves precedence when several roles are held', () => {
+    // The ladder is ordered; platform_admin outranks everything below it.
+    expect(renderFor(['teacher', 'platform_admin']).result.current.getHomeRoute()).toBe(
+      '/platform-admin',
+    );
+    expect(renderFor(['teacher', 'admin']).result.current.getHomeRoute()).toBe(
+      '/admin/dashboard',
+    );
+    expect(renderFor(['admin', 'principal']).result.current.getHomeRoute()).toBe(
+      '/admin/dashboard',
+    );
+  });
+});

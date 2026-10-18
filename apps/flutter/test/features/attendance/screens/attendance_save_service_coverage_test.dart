@@ -81,10 +81,12 @@ class _FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: const ['teacher'],
         tenantId: _tenantId,
-        user: User(
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
+        user: const User(
           id: 'test-user',
-          appMetadata: const {},
-          userMetadata: const {},
+          appMetadata: {},
+          userMetadata: {},
           aud: 'authenticated',
           createdAt: '2026-01-01T00:00:00Z',
         ),
@@ -95,6 +97,8 @@ class _FakeAuthNotifier extends AuthNotifier {
 const kS1 = '11111111-1111-4111-8111-111111111111';
 const kS2 = '22222222-2222-4222-8222-222222222222';
 const kS3 = '33333333-3333-4333-8333-333333333333';
+const kClass = '44444444-4444-4444-8444-444444444444';
+const kCalendarDay = '2026-08-14';
 
 const _students = [
   AttendanceStudent(id: kS1, name: 'Ada', admissionNumber: 'A1'),
@@ -146,7 +150,10 @@ Future<void> _withDefaultService(
       child: Consumer(
         builder: (context, ref, _) {
           // Exercises AttendanceSaveService(WidgetRef) + static _apiPostFromRef.
-          service ??= AttendanceSaveService(ref);
+          service ??= AttendanceSaveService(
+            ref,
+            loadedCalendarDay: kCalendarDay,
+          );
           return const SizedBox.shrink();
         },
       ),
@@ -163,14 +170,14 @@ void main() {
   // -------------------------------------------------------------------------
   group('AttendanceSaveService default (WidgetRef) constructor', () {
     testWidgets(
-        'online success POSTs present + absent to /attendance/records/bulk',
+        'online success POSTs one atomic roster to the sync record endpoint',
         (tester) async {
       final ctx = await _container(isOnline: true, apiThrows: false);
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
+          classId: kClass,
           students: _students,
           attendance: const {kS1: true, kS2: true, kS3: false},
         );
@@ -178,10 +185,12 @@ void main() {
         expect(result.success, isTrue);
         expect(result.savedOffline, isFalse);
         expect(result.errorMessage, isNull);
-        // Both present and absent payloads posted through the Ref-wired closure.
-        expect(ctx.api.posts, hasLength(2));
-        expect(ctx.api.posts.first.path, '/attendance/records/bulk');
-        expect(ctx.api.posts.last.path, '/attendance/records/bulk');
+        expect(ctx.api.posts, hasLength(1));
+        expect(
+          ctx.api.posts.single.path,
+          '/sync/record/attendance_records',
+        );
+        expect((ctx.api.posts.single.data as Map)['entries'], hasLength(3));
         // Nothing queued offline on the happy path.
         expect(ctx.queue.pendingCount, 0);
       });
@@ -194,7 +203,7 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
+          classId: kClass,
           students: _students,
           attendance: const {kS1: true, kS2: false, kS3: false},
         );
@@ -222,7 +231,7 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
+          classId: kClass,
           students: _students,
           attendance: const {kS1: true, kS2: false, kS3: false},
         );
@@ -248,7 +257,7 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
+          classId: kClass,
           students: _students,
           attendance: const {kS1: true, kS2: false, kS3: false},
         );
@@ -292,7 +301,8 @@ void main() {
       await tester.pump(); // let the SnackBar animate in
     }
 
-    testWidgets('online success shows present/absent counts and an Undo action',
+    testWidgets(
+        'online success is truthful and does not offer unsupported Undo',
         (tester) async {
       await pumpAndShow(
         tester,
@@ -305,13 +315,8 @@ void main() {
         find.text('Attendance saved — 28 present, 2 absent'),
         findsOneWidget,
       );
-      // SnackBarAction labelled "Undo" with a no-op onPressed.
-      expect(find.text('Undo'), findsOneWidget);
-      expect(find.byType(SnackBarAction), findsOneWidget);
-
-      // Tap Undo to execute the (empty) callback — keeps that closure covered.
-      await tester.tap(find.text('Undo'));
-      await tester.pump();
+      expect(find.text('Undo'), findsNothing);
+      expect(find.byType(SnackBarAction), findsNothing);
     });
 
     testWidgets('savedOffline shows the offline sync message', (tester) async {
@@ -328,7 +333,8 @@ void main() {
       expect(find.text('Undo'), findsNothing);
     });
 
-    testWidgets('failure shows the error message branch', (tester) async {
+    testWidgets('failure hides raw details and shows recovery guidance',
+        (tester) async {
       await pumpAndShow(
         tester,
         const AttendanceSaveResult(
@@ -338,9 +344,12 @@ void main() {
       );
 
       expect(
-        find.text('Failed to save attendance: Server exploded'),
+        find.text(
+          'Could not save attendance. Check your connection and try again.',
+        ),
         findsOneWidget,
       );
+      expect(find.textContaining('Server exploded'), findsNothing);
     });
 
     testWidgets('does nothing when the context is unmounted', (tester) async {

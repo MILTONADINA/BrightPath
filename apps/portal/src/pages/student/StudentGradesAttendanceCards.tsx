@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 
 interface GradeEntry {
@@ -59,7 +60,7 @@ export function GradesCard({ recentGrades }: GradesCardProps) {
                   <div>
                     <Box component="p" sx={{ fontWeight: 500 }}>{grade.subjects?.name || "Subject"}</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {grade.assessments?.name || "Assessment"} • {grade.assessments?.date ? format(new Date(grade.assessments.date), "MMM d, yyyy") : "N/A"}
+                      {grade.assessments?.name || "Assessment"} • {grade.assessments?.date ? formatDbDate(grade.assessments.date, "MMM d, yyyy") : "N/A"}
                     </Box>
                   </div>
                   <Box sx={{ textAlign: 'right' }}>

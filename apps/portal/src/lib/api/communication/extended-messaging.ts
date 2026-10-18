@@ -3,35 +3,45 @@
  */
 
 import { backendApi } from '../backendApi';
-import type { CommunicationWithDetails } from "@/types/communication";
+import type { CommunicationWithDetails } from '@/types/communication';
+import { fetchCommunicationManagementPage } from './list-pages';
 
 // ============================================================================
 // EXTENDED COMMUNICATION METHODS (For Frontend Hooks)
 // ============================================================================
 
-export async function fetchTenantCommunications(tenantId: string, limit: number = 20): Promise<CommunicationWithDetails[]> {
-  const { data } = await backendApi.get<CommunicationWithDetails[]>('/communications', {
-    params: { tenantId, limit },
-  });
-  return data;
+export async function fetchTenantCommunications(
+  tenantId: string,
+  limit: number = 20
+): Promise<CommunicationWithDetails[]> {
+  void tenantId;
+  const page = await fetchCommunicationManagementPage(limit);
+  return page.data;
 }
 
 export async function createCommunicationDraft(payload: {
   type: string;
   subject?: string;
   body: string;
-}): Promise<CommunicationWithDetails> {
-  const { data } = await backendApi.post<CommunicationWithDetails>('/communications', payload);
+}, idempotencyKey: string): Promise<CommunicationWithDetails> {
+  const { data } = await backendApi.post<CommunicationWithDetails>(
+    '/communications',
+    payload,
+    { headers: { 'x-idempotency-key': idempotencyKey } },
+  );
   return data;
 }
 
 export async function fetchCommunicationRecipients(
   type: 'students' | 'parents' | 'staff',
-  schoolId: string
+  organizationId?: string
 ): Promise<Record<string, unknown>[]> {
-  const { data } = await backendApi.get<Record<string, unknown>[]>(`/communications/recipients/${type}`, {
-    params: { schoolId },
-  });
+  const { data } = await backendApi.get<Record<string, unknown>[]>(
+    `/communications/recipients/${type}`,
+    {
+      params: organizationId ? { organizationId } : undefined,
+    }
+  );
   return data;
 }
 
@@ -76,10 +86,10 @@ export interface StudentAnnouncement {
   profiles?: { full_name: string };
 }
 
-export async function fetchStudentAnnouncements(studentId: string): Promise<StudentAnnouncement[]> {
-  const { data } = await backendApi.get<StudentAnnouncement[]>('/communications/announcements/student', {
-    params: { studentId },
-  });
+export async function fetchStudentAnnouncements(): Promise<StudentAnnouncement[]> {
+  const { data } = await backendApi.get<StudentAnnouncement[]>(
+    '/communications/announcements/student'
+  );
   return data;
 }
 
@@ -115,9 +125,6 @@ export async function fetchStudentCommunicationMessages(
   return data;
 }
 
-export async function sendParentToSchoolMessage(
-  studentId: string,
-  body: string
-): Promise<void> {
+export async function sendParentToSchoolMessage(studentId: string, body: string): Promise<void> {
   await backendApi.post('/communication/messages/parent-to-school', { studentId, body });
 }

@@ -11,6 +11,7 @@ import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import SchoolIcon from "@mui/icons-material/School";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -21,14 +22,19 @@ import { useStudentStats } from "@/hooks/useStudentStats";
 
 import Box from "@mui/material/Box";
 
-interface SubjectStat { code: string; name: string; averageScore: number; assessmentCount: number; }
+interface SubjectStat { code: string; name: string; average: number; count: number; }
 
 export default function StudentStatsDashboard() {
   const [studentId, setStudentId] = useState("");
 
-  const { data: stats, isLoading, } = useStudentStats(studentId);
+  const { data: stats, isLoading, error, refetch } = useStudentStats(studentId);
 
   const typedStats = stats as { totalAssessments?: number; averagePercentage?: number; passRate?: number; trend?: string; trendPercentage?: number; subjectStats?: SubjectStat[]; classComparison?: { studentAverage: number; classAverage: number; position?: number; totalStudents?: number } } | null;
+
+  // INV-TRUTH-001: a failed statistics read is not a genuine zero-assessment,
+  // 0%-average student record.
+  if (studentId && !isLoading && error) return <ErrorState error={error}
+    title="Failed to load student statistics" retry={() => void refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -106,8 +112,8 @@ export default function StudentStatsDashboard() {
                       <TableRow key={subj.code}>
                         <TableCell sx={{ fontWeight: 500 }}>{subj.name}</TableCell>
                         <TableCell><Badge variant="outline">{subj.code}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{subj.assessmentCount}</TableCell>
-                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{subj.averageScore?.toFixed(1)}%</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{subj.count}</TableCell>
+                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{subj.average?.toFixed(1)}%</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

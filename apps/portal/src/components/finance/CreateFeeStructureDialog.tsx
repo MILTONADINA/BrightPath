@@ -29,10 +29,21 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateFeeStructure, useAcademicYearsDirect } from "@/hooks/useFees";
 import { Box } from "@mui/material";
+import { feeCurrencyUnitLabel, type FeeCurrencyResolution } from "@/lib/fee-currency";
+import { isExactMoneyInRange } from "@/lib/exact-money";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),
-  amount: z.string().min(1, "Amount is required"),
+  // INV-MONEY-002: the typed text IS the wire value. FinanceCreateFeeStructureDto
+  // .amount is @IsExactMoney, so validate the string here instead of coercing it
+  // through an IEEE float, which could post a silently rounded amount.
+  amount: z
+    .string()
+    .min(1, "Amount is required")
+    .refine((value) => isExactMoneyInRange(value, "0.01", "10000000"), {
+      message: "Enter an amount between 0.01 and 10,000,000 with at most 2 decimal places",
+    }),
   category: z.enum(["tuition", "boarding", "transport", "activity", "exam", "uniform", "books", "lunch", "miscellaneous"]),
   frequency: z.enum(["one_time", "per_term", "per_semester", "annual", "monthly"]),
   is_active: z.boolean().default(true),
@@ -43,15 +54,17 @@ type FeeStructureFormData = z.infer<typeof feeStructureSchema>;
 interface CreateFeeStructureDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  feeCurrency?: FeeCurrencyResolution;
 }
 
 export function CreateFeeStructureDialog({
   open,
   onOpenChange,
+  feeCurrency,
 }: CreateFeeStructureDialogProps) {
   const createFeeStructure = useCreateFeeStructure();
   const isCreating = createFeeStructure.isPending;
-  const { data: academicYears } = useAcademicYearsDirect();
+  const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYearsDirect();
 
   const form = useForm<FeeStructureFormData>({
     resolver: zodResolver(feeStructureSchema),
@@ -72,7 +85,7 @@ export function CreateFeeStructureDialog({
     await createFeeStructure.mutateAsync({
       academic_year_id: academicYearId,
       name: data.name,
-      amount: parseFloat(data.amount),
+      amount: data.amount,
       category: data.category,
       billing_frequency: data.frequency,
       is_mandatory: true,
@@ -81,6 +94,12 @@ export function CreateFeeStructureDialog({
     form.reset();
     onOpenChange(false);
   };
+
+  // INV-TRUTH-001: a rejected academic-year read is not an empty selector and
+  // must not leave an apparently operable create action that silently no-ops.
+  if (yearsError) return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent>
+    <ErrorState error={yearsError} title="Failed to load academic years" retry={() => void refetchYears()} />
+  </DialogContent></Dialog>;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -116,7 +135,8 @@ export function CreateFeeStructureDialog({
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount</FormLabel>
+                  {/* INV-MONEY-001: an amount input must name the tenant ledger unit, never imply a universal default. */}
+                  <FormLabel>Amount ({feeCurrencyUnitLabel(feeCurrency)})</FormLabel>
                   <FormControl>
                     <Input
                       type="number"

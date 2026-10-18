@@ -1,0 +1,361 @@
+import {
+  appendMpesaSubscriptionReservationHint,
+  MpesaSubscriptionDefinitiveRejection,
+  MpesaSubscriptionOutcomeUnknown,
+  MpesaSubscriptionRequestNotSentError,
+  normalizeMpesaSubscriptionPhone,
+  requestMpesaSubscriptionCollection,
+  resolveMpesaSubscriptionProviderConfig,
+} from './subscription-mpesa-provider.helper';
+
+const IDENTITY = {
+  paymentId: '33333333-3333-4333-8333-333333333333',
+  tenantId: '22222222-2222-4222-8222-222222222222',
+  invoiceId: '11111111-1111-4111-8111-111111111111',
+  localReference: 'mpesa-reservation:33333333-3333-4333-8333-333333333333',
+};
+const SECRET = 'webhook-test-secret';
+const CONFIG = {
+  consumerKey: 'consumer-key',
+  consumerSecret: 'consumer-secret',
+  passkey: 'passkey',
+  shortcode: '174379',
+  callbackUrl: `https://project.supabase.co/functions/v1/mpesa-webhook?s=${SECRET}`,
+  environment: 'sandbox' as const,
+};
+
+describe('subscription M-Pesa provider boundary', () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
+  it('fails closed unless every credential and the verified callback are explicit', () => {
+    const env = {
+      MPESA_CONSUMER_KEY: CONFIG.consumerKey,
+      MPESA_CONSUMER_SECRET: CONFIG.consumerSecret,
+      MPESA_PASSKEY: CONFIG.passkey,
+      MPESA_SHORTCODE: CONFIG.shortcode,
+      MPESA_CALLBACK_URL: CONFIG.callbackUrl,
+      MPESA_WEBHOOK_SECRET: SECRET,
+      MPESA_ENVIRONMENT: CONFIG.environment,
+    } as NodeJS.ProcessEnv;
+    expect(resolveMpesaSubscriptionProviderConfig(env)).toEqual(CONFIG);
+    expect(
+      resolveMpesaSubscriptionProviderConfig({
+        ...env,
+        MPESA_WEBHOOK_SECRET: 'different',
+      }),
+    ).toBeNull();
+    expect(
+      resolveMpesaSubscriptionProviderConfig({
+        ...env,
+        MPESA_ENVIRONMENT: undefined,
+      }),
+    ).toBeNull();
+  });
+
+  it.each([
+    'not a URL',
+    `http://project.supabase.co/functions/v1/mpesa-webhook?s=${SECRET}`,
+    `https://user:password@project.supabase.co/functions/v1/mpesa-webhook?s=${SECRET}`,
+    `https://project.supabase.co/functions/v1/other-webhook?s=${SECRET}`,
+  ])('rejects an unsafe or wrong callback target: %s', (callbackUrl) => {
+    expect(
+      resolveMpesaSubscriptionProviderConfig({
+        MPESA_CONSUMER_KEY: CONFIG.consumerKey,
+        MPESA_CONSUMER_SECRET: CONFIG.consumerSecret,
+        MPESA_PASSKEY: CONFIG.passkey,
+        MPESA_SHORTCODE: CONFIG.shortcode,
+        MPESA_CALLBACK_URL: callbackUrl,
+        MPESA_WEBHOOK_SECRET: SECRET,
+        MPESA_ENVIRONMENT: CONFIG.environment,
+      }),
+    ).toBeNull();
+  });
+
+  it.each([
+    { ok: false, json: async () => ({ access_token: 'not-authorized' }) },
+    { ok: true, json: async () => ({}) },
+    { ok: true, json: async () => ({ access_token: 123 }) },
+    {
+      ok: true,
+      json: async () => {
+        throw new SyntaxError('malformed token response');
+      },
+    },
+  ])(
+    'never dispatches a collection after failed OAuth admission (%#)',
+    async (response) => {
+      const send = jest.fn().mockResolvedValue(response);
+      global.fetch = send;
+      await expect(
+        requestMpesaSubscriptionCollection({
+          config: CONFIG,
+          identity: IDENTITY,
+          phoneNumber: '254712345678',
+          amount: 400,
+        }),
+      ).rejects.toBeInstanceOf(MpesaSubscriptionRequestNotSentError);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(String(send.mock.calls[0][0])).toContain('/oauth/v1/generate');
+    },
+  );
+
+  it.each([
+    null,
+    [],
+    'accepted',
+    {},
+    { ResponseCode: 0 },
+    { ResponseCode: '0', MerchantRequestID: 'merchant-1' },
+    {
+      ResponseCode: '0',
+      MerchantRequestID: 'merchant-1',
+      CheckoutRequestID: 'checkout-1',
+      CustomerMessage: 123,
+    },
+  ])(
+    'preserves an unknown outcome for malformed successful dispatch JSON (%#)',
+    async (payload) => {
+      const send = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'token' }),
+        })
+        .mockResolvedValueOnce({ ok: true, json: async () => payload });
+      global.fetch = send;
+      await expect(
+        requestMpesaSubscriptionCollection({
+          config: CONFIG,
+          identity: IDENTITY,
+          phoneNumber: '254712345678',
+          amount: 400,
+        }),
+      ).rejects.toBeInstanceOf(MpesaSubscriptionOutcomeUnknown);
+      expect(send).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it.each([false, true])(
+    'preserves an unknown outcome when dispatch JSON cannot be read (HTTP ok=%s)',
+    async (ok) => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'token' }),
+        })
+        .mockResolvedValueOnce({
+          ok,
+          json: async () => {
+            throw new SyntaxError('unreadable dispatch response');
+          },
+        });
+      await expect(
+        requestMpesaSubscriptionCollection({
+          config: CONFIG,
+          identity: IDENTITY,
+          phoneNumber: '254712345678',
+          amount: 400,
+        }),
+      ).rejects.toBeInstanceOf(MpesaSubscriptionOutcomeUnknown);
+    },
+  );
+
+  it('recognizes an explicit nonzero provider response as rejection, not success', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ access_token: 'token' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ResponseCode: '1',
+          ResponseDescription: 'Request rejected',
+        }),
+      });
+    await expect(
+      requestMpesaSubscriptionCollection({
+        config: CONFIG,
+        identity: IDENTITY,
+        phoneNumber: '254712345678',
+        amount: 400,
+      }),
+    ).rejects.toBeInstanceOf(MpesaSubscriptionDefinitiveRejection);
+  });
+
+  it.each([null, [], 'gateway failure'])(
+    'does not treat a malformed HTTP rejection as proof that no request was accepted (%#)',
+    async (payload) => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'token' }),
+        })
+        .mockResolvedValueOnce({ ok: false, json: async () => payload });
+      await expect(
+        requestMpesaSubscriptionCollection({
+          config: CONFIG,
+          identity: IDENTITY,
+          phoneNumber: '254712345678',
+          amount: 400,
+        }),
+      ).rejects.toBeInstanceOf(MpesaSubscriptionOutcomeUnknown);
+    },
+  );
+
+  it('normalizes accepted Kenyan spellings and preserves callback recovery identity', () => {
+    expect(normalizeMpesaSubscriptionPhone('0712345678')).toBe('254712345678');
+    expect(normalizeMpesaSubscriptionPhone('+254712345678')).toBe(
+      '254712345678',
+    );
+    const callback = new URL(
+      appendMpesaSubscriptionReservationHint(CONFIG.callbackUrl, IDENTITY),
+    );
+    expect(callback.searchParams.get('reservation')).toBe(
+      IDENTITY.localReference,
+    );
+    expect(callback.searchParams.get('reservation_id')).toBe(
+      IDENTITY.paymentId,
+    );
+    expect(callback.searchParams.get('reservation_tenant')).toBe(
+      IDENTITY.tenantId,
+    );
+  });
+
+  it('sends one exact whole-KES request with no browser-owned amount', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({
+          ResponseCode: '0',
+          MerchantRequestID: 'merchant-1',
+          CheckoutRequestID: 'checkout-1',
+          CustomerMessage: 'Prompt sent',
+        }),
+      });
+    global.fetch = fetchMock as typeof fetch;
+
+    await expect(
+      requestMpesaSubscriptionCollection({
+        config: CONFIG,
+        identity: IDENTITY,
+        phoneNumber: '254712345678',
+        amount: 400,
+      }),
+    ).resolves.toMatchObject({ CheckoutRequestID: 'checkout-1' });
+    const request = fetchMock.mock.calls[1][1];
+    const body = JSON.parse(request.body as string);
+    expect(body.Amount).toBe(400);
+    expect(body.PhoneNumber).toBe('254712345678');
+    expect(body.TransactionDesc).toBe('BrightPath subscription payment');
+    expect(new URL(body.CallBackURL).searchParams.get('reservation_id')).toBe(
+      IDENTITY.paymentId,
+    );
+  });
+
+  it('separates pre-send failure, definitive rejection and ambiguous dispatch', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('token network'));
+    await expect(
+      requestMpesaSubscriptionCollection({
+        config: CONFIG,
+        identity: IDENTITY,
+        phoneNumber: '254712345678',
+        amount: 400,
+      }),
+    ).rejects.toBeInstanceOf(MpesaSubscriptionRequestNotSentError);
+
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: jest.fn().mockResolvedValue({
+          errorCode: '400.002.02',
+          errorMessage: 'Bad request',
+        }),
+      });
+    await expect(
+      requestMpesaSubscriptionCollection({
+        config: CONFIG,
+        identity: IDENTITY,
+        phoneNumber: '254712345678',
+        amount: 400,
+      }),
+    ).rejects.toBeInstanceOf(MpesaSubscriptionDefinitiveRejection);
+
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: jest.fn().mockResolvedValue({}),
+      });
+    await expect(
+      requestMpesaSubscriptionCollection({
+        config: CONFIG,
+        identity: IDENTITY,
+        phoneNumber: '254712345678',
+        amount: 400,
+      }),
+    ).rejects.toBeInstanceOf(MpesaSubscriptionOutcomeUnknown);
+
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+      })
+      .mockRejectedValueOnce(new Error('timeout after send'));
+    await expect(
+      requestMpesaSubscriptionCollection({
+        config: CONFIG,
+        identity: IDENTITY,
+        phoneNumber: '254712345678',
+        amount: 400,
+      }),
+    ).rejects.toBeInstanceOf(MpesaSubscriptionOutcomeUnknown);
+  });
+
+  it('treats malformed 2xx provider objects as ambiguous, never rejected', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ ResponseCode: '1' }),
+      });
+
+    await expect(
+      requestMpesaSubscriptionCollection({
+        config: CONFIG,
+        identity: IDENTITY,
+        phoneNumber: '254712345678',
+        amount: 400,
+      }),
+    ).rejects.toBeInstanceOf(MpesaSubscriptionOutcomeUnknown);
+  });
+});

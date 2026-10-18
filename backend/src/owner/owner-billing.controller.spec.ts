@@ -22,12 +22,17 @@ describe('OwnerBilling', () => {
       findFirst: jest.Mock;
       findMany: jest.Mock;
     };
+    user_roles: { findFirst: jest.Mock };
     profiles: { findMany: jest.Mock };
     organizations: { findMany: jest.Mock };
-    tenants: { findFirst: jest.Mock };
+    tenants: { findFirst: jest.Mock; findUnique: jest.Mock };
     subscription_invoices: { create: jest.Mock; findFirst: jest.Mock };
     plan_instances: { findFirst: jest.Mock; findMany: jest.Mock };
-    plan_definitions: { findUnique: jest.Mock; findMany: jest.Mock };
+    plan_definitions: {
+      findFirst: jest.Mock;
+      findUnique: jest.Mock;
+      findMany: jest.Mock;
+    };
     $executeRaw: jest.Mock;
     $queryRaw: jest.Mock;
     $transaction: jest.Mock;
@@ -46,12 +51,28 @@ describe('OwnerBilling', () => {
         findFirst: jest.fn(),
         findMany: jest.fn(),
       },
+      user_roles: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'source-principal-role',
+          role: 'principal',
+          organization_id: null,
+        }),
+      },
       profiles: { findMany: jest.fn() },
       organizations: { findMany: jest.fn() },
-      tenants: { findFirst: jest.fn() },
+      // Billing periods are TENANT-LOCAL calendar months (INV-TIME-001), so the
+      // zone lookup must be mocked with a real IANA zone — never left absent.
+      tenants: {
+        findFirst: jest.fn(),
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
       plan_instances: { findFirst: jest.fn(), findMany: jest.fn() },
-      plan_definitions: { findUnique: jest.fn(), findMany: jest.fn() },
+      plan_definitions: {
+        findFirst: jest.fn(),
+        findUnique: jest.fn(),
+        findMany: jest.fn(),
+      },
       // Invoice generation serializes find-then-create in an advisory-locked tx;
       // the tx client IS this mock so per-model assertions hold.
       $executeRaw: jest.fn().mockResolvedValue(0),
@@ -138,6 +159,7 @@ describe('OwnerBilling', () => {
         id: 'school-1',
         principal_id: 'prof-old',
       });
+      prisma.staff.findFirst.mockResolvedValue({ user_id: 'u-old' });
       const activeMembers = new Set(['u-old', 'u-new']);
       prisma.$queryRaw.mockImplementation(
         async (query: { values: unknown[] }) => {
@@ -169,6 +191,14 @@ describe('OwnerBilling', () => {
           }),
         }),
       );
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          OR: [{ profile_id: 'prof-old' }, { user_id: 'prof-old' }],
+        },
+        select: { user_id: true },
+      });
       expect(
         prisma.$queryRaw.mock.calls.map(([query]) => query.values),
       ).toEqual([
@@ -385,7 +415,7 @@ describe('OwnerBilling', () => {
         billing_cycle: 'monthly',
         plan_definition_id: 'pd-1',
       });
-      prisma.plan_definitions.findUnique.mockResolvedValue({
+      prisma.plan_definitions.findFirst.mockResolvedValue({
         monthly_price: '50',
         yearly_price: '500',
       });

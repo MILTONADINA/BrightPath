@@ -5,7 +5,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [] }),
+    get: vi.fn().mockResolvedValue({
+      data: { data: [], meta: { hasMore: false, page: 1, limit: 100, total: 0 } },
+    }),
     post: vi.fn().mockResolvedValue({ data: {} }),
     patch: vi.fn().mockResolvedValue({ data: {} }),
     delete: vi.fn().mockResolvedValue({ data: undefined }),
@@ -18,6 +20,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
 import {
+  fetchAttendanceRecordRows,
   useAttendanceRecords,
   useStudentAttendanceStats,
   useClassAttendanceStats,
@@ -27,6 +30,7 @@ import {
   useUpdateAttendance,
   useDeleteAttendance,
 } from '@/hooks/queries/useAttendance';
+import { backendApi } from '@/lib/backend-api';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -34,6 +38,25 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useAttendance hooks', () => {
+  it('materializes every authoritative attendance page', async () => {
+    vi.mocked(backendApi.get)
+      .mockResolvedValueOnce({
+        data: { data: [{ id: 'r1' }], meta: { hasMore: true, page: 1, limit: 100, total: 2 } },
+      } as never)
+      .mockResolvedValueOnce({
+        data: { data: [{ id: 'r2' }], meta: { hasMore: false, page: 2, limit: 100, total: 2 } },
+      } as never);
+    await expect(fetchAttendanceRecordRows({ classId: 'class-1' })).resolves.toEqual([
+      { id: 'r1' },
+      { id: 'r2' },
+    ]);
+    expect(backendApi.get).toHaveBeenNthCalledWith(1, '/attendance/records', {
+      params: { class_id: 'class-1', page: 1, limit: 100 },
+    });
+    expect(backendApi.get).toHaveBeenNthCalledWith(2, '/attendance/records', {
+      params: { class_id: 'class-1', page: 2, limit: 100 },
+    });
+  });
   it('useAttendanceRecords returns result', () => {
     const { result } = renderHook(() => useAttendanceRecords(), { wrapper });
     expect(result.current).toBeDefined();

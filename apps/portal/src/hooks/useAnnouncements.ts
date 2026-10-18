@@ -232,6 +232,7 @@ export function useAnnouncements(
         },
         isLoading: query.isLoading,
         error: query.error,
+        refetch: query.refetch,
         createAnnouncement: createMutation.mutate,
         updateAnnouncement: updateMutation.mutate,
         deleteAnnouncement: deleteMutation.mutate,

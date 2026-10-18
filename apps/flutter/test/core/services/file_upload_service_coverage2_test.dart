@@ -102,6 +102,8 @@ void main() {
       apiClient: api,
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-test',
+      currentUserId: () => 'user-test',
       outbox: FileUploadOutbox(directory: () async => outboxDirectory),
     );
     return (service: service, api: api, queue: queue);

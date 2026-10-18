@@ -284,6 +284,8 @@ export const ROLE_HIERARCHY: Record<string, number> = {
 export const ROLE_ALIASES: Record<string, AppRole> = {
   school_admin: APP_ROLES.ADMIN,
   school_owner: APP_ROLES.OWNER,
+  // Institution-specific CFO title; permissions are the canonical bursar set.
+  university_bursar: APP_ROLES.BURSAR,
   finance_officer: APP_ROLES.FINANCE,
   accountant: APP_ROLES.FINANCE,
   head_of_department: APP_ROLES.HOD,
@@ -292,6 +294,62 @@ export const ROLE_ALIASES: Record<string, AppRole> = {
   headmistress: APP_ROLES.PRINCIPAL,
   head_teacher: APP_ROLES.PRINCIPAL,
 };
+
+/**
+ * Role IMPLICATIONS — an explicit "is-a" relation between two DISTINCT
+ * canonical roles. NOT an alias (both roles keep their own identity, so a
+ * route may still require the specific role) and NOT the numeric
+ * ROLE_HIERARCHY (a level is a ranking, never a capability grant).
+ *
+ * `class_teacher` (form teacher) IS a teacher who additionally owns a class.
+ * The portal capability map grants it the FULL teacher route/action set plus
+ * class management (useCapabilities/roles-extended.ts), and it is an
+ * independently assignable canonical role that ROLE_ALIASES deliberately does
+ * NOT fold into `teacher` — several routes admit CLASS_TEACHER specifically
+ * (assessments-read, offline-preload, misc-guardian-verify). Without this
+ * relation a standalone class_teacher is 403'd by every one of the ~450
+ * `@Roles(UserRole.TEACHER, ...)` sites, so advertised workflows such as
+ * `message_parents` (GET /teacher/parents + POST /communication/messages)
+ * are unusable.
+ *
+ * Keep this map tiny, explicit and acyclic. Every entry widens real access,
+ * so add one only when the implied role is a strict capability subset of the
+ * implying role.
+ */
+export const ROLE_IMPLICATIONS: Readonly<
+  Partial<Record<AppRole, readonly AppRole[]>>
+> = {
+  [APP_ROLES.CLASS_TEACHER]: [APP_ROLES.TEACHER],
+};
+
+/**
+ * Expand a set of ASSIGNED canonical roles with everything those roles imply.
+ *
+ * Used for ROUTE authorization only. The assigned set is kept separately so
+ * per-role policy tables (e.g. `communication_role_permissions`) still
+ * evaluate the roles a tenant actually granted — an implied role must never
+ * become a loophole around an explicit per-role deny.
+ *
+ * Order-stable (assigned roles first) and de-duplicated. Resolves chains via
+ * a worklist so a future multi-level entry cannot silently half-apply.
+ */
+export function expandRoleImplications(roles: readonly AppRole[]): AppRole[] {
+  const expanded: AppRole[] = [];
+  const seen = new Set<AppRole>();
+  const queue: AppRole[] = [...roles];
+
+  while (queue.length > 0) {
+    const role = queue.shift() as AppRole;
+    if (seen.has(role)) continue;
+    seen.add(role);
+    expanded.push(role);
+    for (const implied of ROLE_IMPLICATIONS[role] ?? []) {
+      if (!seen.has(implied)) queue.push(implied);
+    }
+  }
+
+  return expanded;
+}
 
 /**
  * Normalize a role string to its canonical form

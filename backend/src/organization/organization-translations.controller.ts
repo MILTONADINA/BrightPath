@@ -22,6 +22,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { CreateTranslationDto } from './dto/create-translation.dto';
 import { UpdateTranslationDto } from './dto/update-translation.dto';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
 
 const WRITE_ROLES = [
   UserRole.ADMIN,
@@ -37,7 +38,7 @@ const WRITE_ROLES = [
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
 @Controller('organization')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, OrganizationTenantRootGuard)
 export class OrganizationTranslationsController {
   constructor(private readonly service: OrganizationTranslationsWriteService) {}
 

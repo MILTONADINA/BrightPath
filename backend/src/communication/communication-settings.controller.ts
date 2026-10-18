@@ -7,14 +7,17 @@ import { UpdateCommunicationSettingsDto } from './dto/comm-settings.dto';
 import { UpsertRolePermissionDto } from './dto/comm-role-permission.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import {
   COMM_ADMIN_ROLES,
   commTenantOrThrow,
   auditComm,
 } from './comm-admin.access';
+
+type CommunicationSettingsRequest = Request & RoleScopedRequest;
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -30,7 +33,11 @@ export class CommunicationSettingsController {
   @Get('settings')
   @Roles(...COMM_ADMIN_ROLES)
   @ApiOperation({ summary: 'Get aggregated communication settings' })
-  getSettings(@Req() req: Request) {
+  getSettings(@Req() req: CommunicationSettingsRequest) {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required to administer communication settings',
+    );
     return this.settings.getSettings(commTenantOrThrow(req));
   }
 
@@ -48,8 +55,12 @@ export class CommunicationSettingsController {
   @ApiOperation({ summary: 'Update communication settings (partial)' })
   saveSettings(
     @Body() dto: UpdateCommunicationSettingsDto,
-    @Req() req: Request,
+    @Req() req: CommunicationSettingsRequest,
   ) {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required to administer communication settings',
+    );
     const tenantId = commTenantOrThrow(req);
     auditComm(
       this.auditService,
@@ -64,14 +75,25 @@ export class CommunicationSettingsController {
   @Get('permissions')
   @Roles(...COMM_ADMIN_ROLES)
   @ApiOperation({ summary: 'List per-role communication permissions' })
-  listPermissions(@Req() req: Request) {
+  listPermissions(@Req() req: CommunicationSettingsRequest) {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required to administer communication permissions',
+    );
     return this.permissions.list(commTenantOrThrow(req));
   }
 
   @Post('permissions')
   @Roles(...COMM_ADMIN_ROLES)
   @ApiOperation({ summary: 'Upsert a per-(role, channel) permission' })
-  upsertPermission(@Body() dto: UpsertRolePermissionDto, @Req() req: Request) {
+  upsertPermission(
+    @Body() dto: UpsertRolePermissionDto,
+    @Req() req: CommunicationSettingsRequest,
+  ) {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required to administer communication permissions',
+    );
     const tenantId = commTenantOrThrow(req);
     auditComm(
       this.auditService,

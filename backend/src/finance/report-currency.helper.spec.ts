@@ -3,6 +3,7 @@ import {
   toReportRow,
   LedgerGroup,
 } from './report-currency.helper';
+import { Prisma } from '@prisma/client';
 import { DEFAULT_CURRENCY } from './currency-default';
 
 const g = (
@@ -50,7 +51,7 @@ describe('foldLedgerGroups', () => {
     ]);
     expect(f.mixedCurrency).toBe(true);
     expect(f.currency).not.toBe('USD');
-    expect(f.currency).toBe(DEFAULT_CURRENCY);
+    expect(f.currency).toBeNull();
   });
 
   it('flags a term whose invoices span two currencies', () => {
@@ -68,14 +69,18 @@ describe('foldLedgerGroups', () => {
     expect(f.collectionRate).toBe('0.0');
   });
 
+  it('uses the caller-resolved tenant currency for an empty term', () => {
+    expect(foldLedgerGroups([], 'NGN').currency).toBe('NGN');
+  });
+
   it('still folds the status totals it replaced', () => {
     const f = foldLedgerGroups([
       g('paid', 'KES', 300, 300, 3),
       g('overdue', 'KES', 200, 50, 2),
       g('pending', 'KES', 500, 0, 5),
     ]);
-    expect(f.totalExpected).toBe(1000);
-    expect(f.totalCollected).toBe(350);
+    expect(f.totalExpected).toBe('1000.00');
+    expect(f.totalCollected).toBe('350.00');
     expect(f.paidCount).toBe(3);
     expect(f.overdueCount).toBe(2);
     expect(f.pendingCount).toBe(5);
@@ -118,10 +123,12 @@ describe('toReportRow', () => {
 
   it('sends amount_paid — the key the portal reads', () => {
     const row = toReportRow(inv);
-    expect(row.amount_paid).toBe(250);
+    expect(row.amount_paid).toBe('250.00');
     // The portal's Outstanding is total - amount_paid; when this key was
     // missing the export overstated every row by the amount already paid.
-    expect(row.total_amount - row.amount_paid).toBe(750);
+    expect(
+      new Prisma.Decimal(row.total_amount).minus(row.amount_paid).toFixed(2),
+    ).toBe('750.00');
   });
 
   it('sends a flat student_name rather than a nested profiles object', () => {

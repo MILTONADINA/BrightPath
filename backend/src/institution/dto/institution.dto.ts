@@ -371,7 +371,21 @@ export class UpdateKCPEProgressDto {
   is_complete?: boolean;
 }
 
+export class KCPEStatsQueryDto {
+  @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
+  @IsUUID()
+  @IsOptional()
+  student_id?: string;
+}
+
 export class RecordReadingAssessmentDto {
+  @ApiProperty({
+    description: 'Client-generated replay identifier',
+    format: 'uuid',
+  })
+  @IsUUID()
+  id!: string;
+
   @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
@@ -515,6 +529,9 @@ export class CreateCareerActivityDto {
   @ApiPropertyOptional({ description: 'Maximum participants' })
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: career_exploration_activities.
+  // max_participants is int4, so reject overflow before the create call.
+  @Max(100_000)
   @IsOptional()
   max_participants?: number;
 }
@@ -702,6 +719,13 @@ export class AppointPrefectDto {
 }
 
 export class CreateUniversityApplicationDto {
+  @ApiProperty({
+    description: 'Client-generated replay identifier',
+    format: 'uuid',
+  })
+  @IsUUID()
+  id!: string;
+
   @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
@@ -818,6 +842,13 @@ export class CreateCareerAssessmentDto {
 }
 
 export class AssignPrefectDutyDto {
+  @ApiProperty({
+    description: 'Client-generated replay identifier',
+    format: 'uuid',
+  })
+  @IsUUID()
+  id!: string;
+
   @ApiProperty({ description: 'Prefect identifier', format: 'uuid' })
   @IsUUID()
   prefect_id!: string;

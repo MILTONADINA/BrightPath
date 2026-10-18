@@ -24,6 +24,7 @@ describe('AuthSessionController', () => {
 
   // user_id/tenant_id come from the JWT; ip from forwarded headers / socket.
   const req = {
+    organizationScope: { tenantWide: true, organizationIds: [] },
     user: { sub: 'u-1', tenant_id: 't-1' },
     headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' },
     socket: { remoteAddress: '10.0.0.9' },
@@ -105,6 +106,22 @@ describe('AuthSessionController', () => {
   });
 
   describe('updateSessionSettings', () => {
+    it('rejects a school-scoped administrator before the tenant-wide write', async () => {
+      await expect(
+        controller.updateSessionSettings(
+          {
+            ...req,
+            organizationScope: {
+              tenantWide: false,
+              organizationIds: ['school-a'],
+            },
+          } as never,
+          { sessionTimeoutMinutes: 30 } as never,
+        ),
+      ).rejects.toThrow('Tenant-wide authority is required');
+      expect(prisma.tenant_settings.upsert).not.toHaveBeenCalled();
+    });
+
     it('upserts settings against the REAL tenant_settings columns after confirming tenant ownership', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
       prisma.tenant_settings.upsert.mockResolvedValue({ id: 'ts-1' });

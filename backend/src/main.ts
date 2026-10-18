@@ -21,7 +21,10 @@ async function bootstrap() {
   // Ensure onModuleDestroy hooks fire on SIGTERM/SIGINT (container stop/redeploy)
   app.enableShutdownHooks();
 
-  configureApp(app);
+  // Only this non-serving entry may authorize the offline OpenAPI export path.
+  // The Vercel handler never passes this capability, so a deployed environment
+  // variable cannot expose the unreleased development contract.
+  configureApp(app, { allowSwaggerExport: true });
 
   // SWAGGER_EXPORT mode writes openapi.json inside configureApp() and has no
   // reason to serve traffic. It used to fall through to app.listen() and run

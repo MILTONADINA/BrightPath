@@ -52,6 +52,8 @@ export function QuickActionsCard({
                 variant="outline"
                 sx={{ height: 'auto', flexDirection: 'column', alignItems: 'flex-start', p: { xs: 3, sm: 2.5, md: 2 }, minHeight: { xs: 120, sm: 110, md: 100 } }}
                 onClick={action.onClick}
+                disabled={!action.onClick}
+                title={action.onClick ? undefined : `${action.label} is not available from this dashboard yet`}
               >
                 <Box sx={{ mb: { xs: 1.5, sm: 1.25, md: 1 }, color: action.color }}>
                   <Icon sx={{ height: { xs: 32, sm: 28, md: 24, lg: 20 }, width: { xs: 32, sm: 28, md: 24, lg: 20 } }} />

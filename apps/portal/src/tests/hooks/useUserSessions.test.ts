@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -40,6 +40,8 @@ vi.mock('@/lib/authorization/checkPermissions', () => ({
 vi.mock('@/lib/audit/auditLogger', () => ({
   logAuditEvent: vi.fn().mockResolvedValue(undefined),
 }));
+
+import { fetchActiveUserSessions } from '@/lib/api/sessions';
 
 import { useUserSessions } from '@/hooks/useUserSessions';
 
@@ -97,4 +99,12 @@ describe('useUserSessions', () => {
       expect(mocks.revokeAllUserSessions).not.toHaveBeenCalled();
     });
   });
+});
+
+it('exposes the session query error to the page', async () => {
+  const failure = new Error('Session read failed');
+  vi.mocked(fetchActiveUserSessions).mockRejectedValueOnce(failure);
+  const { result } = renderHook(() => useUserSessions(), { wrapper });
+  await waitFor(() => expect(result.current.error).toBe(failure));
+  expect(result.current.sessions).toBeUndefined();
 });

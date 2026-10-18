@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -25,8 +25,24 @@ vi.mock('@/lib/api/data-ops', () => ({
   exportTenantBackup: (...a: unknown[]) => exportTenantBackup(...a),
 }));
 
+const wire = vi.hoisted(() => ({
+  lastBackupAt: null as string | null,
+  savedFrequency: null as { frequency?: string } | null,
+}));
+
 vi.mock('@/lib/api/settings', () => ({
-  upsertSystemSetting: vi.fn()
+  upsertSystemSetting: vi.fn(),
+  // The READ half. Without it the frequency select was a write-only sink.
+  fetchSystemSetting: vi.fn(async () => wire.savedFrequency),
+}));
+
+vi.mock('@/lib/api/backup', () => ({
+  fetchBackupStatus: vi.fn(async () => ({
+    lastBackupAt: wire.lastBackupAt,
+    estimatedSize: '1 MB',
+    tablesIncluded: [],
+    tenantId: 't1',
+  })),
 }));
 
 vi.mock('@/lib/api/profile', () => ({
@@ -95,5 +111,38 @@ describe('BackupSettings', () => {
 
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('Export failed: boom'));
     expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  /**
+   * "Last Backup" was the literal string "Never" — on a card whose own Export
+   * button writes a backup, beside a /backup/status endpoint that has always
+   * returned the real timestamp, and while the sibling platform console read it
+   * correctly. An admin who had exported that morning was told it had never
+   * happened.
+   */
+  it('REGRESSION: shows the real last-backup time, not the literal "Never"', async () => {
+    wire.lastBackupAt = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    const { findByText, queryByText } = wrap(<BackupSettings />);
+    expect(await findByText(/hours ago/)).toBeTruthy();
+    expect(queryByText('Never')).toBeNull();
+  });
+
+  it('still says Never when no backup has ever been taken', async () => {
+    wire.lastBackupAt = null;
+    const { findByText } = wrap(<BackupSettings />);
+    expect(await findByText('Never')).toBeTruthy();
+  });
+
+  /**
+   * Only the WRITE half of `backup_frequency` existed, so the select always
+   * reopened on its hardcoded "weekly" — a tenant that had chosen Daily was
+   * shown Weekly on every visit.
+   */
+  it('REGRESSION: hydrates the frequency select from the stored setting', async () => {
+    wire.savedFrequency = { frequency: 'daily' };
+    const { container } = wrap(<BackupSettings />);
+    await waitFor(() =>
+      expect(container.querySelector('[data-value="daily"], [value="daily"]')).toBeTruthy(),
+    );
   });
 });

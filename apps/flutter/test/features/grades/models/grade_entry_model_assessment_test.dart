@@ -7,7 +7,7 @@ void main() {
       final json = {
         'id': 'assess-1',
         'name': 'Mid-Term Exam',
-        'max_marks': 100.0,
+        'max_marks': 100,
         'type': 'exam',
         'subject_name': 'Mathematics',
       };
@@ -19,17 +19,20 @@ void main() {
       expect(info.subjectName, 'Mathematics');
     });
 
-    test('fromJson defaults maxMarks to 100 when absent', () {
+    test('fromJson rejects missing maxMarks instead of inventing 100', () {
       final json = {'id': 'assess-2', 'name': 'Quiz'};
-      final info = AssessmentInfo.fromJson(json);
-      expect(info.maxMarks, 100.0);
+      expect(() => AssessmentInfo.fromJson(json), throwsFormatException);
     });
 
-    test('fromJson defaults id and name to empty string when absent', () {
-      final json = <String, dynamic>{};
-      final info = AssessmentInfo.fromJson(json);
-      expect(info.id, '');
-      expect(info.name, '');
+    test('fromJson rejects missing id and name', () {
+      expect(
+        () => AssessmentInfo.fromJson({'name': 'Quiz', 'max_marks': 20}),
+        throwsFormatException,
+      );
+      expect(
+        () => AssessmentInfo.fromJson({'id': 'a1', 'max_marks': 20}),
+        throwsFormatException,
+      );
     });
 
     test('fromJson sets optional type and subjectName null when absent', () {

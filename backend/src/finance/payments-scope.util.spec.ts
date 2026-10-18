@@ -1,37 +1,70 @@
 import { buildCreatedAtRange, csv } from './payments-scope.util';
 
 describe('buildCreatedAtRange', () => {
-  it('returns undefined when no bounds are supplied', () => {
-    expect(buildCreatedAtRange()).toBeUndefined();
+  const prisma = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
+  };
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('returns undefined when no bounds are supplied', async () => {
+    await expect(
+      buildCreatedAtRange(prisma as never, 'tenant-a'),
+    ).resolves.toBeUndefined();
+    expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
   });
 
-  it('extends a date-only end_date to end-of-day so the final day is INCLUDED', () => {
-    // Locks the @db.Timestamptz off-by-one: `new Date("2026-03-31")` is UTC
-    // midnight, which drops every payment made on 2026-03-31 after 00:00:00.
-    const range = buildCreatedAtRange('2026-03-01', '2026-03-31')!;
-    const lte = range.lte as Date;
-    expect(lte.getUTCFullYear()).toBe(2026);
-    expect(lte.getUTCMonth()).toBe(2); // March (0-indexed)
-    expect(lte.getUTCDate()).toBe(31);
-    expect(lte.getUTCHours()).toBe(23);
-    expect(lte.getUTCMinutes()).toBe(59);
-    expect(lte.getUTCSeconds()).toBe(59);
-    expect(lte.getUTCMilliseconds()).toBe(999);
-    // A payment at 14:30Z on the final day now falls inside the range.
-    const finalDayPayment = new Date('2026-03-31T14:30:00Z');
-    expect(finalDayPayment.getTime()).toBeLessThanOrEqual(lte.getTime());
-    // Lower bound left untouched.
-    expect((range.gte as Date).getTime()).toBe(
-      new Date('2026-03-01').getTime(),
-    );
+  it('maps inclusive date-only bounds through the tenant calendar', async () => {
+    const range = (await buildCreatedAtRange(
+      prisma as never,
+      'tenant-a',
+      '2026-03-01',
+      '2026-03-31',
+    ))!;
+
+    // Nairobi is UTC+3: local March begins at 21:00Z on February 28, and the
+    // inclusive final day is represented by a half-open next-midnight bound.
+    expect((range.gte as Date).toISOString()).toBe('2026-02-28T21:00:00.000Z');
+    expect((range.lt as Date).toISOString()).toBe('2026-03-31T21:00:00.000Z');
+    expect(range.lte).toBeUndefined();
   });
 
-  it('leaves an end_date that already carries a time component untouched', () => {
-    const range = buildCreatedAtRange(undefined, '2026-03-31T09:00:00Z')!;
+  it('leaves an end_date that already carries a time component untouched', async () => {
+    const range = (await buildCreatedAtRange(
+      prisma as never,
+      'tenant-a',
+      undefined,
+      '2026-03-31T09:00:00Z',
+    ))!;
     expect((range.lte as Date).getTime()).toBe(
       new Date('2026-03-31T09:00:00Z').getTime(),
     );
     expect(range.gte).toBeUndefined();
+    expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('rejects reversed date-only bounds instead of reporting a genuine empty cohort', async () => {
+    await expect(
+      buildCreatedAtRange(
+        prisma as never,
+        'tenant-a',
+        '2026-03-31',
+        '2026-03-01',
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('compares qualified instants, not their misleading lexical order', async () => {
+    await expect(
+      buildCreatedAtRange(
+        prisma as never,
+        'tenant-a',
+        '2026-03-01T23:30:00-02:00',
+        '2026-03-02T01:00:00Z',
+      ),
+    ).rejects.toMatchObject({ status: 400 });
   });
 });
 

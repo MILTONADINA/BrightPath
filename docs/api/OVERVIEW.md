@@ -1,53 +1,58 @@
 # API Overview
 
+> **Release state:** ADR-007 is Proposed and no production profile is approved.
+> Every hosted Supabase Edge entrypoint is source-contained at `503`; deployment
+> remains `FIXED_NOT_LIVE` under `docs/OWNER_ACTIONS.md`. Names and target flows
+> below describe source capabilities, not active operations.
+
 ## API Architecture
 
-BrightPath uses Supabase as the primary API layer:
+BrightPath uses the versioned NestJS API as the sole client control and
+business-record boundary. Supabase is server-side identity, PostgreSQL, Storage,
+and Edge infrastructure; it is not a client business API.
 
 | Type | Use Case |
 |------|----------|
-| Supabase REST | Standard CRUD operations |
-| Supabase Realtime | Live data subscriptions |
-| Edge Functions | Payment processing, 2FA, external APIs |
+| NestJS REST + generated clients | Validated, authorized, tenant-scoped business reads and effects |
+| Durable NestJS event feed + REST catch-up | Realtime hints that remain recoverable and reauthorized |
+| Backend-issued Storage capability | Exact short-lived byte transfer only; NestJS reserves and confirms |
+| Server-side provider integrations | Payments, identity, messaging, reports, and webhook processing |
 
 ---
 
-## Authentication
+## Authentication and Authorization
 
-All API requests require authentication via JWT:
+Portal/PWA and Flutter use different credential intake boundaries but converge
+on one server-validated principal:
 
-```typescript
-// Supabase client automatically handles auth
-const { data } = await supabase
-  .from('students')
-  .select('*');
+- Portal/PWA uses the same-origin ADR-005 BFF. Browser JavaScript receives no
+  provider token; the opaque HttpOnly cookie and session-bound CSRF contract
+  protect requests.
+- Flutter/authorized non-browser clients may use Supabase Auth for identity
+  lifecycle and send a short-lived Bearer token only to NestJS.
+- NestJS rejects cookie-plus-Bearer ambiguity and revalidates current user,
+  session, tenant, organization, role, subscription, MFA, and revocation state.
 
-// Headers sent automatically:
-// Authorization: Bearer <JWT>
-// apikey: <ANON_KEY>
-```
+The current portal-persisted Supabase browser session is a migration
+non-conformance and release blocker, not an approved alternative.
 
 ---
 
 ## Request Format
 
-### Query Parameters
+### Generated Client Example
 
 ```typescript
-// Filtering
-.eq('status', 'active')
-.gte('created_at', '2024-01-01')
+import { api } from '@brightpath/shared/api';
 
-// Pagination
-.range(0, 9)  // First 10 items
-.limit(50)
-
-// Ordering
-.order('created_at', { ascending: false })
-
-// Relations
-.select('*, classes(*)')
+const response = await api.get('/students', {
+  params: { limit: 25, after: cursor, status: 'active' },
+});
 ```
+
+Filtering, pagination, sorting, DTO validation, and authorization are defined by
+the committed OpenAPI contract. Client code must not express them as PostgREST
+chains, database RPC, Edge Function invocation, or direct Realtime subscription.
 
 ---
 
@@ -57,8 +62,9 @@ const { data } = await supabase
 
 ```json
 {
+  "success": true,
   "data": [...],
-  "error": null
+  "meta": { "has_more": false, "next_cursor": null }
 }
 ```
 
@@ -66,11 +72,11 @@ const { data } = await supabase
 
 ```json
 {
-  "data": null,
+  "success": false,
   "error": {
-    "code": "PGRST116",
-    "message": "No rows found",
-    "details": null
+    "code": "STUDENT.NOT_FOUND",
+    "message": "Student was not found.",
+    "status": 404
   }
 }
 ```
@@ -79,12 +85,9 @@ const { data } = await supabase
 
 ## Common Error Codes
 
-| Code | HTTP | Meaning |
-|------|------|---------|
-| `PGRST116` | 406 | No rows found |
-| `42501` | 403 | RLS policy violation |
-| `23505` | 409 | Unique constraint violation |
-| `23503` | 409 | Foreign key violation |
+Clients consume the stable domain error taxonomy published through OpenAPI;
+raw PostgreSQL/PostgREST/provider errors must not cross the NestJS boundary.
+See [Security Specification](../architecture/specs/SECURITY_SPEC.md#4-error-code-taxonomy).
 
 ---
 
@@ -94,16 +97,17 @@ const { data } = await supabase
 |----------|-------|
 | Authentication | 5 req / 15 min per IP |
 | Standard queries | 100 req / min per user |
-| Edge Functions | 50 req / min per user |
+| Hosted Edge Functions | unavailable (`503`) while no profile is approved |
 
 ---
 
 ## Edge Functions
 
-See [WEBHOOKS.md](WEBHOOKS.md) for payment endpoints.
-
-| Function | Method | Purpose |
-|----------|--------|---------|
-| `initiate-mpesa-payment` | POST | Start M-Pesa STK push |
-| `stripe-webhook` | POST | Handle Stripe events |
-| `verify-totp` | POST | Verify 2FA code |
+Edge Functions are candidate server-side provider adapters, not an alternate
+client API and not presently approved operations. Browser and Flutter business
+flows target the corresponding NestJS route; every hosted Edge request remains
+denied until the future ADR-007 envelope and an owner-approved profile admit the
+exact operation. See [WEBHOOKS.md](WEBHOOKS.md) for the future provider-facing
+contract. Function names in prose or source are not a release catalogue or
+allowlist; an identity absent from the current 67-entrypoint source inventory is
+an orphan candidate to disable/delete, never implied authority.

@@ -104,9 +104,9 @@ export async function publishExamSession(id: string) {
     return updateExamSession(id, { status: 'published' });
 }
 
-export async function fetchExamSessions(organizationId?: string, academicYearId?: string) {
+export async function fetchExamSessions(academicYearId?: string) {
     const response = await backendApi.get('/exams/sessions', {
-        params: { organization_id: organizationId, academic_year_id: academicYearId }
+        params: { academic_year_id: academicYearId }
     });
     return response.data;
 }

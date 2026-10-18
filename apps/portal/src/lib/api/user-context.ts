@@ -6,7 +6,7 @@
  * Profile data is fetched from backend API.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from './backendApi';
 
 export interface UserProfile {

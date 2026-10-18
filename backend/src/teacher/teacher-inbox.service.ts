@@ -1,4 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
+import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../common/materialization-limit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface TeacherInboxMessage {
@@ -20,8 +28,18 @@ export interface SentNotificationItem {
   status: 'sent' | 'delivered' | 'failed';
 }
 
+interface SentRecipientRow {
+  id: string;
+  recipient_id: string;
+  read_at: Date | null;
+  users: { first_name: string; last_name: string } | null;
+  messages: { subject: string; sent_at: Date };
+}
+
 const clampLimit = (limit?: number): number =>
   Math.min(100, Math.max(1, Math.trunc(limit ?? 20) || 20));
+
+const SENT_HISTORY_PAGE_SIZE = 500;
 
 const fullName = (
   u?: { first_name: string; last_name: string } | null,
@@ -86,38 +104,56 @@ export class TeacherInboxService {
   async sentNotifications(userId: string): Promise<SentNotificationItem[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    const messages = await this.prisma.messages.findMany({
-      where: { sender_id: userId, tenant_id: tenantId },
-      orderBy: { sent_at: 'desc' },
-      take: 100,
-      select: {
-        subject: true,
-        sent_at: true,
-        message_recipients: {
-          where: { deleted_at: null },
+    // INV-TRUTH-004: the old outer 100-message and nested 500-recipient caps
+    // were flattened as complete history. Query final rows and exhaust pages.
+    const recipients: SentRecipientRow[] = [];
+    let materializedRows = 0;
+    let cursor: CreatedAtCursor | null = null;
+    for (;;) {
+      const page: SentRecipientRow[] =
+        await this.prisma.message_recipients.findMany({
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            messages: { sender_id: userId, tenant_id: tenantId },
+          },
           select: {
             id: true,
             recipient_id: true,
             read_at: true,
             users: { select: { first_name: true, last_name: true } },
+            messages: { select: { subject: true, sent_at: true } },
           },
-          take: 500,
-        },
-      },
-    });
-    const out: SentNotificationItem[] = [];
-    for (const m of messages) {
-      for (const r of m.message_recipients) {
-        out.push({
-          id: r.id,
-          recipient_id: r.recipient_id,
-          recipient_name: fullName(r.users) || undefined,
-          subject: m.subject,
-          sent_at: m.sent_at.toISOString(),
-          status: r.read_at ? 'delivered' : 'sent',
+          orderBy: { id: 'asc' },
+          take: SENT_HISTORY_PAGE_SIZE,
+          ...createdAtCursorArgs(cursor),
         });
-      }
+      const incomingRows = materializedPageWeight(
+        page,
+        (row) => Number(Boolean(row.users)) + Number(Boolean(row.messages)),
+      );
+      assertMaterializationWithinLimit(
+        materializedRows,
+        incomingRows,
+        'teacher sent-notification history',
+      );
+      materializedRows += incomingRows;
+      recipients.push(...page);
+      if (page.length < SENT_HISTORY_PAGE_SIZE) break;
+      cursor = { id: page[page.length - 1].id };
     }
-    return out;
+    return recipients
+      .sort(
+        (left, right) =>
+          right.messages.sent_at.getTime() - left.messages.sent_at.getTime(),
+      )
+      .map((recipient) => ({
+        id: recipient.id,
+        recipient_id: recipient.recipient_id,
+        recipient_name: fullName(recipient.users) || undefined,
+        subject: recipient.messages.subject,
+        sent_at: recipient.messages.sent_at.toISOString(),
+        status: recipient.read_at ? 'delivered' : 'sent',
+      }));
   }
 }

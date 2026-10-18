@@ -3,29 +3,22 @@
  * Extracted from PrincipalDashboard page
  */
 
-import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/contexts/AuthContext";
-import { useSchoolStats } from "@/hooks/useSchoolStats";
-import { useStaffStats } from "@/hooks/useStaff";
-import { useSchoolAttendanceStats } from "@/hooks/useAttendanceStats";
-import { useFeeStats } from "@/hooks/useFees";
-import { useAssessments } from "@/hooks/useGrades";
-import { principalPortalService } from "@/lib/api/principal-portal";
+import { useQuery } from '@tanstack/react-query';
+import { exactMoneyRatioPercent } from '@/lib/exact-money';
+import { useAuth } from '@/contexts/AuthContext';
+import { useSchoolStats } from '@/hooks/useSchoolStats';
+import { useStaffStats } from '@/hooks/useStaff';
+import { useSchoolAttendanceStats } from '@/hooks/useAttendanceStats';
+import { useFeeStats } from '@/hooks/useFees';
+import { useAssessments } from '@/hooks/useGrades';
+import { principalPortalService } from '@/lib/api/principal-portal';
 
 export function usePrincipalDashboard() {
   const { profile } = useAuth();
 
-  const {
-    data: studentStats,
-    isLoading: studentsLoading,
-    error: studentsError,
-  } = useSchoolStats();
+  const { data: studentStats, isLoading: studentsLoading, error: studentsError } = useSchoolStats();
 
-  const {
-    data: staffData,
-    isLoading: staffLoading,
-    error: staffError,
-  } = useStaffStats();
+  const { data: staffData, isLoading: staffLoading, error: staffError } = useStaffStats();
 
   const {
     data: attendanceStats,
@@ -33,11 +26,7 @@ export function usePrincipalDashboard() {
     error: attendanceError,
   } = useSchoolAttendanceStats();
 
-  const {
-    data: feeStats,
-    isLoading: feesLoading,
-    error: feesError,
-  } = useFeeStats();
+  const { data: feeStats, isLoading: feesLoading, error: feesError } = useFeeStats();
 
   const {
     data: assessments,
@@ -46,17 +35,16 @@ export function usePrincipalDashboard() {
   } = useAssessments();
 
   const { data: pendingApprovals, error: approvalsError } = useQuery({
-    queryKey: ["pending-approvals", profile?.school_id],
+    queryKey: ['pending-approvals', profile?.school_id],
     queryFn: async () => {
-      if (!profile?.school_id)
-        return { assessments: 0, expenses: 0, leaveRequests: 0 };
+      if (!profile?.school_id) return { assessments: 0, expenses: 0, leaveRequests: 0 };
       return principalPortalService.getPendingApprovals(profile.school_id);
     },
     enabled: !!profile?.school_id,
   });
 
   const { data: recentCommunications, error: communicationsError } = useQuery({
-    queryKey: ["recent-communications", profile?.tenant_id],
+    queryKey: ['recent-communications', profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
       return principalPortalService.getRecentCommunications(profile.tenant_id);
@@ -65,7 +53,7 @@ export function usePrincipalDashboard() {
   });
 
   const { data: upcomingEvents, error: eventsError } = useQuery({
-    queryKey: ["upcoming-events", profile?.school_id],
+    queryKey: ['upcoming-events', profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
       return principalPortalService.getUpcomingEvents(profile.school_id);
@@ -74,7 +62,7 @@ export function usePrincipalDashboard() {
   });
 
   const { data: systemAlerts, error: alertsError } = useQuery({
-    queryKey: ["system-alerts", profile?.tenant_id],
+    queryKey: ['system-alerts', profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
       return principalPortalService.getSystemAlerts(profile.tenant_id);
@@ -83,9 +71,9 @@ export function usePrincipalDashboard() {
   });
 
   const { data: overdueFees, error: overdueFeesError } = useQuery({
-    queryKey: ["overdue-fees", profile?.tenant_id],
+    queryKey: ['overdue-fees', profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) return { count: 0, total: 0 };
+      if (!profile?.tenant_id) return { count: 0, total: '0.00', currency: null };
       return principalPortalService.getOverdueFees(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
@@ -95,24 +83,39 @@ export function usePrincipalDashboard() {
     studentsLoading || staffLoading || attendanceLoading || feesLoading || assessmentsLoading;
 
   const _errors = [
-    studentsError, staffError, attendanceError, feesError, assessmentsError,
-    approvalsError, communicationsError, eventsError, alertsError, overdueFeesError,
+    studentsError,
+    staffError,
+    attendanceError,
+    feesError,
+    assessmentsError,
+    approvalsError,
+    communicationsError,
+    eventsError,
+    alertsError,
+    overdueFeesError,
   ].filter(Boolean);
 
   const criticalError = studentsError || staffError || feesError;
 
   // Calculate metrics
   const totalStudents = studentStats?.totalStudents || 0;
-  const totalStaff = staffData?.length || 0;
-  const attendanceRate = attendanceStats?.attendanceRate || 0;
-  const feeCollectionRate =
-    feeStats && feeStats.totalInvoiced > 0
-      ? (feeStats.totalCollected / feeStats.totalInvoiced) * 100
-      : 0;
-  const pendingCount =
-    (pendingApprovals?.assessments || 0) +
-    (pendingApprovals?.expenses || 0) +
-    (pendingApprovals?.leaveRequests || 0);
+  const totalStaff = staffData?.totalStaff ?? 0;
+  // A failed /attendance/stats/school read is NOT a school with nobody present:
+  // substituting 0 printed "Today's Attendance — 0% — 0 present, 0 absent" over a
+  // fully-marked register. null means "not measured" and the stats grid renders
+  // it as unavailable, exactly like a failed approvals count.
+  const attendanceUnavailable = Boolean(attendanceError) || !attendanceStats;
+  const attendanceRate = attendanceUnavailable ? null : (attendanceStats.attendanceRate ?? null);
+  const attendancePresent = attendanceUnavailable ? null : (attendanceStats.present ?? null);
+  const attendanceAbsent = attendanceUnavailable ? null : (attendanceStats.absent ?? null);
+  const feeCollectionRate = feeStats
+    ? (exactMoneyRatioPercent(feeStats.totalCollected, feeStats.totalInvoiced) ?? 0)
+    : 0;
+  const pendingCount = approvalsError
+    ? null
+    : (pendingApprovals?.assessments ?? 0) +
+      (pendingApprovals?.expenses ?? 0) +
+      (pendingApprovals?.leaveRequests ?? 0);
 
   return {
     isLoading,
@@ -120,15 +123,21 @@ export function usePrincipalDashboard() {
     totalStudents,
     totalStaff,
     attendanceRate,
+    attendancePresent,
+    attendanceAbsent,
     attendanceStats,
+    attendanceError,
     feeCollectionRate,
     pendingCount,
+    approvalsError,
     assessments,
     recentCommunications,
     communicationsError,
     upcomingEvents,
     eventsError,
     systemAlerts,
+    alertsError,
     overdueFees,
+    overdueFeesError,
   };
 }

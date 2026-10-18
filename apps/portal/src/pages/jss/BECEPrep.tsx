@@ -1,4 +1,5 @@
 ﻿import React, { useState } from 'react';
+import { fetchActiveStudentCount } from "@/lib/api/students-count";
 
 import DescriptionIcon from "@mui/icons-material/Description";
 import GpsFixedIcon from "@mui/icons-material/GpsFixed";
@@ -12,18 +13,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ErrorState } from '@/components/shared/ErrorState';
 import {
   fetchBECEPrepModules,
   fetchActiveStudents,
-  _type } from '@/lib/api/institution';
+} from '@/lib/api/institution';
 import { PracticeTestList } from '@/components/exams/PracticeTestList';
 
 import Box from "@mui/material/Box";
 
 const BECEPrep: React.FC = () => {
+  // The real tenant-wide figure, not the length of a capped picker page.
+  const { data: activeStudentCount, error: countError, refetch: refetchCount } = useQuery({
+    queryKey: ['active-student-count'],
+    queryFn: fetchActiveStudentCount,
+  });
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
@@ -43,7 +48,7 @@ const BECEPrep: React.FC = () => {
   ];
 
   // Fetch students using service layer
-  const { data: students } = useQuery({
+  const { data: students, error: studentsError, refetch: refetchStudents } = useQuery({
     queryKey: ['jss-students', tenantId],
     queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId
@@ -82,6 +87,10 @@ const BECEPrep: React.FC = () => {
     }
   };
 
+  const readError = countError || studentsError || modulesError;
+  // INV-TRUTH-001: failed BECE reads are unavailable, not zero modules/students.
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchCount(), refetchStudents(), refetchModules()]); }} />;
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
@@ -119,19 +128,33 @@ const BECEPrep: React.FC = () => {
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Students Enrolled</CardTitle>
+            {/* Was "Students Enrolled" over `students?.length` — the length of a
+                PICKER page capped at take:100, so any school past 100 read
+                exactly 100 forever. It also counted every active student in the
+                tenant, not prep enrolees, so the label was wrong too. */}
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Students</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{students?.length || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{activeStudentCount ?? '—'}</Box>
           </CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
+            {/* Was a literal "0%" plus a <Progress value={0} /> bar, with no query
+                behind either — a definite measurement asserted next to three cards
+                that ARE fetched from tenant data. There is no per-student module
+                progress source yet (fetchBECEPrepModules returns [] because no
+                backend BECE endpoint exists), so this follows the same convention
+                as the Active Students card two cards left: an em dash, and the
+                "(coming soon)" labelling used everywhere else on this page. */}
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg. Progress</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>0%</Box>
-            <Progress value={0} sx={{ mt: 1 }} />
+            <Box
+              sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}
+              title="Progress tracking coming soon"
+              aria-label="Average progress (coming soon)"
+            >{'\u2014'}</Box>
           </CardContent>
         </Card>
       </Box>

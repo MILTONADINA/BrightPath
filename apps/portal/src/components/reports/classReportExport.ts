@@ -3,7 +3,7 @@
 // unit-testable without driving the full component + Radix selects.
 
 export type EnrichedGrade = {
-  score: number;
+  score: number | null;
   student_id: string;
   assessment_id: string;
   assessments?: { name?: string } | null;
@@ -11,7 +11,7 @@ export type EnrichedGrade = {
 
 export type EnrollmentRowType = {
   student_id: string;
-  students: { profile_id: string } | null;
+  students: { profile_id: string | null } | null;
 };
 
 export interface ClassPerformanceData {
@@ -25,27 +25,34 @@ export interface ClassPerformanceData {
 export interface ClassPerformanceExportRow {
   Student: string;
   Assessment: string;
-  Score: number;
+  Score: number | 'N/A';
+}
+
+export function formatScoreRange(
+  lowestScore: number | null | undefined,
+  highestScore: number | null | undefined,
+): string {
+  return lowestScore == null || highestScore == null
+    ? 'No scores'
+    : `${lowestScore} - ${highestScore}`;
 }
 
 export function buildClassPerformanceExportRows(
-  performanceData: ClassPerformanceData
+  performanceData: ClassPerformanceData,
 ): ClassPerformanceExportRow[] {
   const grades = performanceData.grades || [];
   const students = performanceData.students || [];
   const profileMap = performanceData.profileMap || {};
 
   return grades.map((grade) => {
-    const enrollment = students.find(
-      (s) => s.student_id === grade.student_id
-    );
+    const enrollment = students.find((s) => s.student_id === grade.student_id);
     const profileId = enrollment?.students?.profile_id;
-    const studentName = profileMap[profileId || ""] || "N/A";
+    const studentName = profileMap[profileId || ''] || 'N/A';
 
     return {
       Student: studentName,
-      Assessment: grade.assessments?.name || "N/A",
-      Score: grade.score,
+      Assessment: grade.assessments?.name || 'N/A',
+      Score: grade.score ?? 'N/A',
     };
   });
 }

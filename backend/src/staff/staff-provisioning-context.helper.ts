@@ -4,6 +4,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assertScopeCoversOrganization,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
 
 interface StaffProvisioningContext {
   tenantId: string;
@@ -78,6 +82,23 @@ export async function resolveStaffProvisioningContext(
   if (!organization) {
     throw new NotFoundException('Organization not found in tenant');
   }
+
+  // INV-TENANCY-002: belonging to the tenant is NOT enough. The creator's
+  // capability to provision staff (and to grant that staff member's role) comes
+  // from a `user_roles` row that names ONE school; a school-A admin must not
+  // create a school-B staff member — the write would mint a school-B role row
+  // in a school the caller holds no row for. A tenant-wide creator
+  // (organization_id IS NULL) is unaffected.
+  assertScopeCoversOrganization(
+    await resolveActorCapabilityOrganizationScope(
+      prisma,
+      resolvedTenantId,
+      creatorId,
+      ['admin'],
+    ),
+    organization.id,
+    'that school',
+  );
 
   return { tenantId: resolvedTenantId, organizationId: organization.id };
 }

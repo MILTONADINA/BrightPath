@@ -2,11 +2,12 @@ import {
   ConflictException,
   ExecutionContext,
   CallHandler,
+  ServiceUnavailableException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { of, throwError, lastValueFrom } from 'rxjs';
 import { IdempotencyInterceptor } from './idempotency.interceptor';
 import { PrismaService } from '../../prisma/prisma.service';
+import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 
 describe('IdempotencyInterceptor', () => {
   let interceptor: IdempotencyInterceptor;
@@ -14,20 +15,100 @@ describe('IdempotencyInterceptor', () => {
   const create = jest.fn();
   const findFirst = jest.fn();
   const update = jest.fn();
+  const updateMany = jest.fn();
   const deleteMany = jest.fn();
   const prisma = {
-    idempotency_keys: { create, findFirst, update, deleteMany },
+    idempotency_keys: { create, findFirst, update, updateMany, deleteMany },
   } as unknown as PrismaService;
 
   const P2002 = Object.assign(new Error('unique'), { code: 'P2002' });
   const future = () => new Date(Date.now() + 60_000);
   const past = () => new Date(Date.now() - 60_000);
 
+  type RequestInputs = {
+    userId?: string;
+    actorSub?: string;
+    impersonationSessionId?: string;
+    body?: unknown;
+    query?: Record<string, unknown>;
+    params?: Record<string, string>;
+    userRoles?: string[];
+    authorizedRoles?: string[];
+    organizationScope?: { tenantWide: boolean; organizationIds: string[] };
+    roleRows?: Array<{ role?: string; organization_id?: string | null }>;
+    authorizedRoleRows?: Array<{
+      role?: string;
+      organization_id?: string | null;
+    }>;
+  };
+
+  const requestFingerprint = (inputs: RequestInputs = {}) =>
+    idempotencyFingerprint('brightpath-idempotency-request-v2', {
+      body: inputs.body,
+      query: inputs.query,
+      params: inputs.params,
+    });
+  const principalFingerprint = (inputs: RequestInputs = {}) =>
+    idempotencyFingerprint('brightpath-idempotency-principal-v1', {
+      sub: inputs.userId ?? null,
+      actorSub: inputs.actorSub ?? null,
+      impersonationSessionId: inputs.impersonationSessionId ?? null,
+      userRoles: [...(inputs.userRoles ?? [])].sort(),
+      authorizedRoles: [...(inputs.authorizedRoles ?? [])].sort(),
+      organizationScope: {
+        tenantWide: inputs.organizationScope?.tenantWide === true,
+        organizationIds: [
+          ...(inputs.organizationScope?.organizationIds ?? []),
+        ].sort(),
+      },
+      roleRows: [...(inputs.roleRows ?? [])]
+        .map((row) => ({
+          role: row.role ?? null,
+          organizationId: row.organization_id ?? null,
+        }))
+        .sort((a, b) =>
+          `${a.role ?? ''}\u0000${a.organizationId ?? ''}`.localeCompare(
+            `${b.role ?? ''}\u0000${b.organizationId ?? ''}`,
+          ),
+        ),
+      authorizedRoleRows: [...(inputs.authorizedRoleRows ?? [])]
+        .map((row) => ({
+          role: row.role ?? null,
+          organizationId: row.organization_id ?? null,
+        }))
+        .sort((a, b) =>
+          `${a.role ?? ''}\u0000${a.organizationId ?? ''}`.localeCompare(
+            `${b.role ?? ''}\u0000${b.organizationId ?? ''}`,
+          ),
+        ),
+    });
+  const pending = (inputs: RequestInputs = {}) => ({
+    __idempotencyVersion: 2,
+    __idempotencyPending: true,
+    requestFingerprint: requestFingerprint(inputs),
+    principalFingerprint: principalFingerprint(inputs),
+  });
+  const indeterminate = (inputs: RequestInputs = {}) => ({
+    __idempotencyVersion: 2,
+    __idempotencyIndeterminate: true,
+    requestFingerprint: requestFingerprint(inputs),
+    principalFingerprint: principalFingerprint(inputs),
+  });
+  const completed = (response: unknown, inputs: RequestInputs = {}) => ({
+    __idempotencyVersion: 2,
+    __idempotencyCompleted: true,
+    requestFingerprint: requestFingerprint(inputs),
+    principalFingerprint: principalFingerprint(inputs),
+    response,
+  });
+  const AUTH_USER: RequestInputs = { userId: 'u' };
+
   const mockExecutionContext = (
     method: string,
     headers: Record<string, string> = {},
     path = '/api/v1/things',
     tenantId?: string,
+    inputs: RequestInputs = {},
   ): ExecutionContext =>
     ({
       switchToHttp: () => ({
@@ -35,7 +116,22 @@ describe('IdempotencyInterceptor', () => {
           method,
           headers,
           path,
-          user: tenantId ? { sub: 'u', tenant_id: tenantId } : undefined,
+          user: tenantId
+            ? {
+                sub: inputs.userId ?? 'u',
+                tenant_id: tenantId,
+                actorSub: inputs.actorSub,
+                impersonationSessionId: inputs.impersonationSessionId,
+              }
+            : undefined,
+          body: inputs.body,
+          query: inputs.query,
+          params: inputs.params,
+          userRoles: inputs.userRoles,
+          authorizedRoles: inputs.authorizedRoles,
+          organizationScope: inputs.organizationScope,
+          roleRows: inputs.roleRows,
+          authorizedRoleRows: inputs.authorizedRoleRows,
         }),
       }),
     }) as unknown as ExecutionContext;
@@ -44,13 +140,70 @@ describe('IdempotencyInterceptor', () => {
     handle: () => of(response),
   });
 
-  // Let the fire-and-forget complete() microtask settle before asserting.
+  // Let any promise-backed mock bookkeeping settle before asserting.
   const flush = () => new Promise((r) => setImmediate(r));
+
+  type StoredRow = { response: unknown; expires_at: Date };
+  const installStatefulStore = (
+    seed: Array<[string, StoredRow]> = [],
+  ): Map<string, StoredRow> => {
+    const store = new Map<string, StoredRow>(seed);
+    create.mockImplementation(
+      ({ data }: { data: StoredRow & { key: string } }) => {
+        if (store.has(data.key)) return Promise.reject(P2002);
+        store.set(data.key, {
+          response: data.response,
+          expires_at: data.expires_at,
+        });
+        return Promise.resolve({});
+      },
+    );
+    findFirst.mockImplementation(({ where }: { where: { key: string } }) =>
+      Promise.resolve(store.get(where.key) ?? null),
+    );
+    update.mockImplementation(
+      ({ where, data }: { where: { key: string }; data: StoredRow }) => {
+        const row = store.get(where.key);
+        if (!row) return Promise.reject(new Error('missing row'));
+        store.set(where.key, { ...row, ...data });
+        return Promise.resolve({});
+      },
+    );
+    updateMany.mockImplementation(
+      ({
+        where,
+        data,
+      }: {
+        where: {
+          key: string;
+          expires_at?: Date;
+          response?: { equals: unknown };
+        };
+        data: StoredRow;
+      }) => {
+        const row = store.get(where.key);
+        const responseMatches =
+          where.response === undefined ||
+          JSON.stringify(row?.response) ===
+            JSON.stringify(where.response.equals);
+        const expiryMatches =
+          where.expires_at === undefined ||
+          row?.expires_at.getTime() === where.expires_at.getTime();
+        if (!row || !responseMatches || !expiryMatches) {
+          return Promise.resolve({ count: 0 });
+        }
+        store.set(where.key, { ...row, ...data });
+        return Promise.resolve({ count: 1 });
+      },
+    );
+    return store;
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
     create.mockResolvedValue({}); // default: reservation wins
     update.mockResolvedValue({});
+    updateMany.mockResolvedValue({ count: 1 });
     findFirst.mockResolvedValue(null);
     deleteMany.mockResolvedValue({ count: 1 });
     interceptor = new IdempotencyInterceptor(prisma);
@@ -119,13 +272,15 @@ describe('IdempotencyInterceptor', () => {
           tenant_id: null,
           method,
           path: '/api/v1/things',
-          response: { __idempotencyPending: true },
+          response: pending(),
         });
         // Completion update stores the real response under the namespaced key.
         expect(update).toHaveBeenCalledWith(
           expect.objectContaining({
             where: { key: `__none__:${method}:/api/v1/things:key-${method}` },
-            data: expect.objectContaining({ response: { created: true } }),
+            data: expect.objectContaining({
+              response: completed({ created: true }),
+            }),
           }),
         );
       },
@@ -134,7 +289,7 @@ describe('IdempotencyInterceptor', () => {
     it('returns the cached response and skips the handler when already completed', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
-        response: { id: 'first' },
+        response: completed({ id: 'first' }),
         expires_at: future(),
       });
       const handleSpy = jest.fn().mockReturnValue(of({ id: 'second' }));
@@ -149,10 +304,219 @@ describe('IdempotencyInterceptor', () => {
       expect(update).not.toHaveBeenCalled();
     });
 
+    it('replays only the exact actor/scope/body/query/params tuple', async () => {
+      installStatefulStore();
+      const baseInputs: RequestInputs = {
+        userId: 'actor-a',
+        body: { amount: '1.00', metadata: { b: 2, a: 1 } },
+        query: { mode: 'apply', page: '1' },
+        params: { id: 'invoice-1' },
+        userRoles: ['teacher', 'admin'],
+        authorizedRoles: ['admin'],
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-b', 'school-a'],
+        },
+        roleRows: [
+          { role: 'teacher', organization_id: 'school-b' },
+          { role: 'admin', organization_id: 'school-a' },
+        ],
+        authorizedRoleRows: [
+          { role: 'admin', organization_id: 'school-a' },
+          { role: 'teacher', organization_id: 'school-b' },
+        ],
+      };
+      const context = (inputs: RequestInputs) =>
+        mockExecutionContext(
+          'POST',
+          { 'x-idempotency-key': 'effect-bound' },
+          '/api/v1/invoices/invoice-1/apply',
+          'tenant-a',
+          inputs,
+        );
+
+      const first = await lastValueFrom(
+        interceptor.intercept(
+          context(baseInputs),
+          mockCallHandler({ id: 'first' }),
+        ),
+      );
+      expect(first).toEqual({ id: 'first' });
+
+      const exactHandler = jest.fn().mockReturnValue(of({ id: 'wrong' }));
+      const exact = await lastValueFrom(
+        interceptor.intercept(
+          context({
+            ...baseInputs,
+            body: { metadata: { a: 1, b: 2 }, amount: '1.00' },
+            query: { page: '1', mode: 'apply' },
+            userRoles: ['admin', 'teacher'],
+            organizationScope: {
+              tenantWide: false,
+              organizationIds: ['school-a', 'school-b'],
+            },
+          }),
+          { handle: exactHandler },
+        ),
+      );
+      expect(exact).toEqual({ id: 'first' });
+      expect(exactHandler).not.toHaveBeenCalled();
+
+      for (const changed of [
+        { ...baseInputs, body: { ...baseInputs.body, amount: '2.00' } },
+        { ...baseInputs, query: { mode: 'preview', page: '1' } },
+        { ...baseInputs, params: { id: 'invoice-2' } },
+        { ...baseInputs, userId: 'actor-b' },
+        { ...baseInputs, authorizedRoles: ['teacher'] },
+        {
+          ...baseInputs,
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a'],
+          },
+        },
+      ]) {
+        const changedHandler = jest.fn().mockReturnValue(of({ id: 'wrong' }));
+        await expect(
+          lastValueFrom(
+            interceptor.intercept(context(changed), {
+              handle: changedHandler,
+            }),
+          ),
+        ).rejects.toMatchObject({
+          response: expect.objectContaining({
+            code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+          }),
+        });
+        expect(changedHandler).not.toHaveBeenCalled();
+      }
+    });
+
+    it('canonicalizes row-level role scope before binding the principal', async () => {
+      installStatefulStore();
+      const inputs: RequestInputs = {
+        userId: 'role-scoped-actor',
+        roleRows: [
+          { role: 'teacher', organization_id: 'school-b' },
+          { role: 'admin', organization_id: 'school-a' },
+        ],
+        authorizedRoleRows: [
+          { role: 'teacher', organization_id: 'school-b' },
+          { role: 'admin', organization_id: 'school-a' },
+        ],
+      };
+      const context = (scope: RequestInputs) =>
+        mockExecutionContext(
+          'POST',
+          { 'x-idempotency-key': 'role-scope' },
+          '/api/v1/role-scoped',
+          'tenant-a',
+          scope,
+        );
+
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            context(inputs),
+            mockCallHandler({ id: 'first' }),
+          ),
+        ),
+      ).resolves.toEqual({ id: 'first' });
+      const handler = jest.fn().mockReturnValue(of({ id: 'second' }));
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            context({
+              ...inputs,
+              roleRows: [...inputs.roleRows!].reverse(),
+              authorizedRoleRows: [...inputs.authorizedRoleRows!].reverse(),
+            }),
+            { handle: handler },
+          ),
+        ),
+      ).resolves.toEqual({ id: 'first' });
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('retries the atomic reservation when the key vanishes between insert and read', async () => {
+      create.mockRejectedValueOnce(P2002).mockResolvedValueOnce({});
+      findFirst.mockResolvedValueOnce(null);
+      const result = await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext('POST', { 'x-idempotency-key': 'vanished' }),
+          mockCallHandler({ ok: true }),
+        ),
+      );
+      expect(result).toEqual({ ok: true });
+      expect(create).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      pending({ userId: 'other-actor' }),
+      indeterminate({ userId: 'other-actor' }),
+    ])(
+      'rejects a versioned %s marker bound to a different principal',
+      async (response) => {
+        create.mockRejectedValueOnce(P2002);
+        findFirst.mockResolvedValueOnce({ response, expires_at: future() });
+
+        await expect(
+          lastValueFrom(
+            interceptor.intercept(
+              mockExecutionContext('POST', { 'x-idempotency-key': 'bound' }),
+              mockCallHandler({ ok: true }),
+            ),
+          ),
+        ).rejects.toMatchObject({
+          response: expect.objectContaining({
+            code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+          }),
+        });
+      },
+    );
+
+    it.each([
+      ['completed', { id: 'v1-result' }],
+      ['pending', { __idempotencyPending: true }],
+    ])(
+      'fails closed on an unexpired v1 %s row at the rollout-compatible physical key',
+      async (_kind, legacyResponse) => {
+        installStatefulStore([
+          [
+            'tenant-a:POST:/api/v1/things:rollout-key',
+            { response: legacyResponse, expires_at: future() },
+          ],
+        ]);
+        const handler = jest.fn().mockReturnValue(of({ id: 'duplicate' }));
+        await expect(
+          lastValueFrom(
+            interceptor.intercept(
+              mockExecutionContext(
+                'POST',
+                { 'x-idempotency-key': 'rollout-key' },
+                '/api/v1/things',
+                'tenant-a',
+                { userId: 'actor-a', body: { amount: '1.00' } },
+              ),
+              { handle: handler },
+            ),
+          ),
+        ).rejects.toMatchObject({
+          response: expect.objectContaining({
+            code: 'IDEMPOTENCY_LEGACY_RECORD_UNBOUND',
+          }),
+        });
+        expect(handler).not.toHaveBeenCalled();
+        expect(create.mock.calls[0][0].data.key).toBe(
+          'tenant-a:POST:/api/v1/things:rollout-key',
+        );
+      },
+    );
+
     it('throws 409 when a concurrent request holds the reservation', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
-        response: { __idempotencyPending: true },
+        response: pending(),
         expires_at: future(),
       });
       const handleSpy = jest.fn().mockReturnValue(of({ id: 'x' }));
@@ -164,10 +528,70 @@ describe('IdempotencyInterceptor', () => {
       expect(handleSpy).not.toHaveBeenCalled();
     });
 
-    it('takes over an expired reservation and runs the handler', async () => {
+    // INV-CONC-002: this test previously asserted the OPPOSITE — that an
+    // expired PENDING reservation is taken over and the handler re-run. That
+    // is the defect: the 60s TTL is a lease on the caller, NOT evidence the
+    // mutation did not commit (the completion write is exactly what a frozen
+    // serverless instance drops), so re-running it double-applied the mutation.
+    it('refuses a lapsed reservation instead of re-running the mutation', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
-        response: { __idempotencyPending: true },
+        response: pending(),
+        expires_at: past(),
+      });
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'old' });
+
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy })),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+        }),
+      });
+      await flush();
+
+      // The mutation is NOT re-executed…
+      expect(handleSpy).not.toHaveBeenCalled();
+      // …and the key is held for the full dedup horizon as INDETERMINATE, so
+      // the expired-row reaper cannot hand the next retry a clean slate.
+      expect(deleteMany).not.toHaveBeenCalled();
+      const marked = updateMany.mock.calls.find(
+        (c) => c[0].data?.response?.__idempotencyIndeterminate === true,
+      );
+      expect(marked).toBeDefined();
+      expect(marked?.[0].where.response).toEqual({
+        equals: pending(),
+      });
+      expect(
+        (marked?.[0].data.expires_at as Date).getTime() - Date.now(),
+      ).toBeGreaterThan(60 * 60 * 1000);
+    });
+
+    it('keeps refusing an already-INDETERMINATE key', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValueOnce({
+        response: indeterminate(),
+        expires_at: future(),
+      });
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'old' });
+
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy })),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+        }),
+      });
+      expect(handleSpy).not.toHaveBeenCalled();
+      expect(updateMany).not.toHaveBeenCalled();
+    });
+
+    it('takes over a COMPLETED row past its 24h dedup horizon', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValueOnce({
+        response: { id: 'long-ago' },
         expires_at: past(),
       });
       const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'old' });
@@ -178,13 +602,185 @@ describe('IdempotencyInterceptor', () => {
       await flush();
 
       expect(result).toEqual({ ok: true });
-      // First update = takeover reservation, second = completion.
+      // The expired response is replaced by one exact updateMany CAS; the
+      // ordinary update is only the winning request's completion write.
+      expect(updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            key: '__none__:POST:/api/v1/things:old',
+            expires_at: expect.any(Date),
+            response: { equals: { id: 'long-ago' } },
+          }),
+        }),
+      );
       expect(update).toHaveBeenCalled();
+    });
+
+    it('lets exactly one concurrent reader take over an expired completed row', async () => {
+      const key = '__none__:POST:/api/v1/things:expired-race';
+      const expired = {
+        response: completed({ id: 'old' }),
+        expires_at: past(),
+      };
+      const store = installStatefulStore([[key, expired]]);
+      let initialReads = 0;
+      let releaseReaders: (() => void) | undefined;
+      const bothRead = new Promise<void>((resolve) => {
+        releaseReaders = resolve;
+      });
+      findFirst.mockImplementation(
+        async ({ where }: { where: { key: string } }) => {
+          const row = store.get(where.key) ?? null;
+          if (where.key === key && initialReads < 2 && row) {
+            const snapshot = { ...row };
+            initialReads += 1;
+            if (initialReads === 2) releaseReaders?.();
+            else await bothRead;
+            return snapshot;
+          }
+          return row;
+        },
+      );
+      let casWins = 0;
+      updateMany.mockImplementation(
+        ({
+          where,
+          data,
+        }: {
+          where: {
+            key: string;
+            expires_at?: Date;
+            response?: { equals: unknown };
+          };
+          data: StoredRow;
+        }) => {
+          const row = store.get(where.key);
+          const matches =
+            !!row &&
+            row.expires_at.getTime() === where.expires_at?.getTime() &&
+            JSON.stringify(row.response) ===
+              JSON.stringify(where.response?.equals);
+          if (!matches) return Promise.resolve({ count: 0 });
+          casWins += 1;
+          store.set(where.key, { ...row, ...data });
+          return Promise.resolve({ count: 1 });
+        },
+      );
+      const firstHandler = jest.fn().mockReturnValue(of({ winner: 'first' }));
+      const secondHandler = jest.fn().mockReturnValue(of({ winner: 'second' }));
+      const context = () =>
+        mockExecutionContext('POST', {
+          'x-idempotency-key': 'expired-race',
+        });
+
+      const outcomes = await Promise.allSettled([
+        lastValueFrom(
+          interceptor.intercept(context(), { handle: firstHandler }),
+        ),
+        lastValueFrom(
+          interceptor.intercept(context(), { handle: secondHandler }),
+        ),
+      ]);
+
+      expect(casWins).toBe(1);
+      expect(
+        firstHandler.mock.calls.length + secondHandler.mock.calls.length,
+      ).toBe(1);
+      expect(findFirst.mock.calls.length).toBeGreaterThanOrEqual(3);
+      expect(
+        outcomes.filter((outcome) => outcome.status === 'fulfilled'),
+      ).toHaveLength(1);
+    });
+
+    // INV-CONC-002: the completion write must be durable BEFORE the response
+    // reaches the client — un-awaited it is dropped by a serverless freeze.
+    it('persists the completion BEFORE emitting the response', async () => {
+      const order: string[] = [];
+      update.mockImplementation(async () => {
+        await new Promise((r) => setTimeout(r, 5));
+        order.push('completed');
+        return {};
+      });
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'seq' });
+
+      await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
+      );
+      order.push('responded');
+
+      expect(order).toEqual(['completed', 'responded']);
+    });
+
+    it('does not acknowledge success or release the claim when completion persistence fails', async () => {
+      update.mockRejectedValueOnce(new Error('idempotency store unavailable'));
+      const handleSpy = jest.fn().mockReturnValue(of({ effect: 'committed' }));
+      const ctx = mockExecutionContext('POST', {
+        'x-idempotency-key': 'completion-failure',
+      });
+
+      let failure: unknown;
+      try {
+        await lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy }));
+      } catch (error) {
+        failure = error;
+      }
+
+      expect(failure).toBeInstanceOf(ServiceUnavailableException);
+      expect((failure as ServiceUnavailableException).getResponse()).toEqual({
+        code: 'IDEMPOTENCY_COMPLETION_FAILED',
+        message:
+          'The request outcome could not be recorded. Confirm its status before retrying.',
+      });
+      expect(handleSpy).toHaveBeenCalledTimes(1);
+      // The mutation ran, so deleting PENDING here would let the same key apply
+      // it again. A generic handler failure is ambiguous for the same reason.
+      expect(deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('holds a new PENDING reservation for the full deduplication horizon', async () => {
+      const before = Date.now();
+      const ctx = mockExecutionContext('POST', {
+        'x-idempotency-key': 'long-running',
+      });
+
+      await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
+      );
+
+      const pendingExpiry = create.mock.calls[0][0].data.expires_at as Date;
+      expect(pendingExpiry.getTime() - before).toBeGreaterThanOrEqual(
+        23 * 60 * 60 * 1000,
+      );
+    });
+
+    it('marks an ambiguous handler error BEFORE returning it to the client', async () => {
+      const order: string[] = [];
+      updateMany.mockImplementation(async () => {
+        await new Promise((r) => setTimeout(r, 5));
+        order.push('indeterminate');
+        return { count: 1 };
+      });
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'seq2' });
+
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(ctx, {
+            handle: () => throwError(() => new Error('mutation blew up')),
+          }),
+        ),
+      ).rejects.toThrow('mutation blew up');
+      order.push('errored');
+
+      expect(order).toEqual(['indeterminate', 'errored']);
+      expect(deleteMany).not.toHaveBeenCalled();
     });
 
     it('treats a completed null response as a hit (does not re-run)', async () => {
       create.mockRejectedValueOnce(P2002);
-      findFirst.mockResolvedValueOnce({ response: null, expires_at: future() });
+      findFirst.mockResolvedValueOnce({
+        response: completed(null),
+        expires_at: future(),
+      });
       const handleSpy = jest.fn().mockReturnValue(of({ id: 'x' }));
       const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'n' });
 
@@ -213,7 +809,7 @@ describe('IdempotencyInterceptor', () => {
       expect(r2).toEqual({ key: 'b' });
     });
 
-    it('stores Prisma.DbNull when the handler returns undefined', async () => {
+    it('stores an explicit completed envelope when the handler returns undefined', async () => {
       const ctx = mockExecutionContext('DELETE', {
         'x-idempotency-key': 'void',
       });
@@ -222,9 +818,13 @@ describe('IdempotencyInterceptor', () => {
       );
       await flush();
       const completeCall = update.mock.calls.find(
-        (c) => c[0].data?.response === Prisma.DbNull,
+        (c) => c[0].data?.response?.__idempotencyCompleted === true,
       );
       expect(completeCall).toBeDefined();
+      expect(completeCall?.[0].data.response).toMatchObject({
+        response: null,
+        responseWasUndefined: true,
+      });
     });
   });
 
@@ -323,7 +923,7 @@ describe('IdempotencyInterceptor', () => {
     it('same tenant + same key still de-dupes (cache hit, handler skipped)', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
-        response: { id: 'cached' },
+        response: completed({ id: 'cached' }, AUTH_USER),
         expires_at: future(),
       });
       const handleSpy = jest.fn().mockReturnValue(of({ id: 'fresh' }));
@@ -346,10 +946,10 @@ describe('IdempotencyInterceptor', () => {
       );
     });
 
-    it('persists tenant_id when taking over an expired reservation', async () => {
+    it('persists tenant_id when taking over a lapsed COMPLETED row', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
-        response: { __idempotencyPending: true },
+        response: { id: 'long-ago' },
         expires_at: past(),
       });
       const ctx = mockExecutionContext(
@@ -364,7 +964,7 @@ describe('IdempotencyInterceptor', () => {
       );
       await flush();
 
-      const takeover = update.mock.calls.find(
+      const takeover = updateMany.mock.calls.find(
         (c) =>
           c[0].where.key === 'tenant-a:POST:/api/v1/invoices:invoice-123' &&
           c[0].data.tenant_id,
@@ -373,35 +973,33 @@ describe('IdempotencyInterceptor', () => {
     });
   });
 
-  // LOCKING TEST (defect 2): a handler that THROWS must release its PENDING
-  // reservation so a legitimate retry of the genuinely-failed mutation is not
-  // 409'd for the 60s pending TTL.
-  describe('reservation release on handler error', () => {
+  describe('ambiguous handler error retention', () => {
     const errorHandler = (): CallHandler => ({
       handle: () => throwError(() => new Error('mutation blew up')),
     });
 
-    it('releases the pending row (deleteMany on the pending sentinel) when the handler throws', async () => {
+    it('promotes PENDING to INDETERMINATE when the handler throws', async () => {
       const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'boom' });
       await expect(
         lastValueFrom(interceptor.intercept(ctx, errorHandler())),
       ).rejects.toThrow('mutation blew up');
       await flush();
 
-      // The error must propagate (not be swallowed) AND the reservation freed.
-      expect(deleteMany).toHaveBeenCalledWith({
+      expect(updateMany).toHaveBeenCalledWith({
         where: {
           key: '__none__:POST:/api/v1/things:boom',
-          response: { equals: { __idempotencyPending: true } },
+          response: { equals: pending() },
         },
+        data: expect.objectContaining({
+          response: indeterminate(),
+          status_code: 409,
+        }),
       });
-      // complete() must NOT have run — the failed mutation left no cached body.
+      expect(deleteMany).not.toHaveBeenCalled();
       expect(update).not.toHaveBeenCalled();
     });
 
-    it('a retry after a failed handler is NOT 409d (reservation was released)', async () => {
-      // In-memory store honoring the unique key, so a lingering PENDING row
-      // would make the retry a 409. Passes only because release() cleared it.
+    it('refuses a retry because a generic throw cannot prove the effect rolled back', async () => {
       const store = new Map<string, { response: unknown; expires_at: Date }>();
       create.mockImplementation(({ data }) => {
         if (store.has(data.key)) return Promise.reject(P2002);
@@ -414,8 +1012,15 @@ describe('IdempotencyInterceptor', () => {
       findFirst.mockImplementation(({ where }) =>
         Promise.resolve(store.get(where.key) ?? null),
       );
-      deleteMany.mockImplementation(({ where }) => {
-        store.delete(where.key);
+      updateMany.mockImplementation(({ where, data }) => {
+        const row = store.get(where.key);
+        if (
+          !row ||
+          JSON.stringify(row.response) !== JSON.stringify(where.response.equals)
+        ) {
+          return Promise.resolve({ count: 0 });
+        }
+        store.set(where.key, { ...row, ...data });
         return Promise.resolve({ count: 1 });
       });
       update.mockImplementation(({ where, data }) => {
@@ -435,45 +1040,97 @@ describe('IdempotencyInterceptor', () => {
         lastValueFrom(interceptor.intercept(ctx(), errorHandler())),
       ).rejects.toThrow('mutation blew up');
       await flush();
-      expect(store.size).toBe(0); // reservation released
+      expect(
+        store.get('__none__:POST:/api/v1/things:retry-me')?.response,
+      ).toEqual(indeterminate());
 
-      // Retry now succeeds instead of getting a stale 409.
-      const retry = await lastValueFrom(
-        interceptor.intercept(ctx(), mockCallHandler({ ok: true })),
-      );
-      await flush();
-      expect(retry).toEqual({ ok: true });
+      const retryHandler = jest.fn().mockReturnValue(of({ ok: true }));
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx(), { handle: retryHandler })),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+        }),
+      });
+      expect(retryHandler).not.toHaveBeenCalled();
     });
   });
 
-  describe('fail-open resilience', () => {
-    it('runs the handler when the reservation insert throws a non-unique error', async () => {
+  describe('storage failure safety', () => {
+    it('fails closed before the handler when the reservation insert fails', async () => {
       create.mockRejectedValueOnce(new Error('db down'));
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
       const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'e' });
-      const result = await lastValueFrom(
-        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
-      );
-      expect(result).toEqual({ ok: true });
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy })),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_STORAGE_UNAVAILABLE',
+        }),
+      });
+      expect(handleSpy).not.toHaveBeenCalled();
     });
 
-    it('runs the handler when inspecting the existing key throws', async () => {
+    it('fails closed before the handler when inspecting the existing key fails', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockRejectedValueOnce(new Error('inspect fail'));
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
       const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'i' });
-      const result = await lastValueFrom(
-        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
-      );
-      expect(result).toEqual({ ok: true });
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy })),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_STORAGE_UNAVAILABLE',
+        }),
+      });
+      expect(handleSpy).not.toHaveBeenCalled();
     });
 
-    it('still returns the response when the completion update throws', async () => {
-      update.mockRejectedValueOnce(new Error('store fail'));
-      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 's' });
-      const result = await lastValueFrom(
-        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
-      );
-      await flush();
-      expect(result).toEqual({ ok: true });
+    it('fails closed after repeated expired-row CAS losses', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValue({
+        response: { id: 'expired-legacy' },
+        expires_at: past(),
+      });
+      updateMany.mockResolvedValue({ count: 0 });
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
+
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            mockExecutionContext('POST', { 'x-idempotency-key': 'cas-loss' }),
+            { handle: handleSpy },
+          ),
+        ),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_STORAGE_UNAVAILABLE',
+        }),
+      });
+      expect(handleSpy).not.toHaveBeenCalled();
+      expect(updateMany).toHaveBeenCalledTimes(3);
+    });
+
+    it('continues to fail closed when marking a lapsed reservation fails', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValueOnce({
+        response: pending(),
+        expires_at: past(),
+      });
+      updateMany.mockRejectedValueOnce(new Error('mark unavailable'));
+
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            mockExecutionContext('POST', { 'x-idempotency-key': 'mark-fail' }),
+            mockCallHandler({ ok: true }),
+          ),
+        ),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+        }),
+      });
     });
   });
 });

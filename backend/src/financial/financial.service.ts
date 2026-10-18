@@ -3,6 +3,9 @@ import { FinancialFeesService } from './financial-fees.service';
 import { FinancialPaymentsService } from './financial-payments.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
 import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { RecordPaymentDto } from './record-payment.dto';
+import type { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 
 @Injectable()
 export class FinancialService {
@@ -17,24 +20,33 @@ export class FinancialService {
   // FEE STRUCTURES
   // ============================================================================
 
-  createFeeStructure(tenantId: string, data: Record<string, unknown>) {
-    return this.feesSvc.createFeeStructure(tenantId, data);
+  createFeeStructure(
+    tenantId: string,
+    data: Record<string, unknown>,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.feesSvc.createFeeStructure(tenantId, data, scope);
   }
 
-  findAllFeeStructures(tenantId: string) {
-    return this.feesSvc.findAllFeeStructures(tenantId);
+  findAllFeeStructures(tenantId: string, scope?: ActorOrganizationScope) {
+    return this.feesSvc.findAllFeeStructures(tenantId, scope);
   }
 
   updateFeeStructure(
     tenantId: string,
     id: string,
     data: Record<string, unknown>,
+    scope?: ActorOrganizationScope,
   ) {
-    return this.feesSvc.updateFeeStructure(tenantId, id, data);
+    return this.feesSvc.updateFeeStructure(tenantId, id, data, scope);
   }
 
-  deleteFeeStructure(tenantId: string, id: string) {
-    return this.feesSvc.deleteFeeStructure(tenantId, id);
+  deleteFeeStructure(
+    tenantId: string,
+    id: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.feesSvc.deleteFeeStructure(tenantId, id, scope);
   }
 
   // ============================================================================
@@ -45,24 +57,41 @@ export class FinancialService {
     tenantId: string,
     userId: string,
     data: Record<string, unknown>,
+    scope?: ActorOrganizationScope,
   ) {
-    return this.feesSvc.createInvoice(tenantId, userId, data);
+    return this.feesSvc.createInvoice(tenantId, userId, data, scope);
   }
 
   findAllInvoices(
     tenantId: string,
     query: Record<string, unknown>,
     parentScopeUserId?: string,
+    scope?: ActorOrganizationScope,
   ) {
-    return this.feesSvc.findAllInvoices(tenantId, query, parentScopeUserId);
+    return this.feesSvc.findAllInvoices(
+      tenantId,
+      query,
+      parentScopeUserId,
+      scope,
+    );
   }
 
-  findOneInvoice(tenantId: string, id: string, parentScopeUserId?: string) {
-    return this.feesSvc.findOneInvoice(tenantId, id, parentScopeUserId);
+  findOneInvoice(
+    tenantId: string,
+    id: string,
+    parentScopeUserId?: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.feesSvc.findOneInvoice(tenantId, id, parentScopeUserId, scope);
   }
 
-  updateInvoice(tenantId: string, id: string, data: Record<string, unknown>) {
-    return this.feesSvc.updateInvoice(tenantId, id, data);
+  updateInvoice(
+    tenantId: string,
+    id: string,
+    data: Record<string, unknown>,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.feesSvc.updateInvoice(tenantId, id, data, scope);
   }
 
   // ============================================================================
@@ -72,25 +101,35 @@ export class FinancialService {
   recordPayment(
     tenantId: string,
     userId: string,
-    data: Record<string, unknown>,
+    data: RecordPaymentDto,
+    scope?: ActorOrganizationScope,
   ) {
-    return this.paymentsSvc.recordPayment(tenantId, userId, data);
+    return this.paymentsSvc.recordPayment(tenantId, userId, data, scope);
   }
 
-  findAllPayments(tenantId: string, query: Record<string, unknown>) {
-    return this.paymentsSvc.findAllPayments(tenantId, query);
+  findAllPayments(
+    tenantId: string,
+    query: Record<string, unknown>,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.paymentsSvc.findAllPayments(tenantId, query, scope);
   }
 
-  getReceipt(tenantId: string, id: string, parentScopeUserId?: string) {
-    return this.paymentsSvc.getReceipt(tenantId, id, parentScopeUserId);
+  getReceipt(
+    tenantId: string,
+    id: string,
+    parentScopeUserId?: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.paymentsSvc.getReceipt(tenantId, id, parentScopeUserId, scope);
   }
 
   // ============================================================================
   // STATS
   // ============================================================================
 
-  getFeeStats(tenantId: string) {
-    return this.paymentsSvc.getFeeStats(tenantId);
+  getFeeStats(tenantId: string, scope?: ActorOrganizationScope) {
+    return this.paymentsSvc.getFeeStats(tenantId, scope);
   }
 
   // ============================================================================
@@ -100,7 +139,7 @@ export class FinancialService {
   initiateMpesaPayment(
     tenantId: string,
     userId: string,
-    data: Record<string, unknown>,
+    data: InitiateMpesaPaymentDto,
     userRoles: string[] = [],
   ) {
     return this.mpesaSvc.initiateMpesaPayment(
@@ -115,11 +154,13 @@ export class FinancialService {
     tenantId: string,
     checkoutRequestId: string,
     parentScopeUserId?: string,
+    actorScope?: ActorOrganizationScope,
   ) {
     return this.mpesaStatusSvc.checkMpesaStatus(
       tenantId,
       checkoutRequestId,
       parentScopeUserId,
+      actorScope,
     );
   }
 }

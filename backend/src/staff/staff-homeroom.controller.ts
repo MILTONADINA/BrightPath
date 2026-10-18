@@ -13,9 +13,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { StaffHomeroomService } from './staff-homeroom.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 const READ_ROLES = [
@@ -46,8 +45,13 @@ export class StaffHomeroomController {
   isHomeroomTeacher(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('classId', ParseUUIDPipe) classId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.isHomeroomTeacher(req.user.sub, id, classId);
+    return this.service.isHomeroomTeacher(
+      req.user.sub,
+      id,
+      classId,
+      req.authorizedRoleRows ?? [],
+    );
   }
 }

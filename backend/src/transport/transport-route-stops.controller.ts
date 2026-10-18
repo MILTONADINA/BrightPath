@@ -46,7 +46,12 @@ export class TransportRouteStopsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.addRouteStop(routeId, tenantId, data);
+    return this.transportService.addRouteStop(
+      routeId,
+      tenantId,
+      data,
+      req.user?.sub ?? '',
+    );
   }
 
   @Patch('stops/:id')
@@ -60,7 +65,12 @@ export class TransportRouteStopsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.updateRouteStop(id, tenantId, data);
+    return this.transportService.updateRouteStop(
+      id,
+      tenantId,
+      data,
+      req.user?.sub ?? '',
+    );
   }
 
   @Delete('stops/:id')
@@ -70,7 +80,11 @@ export class TransportRouteStopsController {
   @ApiResponse({ status: 200, description: 'Route stop deleted' })
   deleteRouteStop(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.deleteRouteStop(id, tenantId);
+    return this.transportService.deleteRouteStop(
+      id,
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 
   @Post('routes/:routeId/stops/reorder')
@@ -88,6 +102,7 @@ export class TransportRouteStopsController {
       routeId,
       data.stops,
       tenantId,
+      req.user?.sub ?? '',
     );
   }
 }

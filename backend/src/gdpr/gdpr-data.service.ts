@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
+import { STUDENT_MEDICAL_RECORD_APPLIED_SELECT } from '../medical-records/student-medical-record-applied.select';
+import {
+  newGdprMaterializationBudget,
+  readCompleteGdprRows,
+} from './gdpr-complete-read.helper';
+import { GDPR_PROFILE_EXPORT_SELECT } from './gdpr-export-selects';
+import type { GdprActorContext } from './gdpr-subject-organization.guard';
+import { resolveGdprExportStudentIds } from './gdpr-export-subject.helper';
 
 @Injectable()
 export class GdprDataService {
@@ -9,16 +17,22 @@ export class GdprDataService {
     private medicalEncryption: MedicalRecordsEncryptionService,
   ) {}
 
-  async requestDataExport(userId: string, format: string, tenantId: string) {
+  async requestDataExport(
+    userId: string,
+    format: string,
+    tenantId: string,
+    actor?: GdprActorContext,
+  ) {
     // Student-scoped tables key on students.id, not the profile/auth id —
     // resolve this profile's student rows so portability actually returns the
     // subject's enrollments/grades/attendance/medical data (previously empty).
-    const studentRecords = await this.prisma.students.findMany({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-      take: 1000, // a profile maps to at most a handful of student records
-    });
-    const studentIds = studentRecords.map((s) => s.id);
+    const studentIds = await resolveGdprExportStudentIds(
+      this.prisma,
+      userId,
+      tenantId,
+      actor,
+    );
+    const materializationBudget = newGdprMaterializationBudget();
 
     const [
       profile,
@@ -32,48 +46,100 @@ export class GdprDataService {
     ] = await Promise.all([
       this.prisma.profiles.findFirst({
         where: { id: userId, tenant_id: tenantId },
+        // INV-CONTRACT-008, same class as the medical read below: the desired
+        // `profiles` model still declares `school_id`, which applied-ddl.sql
+        // drops. An unprojected read names it and raises P2022 in production.
+        select: GDPR_PROFILE_EXPORT_SELECT,
       }),
-      this.prisma.student_enrollments.findMany({
-        where: {
-          deleted_at: null,
-          student_id: { in: studentIds },
-          tenant_id: tenantId,
-        },
-        take: 1000,
-      }),
-      this.prisma.grades.findMany({
-        where: {
-          deleted_at: null,
-          student_id: { in: studentIds },
-          tenant_id: tenantId,
-        },
-        take: 1000,
-      }),
-      this.prisma.attendance_entries.findMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
-        take: 1000,
-      }),
+      // INV-TRUTH-004: each category is returned and audited as complete, so a
+      // fixed cap is a false portability result. Exhaust stable id pages while
+      // retaining the subject + tenant predicate on every database call.
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.student_enrollments.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: {
+              deleted_at: null,
+              student_id: { in: studentIds },
+              tenant_id: tenantId,
+            },
+            ...page,
+          }),
+        materializationBudget,
+      ),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.grades.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: {
+              deleted_at: null,
+              student_id: { in: studentIds },
+              tenant_id: tenantId,
+            },
+            ...page,
+          }),
+        materializationBudget,
+      ),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.attendance_entries.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: { student_id: { in: studentIds }, tenant_id: tenantId },
+            ...page,
+          }),
+        materializationBudget,
+      ),
       // Real child medical PII lives in student_medical_records (encrypted at
       // rest) — `medical_records` is a dead table that always returned null.
-      this.prisma.student_medical_records.findMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
-        take: 100,
-      }),
-      this.prisma.notifications.findMany({
-        where: { recipient_id: userId, tenant_id: tenantId, deleted_at: null },
-        take: 500,
-      }),
-      this.prisma.tenant_settings.findMany({
-        where: {
-          tenant_id: tenantId,
-          setting_category: { startsWith: `user_consent_${userId}` },
-        },
-        take: 100,
-      }),
-      this.prisma.parental_consents.findMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
-        take: 100,
-      }),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.student_medical_records.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: { student_id: { in: studentIds }, tenant_id: tenantId },
+            // INV-CONTRACT-008: schema.prisma declares `encryption_version`,
+            // which the APPLIED production schema does not have. Without an
+            // explicit projection Prisma names it in the SELECT list and the
+            // statutory export dies with P2022 (42703). Project applied
+            // columns only.
+            select: STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
+            ...page,
+          }),
+        materializationBudget,
+      ),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.notifications.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: {
+              recipient_id: userId,
+              tenant_id: tenantId,
+              deleted_at: null,
+            },
+            ...page,
+          }),
+        materializationBudget,
+      ),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.tenant_settings.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: {
+              tenant_id: tenantId,
+              setting_category: { startsWith: `user_consent_${userId}` },
+            },
+            ...page,
+          }),
+        materializationBudget,
+      ),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.parental_consents.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: { student_id: { in: studentIds }, tenant_id: tenantId },
+            ...page,
+          }),
+        materializationBudget,
+      ),
     ]);
 
     // Decrypt the at-rest ciphertext so the subject receives readable data,

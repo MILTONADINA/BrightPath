@@ -12,47 +12,56 @@ part 'create_message_dto.g.dart';
 /// CreateMessageDto
 ///
 /// Properties:
-/// * [subject] - Message subject line
-/// * [body] - Message body content
-/// * [recipients] - Array of recipient identifiers (UUIDs)
-/// * [recipientType] - Type of recipient targeting
-/// * [priority] - Message priority level
+/// * [conversationId] - Conversation this message belongs to
+/// * [content] - Message content (text body). May be an empty string only when an attachmentUrl is present (e.g. image-only messages); otherwise required.
+/// * [contentType] - Content type of the message
+/// * [attachmentUrl] - URL of an attached file (stored in Supabase Storage)
+/// * [clientMessageId] - Client-generated unique ID for idempotent message creation. If a message with this ID already exists, the existing message is returned.
+/// * [replyToId] - ID of the message being replied to
 @BuiltValue()
-abstract class CreateMessageDto implements Built<CreateMessageDto, CreateMessageDtoBuilder> {
-  /// Message subject line
-  @BuiltValueField(wireName: r'subject')
-  String get subject;
+abstract class CreateMessageDto
+    implements Built<CreateMessageDto, CreateMessageDtoBuilder> {
+  /// Conversation this message belongs to
+  @BuiltValueField(wireName: r'conversationId')
+  String get conversationId;
 
-  /// Message body content
-  @BuiltValueField(wireName: r'body')
-  String get body;
+  /// Message content (text body). May be an empty string only when an attachmentUrl is present (e.g. image-only messages); otherwise required.
+  @BuiltValueField(wireName: r'content')
+  String get content;
 
-  /// Array of recipient identifiers (UUIDs)
-  @BuiltValueField(wireName: r'recipients')
-  BuiltList<String> get recipients;
+  /// Content type of the message
+  @BuiltValueField(wireName: r'contentType')
+  CreateMessageDtoContentTypeEnum? get contentType;
+  // enum contentTypeEnum {  text,  image,  file,  system,  };
 
-  /// Type of recipient targeting
-  @BuiltValueField(wireName: r'recipient_type')
-  CreateMessageDtoRecipientTypeEnum get recipientType;
-  // enum recipientTypeEnum {  individual,  role,  class,  all,  };
+  /// URL of an attached file (stored in Supabase Storage)
+  @BuiltValueField(wireName: r'attachmentUrl')
+  String? get attachmentUrl;
 
-  /// Message priority level
-  @BuiltValueField(wireName: r'priority')
-  CreateMessageDtoPriorityEnum? get priority;
-  // enum priorityEnum {  low,  normal,  high,  urgent,  };
+  /// Client-generated unique ID for idempotent message creation. If a message with this ID already exists, the existing message is returned.
+  @BuiltValueField(wireName: r'clientMessageId')
+  String get clientMessageId;
+
+  /// ID of the message being replied to
+  @BuiltValueField(wireName: r'replyToId')
+  String? get replyToId;
 
   CreateMessageDto._();
 
-  factory CreateMessageDto([void updates(CreateMessageDtoBuilder b)]) = _$CreateMessageDto;
+  factory CreateMessageDto([void updates(CreateMessageDtoBuilder b)]) =
+      _$CreateMessageDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateMessageDtoBuilder b) => b;
+  static void _defaults(CreateMessageDtoBuilder b) =>
+      b..contentType = CreateMessageDtoContentTypeEnum.valueOf('text');
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateMessageDto> get serializer => _$CreateMessageDtoSerializer();
+  static Serializer<CreateMessageDto> get serializer =>
+      _$CreateMessageDtoSerializer();
 }
 
-class _$CreateMessageDtoSerializer implements PrimitiveSerializer<CreateMessageDto> {
+class _$CreateMessageDtoSerializer
+    implements PrimitiveSerializer<CreateMessageDto> {
   @override
   final Iterable<Type> types = const [CreateMessageDto, _$CreateMessageDto];
 
@@ -64,31 +73,40 @@ class _$CreateMessageDtoSerializer implements PrimitiveSerializer<CreateMessageD
     CreateMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'subject';
+    yield r'conversationId';
     yield serializers.serialize(
-      object.subject,
+      object.conversationId,
       specifiedType: const FullType(String),
     );
-    yield r'body';
+    yield r'content';
     yield serializers.serialize(
-      object.body,
+      object.content,
       specifiedType: const FullType(String),
     );
-    yield r'recipients';
-    yield serializers.serialize(
-      object.recipients,
-      specifiedType: const FullType(BuiltList, [FullType(String)]),
-    );
-    yield r'recipient_type';
-    yield serializers.serialize(
-      object.recipientType,
-      specifiedType: const FullType(CreateMessageDtoRecipientTypeEnum),
-    );
-    if (object.priority != null) {
-      yield r'priority';
+    if (object.contentType != null) {
+      yield r'contentType';
       yield serializers.serialize(
-        object.priority,
-        specifiedType: const FullType(CreateMessageDtoPriorityEnum),
+        object.contentType,
+        specifiedType: const FullType(CreateMessageDtoContentTypeEnum),
+      );
+    }
+    if (object.attachmentUrl != null) {
+      yield r'attachmentUrl';
+      yield serializers.serialize(
+        object.attachmentUrl,
+        specifiedType: const FullType(String),
+      );
+    }
+    yield r'clientMessageId';
+    yield serializers.serialize(
+      object.clientMessageId,
+      specifiedType: const FullType(String),
+    );
+    if (object.replyToId != null) {
+      yield r'replyToId';
+      yield serializers.serialize(
+        object.replyToId,
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -99,7 +117,11 @@ class _$CreateMessageDtoSerializer implements PrimitiveSerializer<CreateMessageD
     CreateMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -114,40 +136,47 @@ class _$CreateMessageDtoSerializer implements PrimitiveSerializer<CreateMessageD
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'subject':
+        case r'conversationId':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.subject = valueDes;
+          result.conversationId = valueDes;
           break;
-        case r'body':
+        case r'content':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.body = valueDes;
+          result.content = valueDes;
           break;
-        case r'recipients':
+        case r'contentType':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
-          result.recipients.replace(valueDes);
+            specifiedType: const FullType(CreateMessageDtoContentTypeEnum),
+          ) as CreateMessageDtoContentTypeEnum;
+          result.contentType = valueDes;
           break;
-        case r'recipient_type':
+        case r'attachmentUrl':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(CreateMessageDtoRecipientTypeEnum),
-          ) as CreateMessageDtoRecipientTypeEnum;
-          result.recipientType = valueDes;
+            specifiedType: const FullType(String),
+          ) as String;
+          result.attachmentUrl = valueDes;
           break;
-        case r'priority':
+        case r'clientMessageId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(CreateMessageDtoPriorityEnum),
-          ) as CreateMessageDtoPriorityEnum;
-          result.priority = valueDes;
+            specifiedType: const FullType(String),
+          ) as String;
+          result.clientMessageId = valueDes;
+          break;
+        case r'replyToId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.replyToId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -178,49 +207,34 @@ class _$CreateMessageDtoSerializer implements PrimitiveSerializer<CreateMessageD
   }
 }
 
-class CreateMessageDtoRecipientTypeEnum extends EnumClass {
+class CreateMessageDtoContentTypeEnum extends EnumClass {
+  /// Content type of the message
+  @BuiltValueEnumConst(wireName: r'text')
+  static const CreateMessageDtoContentTypeEnum text =
+      _$createMessageDtoContentTypeEnum_text;
 
-  /// Type of recipient targeting
-  @BuiltValueEnumConst(wireName: r'individual')
-  static const CreateMessageDtoRecipientTypeEnum individual = _$createMessageDtoRecipientTypeEnum_individual;
-  /// Type of recipient targeting
-  @BuiltValueEnumConst(wireName: r'role')
-  static const CreateMessageDtoRecipientTypeEnum role = _$createMessageDtoRecipientTypeEnum_role;
-  /// Type of recipient targeting
-  @BuiltValueEnumConst(wireName: r'class')
-  static const CreateMessageDtoRecipientTypeEnum class_ = _$createMessageDtoRecipientTypeEnum_class_;
-  /// Type of recipient targeting
-  @BuiltValueEnumConst(wireName: r'all')
-  static const CreateMessageDtoRecipientTypeEnum all = _$createMessageDtoRecipientTypeEnum_all;
+  /// Content type of the message
+  @BuiltValueEnumConst(wireName: r'image')
+  static const CreateMessageDtoContentTypeEnum image =
+      _$createMessageDtoContentTypeEnum_image;
 
-  static Serializer<CreateMessageDtoRecipientTypeEnum> get serializer => _$createMessageDtoRecipientTypeEnumSerializer;
+  /// Content type of the message
+  @BuiltValueEnumConst(wireName: r'file')
+  static const CreateMessageDtoContentTypeEnum file =
+      _$createMessageDtoContentTypeEnum_file;
 
-  const CreateMessageDtoRecipientTypeEnum._(String name): super(name);
+  /// Content type of the message
+  @BuiltValueEnumConst(wireName: r'system')
+  static const CreateMessageDtoContentTypeEnum system =
+      _$createMessageDtoContentTypeEnum_system;
 
-  static BuiltSet<CreateMessageDtoRecipientTypeEnum> get values => _$createMessageDtoRecipientTypeEnumValues;
-  static CreateMessageDtoRecipientTypeEnum valueOf(String name) => _$createMessageDtoRecipientTypeEnumValueOf(name);
+  static Serializer<CreateMessageDtoContentTypeEnum> get serializer =>
+      _$createMessageDtoContentTypeEnumSerializer;
+
+  const CreateMessageDtoContentTypeEnum._(String name) : super(name);
+
+  static BuiltSet<CreateMessageDtoContentTypeEnum> get values =>
+      _$createMessageDtoContentTypeEnumValues;
+  static CreateMessageDtoContentTypeEnum valueOf(String name) =>
+      _$createMessageDtoContentTypeEnumValueOf(name);
 }
-
-class CreateMessageDtoPriorityEnum extends EnumClass {
-
-  /// Message priority level
-  @BuiltValueEnumConst(wireName: r'low')
-  static const CreateMessageDtoPriorityEnum low = _$createMessageDtoPriorityEnum_low;
-  /// Message priority level
-  @BuiltValueEnumConst(wireName: r'normal')
-  static const CreateMessageDtoPriorityEnum normal = _$createMessageDtoPriorityEnum_normal;
-  /// Message priority level
-  @BuiltValueEnumConst(wireName: r'high')
-  static const CreateMessageDtoPriorityEnum high = _$createMessageDtoPriorityEnum_high;
-  /// Message priority level
-  @BuiltValueEnumConst(wireName: r'urgent')
-  static const CreateMessageDtoPriorityEnum urgent = _$createMessageDtoPriorityEnum_urgent;
-
-  static Serializer<CreateMessageDtoPriorityEnum> get serializer => _$createMessageDtoPriorityEnumSerializer;
-
-  const CreateMessageDtoPriorityEnum._(String name): super(name);
-
-  static BuiltSet<CreateMessageDtoPriorityEnum> get values => _$createMessageDtoPriorityEnumValues;
-  static CreateMessageDtoPriorityEnum valueOf(String name) => _$createMessageDtoPriorityEnumValueOf(name);
-}
-

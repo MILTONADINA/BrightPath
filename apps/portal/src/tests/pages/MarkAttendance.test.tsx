@@ -1,24 +1,38 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const attendanceFixture = vi.hoisted(() => ({
+  classId: undefined as string | undefined,
+  records: [] as any[],
+  enrollments: [] as any[],
+  enrollmentsError: null as unknown,
+  attendanceError: null as unknown,
+  tableProps: null as any,
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({ classId: attendanceFixture.classId }), useSearchParams: () => [new URLSearchParams('date=2026-08-10'), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/hooks/useAttendance', () => ({
-  useAttendance: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAttendance: () => ({ attendanceRecords: attendanceFixture.records, createAttendanceSession: vi.fn(), bulkUpsertAttendance: vi.fn(), isMarking: false, isUpserting: false, isLoading: false, error: attendanceFixture.attendanceError, refetch: vi.fn() })
 }));
 
 vi.mock('@/hooks/useEnrollments', () => ({
-  useClassEnrollments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useClassEnrollments: () => ({
+    data: attendanceFixture.enrollmentsError ? undefined : attendanceFixture.enrollments,
+    isLoading: false,
+    error: attendanceFixture.enrollmentsError,
+    refetch: vi.fn(),
+  })
 }));
 
 // Capture the options MarkAttendance passes into useAttendanceConflicts so we
@@ -62,11 +76,14 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 vi.mock('@/components/attendance/ConflictResolutionDialog', () => ({
-  ConflictResolutionDialog: ({ children, ...props }: any) => <div data-testid="conflictresolutiondialog" {...props}>{children}</div>
+  ConflictResolutionDialog: ({ children, onResolve: _onResolve, conflictData: _conflictData, ...props }: any) => <div data-testid="conflictresolutiondialog" {...props}>{children}</div>
 }));
 
 vi.mock('@/pages/MarkAttendanceTable', () => ({
-  AttendanceTable: (props: any) => <div data-testid="AttendanceTable">{props.children || 'AttendanceTable'}</div>,
+  AttendanceTable: (props: any) => {
+    attendanceFixture.tableProps = props;
+    return <div data-testid="AttendanceTable">{props.children || 'AttendanceTable'}</div>;
+  },
   AttendanceStatsCards: (props: any) => <div data-testid="AttendanceStatsCards">{props.children || 'AttendanceStatsCards'}</div>
 }));
 
@@ -78,6 +95,15 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MarkAttendance', () => {
+  beforeEach(() => {
+    attendanceFixture.classId = undefined;
+    attendanceFixture.records = [];
+    attendanceFixture.enrollments = [];
+    attendanceFixture.enrollmentsError = null;
+    attendanceFixture.attendanceError = null;
+    attendanceFixture.tableProps = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<MarkAttendance />);
     expect(container).toBeTruthy();
@@ -96,5 +122,97 @@ describe('MarkAttendance', () => {
     // queueOperation — the old stub swallowed the op and persisted nothing.
     capturedConflictOptions.current.queueOperation({ type: 'create', table: 'attendance_records', data: [{ student_id: 's1' }] });
     expect(realQueueOperation).toHaveBeenCalledWith({ type: 'create', table: 'attendance_records', data: [{ student_id: 's1' }] });
+  });
+
+  // A roster read that FAILED (including the loader refusing a page whose
+  // completeness the server would not state) must never render as "no students
+  // enrolled": a teacher saving that register marks nobody, silently.
+  it('renders a distinct roster-failure state instead of an empty class', () => {
+    attendanceFixture.classId = 'class-1';
+    attendanceFixture.enrollmentsError = new Error('Paginated response omitted authoritative page metadata');
+
+    const { getByTestId, queryByText, getByText } = wrap(<MarkAttendance />);
+
+    expect(getByTestId('alert')).toBeTruthy();
+    expect(getByText(/roster could not be loaded/i)).toBeTruthy();
+    expect(getByText(/Do not mark attendance from it/i)).toBeTruthy();
+    expect(getByText(/Retry loading roster/i)).toBeTruthy();
+    expect(queryByText(/No students enrolled in this class/i)).toBeNull();
+    // No register to submit from.
+    expect(attendanceFixture.tableProps).toBeNull();
+  });
+
+  it('blocks the register when existing attendance cannot be read', () => {
+    attendanceFixture.classId = 'class-1';
+    attendanceFixture.enrollments = [{ student_id: 'student-1' }];
+    attendanceFixture.attendanceError = new Error('attendance service unavailable');
+
+    const { getByText, queryByText } = wrap(<MarkAttendance />);
+
+    expect(getByText(/existing marks are unknown/i)).toBeTruthy();
+    expect(getByText(/Retry loading attendance/i)).toBeTruthy();
+    expect(queryByText(/Save Attendance/i)).toBeNull();
+    expect(attendanceFixture.tableProps).toBeNull();
+  });
+
+  it('hydrates a missing server mark as visibly unmarked, never present', async () => {
+    attendanceFixture.classId = 'class-1';
+    attendanceFixture.enrollments = [
+      { student_id: 'student-1', class_sections: { name: 'Blue' } },
+      { student_id: 'student-2', class_sections: { name: 'Blue' } },
+    ];
+    attendanceFixture.records = [{
+      id: 'record-1',
+      class_id: 'class-1',
+      date: '2026-08-10T00:00:00.000Z',
+      updated_at: '2026-08-10T08:00:00.000Z',
+      attendance_entries: [{ student_id: 'student-1', status: 'absent' }],
+    }];
+
+    const { getByText } = wrap(<MarkAttendance />);
+
+    await waitFor(() => {
+      expect(attendanceFixture.tableProps.attendance['student-1'].status).toBe('absent');
+      expect(attendanceFixture.tableProps.attendance['student-2'].status).toBe('unmarked');
+      expect(capturedConflictOptions.current.studentIds).toEqual(['student-1', 'student-2']);
+    });
+    expect(getByText(/1 student is not marked/i)).toBeTruthy();
+  });
+
+  it('reuses and hydrates a canonical existing class/date attendance record', async () => {
+    attendanceFixture.classId = 'class-1';
+    attendanceFixture.enrollments = [{ student_id: 'student-1', class_sections: { name: 'Blue' } }];
+    attendanceFixture.records = [
+      {
+        id: 'wrong-record',
+        class_id: 'another-class',
+        date: '2026-08-10T00:00:00.000Z',
+        attendance_entries: [{ student_id: 'student-1', status: 'present', notes: 'wrong class' }],
+      },
+      {
+        id: 'record-1',
+        class_id: 'class-1',
+        date: '2026-08-10T00:00:00.000Z',
+        attendance_entries: [{
+          id: 'entry-1',
+          attendance_record_id: 'record-1',
+          student_id: 'student-1',
+          status: 'absent',
+          notes: 'medical appointment',
+        }],
+      },
+    ];
+    expect(attendanceFixture.records).toHaveLength(2);
+    expect(attendanceFixture.enrollments).toHaveLength(1);
+
+    wrap(<MarkAttendance />);
+
+    await waitFor(() => {
+      expect(capturedConflictOptions.current.sessionId).toBe('record-1');
+      expect(attendanceFixture.tableProps.attendance['student-1']).toEqual({
+        status: 'absent',
+        remarks: 'medical appointment',
+      });
+    });
   });
 });

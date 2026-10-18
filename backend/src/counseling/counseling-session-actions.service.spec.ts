@@ -37,18 +37,22 @@ describe('CounselingSessionActionsService', () => {
     };
     students: { findMany: jest.Mock };
     $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
     prisma = {
       counseling_sessions: {
-        findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+        findFirst: jest.fn().mockResolvedValue(row()),
         update: jest.fn().mockResolvedValue(row()),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       students: { findMany: jest.fn().mockResolvedValue([]) },
       // addNote appends atomically via $executeRaw; returns the affected count.
       $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+        callback(prisma),
+      ),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -66,7 +70,7 @@ describe('CounselingSessionActionsService', () => {
       summary: 'S',
       recommendations: 'R',
     });
-    const data = prisma.counseling_sessions.update.mock.calls[0][0].data;
+    const data = prisma.counseling_sessions.updateMany.mock.calls[0][0].data;
     expect(data.status).toBe('completed');
     expect(data.reason).toBe('S');
     expect(data.recommendations).toBe('R');
@@ -75,7 +79,7 @@ describe('CounselingSessionActionsService', () => {
 
   it('complete omits reason/recommendations when not provided', async () => {
     await service.complete(TENANT, 's-1', {});
-    const data = prisma.counseling_sessions.update.mock.calls[0][0].data;
+    const data = prisma.counseling_sessions.updateMany.mock.calls[0][0].data;
     expect(data.status).toBe('completed');
     expect('reason' in data).toBe(false);
     expect('recommendations' in data).toBe(false);
@@ -83,9 +87,9 @@ describe('CounselingSessionActionsService', () => {
 
   it('cancel sets status cancelled', async () => {
     await service.cancel(TENANT, 's-1');
-    expect(prisma.counseling_sessions.update.mock.calls[0][0].data.status).toBe(
-      'cancelled',
-    );
+    expect(
+      prisma.counseling_sessions.updateMany.mock.calls[0][0].data.status,
+    ).toBe('cancelled');
   });
 
   it('complete only fires from a non-terminal prior status (compare-and-set)', async () => {
@@ -101,9 +105,9 @@ describe('CounselingSessionActionsService', () => {
 
   it('rejects completing an already-cancelled session (terminal-state guard)', async () => {
     prisma.counseling_sessions.updateMany.mockResolvedValueOnce({ count: 0 });
-    prisma.counseling_sessions.findFirst
-      .mockResolvedValueOnce({ id: 's-1' }) // assertSessionExists
-      .mockResolvedValueOnce({ status: 'cancelled' }); // conflict status read
+    prisma.counseling_sessions.findFirst.mockResolvedValueOnce(
+      row({ status: 'cancelled' }),
+    );
     const err = await service.complete(TENANT, 's-1', {}).catch((e) => e);
     expect(err).toBeInstanceOf(ConflictException);
     expect(err.message).toMatch(/already cancelled/);
@@ -112,12 +116,37 @@ describe('CounselingSessionActionsService', () => {
 
   it('rejects cancelling an already-completed session (terminal-state guard)', async () => {
     prisma.counseling_sessions.updateMany.mockResolvedValueOnce({ count: 0 });
-    prisma.counseling_sessions.findFirst
-      .mockResolvedValueOnce({ id: 's-1' })
-      .mockResolvedValueOnce({ status: 'completed' });
+    prisma.counseling_sessions.findFirst.mockResolvedValueOnce(
+      row({ status: 'completed' }),
+    );
     await expect(service.cancel(TENANT, 's-1')).rejects.toBeInstanceOf(
       ConflictException,
     );
+    expect(prisma.counseling_sessions.update).not.toHaveBeenCalled();
+  });
+
+  it('same-intent retry returns the committed terminal result', async () => {
+    prisma.counseling_sessions.updateMany.mockResolvedValueOnce({ count: 0 });
+    prisma.counseling_sessions.findFirst.mockResolvedValueOnce(
+      row({ status: 'completed', reason: 'already committed' }),
+    );
+
+    await expect(service.complete(TENANT, 's-1', {})).resolves.toMatchObject({
+      id: 's-1',
+      status: 'completed',
+      summary: 'already committed',
+    });
+    expect(prisma.counseling_sessions.update).not.toHaveBeenCalled();
+  });
+
+  it('keeps the CAS and fallible result enrichment in one transaction with no second write', async () => {
+    prisma.students.findMany.mockRejectedValueOnce(new Error('transient read'));
+
+    await expect(service.cancel(TENANT, 's-1')).rejects.toThrow(
+      'transient read',
+    );
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.counseling_sessions.updateMany).toHaveBeenCalledTimes(1);
     expect(prisma.counseling_sessions.update).not.toHaveBeenCalled();
   });
 

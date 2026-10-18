@@ -9,7 +9,7 @@
 
 | Gate | Command | Result |
 |------|---------|--------|
-| Typecheck | `npm run typecheck` | ✅ Pass |
+| Typecheck | `bash scripts/portal-typecheck-ratchet.sh` | ✅ Ratchet pass (real portal + E2E compile) |
 | Lint | `npm run lint` | ✅ Pass (0 errors) |
 | Build | `npm run build` | ✅ Pass (37s, 681 files) |
 

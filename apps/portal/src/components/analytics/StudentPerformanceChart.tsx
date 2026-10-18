@@ -11,15 +11,28 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 export default function StudentPerformanceChart() {
-  const { data: performanceData } = useQuery({
+  const { data: performanceData, isLoading, error, refetch } = useQuery({
     queryKey: ["performance-chart"],
     queryFn: async () => {
       const data = await fetchStudentPerformanceChartData();
       return data as Array<{ name: string; average: number }>;
     },
   });
+
+  if (isLoading) return <LoadingSpinner />;
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Student performance unavailable"
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   if (!performanceData || performanceData.length === 0) {
     return (

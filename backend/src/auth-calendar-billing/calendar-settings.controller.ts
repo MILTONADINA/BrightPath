@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Patch,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -15,6 +23,7 @@ import {
 } from './auth-calendar-billing.service';
 import { CalendarSettingsWriteService } from './calendar-settings.service';
 import { UpdateCalendarSettingsDto } from './dto/auth-calendar-billing.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 /**
  * Calendar settings — weekend days, work-week start and academic-year start
@@ -61,10 +70,15 @@ export class CalendarSettingsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async updateSettings(
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
     @Body() dto: UpdateCalendarSettingsDto,
   ): Promise<CalendarSettingsResult | null> {
-    const tenantId = await this.writeService.getTenantId(user.sub);
+    if (!req.organizationScope?.tenantWide) {
+      throw new ForbiddenException(
+        'A tenant-wide role grant is required to update calendar settings',
+      );
+    }
+    const tenantId = await this.writeService.getTenantId(req.user.sub);
     return this.writeService.saveCalendarSettings(tenantId, dto);
   }
 }

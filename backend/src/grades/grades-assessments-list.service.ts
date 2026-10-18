@@ -2,16 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
+import { exhaustIdCursorPages } from './grades-complete-read.helper';
+import {
+  assessmentReadScopeWhere,
+  type AssessmentReadCaller,
+} from '../assessments/assessment-read.helper';
 
-/**
- * GradesAssessmentsListService — read-only aggregates that back the portal's
- * static assessment routes (`/grades/assessments/list`, `/workflow`,
- * `/workflow-stats`) and the per-term grade-entry counts (`/grades/stats`).
- *
- * Split out of GradesAssessmentsService so neither file exceeds the
- * service line budget. Every query is tenant-scoped (tenant from the JWT,
- * passed in by the controller) and bounded with an explicit `take`.
- */
+/** Read-only, organization-scoped assessment lists and portal aggregates. */
 @Injectable()
 export class GradesAssessmentsListService {
   constructor(private readonly prisma: PrismaService) {}
@@ -28,8 +25,11 @@ export class GradesAssessmentsListService {
     page = 1,
     limit = 25,
     termId?: string,
+    caller?: AssessmentReadCaller,
   ) {
-    const where: Prisma.assessmentsWhereInput = { tenant_id: tenantId };
+    const where: Prisma.assessmentsWhereInput = caller
+      ? await assessmentReadScopeWhere(this.prisma, tenantId, caller)
+      : { tenant_id: tenantId };
     if (search && search.trim()) {
       where.name = { contains: search.trim(), mode: 'insensitive' };
     }
@@ -40,6 +40,7 @@ export class GradesAssessmentsListService {
         where,
         include: {
           classes: { select: { name: true } },
+          courses: { select: { course_name: true, course_code: true } },
           subjects: { select: { name: true } },
           terms: { select: { name: true } },
         },
@@ -60,9 +61,12 @@ export class GradesAssessmentsListService {
    * their workflow status so reviewers (HOD / exam officer / principal) can act
    * on pending items. Shaped as a flat list; empty array when none exist.
    */
-  async workflowList(tenantId: string) {
+  async workflowList(tenantId: string, caller?: AssessmentReadCaller) {
+    const where: Prisma.assessmentsWhereInput = caller
+      ? await assessmentReadScopeWhere(this.prisma, tenantId, caller)
+      : { tenant_id: tenantId };
     const rows = await this.prisma.assessments.findMany({
-      where: { tenant_id: tenantId },
+      where,
       select: {
         id: true,
         name: true,
@@ -101,10 +105,13 @@ export class GradesAssessmentsListService {
    * `completed` = released, `inReview` = verified/submitted/in_review,
    * everything else (draft/rejected/null) counts as `pending`.
    */
-  async workflowStats(tenantId: string) {
+  async workflowStats(tenantId: string, caller?: AssessmentReadCaller) {
+    const where: Prisma.assessmentsWhereInput = caller
+      ? await assessmentReadScopeWhere(this.prisma, tenantId, caller)
+      : { tenant_id: tenantId };
     const grouped = await this.prisma.assessments.groupBy({
       by: ['workflow_status'],
-      where: { tenant_id: tenantId },
+      where,
       _count: { _all: true },
     });
     let total = 0;
@@ -137,12 +144,25 @@ export class GradesAssessmentsListService {
    * has at least one grade row (assessments with zero grades are reported with
    * entered_count 0). Tenant-scoped on both the assessment set and grade rows.
    */
-  async gradeStatsByTerm(tenantId: string, termId: string) {
-    const assessments = await this.prisma.assessments.findMany({
-      where: { tenant_id: tenantId, term_id: termId },
-      select: { id: true },
-      take: 200,
-    });
+  async gradeStatsByTerm(
+    tenantId: string,
+    termId: string,
+    caller?: AssessmentReadCaller,
+  ) {
+    const where: Prisma.assessmentsWhereInput = caller
+      ? await assessmentReadScopeWhere(this.prisma, tenantId, caller)
+      : { tenant_id: tenantId };
+    where.term_id = termId;
+    // INV-TRUTH-004: the ids feed a second aggregate and zero-fill, so exhaust
+    // every stable page before treating the assessment set as complete.
+    const assessments = await exhaustIdCursorPages((page) =>
+      this.prisma.assessments.findMany({
+        // prisma-scan-allow-unbounded: page supplies take:500 + id cursor.
+        where,
+        select: { id: true },
+        ...page,
+      }),
+    );
     const assessmentIds = assessments.map((a) => a.id);
     if (assessmentIds.length === 0) return [];
 

@@ -8,25 +8,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSMS } from "@/hooks/useSMS";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useQuota } from "@/hooks/useQuota";
-import { useTeacherCourses } from "@/hooks/useTeacherCourses";
+import { useTeacherClassesWithDetails } from "@/hooks/useTeacher";
 import { useAIMessageDraft } from "@/hooks/useAI";
-import { fetchClassParents, fetchAllParents } from "@/lib/api/students";
+import { useMessages, useFeatureConfigurationPrompt } from "@/hooks/useMessages";
+import { fetchClassParents } from "@/lib/api/students";
+import { fetchAllParents as fetchTeacherParents } from "@/lib/api/teacher";
 import { fetchSentNotifications } from "@/lib/api/notifications";
 import { toast } from "sonner";
-
-// Dynamic import with fallback stubs
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let useMessages: any = () => ({ messages: [], isLoading: false, sendMessage: () => {}, isSending: false });
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let useFeatureConfigurationPrompt: any = () => ({ checkAndPrompt: async () => true, smsConfigured: false, whatsappConfigured: false });
-try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const mod = require("@/hooks/useMessages");
-  useMessages = mod.useMessages;
-  useFeatureConfigurationPrompt = mod.useFeatureConfigurationPrompt;
-} catch {
-  // Fallback stubs already assigned above
-}
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
 export type MessageChannel = "email" | "sms" | "whatsapp";
 export type RecipientType = "all_parents" | "class" | "individual";
@@ -37,6 +26,17 @@ export interface MessageTemplate {
   subject: string;
   body: string;
   channel: MessageChannel;
+}
+
+export interface SentMessage {
+  id: string;
+  subject?: string;
+  body?: string;
+  channel?: string;
+  status?: string;
+  created_at: string;
+  sent_at?: string;
+  metadata?: Record<string, unknown>;
 }
 
 export const MESSAGE_TEMPLATES: MessageTemplate[] = [
@@ -80,9 +80,15 @@ export function useTeacherMessagesLogic() {
   const emailQuota = useQuota("email_messages");
   const smsQuota = useQuota("sms_messages");
   const whatsappQuota = useQuota("whatsapp_messages");
-  const { suggestMessage, isLoading: aiLoading } = useAIMessageDraft();
+  const {
+    suggestMessage,
+    isLoading: aiLoading,
+    isAvailable: aiAvailable,
+    isCapabilityLoading: aiCapabilityLoading,
+    capabilityError: aiCapabilityError,
+  } = useAIMessageDraft();
 
-  const { messages: sentMessagesList, isLoading: messagesLoading, sendMessage, isSending: isSendingMessageHook } = useMessages({ type: 'sent' });
+  const { messages: sentMessagesList, isLoading: messagesLoading, sendMessage, isSending: isSendingMessageHook, error: messagesError, refetch: refetchMessages } = useMessages({ type: 'sent' });
 
   const [channel, setChannel] = useState<MessageChannel>("email");
   const [recipientType, setRecipientType] = useState<RecipientType>("all_parents");
@@ -94,7 +100,8 @@ export function useTeacherMessagesLogic() {
   const [isSending, setIsSending] = useState(false);
   const [showSentMessages, setShowSentMessages] = useState(false);
 
-  const { data: teacherCourses, isLoading: coursesLoading } = useTeacherCourses(user?.id || "");
+  const { data: teacherCourses, isLoading: coursesLoading } =
+    useTeacherClassesWithDetails(user?.id, profile?.tenant_id ?? undefined);
 
   const { data: classParents, isLoading: parentsLoading } = useQuery({
     queryKey: ["class-parents", selectedClassId],
@@ -104,7 +111,7 @@ export function useTeacherMessagesLogic() {
 
   const { data: allParents, isLoading: allParentsLoading } = useQuery({
     queryKey: ["all-parents", profile?.school_id],
-    queryFn: () => fetchAllParents(profile?.school_id || ""),
+    queryFn: () => fetchTeacherParents(profile?.school_id || ""),
     // Needed for the "all_parents" send AND to populate the "individual"
     // recipient checkbox list (TeacherMessageComposer renders from allParents).
     enabled:
@@ -123,14 +130,16 @@ export function useTeacherMessagesLogic() {
 
   const recipientCount =
     recipientType === "all_parents"
-      ? (allParents as unknown[])?.length || 0
+      ? allParents?.length || 0
       : recipientType === "class"
-        ? (classParents as unknown[])?.length || 0
+        ? classParents?.length || 0
         : selectedRecipients.length;
 
   const quotaStatus =
     channel === "email" ? emailQuota.status : channel === "sms" ? smsQuota.status : whatsappQuota.status;
-  const quotaBlocked = quotaStatus && !quotaStatus.unlimited && !quotaStatus.allowed;
+  const quotaBlocked = Boolean(
+    quotaStatus && !quotaStatus.unlimited && !quotaStatus.allowed,
+  );
 
   const handleAISuggest = async () => {
     if (!subject.trim()) { toast.error("Please enter a subject first"); return; }
@@ -158,6 +167,10 @@ export function useTeacherMessagesLogic() {
   };
 
   const handleSend = async () => {
+    if (channel === "whatsapp" && !WHATSAPP_CAPABILITY.available) {
+      toast.error(WHATSAPP_CAPABILITY.reason);
+      return;
+    }
     if (!subject.trim() || !body.trim()) { toast.error("Please fill in subject and message"); return; }
     if (recipientType === "class" && !selectedClassId) { toast.error("Please select a class"); return; }
     if (recipientType === "individual" && selectedRecipients.length === 0) { toast.error("Please select at least one recipient"); return; }
@@ -168,13 +181,18 @@ export function useTeacherMessagesLogic() {
 
     setIsSending(true);
     try {
-      type ParentInfo = { id: string; email?: string; phone?: string };
+      // `id` is the guardians row PK (an independently generated uuid), while
+      // `user_id` is the linked portal account — the value that resolves to a
+      // profiles row. Both endpoints behind these lists (/teacher/parents and
+      // /teacher/classes/:id/parents) return both, so keep them apart here
+      // instead of collapsing to `id`.
+      type ParentInfo = { id: string; user_id?: string | null; email?: string; phone?: string };
       let recipients: ParentInfo[] = [];
 
       if (recipientType === "all_parents") {
-        recipients = ((allParents as ParentInfo[]) || []).map((p) => ({ id: p.id, email: p.email, phone: p.phone }));
+        recipients = ((allParents as ParentInfo[]) || []).map((p) => ({ id: p.id, user_id: p.user_id, email: p.email, phone: p.phone }));
       } else if (recipientType === "class") {
-        recipients = ((classParents as ParentInfo[]) || []).map((p) => ({ id: p.id, email: p.email, phone: p.phone }));
+        recipients = ((classParents as ParentInfo[]) || []).map((p) => ({ id: p.id, user_id: p.user_id, email: p.email, phone: p.phone }));
       } else {
         // "individual": the selected ids are checkboxes over already-loaded
         // parent lists (allParents drives the composer's checkbox list, with
@@ -187,7 +205,7 @@ export function useTeacherMessagesLogic() {
         recipients = selectedRecipients
           .map((id) => loaded.get(id))
           .filter((p): p is ParentInfo => !!p)
-          .map((p) => ({ id: p.id, email: p.email, phone: p.phone }));
+          .map((p) => ({ id: p.id, user_id: p.user_id, email: p.email, phone: p.phone }));
       }
 
       if (channel === "sms") {
@@ -202,13 +220,28 @@ export function useTeacherMessagesLogic() {
         if (!isConfigured && !whatsappConfigured) return;
         const phoneNumbers = recipients.map((r) => r.phone).filter((p): p is string => !!p);
         if (phoneNumbers.length === 0) { toast.error("No phone numbers found"); return; }
-        const result = await sendWhatsAppAsync({ tenant_id: profile?.tenant_id || "", to: phoneNumbers, message: body });
-        if (result?.success) toast.success("WhatsApp sent");
+        await sendWhatsAppAsync({ tenant_id: profile?.tenant_id || "", to: phoneNumbers, message: body });
       } else {
-        sendMessage({ subject, body, recipients: recipients.map((r) => r.id) }, {
-          onSuccess: () => { toast.success(`Message sent to ${recipients.length} recipients`); setSubject(""); setBody(""); setSelectedClassId(""); setSelectedRecipients([]); setSelectedTemplate(""); },
-        });
-        setIsSending(false);
+        // POST /communication/messages writes inbox rows keyed on profiles.id
+        // and validates EVERY supplied id against profiles in the sender's
+        // tenant — one unknown id rolls the whole transaction back with
+        // "One or more recipients not found", so nobody is messaged. Guardian
+        // PKs are not profile ids; only the linked account (user_id) is.
+        // Guardians created by the student import have no linked account and
+        // therefore no inbox: report them rather than poisoning the send.
+        const addressable = recipients.filter(
+          (r): r is ParentInfo & { user_id: string } => typeof r.user_id === "string" && r.user_id.length > 0,
+        );
+        const unreachable = recipients.length - addressable.length;
+        if (addressable.length === 0) {
+          toast.error("No selected parent has a portal account, so no in-app message can be delivered");
+          return;
+        }
+        await sendMessage({ subject, body, recipients: addressable.map((r) => r.user_id) });
+        if (unreachable > 0) {
+          toast.warning(`Message sent to ${addressable.length} parent(s); ${unreachable} have no portal account and were not messaged`);
+        }
+        setSubject(""); setBody(""); setSelectedClassId(""); setSelectedRecipients([]); setSelectedTemplate("");
         return;
       }
 
@@ -221,12 +254,30 @@ export function useTeacherMessagesLogic() {
     }
   };
 
-  const allSentMessages = [
-    ...(sentMessagesList || []).map((msg: Record<string, unknown>) => ({
-      id: msg.id, subject: msg.subject, body: msg.body, channel: "email", status: msg.status || "sent", created_at: msg.created_at, sent_at: msg.sent_at, metadata: null,
-    })),
-    ...((notificationHistory as unknown[]) || []),
-  ].sort((a: Record<string, unknown>, b: Record<string, unknown>) => new Date(b.created_at as string).getTime() - new Date(a.created_at as string).getTime());
+  const messageHistory: SentMessage[] = (sentMessagesList || []).map((msg) => ({
+    id: msg.id,
+    subject: msg.subject,
+    body: msg.body,
+    channel: "email",
+    status: msg.status,
+    created_at: msg.created_at,
+    sent_at: msg.sent_at,
+  }));
+  const notifications: SentMessage[] = (notificationHistory || []).map(
+    (notification) => ({
+      id: notification.id,
+      subject: notification.subject,
+      body: notification.body,
+      channel: notification.channel,
+      status: notification.status,
+      created_at: notification.created_at,
+      metadata: notification.metadata,
+    }),
+  );
+  const allSentMessages = [...messageHistory, ...notifications].sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  );
 
   return {
     profile, user, channel, setChannel, recipientType, setRecipientType,
@@ -234,6 +285,8 @@ export function useTeacherMessagesLogic() {
     subject, setSubject, body, setBody, selectedTemplate, setSelectedTemplate,
     showSentMessages, setShowSentMessages, isLoading, isSendingMessage,
     teacherCourses, classParents, allParents, recipientCount, quotaBlocked,
-    aiLoading, handleAISuggest, handleTemplateSelect, handleSend, allSentMessages,
+    aiLoading, aiAvailable, aiCapabilityLoading, aiCapabilityError,
+    handleAISuggest, handleTemplateSelect, handleSend, allSentMessages,
+    messagesError, refetchMessages,
   };
 }

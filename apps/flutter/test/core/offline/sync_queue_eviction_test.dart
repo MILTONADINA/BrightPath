@@ -1,9 +1,8 @@
 // test/core/offline/sync_queue_eviction_test.dart
 //
-// Tests for Finding #23: capacity is per user+tenant owner. A new write may
-// evict only that same owner's terminal (retry-exhausted failed/conflicted)
-// op, oldest-first; it must never block on or delete another account's retained
-// work. A same-owner queue full of unresolved ops surfaces an error.
+// Capacity is per user+tenant owner. Every retained entry is recoverable work:
+// failed writes can be retried and conflicts require an explicit user choice.
+// A new write must never silently evict either category.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
@@ -38,7 +37,8 @@ void main() {
   }
 
   group('SyncQueueManager capacity guard (Finding #23)', () {
-    test('evicts the OLDEST terminal failed op to admit a new write', () async {
+    test('preserves retry-exhausted failed work when the queue is full',
+        () async {
       // 500 terminal (retry-exhausted) failed ops, ascending timestamps.
       await fill(
         SyncQueueManager.maxQueueSize,
@@ -47,23 +47,24 @@ void main() {
       );
       expect(manager.failedCount, SyncQueueManager.maxQueueSize);
 
-      await manager.enqueue(
-        makeOp(
-          id: 'new-pending',
-          entityId: 'fresh',
-          status: SyncStatus.pending,
-          timestamp: 999999,
+      expect(
+        () => manager.enqueue(
+          makeOp(
+            id: 'new-pending',
+            entityId: 'fresh',
+            status: SyncStatus.pending,
+            timestamp: 999999,
+          ),
         ),
+        throwsA(isA<StateError>()),
       );
 
-      // New op admitted; queue still capped; oldest terminal (op-0) evicted.
-      expect(manager.pendingCount, 1);
-      final ids = manager.pending.map((o) => o.id).toList();
-      expect(ids, contains('new-pending'));
+      expect(manager.pendingCount, 0);
+      expect(manager.failedCount, SyncQueueManager.maxQueueSize);
       expect(
         manager.failed.any((o) => o.id == 'op-0-failed'),
-        isFalse,
-        reason: 'oldest terminal op should have been evicted first',
+        isTrue,
+        reason: 'retryable user work must remain available for recovery',
       );
     });
 
@@ -80,33 +81,31 @@ void main() {
       expect(manager.pendingCount, SyncQueueManager.maxQueueSize);
     });
 
-    test('R4-24: evicts the OLDEST conflicted op to admit a new write',
+    test('preserves conflicts for explicit review when the queue is full',
         () async {
-      // A conflicted op is server-wins-resolved (the server already holds the
-      // newer value), so it is terminal and evictable — it must NOT starve the
-      // cap and block a NEW legitimate offline write.
       await fill(
         SyncQueueManager.maxQueueSize,
         status: SyncStatus.conflicted,
         retries: 0,
       );
 
-      await manager.enqueue(
-        makeOp(
-          id: 'overflow',
-          entityId: 'overflow',
-          timestamp: 999999,
+      expect(
+        () => manager.enqueue(
+          makeOp(
+            id: 'overflow',
+            entityId: 'overflow',
+            timestamp: 999999,
+          ),
         ),
+        throwsA(isA<StateError>()),
       );
 
-      // New op admitted, queue still capped, oldest conflicted (op-0) evicted.
-      expect(manager.pendingCount, 1);
-      expect(manager.pending.single.id, 'overflow');
-      expect(manager.conflictedCount, SyncQueueManager.maxQueueSize - 1);
+      expect(manager.pendingCount, 0);
+      expect(manager.conflictedCount, SyncQueueManager.maxQueueSize);
       expect(
         manager.all.any((o) => o.id == 'op-0-conflicted'),
-        isFalse,
-        reason: 'oldest conflicted op should have been evicted first',
+        isTrue,
+        reason: 'a user-reviewable conflict must not disappear silently',
       );
     });
 
@@ -181,7 +180,7 @@ void main() {
         retries: 0,
       ),
     ]) {
-      test('never evicts another owner\'s ${terminalCase.label} mutation',
+      test('full owner queue preserves every ${terminalCase.label} mutation',
           () async {
         await manager.enqueue(
           makeOp(
@@ -215,14 +214,17 @@ void main() {
           );
         }
 
-        await manager.enqueue(
-          makeOp(
-            id: 'user-b-new',
-            entityId: 'user-b-new-entity',
-            userId: 'user-b',
-            status: SyncStatus.pending,
-            timestamp: 999999,
+        expect(
+          () => manager.enqueue(
+            makeOp(
+              id: 'user-b-new',
+              entityId: 'user-b-new-entity',
+              userId: 'user-b',
+              status: SyncStatus.pending,
+              timestamp: 999999,
+            ),
           ),
+          throwsA(isA<StateError>()),
         );
 
         expect(
@@ -232,8 +234,8 @@ void main() {
         );
         expect(
           manager.all.any((op) => op.id == 'user-b-terminal'),
-          isFalse,
-          reason: 'only this account\'s own terminal work may make room',
+          isTrue,
+          reason: 'this account\'s recoverable work must remain retained',
         );
         expect(
           manager.all.where((op) => op.userId == 'user-b'),

@@ -73,7 +73,10 @@ export class MiscContractOverridesService {
     const row = await this.prisma.contract_overrides.create({
       data: {
         tenant_id: dto.tenant_id,
-        staff_id: userId,
+        // Platform administrators need not be staff of the customer tenant.
+        // approved_by is the profile-backed actor; staff_id is intentionally
+        // null instead of writing an auth UUID into the staff(id) foreign key.
+        staff_id: null,
         override_type: dto.feature_key,
         new_value: {
           feature_key: dto.feature_key,

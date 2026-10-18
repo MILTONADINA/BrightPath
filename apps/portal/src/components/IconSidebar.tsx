@@ -15,12 +15,12 @@ import SchoolIcon from "@mui/icons-material/School";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Box } from "@mui/material";
+import { Box, type SvgIconProps } from "@mui/material";
 
 const getMenuItems = (): Array<{
   title: string;
   url: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<SvgIconProps>;
   isLogout?: boolean;
 }> => {
   return [

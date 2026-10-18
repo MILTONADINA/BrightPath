@@ -5,6 +5,8 @@ import { SubscriptionStatus } from './subscription.service';
 import { SubscriptionStatusService } from './subscription-status.service';
 import { OrganizationDunningService } from '../organization/organization-dunning.service';
 import { DunningLevel } from './dunning-ladder';
+import { dispatchDunningNotifications } from './dunning-dispatch.helper';
+import { activateDuePrincipalTransfers } from '../organization/principal-transfer-transition.helper';
 import {
   processDunningForTenant,
   DunningTenantDeps,
@@ -74,6 +76,9 @@ export class SubscriptionLifecycleService {
 
       await this.processDunning(now);
       await this.statusService.invalidateSubscriptionCaches();
+      // The same external cron also activates approved principal transfers.
+      // Run it last so a malformed legacy transfer cannot block billing state.
+      await activateDuePrincipalTransfers(this.prisma);
     } catch (error) {
       this.logger.error(
         'Subscription expiration check failed',
@@ -129,6 +134,7 @@ export class SubscriptionLifecycleService {
 
   private async sendDunningNotification(
     tenantId: string,
+    episodeAt: Date,
     daysPastDue: number,
     level: DunningLevel,
     cfg: {
@@ -145,42 +151,22 @@ export class SubscriptionLifecycleService {
         return;
       }
 
-      const adminRoles = await this.prisma.user_roles.findMany({
-        where: {
-          tenant_id: tenantId,
-          role: { in: ['admin', 'school_admin', 'owner'] },
+      await dispatchDunningNotifications(
+        {
+          prisma: this.prisma,
+          notifications: this.notificationService,
+          logger: this.logger,
         },
-        select: { user_id: true },
-        take: 100,
-      });
-      const admins = adminRoles.map((r) => ({ id: r.user_id }));
-
-      // Per-recipient/per-level/per-DAY idempotency — the cron runs hourly and
-      // without this re-sent the same dunning notice every hour.
-      const startOfToday = new Date();
-      startOfToday.setHours(0, 0, 0, 0);
-
-      for (const admin of admins) {
-        const alreadySent = await this.prisma.notifications.findFirst({
-          where: {
-            tenant_id: tenantId,
-            recipient_id: admin.id,
-            created_at: { gte: startOfToday },
-            metadata: { path: ['dunningLevel'], equals: level },
-          },
-          select: { id: true },
-        });
-        if (alreadySent) continue;
-        await this.notificationService.sendNotification({
+        {
           tenantId,
-          userId: admin.id,
+          episodeAt,
+          daysPastDue,
+          level,
+          channels,
           title,
           message,
-          type: level === 'warning' ? 'warning' : 'info',
-          channels,
-          data: { daysPastDue, dunningLevel: level },
-        });
-      }
+        },
+      );
     } catch (error) {
       this.logger.error(
         `Failed to send dunning ${level} for tenant ${tenantId}: ${error instanceof Error ? error.message : String(error)}`,

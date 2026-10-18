@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { MessagesConversationsService } from './messages-conversations.service';
+import { advanceConversationReadWatermark } from './conversation-write-concurrency.helper';
 
 // Read-receipt write path extracted from MessagesReadService for Q-10.
 // Verifies the caller is a conversation participant + that the cited
@@ -51,14 +52,13 @@ export class MessagesMarkReadService {
 
     const readAt = message.created_at || new Date();
 
-    await this.prisma.conversation_participants.updateMany({
-      where: {
-        conversation_id: conversationId,
-        user_id: userId,
-        tenant_id: tenantId,
-      },
-      data: { last_read_at: readAt },
-    });
+    await advanceConversationReadWatermark(
+      this.prisma,
+      conversationId,
+      userId,
+      tenantId,
+      readAt,
+    );
 
     this.logger.debug(
       `Marked read: conversation=${conversationId}, user=${userId}, upTo=${lastReadMessageId}`,

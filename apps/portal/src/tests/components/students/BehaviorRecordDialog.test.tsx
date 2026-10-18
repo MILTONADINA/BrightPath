@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -31,6 +31,12 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Pacific/Kiritimati' },
+    isLoading: false,
+  }),
+}));
 
 // Roster comes from the real students hook now.
 let mockStudentsData: any[] = [
@@ -128,6 +134,10 @@ describe('CreateBehaviorRecordDialog', () => {
     ];
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renders nothing when open is false', () => {
     const { container } = wrap(
       <CreateBehaviorRecordDialog open={false} onOpenChange={vi.fn()} />
@@ -210,11 +220,13 @@ describe('CreateBehaviorRecordDialog', () => {
     expect(screen.getByText('severe')).toBeTruthy();
   });
 
-  it('renders an incident date input defaulting to today', () => {
+  it('defaults the DATE incident to the tenant calendar day (INV-TIME-001)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
     const input = screen.getByTestId('input-incident_date') as HTMLInputElement;
     expect(input).toBeTruthy();
-    expect(input.value).toBe(new Date().toISOString().slice(0, 10));
+    expect(input.value).toBe('2026-08-22');
   });
 
   it('renders description textarea', () => {

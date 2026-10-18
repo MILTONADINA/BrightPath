@@ -10,16 +10,19 @@ import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
  */
 export const RECEIPT_VERIFICATION_STATUSES = [
   'verified',
-  'rejected',
-  'flagged',
   'pending',
   'completed',
   'failed',
+  'rejected',
+  'flagged',
 ] as const;
 
 /**
- * Mark a payment receipt as verified / rejected. A "receipt" is a row in the
- * `payments` table (it carries the receipt_number). tenant is from the JWT.
+ * Mark a payment receipt using values admitted by the applied payments CHECK.
+ * The receipt-review actions `rejected` and `flagged` are durable workflow
+ * states admitted by the payments CHECK; every accepted value must remain a
+ * subset of that applied database vocabulary.
+ * Tenant is derived from the JWT.
  */
 export class VerifyReceiptStatusDto {
   @ApiProperty({

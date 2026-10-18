@@ -6,51 +6,81 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { OrganizationTransferWriteService } from './organization-transfer-write.service';
+import { activateDuePrincipalTransfers } from './principal-transfer-transition.helper';
 
 describe('OrganizationTransferWriteService', () => {
   let service: OrganizationTransferWriteService;
+  const principalAssignment = {
+    id: 'principal-role-not-deputy',
+    role: 'principal',
+    organization_id: 'org-1',
+  };
   const prisma = {
     principal_transfer_requests: {
       findFirst: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
     },
-    user_roles: { findFirst: jest.fn() },
+    user_roles: { findFirst: jest.fn(), findMany: jest.fn() },
+    $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.user_roles.findMany.mockImplementation((args: any) =>
+      Promise.resolve(
+        args.where.role
+          ? [principalAssignment]
+          : [{ role: 'admin', organization_id: null }],
+      ),
+    );
     service = new OrganizationTransferWriteService(prisma as any);
   });
 
   it('rejects when tenant context missing', async () => {
     await expect(
-      service.cancelTransferRequest('r1', ''),
+      service.cancelTransferRequest('r1', '', 'reviewer'),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('404s when the request is not in the caller tenant', async () => {
     prisma.principal_transfer_requests.findFirst.mockResolvedValue(null);
     await expect(
-      service.cancelTransferRequest('r1', 't1'),
+      service.cancelTransferRequest('r1', 't1', 'reviewer'),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.principal_transfer_requests.findFirst).toHaveBeenCalledWith({
-      where: { id: 'r1', tenant_id: 't1' },
-    });
+    expect(prisma.principal_transfer_requests.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'r1', tenant_id: 't1' } }),
+    );
+    const query = prisma.principal_transfer_requests.findFirst.mock.calls[0][0];
+    expect(query.select).toBeDefined();
+    expect(query.select.school_id).toBeUndefined();
   });
 
   it('cancels a pending request (compare-and-set)', async () => {
     prisma.principal_transfer_requests.findFirst
-      .mockResolvedValueOnce({ id: 'r1', status: 'pending' }) // loadOwnRequest
-      .mockResolvedValueOnce({ id: 'r1', status: 'cancelled' }); // re-read
+      .mockResolvedValueOnce({
+        id: 'r1',
+        status: 'pending',
+        from_principal_id: 'source',
+      }) // loadOwnRequest
+      .mockResolvedValueOnce({
+        id: 'r1',
+        status: 'cancelled',
+        from_principal_id: 'source',
+      }); // re-read
     prisma.principal_transfer_requests.updateMany.mockResolvedValue({
       count: 1,
     });
-    const res = await service.cancelTransferRequest('r1', 't1');
+    const res = await service.cancelTransferRequest('r1', 't1', 'reviewer');
     expect(res.status).toBe('cancelled');
     expect(prisma.principal_transfer_requests.updateMany).toHaveBeenCalledWith({
-      where: { id: 'r1', tenant_id: 't1', status: 'pending' },
+      where: {
+        id: 'r1',
+        tenant_id: 't1',
+        from_principal_id: 'source',
+        status: 'pending',
+      },
       data: expect.objectContaining({ status: 'cancelled' }),
     });
   });
@@ -59,12 +89,13 @@ describe('OrganizationTransferWriteService', () => {
     prisma.principal_transfer_requests.findFirst.mockResolvedValue({
       id: 'r1',
       status: 'pending',
+      from_principal_id: 'source',
     });
     prisma.principal_transfer_requests.updateMany.mockResolvedValue({
       count: 0,
     });
     await expect(
-      service.cancelTransferRequest('r1', 't1'),
+      service.cancelTransferRequest('r1', 't1', 'reviewer'),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -74,8 +105,62 @@ describe('OrganizationTransferWriteService', () => {
       status: 'approved',
     });
     await expect(
-      service.cancelTransferRequest('r1', 't1'),
+      service.cancelTransferRequest('r1', 't1', 'reviewer'),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('rejects school-A leadership reviewing a school-B principal transfer', async () => {
+    prisma.principal_transfer_requests.findFirst.mockResolvedValue({
+      id: 'r-school-b',
+      status: 'pending',
+      from_principal_id: 'principal-b',
+      to_principal_id: 'incoming-b',
+    });
+    prisma.user_roles.findMany
+      .mockResolvedValueOnce([
+        {
+          id: 'principal-b-row',
+          role: 'principal',
+          organization_id: 'school-b',
+        },
+      ])
+      .mockResolvedValueOnce([
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'teacher', organization_id: 'school-b' },
+      ]);
+
+    await expect(
+      service.decideTransferRequest(
+        'r-school-b',
+        'tenant-1',
+        'reviewer-a',
+        false,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('quarantines a transfer whose source has multiple principal organizations', async () => {
+    prisma.principal_transfer_requests.findFirst.mockResolvedValue({
+      id: 'r-ambiguous',
+      status: 'pending',
+      from_principal_id: 'ambiguous-principal',
+      to_principal_id: 'incoming',
+    });
+    prisma.user_roles.findMany.mockResolvedValueOnce([
+      { id: 'pa', role: 'principal', organization_id: 'school-a' },
+      { id: 'pb', role: 'principal', organization_id: 'school-b' },
+    ]);
+
+    await expect(
+      service.decideTransferRequest(
+        'r-ambiguous',
+        'tenant-1',
+        'tenant-owner',
+        true,
+      ),
+    ).rejects.toThrow('assignment is ambiguous');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('rejects a transfer (no role swap) via the compare-and-set claim', async () => {
@@ -96,7 +181,12 @@ describe('OrganizationTransferWriteService', () => {
     expect(res).toEqual({ success: true, status: 'rejected' });
     // The status guard is keyed on the source state INSIDE the tx.
     expect(tx.principal_transfer_requests.updateMany).toHaveBeenCalledWith({
-      where: { id: 'r1', tenant_id: 't1', status: 'pending' },
+      where: {
+        id: 'r1',
+        tenant_id: 't1',
+        from_principal_id: 'f',
+        status: 'pending',
+      },
       data: expect.objectContaining({ status: 'rejected' }),
     });
     expect(tx.user_roles.create).not.toHaveBeenCalled();
@@ -109,20 +199,130 @@ describe('OrganizationTransferWriteService', () => {
       from_principal_id: 'from',
       to_principal_id: 'to',
     });
-    prisma.user_roles.findFirst.mockResolvedValue({ id: 'role1' });
     const tx = {
       principal_transfer_requests: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      user_roles: { deleteMany: jest.fn(), create: jest.fn() },
+      user_roles: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        create: jest.fn().mockResolvedValue({ id: 'new-principal-role' }),
+      },
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
     const res = await service.decideTransferRequest('r1', 't1', 'rev', true);
-    expect(res.status).toBe('approved');
-    expect(tx.user_roles.deleteMany).toHaveBeenCalled();
+    expect(res).toEqual({ success: true, status: 'approved' });
+    expect(tx.principal_transfer_requests.updateMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: {
+          id: 'r1',
+          tenant_id: 't1',
+          from_principal_id: 'from',
+          status: 'pending',
+        },
+        data: expect.objectContaining({ status: 'activating' }),
+      }),
+    );
+    expect(tx.user_roles.deleteMany).toHaveBeenCalledTimes(1);
+    expect(tx.user_roles.deleteMany).toHaveBeenCalledWith({
+      where: {
+        id: 'principal-role-not-deputy',
+        user_id: 'from',
+        tenant_id: 't1',
+        role: 'principal',
+        organization_id: 'org-1',
+      },
+    });
+    expect(tx.user_roles.create).toHaveBeenCalledTimes(1);
     expect(tx.user_roles.create).toHaveBeenCalledWith({
-      data: { user_id: 'to', role: 'principal', tenant_id: 't1' },
+      data: {
+        user_id: 'to',
+        role: 'principal',
+        tenant_id: 't1',
+        organization_id: 'org-1',
+      },
+    });
+  });
+
+  it('rejects a deputy-principal-only source before claiming the request', async () => {
+    prisma.principal_transfer_requests.findFirst.mockResolvedValue({
+      id: 'deputy-request',
+      status: 'pending',
+      from_principal_id: 'deputy-only',
+      to_principal_id: 'to',
+    });
+    prisma.user_roles.findMany.mockResolvedValueOnce([]);
+    const illicitTx = {
+      principal_transfer_requests: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_roles: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        create: jest.fn().mockResolvedValue({ id: 'illicit-principal-grant' }),
+      },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+    };
+    prisma.$transaction.mockImplementation(async (cb: any) => cb(illicitTx));
+
+    await expect(
+      service.decideTransferRequest('deputy-request', 't1', 'reviewer', true),
+    ).rejects.toThrow('Source user is not currently a principal');
+
+    expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(0);
+  });
+
+  it('preserves a TVET principal role and organization scope', async () => {
+    prisma.principal_transfer_requests.findFirst.mockResolvedValue({
+      id: 'tvet-request',
+      status: 'pending',
+      from_principal_id: 'tvet-from',
+      to_principal_id: 'tvet-to',
+    });
+    prisma.user_roles.findMany
+      .mockResolvedValueOnce([
+        {
+          id: 'tvet-role-row',
+          role: 'tvet_principal',
+          organization_id: 'tvet-org',
+        },
+      ])
+      .mockResolvedValueOnce([{ role: 'admin', organization_id: null }]);
+    const tx = {
+      principal_transfer_requests: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_roles: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        create: jest.fn().mockResolvedValue({ id: 'new-tvet-role' }),
+      },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+    };
+    prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
+
+    const out = await service.decideTransferRequest(
+      'tvet-request',
+      't1',
+      'reviewer',
+      true,
+    );
+
+    expect(out).toEqual({ success: true, status: 'approved' });
+    expect(tx.user_roles.deleteMany).toHaveBeenCalledTimes(1);
+    expect(tx.user_roles.deleteMany.mock.calls[0][0].where).toEqual({
+      id: 'tvet-role-row',
+      user_id: 'tvet-from',
+      tenant_id: 't1',
+      role: 'tvet_principal',
+      organization_id: 'tvet-org',
+    });
+    expect(tx.user_roles.create).toHaveBeenCalledTimes(1);
+    expect(tx.user_roles.create.mock.calls[0][0].data).toEqual({
+      user_id: 'tvet-to',
+      tenant_id: 't1',
+      role: 'tvet_principal',
+      organization_id: 'tvet-org',
     });
   });
 
@@ -133,13 +333,16 @@ describe('OrganizationTransferWriteService', () => {
       from_principal_id: 'from',
       to_principal_id: 'foreign-target',
     });
-    prisma.user_roles.findFirst.mockResolvedValue({ id: 'role1' });
     const tx = {
       principal_transfer_requests: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
-      $queryRaw: jest.fn().mockResolvedValue([]),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ is_future: false }])
+        .mockResolvedValueOnce([{ id: 'school-claimed' }])
+        .mockResolvedValueOnce([]),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
@@ -157,7 +360,6 @@ describe('OrganizationTransferWriteService', () => {
       from_principal_id: 'from',
       to_principal_id: 'to',
     });
-    prisma.user_roles.findFirst.mockResolvedValue({ id: 'role1' });
     const tx = {
       principal_transfer_requests: {
         // Lost the race: another approve/reject flipped pending between read
@@ -165,6 +367,7 @@ describe('OrganizationTransferWriteService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([{ is_future: false }]),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
     await expect(
@@ -180,7 +383,6 @@ describe('OrganizationTransferWriteService', () => {
       from_principal_id: 'from',
       to_principal_id: 'to',
     });
-    prisma.user_roles.findFirst.mockResolvedValue({ id: 'role1' });
     prisma.$transaction.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError('dup', {
         code: 'P2002',
@@ -199,7 +401,7 @@ describe('OrganizationTransferWriteService', () => {
       from_principal_id: 'from',
       to_principal_id: 'to',
     });
-    prisma.user_roles.findFirst.mockResolvedValue(null);
+    prisma.user_roles.findMany.mockResolvedValueOnce([]);
     await expect(
       service.decideTransferRequest('r1', 't1', 'rev', true),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -216,5 +418,132 @@ describe('OrganizationTransferWriteService', () => {
       service.decideTransferRequest('r1', 't1', 'rev', true),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('schedules a future-dated approval without changing the school or roles', async () => {
+    prisma.principal_transfer_requests.findFirst.mockResolvedValue({
+      id: 'future-transfer',
+      tenant_id: 't1',
+      status: 'pending',
+      from_principal_id: 'from-future',
+      to_principal_id: 'to-future',
+      effective_date: new Date('2026-09-01'),
+      reason: 'future handover',
+    });
+    const tx = {
+      principal_transfer_requests: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_roles: { deleteMany: jest.fn(), create: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([{ is_future: true }]),
+    };
+    prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
+
+    await expect(
+      service.decideTransferRequest(
+        'future-transfer',
+        't1',
+        'reviewer-future',
+        true,
+      ),
+    ).resolves.toEqual({ success: true, status: 'scheduled' });
+    expect(tx.principal_transfer_requests.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'future-transfer',
+        tenant_id: 't1',
+        from_principal_id: 'from-future',
+        status: 'pending',
+      },
+      data: expect.objectContaining({ status: 'scheduled' }),
+    });
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    // The future/past decision stays in the DATABASE (never a JS `new Date()`),
+    // but INV-TIME-001 resolves that day in the TENANT's zone — a bare
+    // `CURRENT_DATE` is the Postgres session day (UTC on Supabase), which moved
+    // the handover a calendar day for every non-UTC tenant.
+    const clockSql: string = tx.$queryRaw.mock.calls[0][0].strings.join('');
+    expect(clockSql).toContain('CURRENT_TIMESTAMP AT TIME ZONE');
+    expect(clockSql).not.toContain('CURRENT_DATE');
+    expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
+    expect(tx.user_roles.create).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the exact school no longer names the source principal', async () => {
+    prisma.principal_transfer_requests.findFirst.mockResolvedValue({
+      id: 'stale-school-transfer',
+      tenant_id: 't1',
+      status: 'pending',
+      from_principal_id: 'from-stale',
+      to_principal_id: 'to-stale',
+      effective_date: new Date('2026-08-01'),
+      reason: 'stale handover',
+    });
+    const tx = {
+      principal_transfer_requests: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_roles: { deleteMany: jest.fn(), create: jest.fn() },
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ is_future: false }])
+        .mockResolvedValueOnce([]),
+    };
+    prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
+
+    await expect(
+      service.decideTransferRequest(
+        'stale-school-transfer',
+        't1',
+        'reviewer-stale',
+        true,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
+    expect(tx.user_roles.create).not.toHaveBeenCalled();
+  });
+
+  it('activates a due scheduled transfer and completes both school and role transitions', async () => {
+    const due = {
+      id: 'due-transfer',
+      tenant_id: 't1',
+      from_principal_id: 'from-due',
+      to_principal_id: 'to-due',
+      effective_date: new Date('2026-08-17'),
+      reason: 'due handover',
+    };
+    prisma.$queryRaw.mockResolvedValue([due]);
+    const tx = {
+      principal_transfer_requests: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_roles: {
+        findFirst: jest.fn().mockResolvedValue(principalAssignment),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        create: jest.fn().mockResolvedValue({ id: 'due-new-role' }),
+      },
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 'school-due' }])
+        .mockResolvedValueOnce([{ id: 'target-due' }]),
+    };
+    prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
+
+    await expect(activateDuePrincipalTransfers(prisma as any)).resolves.toBe(1);
+    expect(tx.principal_transfer_requests.updateMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: expect.objectContaining({ status: 'scheduled' }),
+        data: expect.objectContaining({ status: 'activating' }),
+      }),
+    );
+    expect(tx.principal_transfer_requests.updateMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: expect.objectContaining({ status: 'activating' }),
+        data: expect.objectContaining({ status: 'approved' }),
+      }),
+    );
+    expect(tx.user_roles.deleteMany).toHaveBeenCalledTimes(1);
+    expect(tx.user_roles.create).toHaveBeenCalledTimes(1);
   });
 });

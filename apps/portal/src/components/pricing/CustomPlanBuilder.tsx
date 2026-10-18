@@ -18,6 +18,9 @@ import {
   type OrgDetails,
 } from "./PlanPricingLogic";
 import { PlanPriceSummary } from "./PlanPriceSummary";
+import { formatExactMoneyForDisplay } from "@/lib/exact-money-display";
+
+const displayMoney = (value: string) => formatExactMoneyForDisplay(value) ?? "unavailable";
 
 export function CustomPlanBuilder() {
   const navigate = useNavigate();
@@ -115,7 +118,7 @@ export function CustomPlanBuilder() {
                 <Box sx={{ flex: 1 }}>
                   <Label htmlFor={key} sx={{ cursor: 'pointer', fontWeight: 500 }}>{feature.name}</Label>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
-                    +{currency} {feature.price.toLocaleString()}/month
+                    +{currency} {displayMoney(feature.price)}/month
                   </Box>
                 </Box>
               </Box>
@@ -141,7 +144,7 @@ export function CustomPlanBuilder() {
                 </Box>
                 {key !== "schools" && (
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
-                    Base: {currency} {param.basePrice.toLocaleString()} + {currency} {param.pricePerUnit}/{param.step} {param.unit}
+                    Base: {currency} {displayMoney(param.basePrice)} + {currency} {displayMoney(param.pricePerUnit)}/{param.step} {param.unit}
                   </Box>
                 )}
               </Card>

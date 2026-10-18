@@ -21,11 +21,27 @@ Three things that matter more than anything else you will read:
    you add: swap the old code back, watch it go RED, restore, watch it go GREEN.
 
 3. **A round where an agent died, a gate did not run, or no build artifact was produced is
-   INDETERMINATE — not clean.** The loop stops only at two consecutive genuinely-clean rounds.
-   Mislabelling a round is the most damaging thing you can do here.
+   INDETERMINATE — not clean.** A moving-tree verification is equally invalid.
+   The loop stops only at two consecutive qualifying **exact-repeat** zeros. A
+   fresh zero never advances the streak; any finding or INDETERMINATE run resets
+   it. Mislabelling a round is the most damaging thing you can do here.
 
-R96 integration record: PR #218 (`audit/r96` → `main`). After it merges, start R97 from the current
-`main` and cut `audit/r97`; never push directly to `main`. Never bypass `.husky/pre-commit`.
+Campaign status is read only from `scripts/masterpiece/state.json`; static
+handoff prose is not a counter. R121's originally reported verification totals
+are historical only because verification ran on a moving tree and gate `[39]`
+failed at `be7589d0b`. The R122 takeover began with 29 formal findings and 469
+supplemental candidates across 51 lanes. Those archived inputs are never final
+confirmed/fixed counts: only the content-addressed R122 reducer and qualified
+repeat receipts may update the ledger.
+
+Historical integration record: PR #218 (`audit/r96` → `main`). Its instruction
+to start R97 is superseded by the R122 recovery. Never push directly to `main`
+and never bypass `.husky/pre-commit`.
 
 Never run the Supabase CLI unattended on this Mac: its keychain prompt stalls background runs.
 Validate migration replay with plain PostgreSQL in Docker; any real `db push` is OWNER-GATED.
+
+The masterpiece stop condition establishes repository code convergence. It
+does not authorize production migrations or edge deploys, credential/signing or
+billing changes, or store submissions. Keep such repairs `FIXED-NOT-LIVE` and
+surface the owner-gated backlog separately.

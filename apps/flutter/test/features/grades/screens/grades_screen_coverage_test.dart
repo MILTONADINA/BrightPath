@@ -2,7 +2,7 @@
 //
 // Branch-coverage widget tests for GradesScreen that complement the existing
 // grades_screen_test.dart. These exercise the uncovered branches:
-//   * every _letterGrade rung (B / C / D / E / F) and matching _gradeColor case
+//   * every stored letter color branch (A / B / C / default)
 //   * the score / total_marks null-coalescing fallbacks (?? 0, ?? 100)
 //   * the `total > 0 ? ... : 0` divide-guard else branch (total_marks == 0)
 //   * the subject-name fallback chain (subject_name -> name -> 'Subject')
@@ -33,6 +33,8 @@ class _FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: _roles,
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -69,46 +71,90 @@ Widget _buildScreen({
 }
 
 void main() {
-  group('GradesScreen — letter grade + color branches', () {
-    testWidgets('B grade (80-89) renders with its letter', (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'Biology', 'score': 85, 'total_marks': 100},
-      ],),);
+  group('GradesScreen — stored letter grade + color branches', () {
+    testWidgets('stored B grade renders with its letter', (tester) async {
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {
+              'subject_name': 'Biology',
+              'score': 85,
+              'total_marks': 100,
+              'letter_grade': 'B',
+            },
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
-      // 85% -> 'B'
       expect(find.text('B'), findsOneWidget);
       expect(find.text('85% · '), findsOneWidget);
     });
 
-    testWidgets('C grade (70-79) renders with its letter', (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'Chemistry', 'score': 75, 'total_marks': 100},
-      ],),);
+    testWidgets('stored C grade renders with its letter', (tester) async {
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {
+              'subject_name': 'Chemistry',
+              'score': 75,
+              'total_marks': 100,
+              'letter_grade': 'C',
+            },
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('C'), findsOneWidget);
     });
 
-    testWidgets('D grade (60-69) renders with its letter', (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'Drama', 'score': 65, 'total_marks': 100},
-      ],),);
+    testWidgets('stored D grade uses the default letter color', (tester) async {
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {
+              'subject_name': 'Drama',
+              'score': 65,
+              'total_marks': 100,
+              'letter_grade': 'D',
+            },
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('D'), findsOneWidget);
     });
 
-    testWidgets('E grade (50-59) renders with its letter', (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'Economics', 'score': 55, 'total_marks': 100},
-      ],),);
+    testWidgets('stored E grade renders with its letter', (tester) async {
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {
+              'subject_name': 'Economics',
+              'score': 55,
+              'total_marks': 100,
+              'letter_grade': 'E',
+            },
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('E'), findsOneWidget);
     });
 
-    testWidgets('F grade (<50) renders with its letter (default color)',
+    testWidgets('stored F grade renders with its letter (default color)',
         (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'French', 'score': 30, 'total_marks': 100},
-      ],),);
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {
+              'subject_name': 'French',
+              'score': 30,
+              'total_marks': 100,
+              'letter_grade': 'F',
+            },
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('F'), findsOneWidget);
     });
@@ -118,13 +164,42 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'A-sub', 'score': 95, 'total_marks': 100}, // A green
-        {'subject_name': 'B-sub', 'score': 85, 'total_marks': 100}, // B blue
-        {'subject_name': 'C-sub', 'score': 75, 'total_marks': 100}, // C orange
-        {'subject_name': 'D-sub', 'score': 65, 'total_marks': 100}, // D red
-        {'subject_name': 'F-sub', 'score': 10, 'total_marks': 100}, // F red
-      ],),);
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {
+              'subject_name': 'A-sub',
+              'score': 95,
+              'total_marks': 100,
+              'letter_grade': 'A',
+            },
+            {
+              'subject_name': 'B-sub',
+              'score': 85,
+              'total_marks': 100,
+              'letter_grade': 'B',
+            },
+            {
+              'subject_name': 'C-sub',
+              'score': 75,
+              'total_marks': 100,
+              'letter_grade': 'C',
+            },
+            {
+              'subject_name': 'D-sub',
+              'score': 65,
+              'total_marks': 100,
+              'letter_grade': 'D',
+            },
+            {
+              'subject_name': 'F-sub',
+              'score': 10,
+              'total_marks': 100,
+              'letter_grade': 'F',
+            },
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('A'), findsOneWidget);
@@ -135,59 +210,72 @@ void main() {
     });
   });
 
-  group('GradesScreen — score/total fallbacks and subject-name chain', () {
-    testWidgets('missing score and total use defaults (0 and 100 -> 0%)',
+  group('GradesScreen — malformed values and subject-name chain', () {
+    testWidgets('missing score and total render an error, not 0/100',
         (tester) async {
-      // No 'score', no 'total_marks' -> score 0, total 100, pct 0, grade F.
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'Defaults'},
-      ],),);
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {'subject_name': 'Defaults'},
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
 
-      expect(find.text('Defaults'), findsOneWidget);
-      // score absent -> `(g['score'] as num?)?.toDouble() ?? 0`. The left side
-      // is `double?`, so the inferred type of `score` is `double` and the `?? 0`
-      // fallback is coerced to 0.0 -> interpolates as "0.0". total -> 100.0,
-      // total.toInt() -> 100. Trailing renders "0.0/100".
-      expect(find.text('0.0/100'), findsOneWidget);
-      expect(find.text('F'), findsOneWidget);
+      expect(find.text('Failed to load grades'), findsOneWidget);
+      expect(find.text('0.0/100'), findsNothing);
     });
 
-    testWidgets('total_marks == 0 hits the divide-guard else branch (pct 0)',
+    testWidgets('non-positive total renders an error instead of a percentage',
         (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'ZeroTotal', 'score': 40, 'total_marks': 0},
-      ],),);
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {'subject_name': 'ZeroTotal', 'score': 40, 'total_marks': 0},
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
 
-      // total > 0 is false -> pct = 0 -> grade F. score 40 present -> 40.0.
-      expect(find.text('F'), findsOneWidget);
-      expect(find.text('40.0/0'), findsOneWidget);
+      expect(find.text('Failed to load grades'), findsOneWidget);
+      expect(find.text('40.0/0'), findsNothing);
     });
 
     testWidgets('falls back to name when subject_name is absent',
         (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'name': 'NameFallback', 'score': 90, 'total_marks': 100},
-      ],),);
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {'name': 'NameFallback', 'score': 90, 'total_marks': 100},
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('NameFallback'), findsOneWidget);
     });
 
     testWidgets('falls back to literal Subject when no name keys present',
         (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'score': 90, 'total_marks': 100},
-      ],),);
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {'score': 90, 'total_marks': 100},
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Subject'), findsOneWidget);
     });
 
     testWidgets('double-typed score/total are handled (score/total trailing)',
         (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'Doubles', 'score': 72.5, 'total_marks': 100.0},
-      ],),);
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {'subject_name': 'Doubles', 'score': 72.5, 'total_marks': 100.0},
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
       // total.toInt() -> 100, score printed as-is.
       expect(find.text('72.5/100'), findsOneWidget);
@@ -197,9 +285,13 @@ void main() {
   group('GradesScreen — interactive callbacks', () {
     testWidgets('pull-to-refresh invokes RefreshIndicator onRefresh',
         (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'Maths', 'score': 90, 'total_marks': 100},
-      ],),);
+      await tester.pumpWidget(
+        _buildScreen(
+          grades: [
+            {'subject_name': 'Maths', 'score': 90, 'total_marks': 100},
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
 
       // Drag down on the list to trigger the RefreshIndicator.

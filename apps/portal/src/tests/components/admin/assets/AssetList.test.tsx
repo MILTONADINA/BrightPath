@@ -57,51 +57,54 @@ const mockAsset = {
 
 describe('AssetList', () => {
   it('renders loading skeletons when isLoading is true', () => {
-    const { getAllByTestId } = wrap(<AssetList isLoading={true} />);
+    const { getAllByTestId } = wrap(<AssetList isLoading={true} currency="NGN" />);
     expect(getAllByTestId('skeleton').length).toBe(5);
   });
 
   it('renders empty message when no assets', () => {
-    const { getByText } = wrap(<AssetList assets={[]} isLoading={false} />);
+    const { getByText } = wrap(<AssetList assets={[]} isLoading={false} currency="NGN" />);
     expect(getByText(/No assets found/i)).toBeTruthy();
   });
 
   it('renders table when assets provided', () => {
-    const { getByTestId } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} />);
+    const { getByTestId } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} currency="NGN" />);
     expect(getByTestId('table')).toBeTruthy();
   });
 
   it('renders asset code', () => {
-    const { getByText } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} />);
+    const { getByText } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} currency="NGN" />);
     expect(getByText('LAP-001')).toBeTruthy();
   });
 
   it('renders asset name', () => {
-    const { getByText } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} />);
+    const { getByText } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} currency="NGN" />);
     expect(getByText('Dell Laptop')).toBeTruthy();
   });
 
   it('renders condition badge', () => {
-    const { getAllByTestId } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} />);
+    const { getAllByTestId } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} currency="NGN" />);
     expect(getAllByTestId('badge').length).toBeGreaterThan(0);
   });
 
   it('renders table headers', () => {
-    const { getByText } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} />);
+    const { getByText } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} currency="NGN" />);
     expect(getByText('Asset Code')).toBeTruthy();
     expect(getByText('Name')).toBeTruthy();
     expect(getByText('Status')).toBeTruthy();
   });
 
-  it('renders currency-formatted value', () => {
-    const { getByText } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} />);
-    expect(getByText(/KES/)).toBeTruthy();
+  it('renders the value in the tenant currency', () => {
+    const { getByText, queryByText } = wrap(
+      <AssetList assets={[mockAsset as any]} isLoading={false} currency="NGN" />,
+    );
+    expect(getByText('₦ 50,000')).toBeTruthy();
+    expect(queryByText(/KES/)).toBeNull();
   });
 
   it('invokes onView when the View action is clicked', () => {
     const onView = vi.fn();
     const { getByLabelText } = wrap(
-      <AssetList assets={[mockAsset as any]} isLoading={false} onView={onView} />,
+      <AssetList assets={[mockAsset as any]} isLoading={false} currency="NGN" onView={onView} />,
     );
     fireEvent.click(getByLabelText('View Dell Laptop'));
     expect(onView).toHaveBeenCalledWith(mockAsset);
@@ -110,7 +113,7 @@ describe('AssetList', () => {
   it('invokes onEdit when the Edit action is clicked', () => {
     const onEdit = vi.fn();
     const { getByLabelText } = wrap(
-      <AssetList assets={[mockAsset as any]} isLoading={false} onEdit={onEdit} />,
+      <AssetList assets={[mockAsset as any]} isLoading={false} currency="NGN" onEdit={onEdit} />,
     );
     fireEvent.click(getByLabelText('Edit Dell Laptop'));
     expect(onEdit).toHaveBeenCalledWith(mockAsset);
@@ -119,7 +122,7 @@ describe('AssetList', () => {
   it('invokes onDelete when the Delete action is clicked', () => {
     const onDelete = vi.fn();
     const { getByLabelText } = wrap(
-      <AssetList assets={[mockAsset as any]} isLoading={false} onDelete={onDelete} />,
+      <AssetList assets={[mockAsset as any]} isLoading={false} currency="NGN" onDelete={onDelete} />,
     );
     fireEvent.click(getByLabelText('Delete Dell Laptop'));
     expect(onDelete).toHaveBeenCalledWith(mockAsset);
@@ -127,7 +130,7 @@ describe('AssetList', () => {
 
   it('does not throw when action callbacks are omitted', () => {
     const { getByLabelText } = wrap(
-      <AssetList assets={[mockAsset as any]} isLoading={false} />,
+      <AssetList assets={[mockAsset as any]} isLoading={false} currency="NGN" />,
     );
     expect(() => fireEvent.click(getByLabelText('View Dell Laptop'))).not.toThrow();
   });

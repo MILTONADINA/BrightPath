@@ -6,7 +6,7 @@ export interface PlatformStats {
     totalTenants: number;
     activeTenants: number;
     totalUsers: number;
-    monthlyRevenue: number;
+    monthlyRevenue: string;
 }
 
 export interface Tenant {
@@ -34,9 +34,9 @@ export interface Tenant {
  * in `byCurrency` but deliberately NOT included in `revenue`.
  */
 export interface PlatformRevenueTotal {
-    revenue: number;
+    revenue: string;
     currency: string;
-    byCurrency: { currency: string; revenue: number }[];
+    byCurrency: { currency: string; revenue: string }[];
     mixedCurrency: boolean;
     unconvertedCurrencies: string[];
 }
@@ -49,9 +49,9 @@ export interface TenantAnalyticsComparisonRow {
     students: number;
     staff: number;
     /** Converted into `revenueCurrency` so tenants are actually comparable. */
-    revenue: number;
+    revenue: string;
     revenueCurrency?: string;
-    revenueByCurrency?: { currency: string; revenue: number }[];
+    revenueByCurrency?: { currency: string; revenue: string }[];
     revenueUnconvertedCurrencies?: string[];
     engagement: number;
 }
@@ -93,10 +93,16 @@ export interface SupportTicket {
     tenant_name?: string | null;
 }
 
+export interface SupportTicketPage {
+    data: SupportTicket[];
+    meta: { total: number; limit: number; hasMore: boolean; nextCursor: string | null };
+    aggregates: { total: number; open: number; inProgress: number; resolved: number };
+}
+
 export interface SubscriptionPlan {
     id: string;
     name: string;
-    price: number;
+    price: string;
     billing_period: string;
     features?: string[];
     is_active: boolean;
@@ -110,6 +116,21 @@ export interface AuditLogEntry {
     user_id?: string;
     tenant_id?: string;
     metadata?: Record<string, unknown>;
+    created_at: string;
+}
+
+export interface SecurityAuditEvent {
+    id: string;
+    tenant_id: string;
+    user_id?: string | null;
+    user_email?: string | null;
+    event_type: string;
+    severity: string;
+    description: string;
+    ip_address?: string | null;
+    user_agent?: string | null;
+    metadata?: Record<string, unknown> | null;
+    resolved?: boolean | null;
     created_at: string;
 }
 
@@ -173,15 +194,4 @@ export interface TenantSubscription {
 export interface UpsertTenantSubscriptionPayload {
     plan_id: string;
     status?: string;
-}
-
-export interface RateLimitConfig {
-  id: string;
-  endpoint_key: string;
-  max_requests: number;
-  window_seconds: number;
-  scope: 'ip' | 'tenant' | 'user';
-  description?: string;
-  created_at: string;
-  updated_at: string;
 }

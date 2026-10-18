@@ -15,6 +15,7 @@ const CALLER_PROFILE = 'a3b8e1d2-5c4f-4a9b-8d62-1f0e9c7b6a54';
 const CALLER_STUDENT = 'b1c2d3e4-6f70-4a8b-9c1d-2e3f4a5b6c7d';
 const OTHER_STUDENT = 'c2d3e4f5-7081-4b9c-8d2e-3f4a5b6c7d8e';
 const BOOK = 'd3e4f5a6-8192-4ca1-9e3f-4a5b6c7d8e9f';
+const ORGANIZATION = 'f5a6b7c8-a3b4-4ec3-9051-6c7d8e9f0a12';
 const RESERVATION = 'e4f5a6b7-92a3-4db2-8f41-5b6c7d8e9f01';
 
 describe('LibraryCirculationService', () => {
@@ -66,13 +67,15 @@ describe('LibraryCirculationService', () => {
 
     service = module.get<LibraryCirculationService>(LibraryCirculationService);
     // Default caller = staff librarian; student tests override explicitly.
-    mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'librarian' }]);
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'librarian', organization_id: null },
+    ]);
   });
 
   /** Declare the caller's tenant roles for the fail-closed authz resolver. */
   const callerRoles = (...roles: string[]) =>
     mockPrisma.user_roles.findMany.mockResolvedValue(
-      roles.map((role) => ({ role })),
+      roles.map((role) => ({ role, organization_id: null })),
     );
 
   afterEach(() => jest.clearAllMocks());
@@ -90,6 +93,7 @@ describe('LibraryCirculationService', () => {
       mockPrisma.library_reservations.findFirst.mockResolvedValue({
         id: RESERVATION,
         student_id: OTHER_STUDENT,
+        library_books: { organization_id: ORGANIZATION },
       });
       // caller owns a students row, but it is NOT the reservation's owner
       mockPrisma.students.findFirst.mockResolvedValue({ id: CALLER_STUDENT });
@@ -97,7 +101,7 @@ describe('LibraryCirculationService', () => {
       await expect(
         service.cancelReservation(RESERVATION, TENANT, CALLER_PROFILE),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(mockPrisma.library_reservations.update).not.toHaveBeenCalled();
+      expect(mockPrisma.library_reservations.updateMany).not.toHaveBeenCalled();
     });
 
     it('allows a STUDENT to cancel their OWN reservation', async () => {
@@ -105,11 +109,12 @@ describe('LibraryCirculationService', () => {
       mockPrisma.library_reservations.findFirst.mockResolvedValue({
         id: RESERVATION,
         student_id: CALLER_STUDENT,
+        book_id: BOOK,
+        library_books: { organization_id: ORGANIZATION },
       });
       mockPrisma.students.findFirst.mockResolvedValue({ id: CALLER_STUDENT });
-      mockPrisma.library_reservations.update.mockResolvedValue({
-        id: RESERVATION,
-        status: 'cancelled',
+      mockPrisma.library_reservations.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const result = await service.cancelReservation(
@@ -118,8 +123,12 @@ describe('LibraryCirculationService', () => {
         CALLER_PROFILE,
       );
       expect(result.status).toBe('cancelled');
-      expect(mockPrisma.library_reservations.update).toHaveBeenCalledWith({
-        where: { id: RESERVATION },
+      expect(mockPrisma.library_reservations.updateMany).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          id: RESERVATION,
+          tenant_id: TENANT,
+          book_id: BOOK,
+        }),
         data: { status: 'cancelled' },
       });
     });
@@ -134,10 +143,11 @@ describe('LibraryCirculationService', () => {
       mockPrisma.library_reservations.findFirst.mockResolvedValue({
         id: RESERVATION,
         student_id: OTHER_STUDENT,
+        book_id: BOOK,
+        library_books: { organization_id: ORGANIZATION },
       });
-      mockPrisma.library_reservations.update.mockResolvedValue({
-        id: RESERVATION,
-        status: 'cancelled',
+      mockPrisma.library_reservations.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const result = await service.cancelReservation(
@@ -149,8 +159,8 @@ describe('LibraryCirculationService', () => {
       // privilege came from the tenant-scoped role lookup...
       expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: CALLER_PROFILE, tenant_id: TENANT },
-        select: { role: true },
-        take: 50,
+        select: { role: true, organization_id: true },
+        distinct: ['role', 'organization_id'],
       });
       // ...and staff are never pinned to a students row
       expect(mockPrisma.students.findFirst).not.toHaveBeenCalled();
@@ -163,14 +173,17 @@ describe('LibraryCirculationService', () => {
         mockPrisma.library_reservations.findFirst.mockResolvedValue({
           id: RESERVATION,
           student_id: OTHER_STUDENT,
+          book_id: BOOK,
+          library_books: { organization_id: ORGANIZATION },
         });
-        mockPrisma.library_reservations.update.mockResolvedValue({
-          id: RESERVATION,
-          status: 'cancelled',
+        mockPrisma.library_reservations.updateMany.mockResolvedValue({
+          count: 1,
         });
         await expect(
           service.cancelReservation(RESERVATION, TENANT, CALLER_PROFILE),
-        ).resolves.toEqual({ id: RESERVATION, status: 'cancelled' });
+        ).resolves.toEqual(
+          expect.objectContaining({ id: RESERVATION, status: 'cancelled' }),
+        );
       }
     });
 
@@ -179,15 +192,18 @@ describe('LibraryCirculationService', () => {
       mockPrisma.library_reservations.findFirst.mockResolvedValue({
         id: RESERVATION,
         student_id: OTHER_STUDENT,
+        book_id: BOOK,
+        library_books: { organization_id: ORGANIZATION },
       });
-      mockPrisma.library_reservations.update.mockResolvedValue({
-        id: RESERVATION,
-        status: 'cancelled',
+      mockPrisma.library_reservations.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       await expect(
         service.cancelReservation(RESERVATION, TENANT, CALLER_PROFILE),
-      ).resolves.toEqual({ id: RESERVATION, status: 'cancelled' });
+      ).resolves.toEqual(
+        expect.objectContaining({ id: RESERVATION, status: 'cancelled' }),
+      );
       expect(mockPrisma.students.findFirst).not.toHaveBeenCalled();
     });
 
@@ -213,14 +229,20 @@ describe('LibraryCirculationService', () => {
       mockPrisma.library_reservations.findFirst.mockResolvedValue({
         id: RESERVATION,
         student_id: OTHER_STUDENT,
+        library_books: { organization_id: ORGANIZATION },
       });
 
       await expect(
         service.cancelReservation(RESERVATION, TENANT, CALLER_PROFILE),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(mockPrisma.library_reservations.update).not.toHaveBeenCalled();
-      // denied before the reservation is even read -> no existence oracle
-      expect(mockPrisma.library_reservations.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.library_reservations.updateMany).not.toHaveBeenCalled();
+      // The row read is already restricted to the actor's organization scope;
+      // end-user identity is then proven inside the target book's school.
+      expect(mockPrisma.library_reservations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: TENANT }),
+        }),
+      );
     });
 
     it('DENIES a PARENT-tier caller with no students row (403, no update)', async () => {
@@ -230,7 +252,7 @@ describe('LibraryCirculationService', () => {
       await expect(
         service.cancelReservation(RESERVATION, TENANT, CALLER_PROFILE),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(mockPrisma.library_reservations.update).not.toHaveBeenCalled();
+      expect(mockPrisma.library_reservations.updateMany).not.toHaveBeenCalled();
     });
 
     // CONTRACT UPDATED (fail-closed): the old test asserted an empty userId
@@ -242,7 +264,7 @@ describe('LibraryCirculationService', () => {
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
       expect(mockPrisma.students.findFirst).not.toHaveBeenCalled();
-      expect(mockPrisma.library_reservations.update).not.toHaveBeenCalled();
+      expect(mockPrisma.library_reservations.updateMany).not.toHaveBeenCalled();
     });
 
     it('DENIES when the caller holds no role in the tenant (403, no update)', async () => {
@@ -250,7 +272,7 @@ describe('LibraryCirculationService', () => {
       await expect(
         service.cancelReservation(RESERVATION, TENANT, CALLER_PROFILE),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(mockPrisma.library_reservations.update).not.toHaveBeenCalled();
+      expect(mockPrisma.library_reservations.updateMany).not.toHaveBeenCalled();
     });
   });
 
@@ -277,7 +299,10 @@ describe('LibraryCirculationService', () => {
 
     it('pins the borrower to the caller students.id, ignoring a foreign client studentId', async () => {
       callerRoles('student');
-      mockBooks.findBookById.mockResolvedValue({ id: BOOK });
+      mockBooks.findBookById.mockResolvedValue({
+        id: BOOK,
+        organization_id: ORGANIZATION,
+      });
       mockPrisma.students.findFirst
         // resolveCallerStudentId -> caller's own students row
         .mockResolvedValueOnce({ id: CALLER_STUDENT })
@@ -313,7 +338,10 @@ describe('LibraryCirculationService', () => {
     // read left on this path is assertBorrowerInTenant.
     it('keeps the client studentId for a staff (librarian) caller', async () => {
       callerRoles('librarian');
-      mockBooks.findBookById.mockResolvedValue({ id: BOOK });
+      mockBooks.findBookById.mockResolvedValue({
+        id: BOOK,
+        organization_id: ORGANIZATION,
+      });
       // assertBorrowerInTenant -> the client student is in-tenant
       mockPrisma.students.findFirst.mockResolvedValue({
         id: OTHER_STUDENT,
@@ -346,7 +374,10 @@ describe('LibraryCirculationService', () => {
     // =========================================================================
     it('DENIES a STUDENT-role caller whose students row is missing/soft-deleted (403, no create)', async () => {
       callerRoles('student');
-      mockBooks.findBookById.mockResolvedValue({ id: BOOK });
+      mockBooks.findBookById.mockResolvedValue({
+        id: BOOK,
+        organization_id: ORGANIZATION,
+      });
       mockPrisma.students.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -362,7 +393,10 @@ describe('LibraryCirculationService', () => {
 
     it('DENIES a caller with no role in the tenant (403, no create)', async () => {
       mockPrisma.user_roles.findMany.mockResolvedValue([]);
-      mockBooks.findBookById.mockResolvedValue({ id: BOOK });
+      mockBooks.findBookById.mockResolvedValue({
+        id: BOOK,
+        organization_id: ORGANIZATION,
+      });
 
       await expect(
         service.createReservation({
@@ -376,7 +410,10 @@ describe('LibraryCirculationService', () => {
     });
 
     it('DENIES when the tenant context is missing (403, no create)', async () => {
-      mockBooks.findBookById.mockResolvedValue({ id: BOOK });
+      mockBooks.findBookById.mockResolvedValue({
+        id: BOOK,
+        organization_id: ORGANIZATION,
+      });
       await expect(
         service.createReservation({
           bookId: BOOK,
@@ -391,7 +428,10 @@ describe('LibraryCirculationService', () => {
 
     it('returns the existing active reservation idempotently (no duplicate insert)', async () => {
       callerRoles('student');
-      mockBooks.findBookById.mockResolvedValue({ id: BOOK });
+      mockBooks.findBookById.mockResolvedValue({
+        id: BOOK,
+        organization_id: ORGANIZATION,
+      });
       mockPrisma.students.findFirst
         .mockResolvedValueOnce({ id: CALLER_STUDENT })
         .mockResolvedValueOnce({ id: CALLER_STUDENT, tenant_id: TENANT });
@@ -414,7 +454,10 @@ describe('LibraryCirculationService', () => {
 
     it('on a concurrent-insert race (P2002) returns the row created by the racing tx', async () => {
       callerRoles('student');
-      mockBooks.findBookById.mockResolvedValue({ id: BOOK });
+      mockBooks.findBookById.mockResolvedValue({
+        id: BOOK,
+        organization_id: ORGANIZATION,
+      });
       mockPrisma.students.findFirst
         .mockResolvedValueOnce({ id: CALLER_STUDENT })
         .mockResolvedValueOnce({ id: CALLER_STUDENT, tenant_id: TENANT });
@@ -456,10 +499,15 @@ describe('LibraryCirculationService', () => {
       mockPrisma.library_fines.updateMany.mockResolvedValue({ count: 1 });
       mockPrisma.library_borrowings.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.payFine(FINE, TENANT);
+      const result = await service.payFine(FINE, TENANT, CALLER_PROFILE);
       expect(result).toEqual({ id: FINE, status: 'paid' });
       expect(mockPrisma.library_fines.updateMany).toHaveBeenCalledWith({
-        where: { id: FINE, tenant_id: TENANT, status: 'pending' },
+        where: {
+          id: FINE,
+          tenant_id: TENANT,
+          status: 'pending',
+          library_borrowings: { library_books: {} },
+        },
         data: {
           status: 'paid',
           paid_date: expect.any(Date),
@@ -467,7 +515,11 @@ describe('LibraryCirculationService', () => {
         },
       });
       expect(mockPrisma.library_borrowings.updateMany).toHaveBeenCalledWith({
-        where: { id: 'loan-1', tenant_id: TENANT },
+        where: {
+          id: 'loan-1',
+          tenant_id: TENANT,
+          library_books: {},
+        },
         data: { fine_paid: true, updated_at: expect.any(Date) },
       });
       expect(mockPrisma.library_fines.update).not.toHaveBeenCalled();
@@ -480,9 +532,9 @@ describe('LibraryCirculationService', () => {
       });
       mockPrisma.library_fines.updateMany.mockResolvedValue({ count: 0 });
 
-      await expect(service.payFine(FINE, TENANT)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        service.payFine(FINE, TENANT, CALLER_PROFILE),
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(mockPrisma.library_fines.update).not.toHaveBeenCalled();
     });
 
@@ -490,9 +542,9 @@ describe('LibraryCirculationService', () => {
       mockPrisma.library_fines.findFirst
         .mockReset()
         .mockResolvedValueOnce(null);
-      await expect(service.payFine(FINE, TENANT)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.payFine(FINE, TENANT, CALLER_PROFILE),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrisma.library_fines.updateMany).not.toHaveBeenCalled();
     });
   });
@@ -518,7 +570,12 @@ describe('LibraryCirculationService', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
 
       expect(mockPrisma.library_fines.updateMany).toHaveBeenCalledWith({
-        where: { id: FINE, tenant_id: TENANT, status: 'pending' },
+        where: {
+          id: FINE,
+          tenant_id: TENANT,
+          status: 'pending',
+          library_borrowings: { library_books: {} },
+        },
         data: {
           status: 'waived',
           waived_by: CALLER_PROFILE,

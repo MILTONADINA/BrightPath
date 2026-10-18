@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNetworkAnalyticsPage } from "@/hooks/useNetworkAnalyticsPage";
 import { exportNetworkData } from "@/components/owner/ExcelExportButton";
+import { toast } from "sonner";
 import Box from "@mui/material/Box";
 import { ComparisonTab, AggregatedTab, ResourcesTab } from "./NetworkAnalyticsTabs";
 
@@ -23,9 +24,22 @@ export default function NetworkAnalytics() {
     sharedResources,
     isLoading,
     resourcesLoading,
+    comparisonError,
+    reportError,
+    resourcesError,
+    refetchComparison,
+    refetchReport,
+    refetchResources,
   } = useNetworkAnalyticsPage();
 
   const handleExport = async (type: "comparison" | "report") => {
+    // INV-TRUTH-001: never write a workbook from data that failed to load —
+    // the toast is gone long before the operator opens the file.
+    const failed = type === "comparison" ? comparisonError : reportError;
+    if (failed) {
+      toast.error("Cannot export: this data failed to load. Retry the load first.");
+      return;
+    }
     await exportNetworkData({ type, schoolComparison, aggregatedReport });
   };
 
@@ -80,6 +94,8 @@ export default function NetworkAnalytics() {
           isLoading={isLoading}
           schoolComparison={schoolComparison}
           onExport={() => handleExport("comparison")}
+          error={comparisonError}
+          onRetry={() => void refetchComparison()}
         />
 
         <AggregatedTab
@@ -87,12 +103,16 @@ export default function NetworkAnalytics() {
           aggregatedReport={aggregatedReport}
           dateRange={dateRange}
           onExport={() => handleExport("report")}
+          error={reportError}
+          onRetry={() => void refetchReport()}
         />
 
         <ResourcesTab
           resourcesLoading={resourcesLoading}
           sharedResources={sharedResources}
           schools={schools}
+          error={resourcesError}
+          onRetry={() => void refetchResources()}
         />
       </Tabs>
     </Box>

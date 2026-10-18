@@ -144,8 +144,8 @@ describe('tenant API', () => {
       expect(result[0].name).toBe('Free');
       expect(result[1].tier).toBe('pro');
       // cents -> currency units, yearly derived from monthly * 12
-      expect(result[1].monthly_price).toBe(29);
-      expect(result[1].yearly_price).toBe(348);
+      expect(result[1].monthly_price).toBe('29.00');
+      expect(result[1].yearly_price).toBe('348.00');
     });
   });
 
@@ -304,10 +304,21 @@ describe('tenant API', () => {
   // ============================
 
   describe('fetchPricingTiers', () => {
-    it('should GET /organization/pricing-tiers', async () => {
-      mockGet.mockResolvedValue({ data: [{ name: 'free', price_monthly: 0 }] });
+    it('keeps platform plan prices as exact strings', async () => {
+      mockGet.mockResolvedValue({ data: [{
+        id: 'free', name: 'Free', tier: 'free',
+        pricing: { monthly: '0.00', annual: '0.00' },
+      }] });
       const result = await fetchPricingTiers();
-      expect(result[0].price_monthly).toBe(0);
+      expect(result[0].price_monthly).toBe('0.00');
+    });
+
+    it('rejects numeric platform plan prices', async () => {
+      mockGet.mockResolvedValue({ data: [{
+        id: 'bad', name: 'Bad', tier: 'bad',
+        pricing: { monthly: 10, annual: '100.00' },
+      }] });
+      await expect(fetchPricingTiers()).rejects.toThrow('pricing.monthly');
     });
   });
 
@@ -440,10 +451,9 @@ describe('tenant API', () => {
       expect(result).toBe('cp1');
     });
 
-    it('should return null on error', async () => {
+    it('should propagate an outage instead of reporting a configured absence', async () => {
       mockGet.mockRejectedValue(new Error('Not found'));
-      const result = await getTenantCountryPresetId();
-      expect(result).toBeNull();
+      await expect(getTenantCountryPresetId()).rejects.toThrow('Not found');
     });
 
     it('should return null when no country_preset_id', async () => {
@@ -454,23 +464,41 @@ describe('tenant API', () => {
   });
 
   describe('fetchDetailedCountryPreset', () => {
-    it('should GET /organization/country-presets/:id when presetId provided', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'cp1', country_code: 'KE' } });
-      const result = await fetchDetailedCountryPreset('cp1');
-      expect(mockGet).toHaveBeenCalledWith('/organization/country-presets/cp1');
+    it('selects and explicitly maps the configured preset from the canonical list', async () => {
+      mockGet.mockResolvedValue({ data: [{
+        id: 'ke',
+        country_code: 'KE',
+        country_name: 'Kenya',
+        currency: 'KES',
+        language: 'en',
+        timezone: 'Africa/Nairobi',
+        date_format: 'DD/MM/YYYY',
+        grading_system: 'CBC',
+      }] });
+      const result = await fetchDetailedCountryPreset('KE');
+      expect(mockGet).toHaveBeenCalledWith('/organization/country-presets');
       expect(result?.country_code).toBe('KE');
+      expect(result?.name).toBe('Kenya');
+      expect(result?.formats.date).toBe('DD/MM/YYYY');
     });
 
-    it('should GET /organization/country-preset/detailed when no presetId', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'cp1' } });
-      await fetchDetailedCountryPreset();
-      expect(mockGet).toHaveBeenCalledWith('/organization/country-preset/detailed');
+    it('returns null without a configured preset id and makes no detail request', async () => {
+      await expect(fetchDetailedCountryPreset()).resolves.toBeNull();
+      expect(mockGet).not.toHaveBeenCalled();
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
-      const result = await fetchDetailedCountryPreset('bad');
-      expect(result).toBeNull();
+    it('rejects an unknown configured id instead of rendering it as unset', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await expect(fetchDetailedCountryPreset('bad')).rejects.toThrow(
+        'Configured country preset bad was not found',
+      );
+    });
+
+    it('propagates a country-preset list outage', async () => {
+      mockGet.mockRejectedValue(new Error('preset service unavailable'));
+      await expect(fetchDetailedCountryPreset('ke')).rejects.toThrow(
+        'preset service unavailable',
+      );
     });
   });
 

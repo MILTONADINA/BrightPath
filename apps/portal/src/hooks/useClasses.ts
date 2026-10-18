@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { fetchAllNumberedRows } from '@/lib/api/pagination';
 
 export interface Class {
     id: string;
@@ -56,8 +57,7 @@ interface ClassesPageMeta {
 }
 
 async function fetchAllClasses(): Promise<Class[]> {
-    const classes: Class[] = [];
-    for (let page = 1; ; page += 1) {
+    return fetchAllNumberedRows<Class>(async (page) => {
         const response = await backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(
             '/classes',
             { params: { page, limit: 100 } },
@@ -66,9 +66,13 @@ async function fetchAllClasses(): Promise<Class[]> {
         const rows = Array.isArray(body) ? body : (body?.data ?? []);
         const responseMeta = (response as typeof response & { meta?: ClassesPageMeta }).meta;
         const meta = responseMeta ?? (Array.isArray(body) ? undefined : body?.meta);
-        classes.push(...rows);
-        if (!meta?.hasMore) return classes;
-    }
+        return {
+            data: rows,
+            // A bare array is the interceptor's complete legacy shape. A nested
+            // paginated shape must carry authoritative metadata.
+            meta: meta ?? (Array.isArray(body) ? { hasMore: false } : undefined),
+        };
+    }, { resource: 'Class selector' });
 }
 
 export function useClasses() {
@@ -179,6 +183,7 @@ export function useClasses() {
         classes: Array.isArray(query.data) ? query.data : [],
         isLoading: query.isLoading,
         error: query.error,
+        refetch: query.refetch,
         useClass,
         createClass: createMutation.mutate,
         updateClass: updateMutation.mutate,

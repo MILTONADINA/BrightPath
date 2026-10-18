@@ -70,7 +70,7 @@ vi.mock('@/lib/api/backend-api-client', () => ({
   },
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     from: vi.fn(),
     rpc: vi.fn(),

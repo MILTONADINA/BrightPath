@@ -37,7 +37,7 @@ export class InstitutionPrePrimaryLogsController {
   constructor(private readonly prePrimaryService: PrePrimaryService) {}
 
   @Get('pre-primary/activity-reports')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get daily activity reports' })
   @ApiResponse({ status: 200, description: 'Activity reports returned' })
@@ -92,7 +92,7 @@ export class InstitutionPrePrimaryLogsController {
   }
 
   @Post('pre-primary/feeding-logs')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Record a feeding log' })
   @ApiResponse({
     status: 201,
@@ -108,7 +108,7 @@ export class InstitutionPrePrimaryLogsController {
   }
 
   @Get('pre-primary/students/:studentId/feeding-logs')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get feeding logs for a student' })
   @ApiResponse({ status: 200, description: 'Feeding logs returned' })
@@ -122,7 +122,7 @@ export class InstitutionPrePrimaryLogsController {
   }
 
   @Get('pre-primary/students/:studentId/nap-logs')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get nap logs for a student' })
   @ApiResponse({ status: 200, description: 'Nap logs returned' })
@@ -136,7 +136,7 @@ export class InstitutionPrePrimaryLogsController {
   }
 
   @Post('pre-primary/nap-logs')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Record a nap log' })
   @ApiResponse({ status: 201, description: 'Nap log recorded successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })

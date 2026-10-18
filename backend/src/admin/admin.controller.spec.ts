@@ -33,6 +33,9 @@ describe('AdminController', () => {
 
     controller = module.get<AdminController>(AdminController);
     prisma = module.get(PrismaService);
+    jest
+      .spyOn((controller as any).logger, 'error')
+      .mockImplementation(() => {});
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -52,12 +55,17 @@ describe('AdminController', () => {
       );
     });
 
-    it('should return empty array on error', async () => {
-      prisma.audit_logs.findMany.mockRejectedValue(new Error('DB error'));
+    it('propagates an import-history database failure instead of returning []', async () => {
+      const databaseFailure = new Error('DB error');
+      prisma.audit_logs.findMany.mockRejectedValue(databaseFailure);
 
-      const result = await controller.getImportHistory(mockUser);
-
-      expect(result).toEqual([]);
+      await expect(controller.getImportHistory(mockUser)).rejects.toBe(
+        databaseFailure,
+      );
+      expect((controller as any).logger.error).toHaveBeenCalledWith(
+        'getImportHistory failed',
+        'DB error',
+      );
     });
 
     it('should respect limit parameter', async () => {
@@ -145,13 +153,15 @@ describe('AdminController', () => {
   });
 
   describe('getImportHistory - error handling', () => {
-    it('should return empty array on error', async () => {
+    it('preserves the original rejection for the global exception filter', async () => {
+      const databaseFailure = new Error('DB error');
       controller['prisma'].audit_logs = {
-        findMany: jest.fn().mockRejectedValue(new Error('DB error')),
+        findMany: jest.fn().mockRejectedValue(databaseFailure),
       };
       const user = { userId: 'u1', tenant_id: 't1' };
-      const result = await controller.getImportHistory(user);
-      expect(result).toEqual([]);
+      await expect(controller.getImportHistory(user)).rejects.toBe(
+        databaseFailure,
+      );
     });
   });
 
@@ -241,11 +251,11 @@ describe('AdminController', () => {
           'string-error',
         );
       }
-      const result = await controller.getImportHistory({
+      const result = controller.getImportHistory({
         userId: 'u1',
         tenant_id: 't1',
       } as any);
-      expect(result).toEqual([]);
+      await expect(result).rejects.toBe('string-error');
     });
   });
 });

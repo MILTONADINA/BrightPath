@@ -14,6 +14,7 @@ export interface QuotaStatus {
   available?: number;
   percentUsed?: number;
   reason?: string;
+  period_end?: string;
 }
 
 /**
@@ -71,7 +72,7 @@ export async function getCurrentUsage(
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Error fetching usage:', error);
-    return 0;
+    throw error;
   }
 }
 

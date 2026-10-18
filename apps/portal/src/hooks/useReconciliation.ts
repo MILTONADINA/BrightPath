@@ -74,26 +74,20 @@ export function useMatchPayment() {
       paymentId,
       invoiceId,
       paymentAmount,
-      invoiceTotalAmount,
-      invoiceAmountPaid,
     }: {
       paymentId: string;
       invoiceId: string;
-      paymentAmount: number;
-      invoiceTotalAmount: number;
-      invoiceAmountPaid: number;
+      paymentAmount: string;
+      invoiceTotalAmount: string;
+      invoiceAmountPaid: string;
     }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
       
       await requirePermission(profile.id, "create", "payment_match"); // Treat match as creation of a link/reconciliation
 
       const result = await matchPaymentToInvoice(
-        profile.tenant_id,
         paymentId,
         invoiceId,
-        paymentAmount,
-        invoiceTotalAmount,
-        invoiceAmountPaid
       );
 
       await logAuditEvent({

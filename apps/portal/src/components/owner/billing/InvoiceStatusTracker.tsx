@@ -5,11 +5,10 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 
 interface InvoiceStatusTrackerProps {
-  invoices?: BillingInvoice[];
+  invoices?: Array<{ status: string }>;
 }
 
 export function InvoiceStatusTracker({ invoices = [] }: InvoiceStatusTrackerProps) {

@@ -4,6 +4,12 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { tenantTodayMock, formatDbDateMock, reportsState } = vi.hoisted(() => ({
+  tenantTodayMock: vi.fn(() => '2026-08-21'),
+  formatDbDateMock: vi.fn((value: string) => `tenant-label:${value}`),
+  reportsState: { error: null as Error | null },
+}));
+
 // Capture the order of save vs send so we can assert serialization.
 const callOrder: string[] = [];
 const saveMutateAsync = vi.fn(async () => {
@@ -15,11 +21,13 @@ const sendMutateAsync = vi.fn(async () => {
 });
 
 vi.mock('@/hooks/useDailyReports', () => ({
+  useDailyReportDay: () => ({ today: '2026-08-21', isReady: true }),
   useEcdChildrenForReports: () => ({
     data: [{ id: 'c1', first_name: 'Ada', last_name: 'Lovelace' }],
+    error: null, refetch: vi.fn(),
   }),
-  useTodaysReports: () => ({ data: [] }),
-  useChildReport: () => ({ data: null }),
+  useTodaysReports: () => ({ data: [], error: reportsState.error, refetch: vi.fn() }),
+  useChildReport: () => ({ data: null, error: null, refetch: vi.fn() }),
   useSaveDailyReport: () => ({ mutateAsync: saveMutateAsync, mutate: vi.fn(), isPending: false }),
   useSendReportToParent: () => ({ mutateAsync: sendMutateAsync, mutate: vi.fn(), isPending: false }),
 }));
@@ -29,7 +37,13 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+vi.mock('@/lib/date/tenant-day', () => ({ tenantToday: tenantTodayMock }));
+vi.mock('@/lib/db-calendar-date', () => ({ formatDbDate: formatDbDateMock }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -65,9 +79,24 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DailyReports', () => {
+  it('INV-TRUTH-001: distinguishes a reports outage from zero completed reports', () => {
+    reportsState.error = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<DailyReports />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    expect(queryByText('Completed')).toBeNull();
+    reportsState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<DailyReports />);
     expect(container).toBeTruthy();
+  });
+
+  it('INV-TIME-001: labels the reporting day in the tenant timezone', () => {
+    const { getByText } = wrap(<DailyReports />);
+
+    expect(getByText(/tenant-label:2026-08-21/)).toBeTruthy();
+    expect(formatDbDateMock).toHaveBeenCalledWith('2026-08-21', 'EEEE, MMMM d, yyyy', '');
   });
 
   it('awaits the save before sending so the report row is persisted first', async () => {

@@ -115,21 +115,34 @@ describe('AlumniController', () => {
 
   describe('findAllAlumni', () => {
     it('should list alumni with no filters', async () => {
-      mockAlumniService.findAllAlumni.mockResolvedValue([{ id: 'a1' }]);
-      const result = await controller.findAllAlumni(mockReq());
-      expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('tenant-1', {
-        graduationYear: undefined,
-        search: undefined,
+      mockAlumniService.findAllAlumni.mockResolvedValue({
+        data: [{ id: 'a1' }],
+        meta: { hasMore: false, nextCursor: null, limit: 50 },
       });
-      expect(result).toHaveLength(1);
+      const result = await controller.findAllAlumni(mockReq(), {});
+      expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith(
+        'tenant-1',
+        {},
+      );
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data).toHaveLength(1);
+      expect(result.meta.hasMore).toBe(false);
     });
 
-    it('should parse graduationYear as integer', async () => {
-      mockAlumniService.findAllAlumni.mockResolvedValue([]);
-      await controller.findAllAlumni(mockReq(), '2022', undefined);
+    it('passes validated keyset controls to the service', async () => {
+      mockAlumniService.findAllAlumni.mockResolvedValue({
+        data: [],
+        meta: { hasMore: false, nextCursor: null, limit: 25 },
+      });
+      await controller.findAllAlumni(mockReq(), {
+        graduationYear: 2022,
+        limit: 25,
+        after: 'cursor-tag',
+      });
       expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('tenant-1', {
         graduationYear: 2022,
-        search: undefined,
+        limit: 25,
+        after: 'cursor-tag',
       });
     });
   });
@@ -275,10 +288,7 @@ describe('AlumniController', () => {
   it('findAllAlumni with no tenant_id falls back to empty string', async () => {
     mockAlumniService.findAllAlumni.mockResolvedValue([]);
     await controller.findAllAlumni(noTenantReq());
-    expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('', {
-      graduationYear: undefined,
-      search: undefined,
-    });
+    expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('', {});
   });
   it('addContribution with no tenant_id should throw', () => {
     expect(() =>
@@ -293,10 +303,7 @@ describe('AlumniController', () => {
   it('findAllAlumni with undefined req.user', async () => {
     mockAlumniService.findAllAlumni.mockResolvedValue([]);
     await controller.findAllAlumni(reqNoUser());
-    expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('', {
-      graduationYear: undefined,
-      search: undefined,
-    });
+    expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('', {});
   });
   it('findContributions with date filters', async () => {
     mockAlumniService.findContributions.mockResolvedValue([]);
@@ -315,9 +322,9 @@ describe('AlumniController', () => {
       }),
     );
   });
-  it('findAllAlumni parses graduationYear', async () => {
+  it('findAllAlumni forwards a validated graduationYear', async () => {
     mockAlumniService.findAllAlumni.mockResolvedValue([]);
-    await controller.findAllAlumni(mockReq(), '2024');
+    await controller.findAllAlumni(mockReq(), { graduationYear: 2024 });
     expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith(
       'tenant-1',
       expect.objectContaining({ graduationYear: 2024 }),

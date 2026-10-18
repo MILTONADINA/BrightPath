@@ -30,15 +30,6 @@ const READ_ROLES = [
   UserRole.STUDENT,
 ] as const;
 
-const STAFF_READ_ROLES = [
-  UserRole.TEACHER,
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.HOD,
-  UserRole.REGISTRAR,
-] as const;
-
 /** Read-only detail-page feeds: activity log and current class section. */
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -60,7 +51,8 @@ export class StudentsPagesController {
   }
 
   @Get(':id/class-section')
-  @Roles(...STAFF_READ_ROLES)
+  @Roles(...READ_ROLES)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: "A student's current class section id" })
   @ApiParam({ name: 'id', format: 'uuid' })
   classSection(

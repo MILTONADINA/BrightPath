@@ -23,43 +23,45 @@ import { AddBookDialog } from "./BookDialog";
 import { IssueBookDialog } from "./IssueBookDialog";
 import { RecentBookIssuesTable } from "./RecentBookIssuesTable";
 import { useLibraryBooks, useLibraryTransactions, useReturnBook } from "@/hooks/useLibrary";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { overdueLoans, tenantToday } from "@/pages/library/overdue";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function LibraryManagementTab() {
   const [addBookOpen, setAddBookOpen] = useState(false);
   const [issueBookOpen, setIssueBookOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  
+
   const normalizedSearchQuery = searchQuery.trim();
   // Keep the unfiltered query for the summary cards, while inventory lookup is
   // performed by the server so matches beyond its first 100 sorted rows remain
   // discoverable by title/author/ISBN.
-  const { data: books, isLoading: booksLoading } = useLibraryBooks();
-  const { data: searchedBooks, isLoading: searchLoading } = useLibraryBooks(
+  const { data: books, isLoading: booksLoading, error: booksError, refetch: refetchBooks } = useLibraryBooks();
+  const { data: searchedBooks, isLoading: searchLoading, error: searchError, refetch: refetchSearch } = useLibraryBooks(
     normalizedSearchQuery ? { search: normalizedSearchQuery } : undefined,
   );
-  const { data: transactions, isLoading: transactionsLoading } = useLibraryTransactions();
+  const { data: transactions, isLoading: transactionsLoading, error: transactionsError, refetch: refetchTransactions } = useLibraryTransactions();
   const returnBook = useReturnBook();
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
 
   // Calculate library stats from real data
   const libraryStats = useMemo(() => {
     if (!books) return { totalBooks: 0, availableBooks: 0, issuedBooks: 0, overdueBooks: 0 };
-    
+
     const totalBooks = books.reduce((sum, book) => sum + book.total_copies, 0);
     const availableBooks = books.reduce((sum, book) => sum + book.available_copies, 0);
     const issuedBooks = totalBooks - availableBooks;
-    
-    const now = new Date();
+
     // Mirror the backend overdue derivation: a row is overdue when it is still
-    // out (returned_date null) and past due. The row's `status` stays "borrowed"
-    // even after return, so filtering on status would never match — use the
-    // returned_date/due_date fields the backend actually populates.
-    const overdueBooks = transactions?.filter(t =>
-      !t.returned_date && t.due_date && new Date(t.due_date) < now
-    ).length || 0;
-    
+    // out and its @db.Date due DAY is before the tenant's resolved day. Comparing
+    // UTC midnight to the browser instant marked due-today rows overdue for the
+    // whole school day; use the shared rule instead (INV-TIME-001).
+    const overdueBooks = overdueLoans(transactions ?? [], today).length;
+
     return { totalBooks, availableBooks, issuedBooks, overdueBooks };
-  }, [books, transactions]);
+  }, [books, transactions, today]);
 
   const filteredBooks = normalizedSearchQuery
     ? (searchedBooks ?? [])
@@ -79,15 +81,30 @@ export function LibraryManagementTab() {
     );
   }
 
+  const readError = booksError || transactionsError || (normalizedSearchQuery ? searchError : null);
+  if (readError) {
+    return (
+      <ErrorState
+        error={readError}
+        title="Library data unavailable"
+        retry={() => {
+          void refetchBooks();
+          void refetchTransactions();
+          if (normalizedSearchQuery) void refetchSearch();
+        }}
+      />
+    );
+  }
+
   return (
     <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
       <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { sm: 1.5 } }}>
-        <div>
+        <Box>
           <Box component="h2" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700 }}>Library Management</Box>
           <Box component="p" sx={{ color: 'text.secondary', fontSize: { md: '0.75rem' } }}>
             Manage books, track borrowing, and monitor returns
           </Box>
-        </div>
+        </Box>
         <Box sx={{ display: 'flex', gap: { sm: 0.75 } }}>
           <Button variant="outline" onClick={() => setIssueBookOpen(true)} sx={{ flex: { sm: 'none' }, minHeight: { sm: '40px' } }}>
             <CalendarTodayIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
@@ -107,10 +124,10 @@ export function LibraryManagementTab() {
         <Card>
           <CardContent sx={{ pt: { md: 2 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-              <div>
+              <Box>
                 <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Total Books</Box>
                 <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, mt: 0.5 }}>{libraryStats.totalBooks}</Box>
-              </div>
+              </Box>
               <MenuBookIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main', flexShrink: 0 }} />
             </Box>
           </CardContent>
@@ -119,12 +136,12 @@ export function LibraryManagementTab() {
         <Card>
           <CardContent sx={{ pt: { md: 2 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-              <div>
+              <Box>
                 <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Available</Box>
                 <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, color: 'success.main', mt: 0.5 }}>
                   {libraryStats.availableBooks}
                 </Box>
-              </div>
+              </Box>
               <MenuBookIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'success.main', flexShrink: 0 }} />
             </Box>
           </CardContent>
@@ -133,12 +150,12 @@ export function LibraryManagementTab() {
         <Card>
           <CardContent sx={{ pt: { md: 2 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-              <div>
+              <Box>
                 <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Issued</Box>
                 <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, color: 'warning.main', mt: 0.5 }}>
                   {libraryStats.issuedBooks}
                 </Box>
-              </div>
+              </Box>
               <PeopleIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'warning.main', flexShrink: 0 }} />
             </Box>
           </CardContent>
@@ -147,12 +164,12 @@ export function LibraryManagementTab() {
         <Card>
           <CardContent sx={{ pt: { md: 2 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-              <div>
+              <Box>
                 <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Overdue</Box>
                 <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, color: 'error.main', mt: 0.5 }}>
                   {libraryStats.overdueBooks}
                 </Box>
-              </div>
+              </Box>
               <ErrorIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'error.main', flexShrink: 0 }} />
             </Box>
           </CardContent>
@@ -163,15 +180,15 @@ export function LibraryManagementTab() {
       <Card>
         <CardHeader>
           <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { sm: 1.5 } }}>
-            <div>
+            <Box>
               <CardTitle sx={{ fontSize: { md: '1rem' } }}>Books Inventory</CardTitle>
               <CardDescription sx={{ fontSize: { sm: '0.75rem' } }}>All books in the library collection</CardDescription>
-            </div>
+            </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Box sx={{ position: 'relative', flex: { sm: 'none' } }}>
                 <SearchIcon sx={{ position: 'absolute', top: 10, left: 8, height: { sm: 12 }, width: { sm: 12 }, color: 'text.secondary' }} />
-                <Input 
-                  placeholder="Search books..." 
+                <Input
+                  placeholder="Search books..."
                   sx={{ pl: 4, width: { sm: 256 }, minHeight: { sm: '40px' } }}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -220,8 +237,8 @@ export function LibraryManagementTab() {
                       </Box>
                     </TableCell>
                     <TableCell>
-                      <Button 
-                        variant="ghost" 
+                      <Button
+                        variant="ghost"
                         size="sm"
                         onClick={() => setIssueBookOpen(true)}
                         disabled={book.available_copies === 0}
@@ -246,6 +263,7 @@ export function LibraryManagementTab() {
         <CardContent>
           <RecentBookIssuesTable
             transactions={recentTransactions}
+            today={today}
             onReturn={(id) => returnBook.mutate(id)}
             isReturning={returnBook.isPending}
           />

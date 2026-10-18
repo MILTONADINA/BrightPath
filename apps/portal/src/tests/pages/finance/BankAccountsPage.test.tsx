@@ -1,94 +1,104 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import BankAccountsPage from "@/pages/finance/BankAccountsPage";
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+const bankHarness = vi.hoisted(() => ({
+  accounts: [
+    {
+      id: "acc-1",
+      tenant_id: "tenant-1",
+      account_name: "Operations",
+      account_number: "12345678",
+      bank_name: "Equity Bank",
+      currency: "KES",
+      is_primary: true,
+      created_at: "2026-01-01T00:00:00.000Z",
+    },
+  ],
+  error: null as Error | null,
+  isLoading: false,
+  refetch: vi.fn(),
+}));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-const bankTransactionsSpy = vi.fn();
-
-vi.mock('@/hooks/useBankAccounts', () => ({
+vi.mock("@/hooks/useBankAccounts", () => ({
   useBankAccounts: () => ({
-    data: [
-      { id: 'acc-1', tenant_id: 't1', account_name: 'Operations', account_number: '12345678', bank_name: 'Equity', is_primary: true, balance: 1000, created_at: '2026-01-01' },
-      { id: 'acc-2', tenant_id: 't1', account_name: 'Payroll', account_number: '87654321', bank_name: 'KCB', is_primary: false, balance: 500, created_at: '2026-01-01' },
-    ],
-    isLoading: false, error: null, refetch: vi.fn(),
+    data: bankHarness.accounts,
+    error: bankHarness.error,
+    isLoading: bankHarness.isLoading,
+    refetch: bankHarness.refetch,
   }),
-  useBankTransactions: (accountId?: string) => {
-    bankTransactionsSpy(accountId);
-    return {
-      data: [
-        { id: 'tx-1', account_id: 'acc-1', type: 'credit', amount: 250, description: 'Fee payment', balance_after: 1250, transaction_date: '2026-02-01', created_at: '2026-02-01' },
-        { id: 'tx-2', account_id: 'acc-1', type: 'debit', amount: 80, description: 'Supplies', balance_after: 1170, transaction_date: '2026-02-02', created_at: '2026-02-02' },
-      ],
-      isLoading: false, error: null, refetch: vi.fn(),
-    };
-  },
-  useSyncBankAccount: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+vi.mock("@/components/shared/PageHeader", () => ({
+  PageHeader: ({ title, description, actions }: any) => (
+    <header>
+      <h1>{title}</h1>
+      <p>{description}</p>
+      {actions}
+    </header>
+  ),
 }));
 
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+vi.mock("@/components/shared/ErrorState", () => ({
+  ErrorState: ({ title, retry }: any) => (
+    <div>
+      <span>{title}</span>
+      <button onClick={retry}>Retry accounts</button>
+    </div>
+  ),
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+vi.mock("@/components/finance/ConnectBankAccountDialog", () => ({
+  ConnectBankAccountDialog: ({ open }: { open: boolean }) =>
+    open ? <div role="dialog">Manual bank-account form</div> : null,
 }));
 
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-import BankAccountsPage from '@/pages/finance/BankAccountsPage';
-
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
-describe('BankAccountsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<BankAccountsPage />);
-    expect(container).toBeTruthy();
+describe("BankAccountsPage", () => {
+  beforeEach(() => {
+    bankHarness.accounts = [
+      {
+        id: "acc-1",
+        tenant_id: "tenant-1",
+        account_name: "Operations",
+        account_number: "12345678",
+        bank_name: "Equity Bank",
+        currency: "KES",
+        is_primary: true,
+        created_at: "2026-01-01T00:00:00.000Z",
+      },
+    ];
+    bankHarness.error = null;
+    bankHarness.isLoading = false;
+    bankHarness.refetch.mockReset();
   });
 
-  it('passes the first account id to useBankTransactions so the transactions card is populated', () => {
-    bankTransactionsSpy.mockClear();
-    const { getByText } = wrap(<BankAccountsPage />);
-    // Selector defaults to the first account rather than calling with no id (dead card).
-    expect(bankTransactionsSpy).toHaveBeenCalledWith('acc-1');
-    // Real BankTransaction shape (type + description) renders, not the old transaction_type.
-    expect(getByText('Fee payment')).toBeTruthy();
-    expect(getByText('credit')).toBeTruthy();
+  it("renders the real manual directory without inventing feed-derived data", () => {
+    render(<BankAccountsPage />);
+
+    expect(screen.getByRole("heading", { name: "Bank Accounts" })).toBeInTheDocument();
+    expect(screen.getByText("Operations")).toBeInTheDocument();
+    expect(screen.getByText("•••• 5678")).toBeInTheDocument();
+    expect(screen.queryByText("12345678")).not.toBeInTheDocument();
+    expect(screen.getByText(/Automated bank feeds, balances, and transaction history are not currently available/i))
+      .toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /sync/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Recent Transactions")).not.toBeInTheDocument();
+    expect(screen.queryByText("Last Synced")).not.toBeInTheDocument();
+  });
+
+  it("opens the supported manual account workflow", () => {
+    render(<BankAccountsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Add bank account" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Manual bank-account form");
+  });
+
+  it("renders a read failure as an error and retries only the authoritative account list", () => {
+    bankHarness.error = new Error("offline");
+    render(<BankAccountsPage />);
+
+    expect(screen.getByText("Failed to load bank accounts")).toBeInTheDocument();
+    expect(screen.queryByText("Configured accounts")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry accounts" }));
+    expect(bankHarness.refetch).toHaveBeenCalledTimes(1);
   });
 });

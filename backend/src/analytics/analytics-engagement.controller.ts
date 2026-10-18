@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Req, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -9,11 +9,14 @@ import { StatsService } from './stats.service';
 import { AttendanceSummaryService } from './attendance-summary.service';
 import { TrackOnboardingEventDto } from '../organization/dto/track-onboarding-event.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
+import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { AnalyticsRevenueByMethodResponse } from './analytics-money-responses.swagger';
 
 /**
  * Analytics Engagement Controller (split from AnalyticsMetricsController)
@@ -41,8 +44,14 @@ export class AnalyticsEngagementController {
     UserRole.SCHOOL_ADMIN,
     UserRole.HOD,
   )
-  async getAttendanceSummary(@CurrentUser() user: { userId: string }) {
-    return this.attendanceSummaryService.getAttendanceSummary(user.userId);
+  async getAttendanceSummary(
+    @CurrentUser() user: { userId: string },
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.attendanceSummaryService.getAttendanceSummary(
+      user.userId,
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('attendance/by-class')
@@ -52,19 +61,26 @@ export class AnalyticsEngagementController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   async getAttendanceByClass(
     @CurrentUser() user: { userId: string; tenant_id?: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.statsService.getAttendanceByClass(user.tenant_id ?? '');
+    return this.statsService.getAttendanceByClass(
+      user.tenant_id ?? '',
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('finance/revenue-by-method')
-  @ApiOperation({ summary: 'Get revenue by payment method' })
-  @ApiResponse({ status: 200, description: 'Success' })
+  @AnalyticsRevenueByMethodResponse()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   async getRevenueByPaymentMethod(
     @CurrentUser() user: { userId: string; tenant_id?: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.statsService.getRevenueByPaymentMethod(user.tenant_id ?? '');
+    return this.statsService.getRevenueByPaymentMethod(
+      user.tenant_id ?? '',
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('academic/top-performers')
@@ -74,8 +90,12 @@ export class AnalyticsEngagementController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   async getTopPerformers(
     @CurrentUser() user: { userId: string; tenant_id?: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.statsService.getTopPerformers(user.tenant_id ?? '');
+    return this.statsService.getTopPerformers(
+      user.tenant_id ?? '',
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('engagement/metrics')
@@ -85,8 +105,13 @@ export class AnalyticsEngagementController {
   @Roles(UserRole.ADMIN)
   async fetchEngagementMetrics(
     @CurrentUser() user: { userId: string; tenant_id?: string },
+    @Req() req: RoleScopedRequest,
   ) {
     // Tenant-scoped: per-school engagement, not platform-wide (audit F-014).
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required for tenant engagement metrics',
+    );
     return this.statsService.fetchEngagementMetrics(user.tenant_id ?? '');
   }
 
@@ -113,7 +138,13 @@ export class AnalyticsEngagementController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
-  async getClassComparisons(@CurrentUser() user: { userId: string }) {
-    return this.statsService.getClassComparisons(user.userId);
+  async getClassComparisons(
+    @CurrentUser() user: { userId: string },
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.statsService.getClassComparisons(
+      user.userId,
+      analyticsAccessContext(req),
+    );
   }
 }

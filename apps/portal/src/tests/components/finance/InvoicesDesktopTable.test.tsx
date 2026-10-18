@@ -10,7 +10,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -127,6 +127,30 @@ describe('InvoicesDesktopTable', () => {
     expect(screen.getByText(formatCurrency(10000, 'ZAR'), preserveLocaleSpacing)).toBeTruthy();
     expect(screen.getByText(formatCurrency(4000, 'ZAR'), preserveLocaleSpacing)).toBeTruthy();
     expect(screen.getByText(formatCurrency(6000, 'ZAR'), preserveLocaleSpacing)).toBeTruthy();
+  });
+
+  it('derives a cent-exact balance from Decimal wire strings', () => {
+    wrap(
+      <InvoicesDesktopTable
+        invoices={[{
+          ...sampleInvoice,
+          total_amount: '2000.82',
+          paid_amount: '128.00',
+          currency: 'KES',
+        }]}
+        onDelete={vi.fn()}
+        onView={vi.fn()}
+        onDownload={vi.fn()}
+        onMpesaPayment={vi.fn()}
+        onStripePayment={vi.fn()}
+      />
+    );
+
+    const preserveLocaleSpacing = { normalizer: (text: string) => text };
+    expect(
+      screen.getByText(formatCurrency(1872.82, 'KES'), preserveLocaleSpacing),
+    ).toBeTruthy();
+    expect(screen.getByTestId('pay-with-card-button')).toBeTruthy();
   });
 
   it('calls onView when view button clicked', () => {

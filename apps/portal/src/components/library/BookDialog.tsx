@@ -27,12 +27,12 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { useAddBook } from "@/hooks/useLibrary";
 import { useAuth } from "@/contexts/AuthContext";
 import { prodConsole } from "@/lib/production-logger";
-import { bookSchema, BOOK_CATEGORIES } from "./bookSchema";
+import { toOptionalExactMoneyString } from "@/lib/exact-money";
+import { BOOK_CATEGORIES } from "./bookSchema";
+import { bookFormResolver, type BookFormInput, type BookFormValues } from "./bookFormResolver";
 
 interface AddBookDialogProps {
   open: boolean;
@@ -43,8 +43,8 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
   const { profile } = useAuth();
   const addBook = useAddBook();
 
-  const form = useForm<z.infer<typeof bookSchema>>({
-    resolver: zodResolver(bookSchema),
+  const form = useForm<BookFormInput, undefined, BookFormValues>({
+    resolver: bookFormResolver,
     defaultValues: {
       title: "",
       author: "",
@@ -59,13 +59,21 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
     },
   });
 
-  const onSubmit = async (values: z.infer<typeof bookSchema>) => {
+  const onSubmit = async (values: BookFormValues) => {
     if (!profile?.school_id) {
       prodConsole.error("No school ID found");
       return;
     }
 
     try {
+      // INV-MONEY-002: CreateBookDto.purchase_price is @db.Decimal guarded by
+      // @IsExactMoney — it must leave as an exact decimal STRING, and a JSON
+      // number is rejected with a 400. bookSchema already keeps the user's
+      // typed digits; convert defensively here too, so this mapper can never
+      // hand the transport a float, and omit the key entirely when unset
+      // (@IsOptional() does not skip '').
+      const purchasePrice = toOptionalExactMoneyString(values.price, "Price");
+
       // Map validated form values to the backend CreateBookDto shape.
       // organization_id and created_by are stamped server-side (tenant-from-JWT),
       // so they must NOT be sent. Rename location -> shelf_location,
@@ -81,7 +89,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
         total_copies: values.total_copies,
         available_copies: values.total_copies, // Initially available = total
         shelf_location: values.location,
-        purchase_price: values.price,
+        purchase_price: purchasePrice,
         notes: values.description,
       } as unknown as Parameters<typeof addBook.mutateAsync>[0]);
 

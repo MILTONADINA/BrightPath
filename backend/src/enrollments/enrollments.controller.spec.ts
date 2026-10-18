@@ -137,13 +137,13 @@ describe('EnrollmentsController', () => {
     it('should pass filters and pagination to service', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue({ data: [], meta: {} });
 
-      await controller.findAll(
-        mockReq(),
-        { page: 2, limit: 10 } as any,
-        'cs-1',
-        'ay-1',
-        'enrolled',
-      );
+      await controller.findAll(mockReq(), {
+        page: 2,
+        limit: 10,
+        classSectionId: 'cs-1',
+        academicYearId: 'ay-1',
+        status: 'enrolled',
+      } as any);
 
       expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', {
         classSectionId: 'cs-1',
@@ -513,13 +513,13 @@ describe('EnrollmentsController', () => {
 
     it('findAll with explicit pagination values', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
-      await controller.findAll(
-        reqNoTenant(),
-        { page: 3, limit: 50 } as any,
-        'cs1',
-        'ay1',
-        'active',
-      );
+      await controller.findAll(reqNoTenant(), {
+        page: 3,
+        limit: 50,
+        classSectionId: 'cs1',
+        academicYearId: 'ay1',
+        status: 'active',
+      } as any);
       expect(getSvc().findAll).toHaveBeenCalledWith('', {
         classSectionId: 'cs1',
         academicYearId: 'ay1',
@@ -1021,15 +1021,7 @@ describe('EnrollmentsController', () => {
 
   it('findAll — user absent', async () => {
     try {
-      await Promise.resolve(
-        controller.findAll(
-          {} as any,
-          {} as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
+      await Promise.resolve(controller.findAll({} as any, {} as any));
     } catch (_) {}
   });
 
@@ -1039,9 +1031,6 @@ describe('EnrollmentsController', () => {
         controller.findAll(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {} as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
         ),
       );
     } catch (_) {}
@@ -1465,15 +1454,7 @@ describe('EnrollmentsController', () => {
 
   it('findAll — empty user object', async () => {
     try {
-      await Promise.resolve(
-        controller.findAll(
-          { user: {} } as any,
-          {} as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
+      await Promise.resolve(controller.findAll({ user: {} } as any, {} as any));
     } catch (_) {}
   });
 
@@ -1483,9 +1464,6 @@ describe('EnrollmentsController', () => {
         controller.findAll(
           { user: { tenant_id: 'tenant-1' } } as any,
           { page: 2, limit: 50 } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
         ),
       );
     } catch (_) {}
@@ -1496,10 +1474,7 @@ describe('EnrollmentsController', () => {
       await Promise.resolve(
         controller.findAll(
           { user: { tenant_id: 'tenant-1' } } as any,
-          {} as any,
-          undefined as any,
-          undefined as any,
-          'enrolled',
+          { status: 'enrolled' } as any,
         ),
       );
     } catch (_) {}

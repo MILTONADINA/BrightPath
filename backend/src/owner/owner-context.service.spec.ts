@@ -1,179 +1,182 @@
+import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { OwnerContextService } from './owner-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('OwnerContextService', () => {
   let service: OwnerContextService;
-  const mockPrisma = {
-    org_users: { findFirst: jest.fn() },
-    profiles: { findUnique: jest.fn() },
-    organizations: { findUnique: jest.fn() },
+  const prisma = {
+    org_users: { findMany: jest.fn() },
+    profiles: { findFirst: jest.fn() },
+    organizations: { findMany: jest.fn() },
     schools: { findFirst: jest.fn() },
+    $queryRaw: jest.fn(),
   };
-
-  const tenantId = 'tenant-uuid-1';
+  const tenantId = 'tenant-jwt';
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         OwnerContextService,
-        { provide: PrismaService, useValue: mockPrisma },
+        { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
-    service = module.get<OwnerContextService>(OwnerContextService);
+    service = module.get(OwnerContextService);
     jest.clearAllMocks();
+    prisma.profiles.findFirst.mockResolvedValue({
+      organization_id: null,
+      tenant_id: tenantId,
+    });
+    prisma.org_users.findMany.mockResolvedValue([]);
+    prisma.organizations.findMany.mockResolvedValue([]);
+    prisma.$queryRaw.mockResolvedValue([]);
+    prisma.schools.findFirst.mockResolvedValue(null);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
-  it('returns all-null defaults when userId is empty (no DB calls)', async () => {
-    const result = await service.getOwnerContext('');
-    expect(result).toEqual({
+  it('returns all-null defaults without a user and makes no query', async () => {
+    await expect(service.getOwnerContext('', tenantId)).resolves.toEqual({
       organization_id: null,
       organization_name: null,
       tenant_id: null,
       school_id: null,
     });
-    expect(mockPrisma.org_users.findFirst).not.toHaveBeenCalled();
+    expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
   });
 
-  it('resolves context via org_users link (with school)', async () => {
-    mockPrisma.org_users.findFirst.mockResolvedValue({
-      organization_id: 'org-1',
-    });
-    mockPrisma.organizations.findUnique.mockResolvedValue({
-      id: 'org-1',
-      name: 'Linked Org',
-      tenant_id: tenantId,
-    });
-    mockPrisma.schools.findFirst.mockResolvedValue({ id: 'school-1' });
+  it('filters memberships, organization details, and school by the JWT tenant', async () => {
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        id: 'org-owned-tagged',
+        name: 'JWT Tenant Organization',
+        tenant_id: tenantId,
+      },
+    ]);
+    prisma.schools.findFirst.mockResolvedValue({ id: 'school-owned-tagged' });
 
-    const result = await service.getOwnerContext('user-1');
+    const result = await service.getOwnerContext('owner-1', tenantId);
 
-    expect(mockPrisma.org_users.findFirst).toHaveBeenCalledWith({
-      where: { user_id: 'user-1' },
-      select: { organization_id: true },
-    });
-    // profile fallback should NOT run when org_users resolves the org
-    expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
-    expect(result).toEqual({
-      organization_id: 'org-1',
-      organization_name: 'Linked Org',
-      tenant_id: tenantId,
-      school_id: 'school-1',
-    });
-  });
-
-  it('returns null school_id when no school exists for the org', async () => {
-    mockPrisma.org_users.findFirst.mockResolvedValue({
-      organization_id: 'org-1',
-    });
-    mockPrisma.organizations.findUnique.mockResolvedValue({
-      id: 'org-1',
-      name: 'Linked Org',
-      tenant_id: tenantId,
-    });
-    mockPrisma.schools.findFirst.mockResolvedValue(null);
-
-    const result = await service.getOwnerContext('user-1');
-
-    expect(result.school_id).toBeNull();
-  });
-
-  it('falls back to profile org/tenant when no org_users link', async () => {
-    mockPrisma.org_users.findFirst.mockResolvedValue(null);
-    mockPrisma.profiles.findUnique.mockResolvedValue({
-      organization_id: 'org-2',
-      tenant_id: tenantId,
-    });
-    mockPrisma.organizations.findUnique.mockResolvedValue({
-      id: 'org-2',
-      name: 'Profile Org',
-      tenant_id: tenantId,
-    });
-    mockPrisma.schools.findFirst.mockResolvedValue({ id: 'school-9' });
-
-    const result = await service.getOwnerContext('user-1');
-
-    expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith({
-      where: { id: 'user-1' },
+    expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+      where: { id: 'owner-1', tenant_id: tenantId },
       select: { organization_id: true, tenant_id: true },
     });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.org_users.findMany).not.toHaveBeenCalled();
+    expect(prisma.organizations.findMany).not.toHaveBeenCalled();
+    expect(prisma.schools.findFirst).toHaveBeenCalledWith({
+      where: { organization_id: 'org-owned-tagged', tenant_id: tenantId },
+      select: { id: true },
+    });
     expect(result).toEqual({
-      organization_id: 'org-2',
-      organization_name: 'Profile Org',
+      organization_id: 'org-owned-tagged',
+      organization_name: 'JWT Tenant Organization',
       tenant_id: tenantId,
-      school_id: 'school-9',
+      school_id: 'school-owned-tagged',
     });
   });
 
-  it('returns defaults with profile tenant when profile has no organization_id', async () => {
-    mockPrisma.org_users.findFirst.mockResolvedValue(null);
-    mockPrisma.profiles.findUnique.mockResolvedValue({
-      organization_id: null,
+  it('uses the canonical profile organization when several in-tenant memberships exist', async () => {
+    prisma.profiles.findFirst.mockResolvedValue({
+      organization_id: 'org-active',
       tenant_id: tenantId,
     });
+    prisma.$queryRaw.mockResolvedValue([
+      { id: 'org-secondary', name: 'Secondary', tenant_id: tenantId },
+      { id: 'org-active', name: 'Active', tenant_id: tenantId },
+    ]);
 
-    const result = await service.getOwnerContext('user-1');
+    const result = await service.getOwnerContext('owner-1', tenantId);
 
-    expect(result).toEqual({
-      organization_id: null,
-      organization_name: null,
-      tenant_id: tenantId,
-      school_id: null,
-    });
-    expect(mockPrisma.organizations.findUnique).not.toHaveBeenCalled();
+    expect(result.organization_id).toBe('org-active');
+    expect(result.organization_name).toBe('Active');
   });
 
-  it('returns all-null defaults when neither org_users nor profile resolve', async () => {
-    mockPrisma.org_users.findFirst.mockResolvedValue(null);
-    mockPrisma.profiles.findUnique.mockResolvedValue(null);
+  it('rejects ambiguous in-tenant memberships without an active profile choice', async () => {
+    prisma.$queryRaw.mockResolvedValue([
+      { id: 'org-a', name: 'A', tenant_id: tenantId },
+      { id: 'org-b', name: 'B', tenant_id: tenantId },
+    ]);
 
-    const result = await service.getOwnerContext('user-1');
-
-    expect(result).toEqual({
-      organization_id: null,
-      organization_name: null,
-      tenant_id: null,
-      school_id: null,
-    });
+    await expect(
+      service.getOwnerContext('owner-1', tenantId),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.schools.findFirst).not.toHaveBeenCalled();
   });
 
-  it('returns defaults (profile tenant) when resolved org row is missing', async () => {
-    mockPrisma.org_users.findFirst.mockResolvedValue(null);
-    mockPrisma.profiles.findUnique.mockResolvedValue({
-      organization_id: 'org-3',
-      tenant_id: tenantId,
-    });
-    mockPrisma.organizations.findUnique.mockResolvedValue(null);
-
-    const result = await service.getOwnerContext('user-1');
-
-    expect(result).toEqual({
-      organization_id: null,
-      organization_name: null,
-      tenant_id: tenantId,
-      school_id: null,
-    });
+  it('returns the JWT tenant with null organization when there is no membership', async () => {
+    await expect(service.getOwnerContext('owner-1', tenantId)).resolves.toEqual(
+      {
+        organization_id: null,
+        organization_name: null,
+        tenant_id: tenantId,
+        school_id: null,
+      },
+    );
   });
 
-  it('returns all-null defaults when org_user org row is missing (no profile tenant)', async () => {
-    mockPrisma.org_users.findFirst.mockResolvedValue({
-      organization_id: 'org-1',
-    });
-    mockPrisma.organizations.findUnique.mockResolvedValue(null);
+  it('returns all-null defaults when no profile belongs to the JWT tenant', async () => {
+    prisma.profiles.findFirst.mockResolvedValue(null);
+    await expect(service.getOwnerContext('owner-1', tenantId)).resolves.toEqual(
+      {
+        organization_id: null,
+        organization_name: null,
+        tenant_id: null,
+        school_id: null,
+      },
+    );
+    expect(prisma.org_users.findMany).not.toHaveBeenCalled();
+  });
 
-    const result = await service.getOwnerContext('user-1');
-
-    expect(result).toEqual({
-      organization_id: null,
-      organization_name: null,
-      tenant_id: null,
-      school_id: null,
+  it('preserves profile-tenant resolution for trusted internal callers', async () => {
+    prisma.profiles.findFirst.mockResolvedValue({
+      organization_id: 'org-profile',
+      tenant_id: 'tenant-profile',
     });
-    // profile fallback not consulted because org_users provided an org id
-    expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        id: 'org-profile',
+        name: 'Profile Organization',
+        tenant_id: 'tenant-profile',
+      },
+    ]);
+
+    const result = await service.getOwnerContext('owner-1');
+
+    expect(result.tenant_id).toBe('tenant-profile');
+    expect(result.organization_id).toBe('org-profile');
+  });
+
+  it('INV-TRUTH-004 joins tenant scope before limiting membership candidates', async () => {
+    const memberships = [
+      ...Array.from({ length: 101 }, (_, index) => ({
+        organization_id: `foreign-${index}`,
+      })),
+      { organization_id: 'valid-after-cap' },
+    ];
+    prisma.org_users.findMany.mockImplementation(async (args) =>
+      memberships.slice(0, args.take),
+    );
+    prisma.organizations.findMany.mockImplementation(async (args) =>
+      args.where.id.in.includes('valid-after-cap')
+        ? [
+            {
+              id: 'valid-after-cap',
+              name: 'Valid Organization',
+              tenant_id: tenantId,
+            },
+          ]
+        : [],
+    );
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        id: 'valid-after-cap',
+        name: 'Valid Organization',
+        tenant_id: tenantId,
+      },
+    ]);
+
+    const result = await service.getOwnerContext('owner-1', tenantId);
+
+    expect(result.organization_id).toBe('valid-after-cap');
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 });

@@ -15,8 +15,11 @@ import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { LogSecurityEventDto } from './dto/security.dto';
 import { clamp } from './clamp.util';
+import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
 
 /**
  * Security audit events + audit logs. Split out of SecurityController to keep
@@ -27,7 +30,7 @@ import { clamp } from './clamp.util';
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
 export class SecurityEventsController {
   constructor(private readonly securityService: SecurityService) {}
 
@@ -48,37 +51,31 @@ export class SecurityEventsController {
 
   @Post('events')
   @ApiOperation({ summary: 'Log a security event' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @SkipRoles()
   async logEvent(@Body() dto: LogSecurityEventDto, @Req() req: Request) {
-    // tenant_id/user_id come from the authenticated caller, never the body.
+    // This producer is available to every authenticated role, but is strictly
+    // self-attributed: tenant/user identity always comes from the signed JWT.
     const caller = req.user as { sub?: string; tenant_id?: string };
-    // The DTO documents user_id as "Must belong to the caller". When a caller
-    // attributes the event to someone OTHER than themselves, enforce that
-    // contract: the target must be a profile in the caller's tenant. Otherwise
-    // a privileged user could plant an audit row spoofing an arbitrary UUID.
-    if (dto.user_id && dto.user_id !== caller?.sub) {
-      await this.securityService.assertUserInTenant(
-        dto.user_id,
-        caller?.tenant_id ?? '',
-      );
-    }
     return this.securityService.logSecurityEvent({
       tenant_id: caller?.tenant_id ?? '',
-      user_id: dto.user_id ?? caller?.sub,
+      user_id: caller?.sub,
       event_type: dto.event_type,
       severity: dto.severity ?? 'medium',
       description: dto.description,
-      ip_address: dto.ip_address,
+      ip_address: req.ip,
     });
   }
 
   @Get('audit-logs')
   @ApiOperation({ summary: 'Get recent audit logs' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getAuditLogs(@Req() req: Request, @Query('limit') limit?: number) {
+  async getAuditLogs(
+    @Req() req: Request,
+    @Query() query: SecurityAuditLogPageQueryDto = {},
+  ) {
     return this.securityService.fetchAuditLogs(
       req.user?.tenant_id ?? '',
-      clamp(limit, 5),
+      query,
     );
   }
 }

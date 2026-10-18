@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import type { Assessment } from "@/types/database";
+import type { Assessment } from "@/lib/api/grades";
 
 interface AssessmentActionMenuProps {
   assessment: Assessment;
@@ -29,6 +29,7 @@ interface AssessmentActionMenuProps {
   onRelease: (id: string) => void;
   onReject: (id: string) => void;
   onDelete: (id: string) => void;
+  gradeEntryDisabledReason?: string | null;
 }
 
 export function AssessmentActionMenu({
@@ -46,6 +47,7 @@ export function AssessmentActionMenu({
   onRelease,
   onReject,
   onDelete,
+  gradeEntryDisabledReason,
 }: AssessmentActionMenuProps) {
   return (
     <DropdownMenu>
@@ -55,9 +57,13 @@ export function AssessmentActionMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => onViewDetails(assessment.id)}>
+        <DropdownMenuItem
+          onClick={() => onViewDetails(assessment.id)}
+          disabled={!!gradeEntryDisabledReason}
+          title={gradeEntryDisabledReason ?? undefined}
+        >
           <VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          View Details
+          {gradeEntryDisabledReason ? "Grade entry unavailable" : "Enter Grades"}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onManageWorkflow(assessment.id)}>
           <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />

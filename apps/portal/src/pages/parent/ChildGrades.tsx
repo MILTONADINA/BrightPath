@@ -10,18 +10,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { fetchStudentGrades } from "@/lib/api/grades";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 const ChildGrades = () => {
   const { profile } = useAuth();
   const [selectedChildId, setSelectedChildId] = useState<string>("");
 
   // Get parent's children
-  const { data: childrenData, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
+  const { data: childrenData, isLoading: childrenLoading, error: childrenError, refetch: refetchChildren } = useChildrenForParent(profile?.id || "");
 
   // Transform children data
   type StudentWithProfile = {
@@ -56,7 +57,7 @@ const ChildGrades = () => {
   // Get selected child's grades across ALL terms (grouped client-side by
   // gradesByTerm). Fire without a termId — the shared term-scoped
   // useStudentGrades gate would keep this query permanently disabled here.
-  const { data: grades, isLoading: gradesLoading } = useQuery({
+  const { data: grades, isLoading: gradesLoading, error: gradesError, refetch: refetchGrades } = useQuery({
     queryKey: ["child-grades", selectedChildId],
     queryFn: () => fetchStudentGrades(selectedChildId),
     enabled: !!selectedChildId,
@@ -92,6 +93,14 @@ const ChildGrades = () => {
         <Skeleton sx={{ height: 128, width: '100%' }} />
       </Box>
     );
+  }
+
+  // INV-TRUTH-001: `children` is `childrenData?.map(...) || []`, so a rejected
+  // GET /parents/:id/children (5xx, or the live untoasted 403 from
+  // parents.controller.ts) collapsed to length 0 and told a parent their child is
+  // not linked. Only a SUCCESSFUL empty read may print that copy.
+  if (childrenError) {
+    return <ErrorState error={childrenError} retry={() => refetchChildren()} />;
   }
 
   if (children.length === 0) {
@@ -152,6 +161,9 @@ const ChildGrades = () => {
             Please select a child to view their grades.
           </AlertDescription>
         </Alert>
+      ) : gradesError ? (
+        // Covers the summary tiles too: "Average Score 0%" is a measurement (INV-TRUTH-001).
+        <ErrorState error={gradesError} retry={() => refetchGrades()} />
       ) : (
         <>
           {/* Summary Cards */}
@@ -226,7 +238,17 @@ const ChildGrades = () => {
                         const score = Number(grade.marks_obtained || 0);
                         const total = Number(grade.assessments?.max_marks || 100);
                         const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
-                        const gradeDisplay = grade.grade || calculateGrade(percentage);
+                        // The school's stored letter, or NOTHING. `grade.grade`
+                        // is not a column on any version of the grades table
+                        // (it is `letter_grade`, VARCHAR(5)), so the `||` never
+                        // short-circuited and every mark a parent saw carried a
+                        // letter from a 12-band ladder no school configured —
+                        // contradicting the same assessment on the student's own
+                        // page and on the report card. A parent cannot read the
+                        // tenant scale (GET /grades/grading/scale admits only
+                        // admin/school_admin/principal/teacher/hod), so the page
+                        // must never invent one: show the percentage alone.
+                        const gradeDisplay = grade.letter_grade ?? null;
 
                         return (
                           <Box
@@ -240,7 +262,7 @@ const ChildGrades = () => {
                                 {grade.assessments?.due_date && (
                                   <>
                                     <span>•</span>
-                                    <span>{format(new Date(grade.assessments.due_date), "MMM d, yyyy")}</span>
+                                    <span>{formatDbDate(grade.assessments.due_date, "MMM d, yyyy")}</span>
                                   </>
                                 )}
                               </Box>
@@ -255,7 +277,7 @@ const ChildGrades = () => {
                                 {score}/{total}
                               </Box>
                               <Badge variant={percentage >= 70 ? "default" : percentage >= 50 ? "secondary" : "destructive"}>
-                                {gradeDisplay} ({percentage}%)
+                                {gradeDisplay ? `${gradeDisplay} (${percentage}%)` : `${percentage}%`}
                               </Badge>
                             </Box>
                           </Box>
@@ -273,19 +295,5 @@ const ChildGrades = () => {
   );
 };
 
-// Helper function to calculate grade from percentage
-function calculateGrade(percentage: number): string {
-  if (percentage >= 90) return "A";
-  if (percentage >= 80) return "A-";
-  if (percentage >= 75) return "B+";
-  if (percentage >= 70) return "B";
-  if (percentage >= 65) return "B-";
-  if (percentage >= 60) return "C+";
-  if (percentage >= 55) return "C";
-  if (percentage >= 50) return "C-";
-  if (percentage >= 45) return "D+";
-  if (percentage >= 40) return "D";
-  return "E";
-}
 
 export default ChildGrades;

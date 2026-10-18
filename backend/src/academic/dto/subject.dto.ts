@@ -6,6 +6,7 @@ import {
   IsIn,
   IsNotEmpty,
   MaxLength,
+  IsUUID,
 } from 'class-validator';
 
 // subjects.category is a nullable VarChar(50). The portal constrains the UI to
@@ -56,6 +57,11 @@ export class CreateSubjectDto {
   @IsIn(SUBJECT_CATEGORIES)
   category?: SubjectCategory;
 
+  @ApiPropertyOptional({ description: 'Owning academic department UUID' })
+  @IsOptional()
+  @IsUUID()
+  department_id?: string;
+
   @ApiPropertyOptional({
     description: 'Whether the subject is active',
     default: true,
@@ -90,6 +96,11 @@ export class UpdateSubjectDto {
   @IsOptional()
   @IsIn(SUBJECT_CATEGORIES)
   category?: SubjectCategory;
+
+  @ApiPropertyOptional({ description: 'Owning academic department UUID' })
+  @IsOptional()
+  @IsUUID()
+  department_id?: string;
 
   @ApiPropertyOptional({ description: 'Whether the subject is active' })
   @IsOptional()

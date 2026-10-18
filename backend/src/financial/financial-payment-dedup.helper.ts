@@ -40,7 +40,7 @@ export interface PaymentDedupArgs {
   transactionReference?: string;
   invoiceId?: string;
   studentId: string;
-  amount: number; // justified: validated DTO amount becomes Decimal/integer cents before comparison.
+  amount: Prisma.Decimal.Value;
   paymentMethod?: string;
   // resolveTenantLocalDate yields YYYY-MM-DD; explicit DTO dates arrive as Date.
   paymentDate: Date | string;
@@ -57,11 +57,12 @@ export async function lockKeylessPayment(
     args.paymentDate instanceof Date
       ? args.paymentDate.toISOString().slice(0, 10)
       : String(args.paymentDate);
+  const amount = new Prisma.Decimal(args.amount);
   const lockKey = `financial-payment:${JSON.stringify([
     tenantId,
     args.invoiceId ?? null,
     args.studentId,
-    Math.round(args.amount * 100),
+    amount.toFixed(2),
     args.paymentMethod ?? null,
     paymentDate,
   ])}`;

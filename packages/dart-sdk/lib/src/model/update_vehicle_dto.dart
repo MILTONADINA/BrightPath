@@ -23,7 +23,8 @@ part 'update_vehicle_dto.g.dart';
 /// * [condition] - Vehicle condition
 /// * [notes] - Notes
 @BuiltValue()
-abstract class UpdateVehicleDto implements Built<UpdateVehicleDto, UpdateVehicleDtoBuilder> {
+abstract class UpdateVehicleDto
+    implements Built<UpdateVehicleDto, UpdateVehicleDtoBuilder> {
   /// Vehicle registration number
   @BuiltValueField(wireName: r'vehicle_registration')
   String? get vehicleRegistration;
@@ -70,16 +71,19 @@ abstract class UpdateVehicleDto implements Built<UpdateVehicleDto, UpdateVehicle
 
   UpdateVehicleDto._();
 
-  factory UpdateVehicleDto([void updates(UpdateVehicleDtoBuilder b)]) = _$UpdateVehicleDto;
+  factory UpdateVehicleDto([void updates(UpdateVehicleDtoBuilder b)]) =
+      _$UpdateVehicleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateVehicleDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateVehicleDto> get serializer => _$UpdateVehicleDtoSerializer();
+  static Serializer<UpdateVehicleDto> get serializer =>
+      _$UpdateVehicleDtoSerializer();
 }
 
-class _$UpdateVehicleDtoSerializer implements PrimitiveSerializer<UpdateVehicleDto> {
+class _$UpdateVehicleDtoSerializer
+    implements PrimitiveSerializer<UpdateVehicleDto> {
   @override
   final Iterable<Type> types = const [UpdateVehicleDto, _$UpdateVehicleDto];
 
@@ -176,7 +180,11 @@ class _$UpdateVehicleDtoSerializer implements PrimitiveSerializer<UpdateVehicleD
     UpdateVehicleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -296,4 +304,3 @@ class _$UpdateVehicleDtoSerializer implements PrimitiveSerializer<UpdateVehicleD
     return result.build();
   }
 }
-

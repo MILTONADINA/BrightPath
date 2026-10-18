@@ -17,10 +17,17 @@ export async function assertDeanInTenant(
   prisma: PrismaService,
   tenantId: string,
   deanId?: string | null,
+  organizationId?: string,
 ): Promise<void> {
   if (!deanId) return;
   const dean = await prisma.staff.findFirst({
-    where: { id: deanId, tenant_id: tenantId },
+    where: {
+      id: deanId,
+      tenant_id: tenantId,
+      ...(organizationId ? { organization_id: organizationId } : {}),
+      deleted_at: null,
+      employment_status: { in: ['active', 'probation', 'on_leave'] },
+    },
     select: { id: true },
   });
   if (!dean) throw new NotFoundException('Dean not found');
@@ -39,15 +46,42 @@ export async function assertDeanInTenant(
  * Used by UniversityChairSectionsService (updateSection) — the sole
  * instructor_id write path — so the guard lives next to assertDeanInTenant.
  */
-export async function assertInstructorInTenant(
+export async function assertInstructorInOrganization(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string,
   instructorId?: string | null,
 ): Promise<void> {
   if (!instructorId) return;
-  const instructor = await prisma.profiles.findFirst({
-    where: { id: instructorId, tenant_id: tenantId },
+  const instructor = await prisma.staff.findFirst({
+    where: {
+      user_id: instructorId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      deleted_at: null,
+      employment_status: { in: ['active', 'probation', 'on_leave'] },
+    },
     select: { id: true },
   });
   if (!instructor) throw new NotFoundException('Instructor not found');
+  const teachingRole = await prisma.user_roles.findFirst({
+    where: {
+      user_id: instructorId,
+      tenant_id: tenantId,
+      OR: [{ organization_id: organizationId }, { organization_id: null }],
+      role: {
+        in: [
+          'teacher',
+          'lecturer',
+          'professor',
+          'associate_professor',
+          'senior_lecturer',
+          'assistant_lecturer',
+          'tutorial_assistant',
+        ],
+      },
+    },
+    select: { id: true },
+  });
+  if (!teachingRole) throw new NotFoundException('Instructor not found');
 }

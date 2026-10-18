@@ -19,6 +19,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import {
+  tvetOrganizationCaller,
+  TvetOrganizationRequest,
+} from './tvet-organization-scope.helper';
 
 /**
  * TvetUnitInstructorController — assign instructors to TVET competency units.
@@ -39,6 +43,7 @@ export class TvetUnitInstructorController {
     UserRole.TVET_PRINCIPAL,
     UserRole.TVET_DEPUTY,
     UserRole.HOD,
+    UserRole.HOD_TVET,
   )
   @ApiOperation({ summary: 'Assign an instructor to a competency unit' })
   @ApiResponse({ status: 201, description: 'Instructor assigned' })
@@ -47,6 +52,12 @@ export class TvetUnitInstructorController {
     @Body() dto: AssignCompetencyInstructorDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.assign(dto, req.user?.sub ?? '');
+    return this.service.assign(
+      dto,
+      req.user?.sub ?? '',
+      tvetOrganizationCaller(
+        req as AuthenticatedRequest & TvetOrganizationRequest,
+      ),
+    );
   }
 }

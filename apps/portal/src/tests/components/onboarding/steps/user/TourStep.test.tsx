@@ -149,13 +149,15 @@ describe('TourStep', () => {
     expect(screen.getByText(/revisit this tour/)).toBeTruthy();
   });
 
-  it('navigates to dashboard when Go to Dashboard is clicked', () => {
-    wrap(<TourStep {...defaultProps} />);
+  it('delegates completion before the onboarding coordinator navigates', () => {
+    const onNext = vi.fn();
+    wrap(<TourStep {...defaultProps} onNext={onNext} />);
     fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Finish Tour'));
     fireEvent.click(screen.getByText('Go to Dashboard'));
-    expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

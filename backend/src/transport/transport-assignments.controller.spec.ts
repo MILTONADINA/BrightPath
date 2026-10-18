@@ -45,11 +45,14 @@ describe('TransportAssignmentsController', () => {
     it('should call service with driverId, vehicleId, and tenantId', () => {
       const data = { vehicleId: 'v1' } as any;
       controller.assignDriverToVehicle('d1', data, mockReq());
-      expect(mockTransportService.assignDriverToVehicle).toHaveBeenCalledWith({
-        driverId: 'd1',
-        vehicleId: 'v1',
-        tenantId: 'tenant-1',
-      });
+      expect(mockTransportService.assignDriverToVehicle).toHaveBeenCalledWith(
+        {
+          driverId: 'd1',
+          vehicleId: 'v1',
+          tenantId: 'tenant-1',
+        },
+        'user-1',
+      );
     });
 
     it('should use empty tenantId when user missing', () => {
@@ -60,6 +63,7 @@ describe('TransportAssignmentsController', () => {
       );
       expect(mockTransportService.assignDriverToVehicle).toHaveBeenCalledWith(
         expect.objectContaining({ tenantId: '' }),
+        '',
       );
     });
 
@@ -68,6 +72,7 @@ describe('TransportAssignmentsController', () => {
       controller.assignDriverToVehicle('d1', { vehicleId: 'v1' } as any, req);
       expect(mockTransportService.assignDriverToVehicle).toHaveBeenCalledWith(
         expect.objectContaining({ tenantId: '' }),
+        'u1',
       );
     });
   });
@@ -78,6 +83,7 @@ describe('TransportAssignmentsController', () => {
       expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -85,6 +91,7 @@ describe('TransportAssignmentsController', () => {
       controller.endDriverAssignment('a1', {} as any);
       expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith(
         'a1',
+        '',
         '',
       );
     });
@@ -95,6 +102,7 @@ describe('TransportAssignmentsController', () => {
       expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith(
         'a1',
         '',
+        'u1',
       );
     });
   });

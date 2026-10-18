@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 import type { UserSession } from './core';
 import {
   mapAuditLogs,
@@ -43,23 +44,39 @@ export interface ImpersonationLogFilters {
   limit?: number;
 }
 
+interface ImpersonationLogPage {
+  items: ImpersonationLog[];
+  total: number;
+  pageInfo: { hasMore: boolean; nextCursor: string | null };
+}
+
 // The backend derives tenant_id from the caller's JWT — it is NEVER sent from
 // the client. Real route is GET /auth/impersonation/logs (ImpersonationLogsQueryDto).
 export async function fetchImpersonationLogs(
   filters?: ImpersonationLogFilters
 ): Promise<ImpersonationLog[]> {
-  const params: Record<string, string | number> = {
-    limit: filters?.limit ?? 100,
-  };
-  if (filters?.startDate) params.startDate = filters.startDate;
-  if (filters?.endDate) params.endDate = filters.endDate;
-  if (filters?.impersonatorId) params.impersonatorId = filters.impersonatorId;
-  if (filters?.impersonatedId) params.impersonatedId = filters.impersonatedId;
-  if (filters?.isActive !== undefined) params.isActive = String(filters.isActive);
-  const { data } = await backendApi.get<ImpersonationLog[]>('/auth/impersonation/logs', {
-    params,
-  });
-  return data;
+  return fetchAllRows<ImpersonationLog>(async (cursor) => {
+    const params: Record<string, string | number> = {
+      limit: Math.min(100, filters?.limit ?? 100),
+    };
+    if (cursor) params.cursor = cursor;
+    if (filters?.startDate) params.startDate = filters.startDate;
+    if (filters?.endDate) params.endDate = filters.endDate;
+    if (filters?.impersonatorId) params.impersonatorId = filters.impersonatorId;
+    if (filters?.impersonatedId) params.impersonatedId = filters.impersonatedId;
+    if (filters?.isActive !== undefined) params.isActive = String(filters.isActive);
+    const { data } = await backendApi.get<ImpersonationLogPage>(
+      '/auth/impersonation/logs',
+      { params },
+    );
+    return {
+      data: data.items,
+      meta: {
+        hasMore: data.pageInfo.hasMore,
+        nextCursor: data.pageInfo.nextCursor,
+      },
+    };
+  }, { resource: 'Impersonation history' });
 }
 
 // Real route is GET /auth/impersonation/stats (ImpersonationStatsQueryDto).
@@ -112,12 +129,8 @@ export interface TenantSessionSettings {
 }
 
 export async function getAuthSession(): Promise<AuthSession | null> {
-  try {
-    const { data } = await backendApi.get<AuthSession>('/security/session/current');
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<AuthSession | null>('/security/session/current');
+  return data;
 }
 
 export async function fetchUserSessionsWithDetails(
@@ -252,12 +265,23 @@ export function getDefaultSecuritySettings(): SecuritySettings {
 // USER SESSIONS (Additional)
 // ============================================================================
 
+/**
+ * Active detailed sessions for the authenticated caller. An explicit userId
+ * retains the separate admin inspection workflow.
+ *
+ * The literal self route derives both user and tenant from the JWT. Never turn
+ * an absent caller id into `sessions/undefined`, and never substitute the
+ * single-device `/session/current` response for this full inventory.
+ */
 export async function fetchActiveUserSessions(
-  limit = 100
-): Promise<UserSession[]> {
-  const { data } = await backendApi.get<UserSession[]>('/security/sessions/active', {
-    params: { limit },
-  });
+  userId?: string
+): Promise<SessionWithDetails[]> {
+  if (userId !== undefined) {
+    return fetchUserSessionsWithDetails(userId);
+  }
+  const { data } = await backendApi.get<SessionWithDetails[]>(
+    '/security/sessions/me'
+  );
   return data;
 }
 

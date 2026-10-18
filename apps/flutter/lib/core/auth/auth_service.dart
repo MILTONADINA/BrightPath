@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -14,16 +16,22 @@ import '../../features/grades/screens/grades_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
 import 'app_secure_storage.dart';
+import 'auth_actions.dart';
+import 'auth_compliance_requirement.dart';
 import 'auth_identity_fetcher.dart';
 import 'auth_state.dart';
+import 'auth_token_store.dart';
 
 export 'auth_state.dart' show AuthState, AuthStatus;
 export 'sync_session_fence.dart' show syncUserIdKey, syncTenantIdKey;
+
+part 'auth_session_events.dart';
 
 /// Auth notifier using Riverpod Notifier (v2 pattern)
 class AuthNotifier extends Notifier<AuthState> {
   final FlutterSecureStorage _defaultStorage = appSecureStorage;
   int _hydrationGeneration = 0;
+  Future<void> _authEventTail = Future<void>.value();
 
   /// Overridable only so cold-start tests exercise this notifier without a
   /// platform secure-storage channel.
@@ -36,9 +44,7 @@ class AuthNotifier extends Notifier<AuthState> {
   @override
   AuthState build() {
     final session = currentSession;
-    // Defer until Riverpod has installed the returned state. Starting inline
-    // reads `state` too early and can leave an offline cold start stuck on the
-    // splash screen before cached roles can admit the teacher to attendance.
+    // Defer until Riverpod has installed the returned state.
     Future<void>.microtask(initializeAuth);
     // Expose the already-known user synchronously so GoRouter retains an
     // /attendance cold-start deep link while cached roles are still hydrating.
@@ -53,65 +59,13 @@ class AuthNotifier extends Notifier<AuthState> {
     if (session != null) {
       await hydrateSession(session);
     } else {
-      // A cold-start null session must not leave a prior durable drain scope.
       await _clearTokens();
       state = state.copyWith(status: AuthStatus.unauthenticated);
     }
 
-    Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
-      final session = data.session;
-      if (session != null) {
-        await hydrateSession(session);
-        if (state.status == AuthStatus.authenticated &&
-            state.user?.id == session.user.id) {
-          SentryService.setUser(
-            id: session.user.id,
-            email: session.user.email,
-            tenantId: state.tenantId,
-            roles: state.roles,
-          );
-        }
-      } else {
-        _hydrationGeneration++;
-        await _clearTokens();
-        // R45: cached-READ wipe only — NOT the unsynced queue (F-008 fence).
-        await wipeOfflineData(ref);
-        // R7-04: signedOut() forces user/tenantId to null so the F-008 sync
-        // fence ('sessionUser == null → drain nothing') structurally holds.
-        state = state.signedOut();
-        ref.invalidate(syncStateProvider);
-        SentryService.setUser(); // Clear user context on logout
-      }
+    Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      unawaited(handleAuthSessionEventForTesting(data.session));
     });
-  }
-
-  /// Hydrates tokens and identity before publishing `authenticated`.
-  ///
-  /// Publishing the session first with roles=[] made the router redirect an
-  /// offline teacher from `/attendance` to `/home`; the later cached identity
-  /// could not recover that lost destination.
-  @visibleForTesting
-  Future<void> hydrateSession(Session session) async {
-    final generation = ++_hydrationGeneration;
-    final sameUser = state.user?.id == session.user.id;
-    state = AuthState(
-      status: AuthStatus.unknown,
-      user: session.user,
-      roles: sameUser ? state.roles : const [],
-      tenantId: sameUser ? state.tenantId : null,
-    );
-    await _storeTokens(session);
-    final identity = await _fetchIdentity(session.user.id);
-    if (generation != _hydrationGeneration) return;
-    await writeSyncSessionTenantFence(secureStorage, identity.tenantId);
-    if (generation != _hydrationGeneration) return;
-    state = AuthState(
-      status: AuthStatus.authenticated,
-      user: session.user,
-      roles: identity.roles,
-      tenantId: identity.tenantId,
-    );
-    ref.invalidate(syncStateProvider);
   }
 
   /// Network + parsing logic lives in [AuthIdentityFetcher] for focused tests.
@@ -125,23 +79,92 @@ class AuthNotifier extends Notifier<AuthState> {
     return fetcher.fetch();
   }
 
-  Future<void> signIn({required String email, required String password}) async {
-    // The auth-state listener owns token + scope hydration. Writing here too can
-    // clear its freshly resolved tenant after a concurrent SIGNED_IN callback.
-    await Supabase.instance.client.auth.signInWithPassword(
-      email: email,
-      password: password,
+  @visibleForTesting
+  Future<void> hydrateSession(Session session) async {
+    final generation = ++_hydrationGeneration;
+    final sameUser = state.user?.id == session.user.id;
+    final previousOrganizationId = sameUser ? state.organizationId : null;
+    final hadLiveAuthority = sameUser &&
+        (state.status == AuthStatus.authenticated ||
+            state.status == AuthStatus.passwordChangeRequired ||
+            state.status == AuthStatus.mfaRequired);
+    state = AuthState(
+      status: AuthStatus.unknown,
+      user: session.user,
+      roles: sameUser ? state.roles : const [],
+      tenantId: sameUser ? state.tenantId : null,
+      tenantTimezone: sameUser ? state.tenantTimezone : null,
+      organizationId: sameUser ? state.organizationId : null,
+    );
+    try {
+      await _storeTokens(session);
+      final identity = await _fetchIdentity(session.user.id);
+      if (generation != _hydrationGeneration) return;
+      if (!identity.isAvailable) {
+        _publishIdentityUnavailable(session);
+        return;
+      }
+      if (hadLiveAuthority &&
+          previousOrganizationId != identity.organizationId) {
+        // Preserve the owner-fenced outbox but purge stale school read models.
+        await wipeOfflineData(ref);
+        if (generation != _hydrationGeneration) return;
+      }
+      await writeSyncSessionTenantFence(secureStorage, identity.tenantId);
+      if (generation != _hydrationGeneration) return;
+      final complianceStatus = switch (identity.complianceRequirement) {
+        AuthComplianceRequirement.passwordChange =>
+          AuthStatus.passwordChangeRequired,
+        AuthComplianceRequirement.mfa => AuthStatus.mfaRequired,
+        AuthComplianceRequirement.none => AuthStatus.authenticated,
+      };
+      state = AuthState(
+        status: complianceStatus,
+        user: session.user,
+        roles: identity.roles,
+        tenantId: identity.tenantId,
+        tenantTimezone: identity.tenantTimezone,
+        organizationId: identity.organizationId,
+      );
+      ref.invalidate(syncStateProvider);
+    } catch (error) {
+      debugPrint('[Auth] Session hydration failed: $error');
+      if (generation == _hydrationGeneration) {
+        _publishIdentityUnavailable(session);
+      }
+    }
+  }
+
+  void _publishIdentityUnavailable(Session session) {
+    state = AuthState(
+      status: AuthStatus.identityUnavailable,
+      user: session.user,
     );
   }
 
-  /// Send a password-reset email for [email]. Supabase delivers a recovery
-  /// link to the address on file; the caller must surface a deliberately
-  /// non-enumerating message (it does not reveal whether the account exists).
-  /// The redirect targets the configured Supabase recovery page until a native
-  /// set-new-password destination ships.
-  Future<void> resetPassword({required String email}) async {
-    await Supabase.instance.client.auth.resetPasswordForEmail(email);
+  /// Re-check global identity after compliance or a retryable hydration error.
+  Future<void> refreshIdentityAfterCompliance() async {
+    final session = currentSession;
+    if (session == null) {
+      state = state.signedOut();
+      return;
+    }
+    await hydrateSession(session);
   }
+
+  // signIn/resetPassword MUST stay real instance methods. As extension methods
+  // they dispatched statically, which silently made every test fake's
+  // `@override signIn(...)` inert and ran the live Supabase call instead. The
+  // bodies live in auth_actions.dart only to respect the 200-line file cap.
+
+  /// Sign in with a password; hydration is driven by the auth-state listener.
+  Future<void> signIn({required String email, required String password}) =>
+      supabaseSignIn(email: email, password: password);
+
+  /// Send a password-reset email. Callers must surface a non-enumerating
+  /// message — this never reveals whether the account exists.
+  Future<void> resetPassword({required String email}) =>
+      supabaseResetPassword(email: email);
 
   Future<void> signOut() async {
     // R48: unregister FCM token FIRST (still authenticated) so pushes stop.
@@ -164,32 +187,10 @@ class AuthNotifier extends Notifier<AuthState> {
     await _clearTokens();
   }
 
-  Future<void> _storeTokens(Session session) async {
-    // F-008: persist the session user id so the background-sync isolate (a
-    // separate isolate with no Supabase session object) can fence its drain to
-    // this user and never replay another user's ops under a stale token.
-    await writeSyncSessionUserFence(secureStorage, session.user.id);
-    await secureStorage.write(key: 'access_token', value: session.accessToken);
-    await secureStorage.write(
-      key: 'refresh_token',
-      value: session.refreshToken,
-    );
-  }
+  Future<void> _storeTokens(Session session) =>
+      storeAuthTokens(secureStorage, session);
 
-  Future<void> _clearTokens() async {
-    // Capture the id before deleting the sync fence; otherwise the namespaced
-    // role/tenant blob cannot be addressed and stale authority survives an
-    // explicit sign-out or 401 hard-out at rest.
-    final userId = await secureStorage.read(key: syncUserIdKey);
-    await secureStorage.delete(key: 'access_token');
-    await secureStorage.delete(key: 'refresh_token');
-    // F-008: drop the fencing identity on logout so the background isolate
-    // pauses draining until the next user signs in.
-    await clearSyncSessionFence(secureStorage);
-    if (userId != null) {
-      await secureStorage.delete(key: 'auth_identity_$userId');
-    }
-  }
+  Future<void> _clearTokens() => clearAuthTokens(secureStorage);
 
   @visibleForTesting
   Future<void> clearTokensForTesting() => _clearTokens();

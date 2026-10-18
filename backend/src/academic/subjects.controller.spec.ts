@@ -25,6 +25,22 @@ const makeEnrollMock = () => ({
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+/**
+ * F0530: the subject delete guard counts every live cascade child in ONE raw
+ * SQL statement (six of the fourteen have no Prisma model, so delegate counts
+ * cannot see them). These helpers let the mock tell the FOR UPDATE lock query
+ * apart from the dependent-count query.
+ */
+const subjectRawSql = (arg: unknown): string => {
+  const q = arg as { strings?: string[]; sql?: string };
+  return Array.isArray(q?.strings)
+    ? q.strings.join(' ? ')
+    : String(q?.sql ?? arg);
+};
+const isLockQuery = (arg: unknown) => subjectRawSql(arg).includes('FOR UPDATE');
+/** Result of the dependent-count query; reset per test. */
+let subjectCountRows: unknown = [{ total: BigInt(0) }];
+
 // Proxy helper: merge controllers so existing tests calling ctrl.getStudentEnrollments etc. still work
 function mergeCtrls(...ctrls: any[]): any {
   const merged = Object.assign(Object.create(null), ...ctrls);
@@ -83,28 +99,47 @@ describe('SubjectsController', () => {
     const mockPrisma = {
       subjects: {
         findMany: jest.fn().mockResolvedValue([{ id: 's1', name: 'Math' }]),
+        count: jest.fn().mockResolvedValue(1),
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ category: 'core', _count: { _all: 1 } }]),
         findFirst: jest.fn().mockResolvedValue({ id: 's1', name: 'Math' }),
         create: jest.fn().mockResolvedValue({ id: 's2', name: 'Science' }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      grades: { count: jest.fn().mockResolvedValue(0) },
-      class_subjects: { count: jest.fn().mockResolvedValue(0) },
-      subject_assignments: { count: jest.fn().mockResolvedValue(0) },
+      // F0530: dependents are counted by raw SQL, not count delegates.
+      $queryRaw: jest.fn((q: unknown) =>
+        Promise.resolve(isLockQuery(q) ? [{ id: 's1' }] : subjectCountRows),
+      ),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(mockPrisma)),
       // R16-01: enrollStudent FK-guards the body studentId. Default to an
       // in-tenant student so the existing enroll test reaches the create.
       students: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'stu1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'stu1', organization_id: 'school-a' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
       },
       student_course_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
-        findFirst: jest.fn().mockResolvedValue({ id: 'e1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'e1',
+          students: { organization_id: 'school-a' },
+        }),
         create: jest.fn().mockResolvedValue({ id: 'e1' }),
         delete: jest.fn().mockResolvedValue({ id: 'e1' }),
       },
     };
 
-    const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+    const req = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as any;
     const mockEnroll = makeEnrollMock();
     const mockOptionGroups = makeOptionGroupsMock();
 
@@ -132,6 +167,8 @@ describe('SubjectsController', () => {
         mod.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
       );
       jest.clearAllMocks();
+      // Default: the subject is unreferenced, so the legitimate delete works.
+      subjectCountRows = [{ total: BigInt(0) }];
     });
 
     it('findAll should return subjects scoped to tenant', async () => {
@@ -139,7 +176,38 @@ describe('SubjectsController', () => {
       expect(mockPrisma.subjects.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: 't1' } }),
       );
-      expect(result).toEqual([{ id: 's1', name: 'Math' }]);
+      expect(result).toEqual({
+        data: [{ id: 's1', name: 'Math' }],
+        meta: { total: 1, page: 1, limit: 50, hasMore: false },
+        categoryCounts: [{ category: 'core', count: 1 }],
+      });
+    });
+
+    it('returns a stable page and authoritative total beyond the old 200-row ceiling', async () => {
+      mockPrisma.subjects.findMany.mockResolvedValueOnce([
+        { id: 's201', name: 'Zulu' },
+      ]);
+      mockPrisma.subjects.count.mockResolvedValueOnce(201);
+      mockPrisma.subjects.groupBy.mockResolvedValueOnce([
+        { category: 'core', _count: { _all: 201 } },
+      ]);
+
+      const result = await ctrl.findAll(req, { page: 3, limit: 100 });
+
+      expect(mockPrisma.subjects.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 200,
+          take: 100,
+          orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        }),
+      );
+      expect(result.meta).toEqual({
+        total: 201,
+        page: 3,
+        limit: 100,
+        hasMore: false,
+      });
+      expect(result.categoryCounts).toEqual([{ category: 'core', count: 201 }]);
     });
 
     it('findOne should return subject by id and tenant', async () => {
@@ -167,32 +235,30 @@ describe('SubjectsController', () => {
 
     it('remove should scope to tenant', async () => {
       await ctrl.remove('s1', req);
-      // R9-10: dependent rows are counted (tenant-scoped) before any delete.
-      expect(mockPrisma.grades.count).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { subject_id: 's1', tenant_id: 't1' },
-        }),
-      );
-      expect(mockPrisma.class_subjects.count).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { subject_id: 's1', tenant_id: 't1' },
-        }),
-      );
-      expect(mockPrisma.subject_assignments.count).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { subject_id: 's1', tenant_id: 't1' },
-        }),
-      );
+      // R9-10 / F0530: dependent rows are counted (tenant-scoped) before any
+      // delete, in one statement covering every live cascade child.
+      const countSql = subjectRawSql(mockPrisma.$queryRaw.mock.calls[1][0]);
+      for (const table of [
+        'grades',
+        'class_subjects',
+        'subject_assignments',
+        'online_quizzes',
+        'practical_assessments',
+        'discussion_forums',
+      ])
+        expect(countSql).toContain(`public.${table}`);
+      expect(countSql).toContain('subject_id =');
+      expect(countSql).toContain('tenant_id =');
       expect(mockPrisma.subjects.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
       );
     });
 
     it('remove throws ConflictException and does NOT deleteMany when a dependent record exists', async () => {
-      // R9-10 guard branch: a subject with grades/class-subjects/assignments
-      // referencing it must not be hard-deleted (avoids silent cascade wipe of
-      // soft-deletable grades). One dependent count > 0 blocks the delete.
-      mockPrisma.grades.count.mockResolvedValueOnce(2);
+      // R9-10 guard branch: a subject with any cascade dependent referencing it
+      // must not be hard-deleted (avoids a silent cascade wipe of grades,
+      // quiz attempts and practical scores). Any dependent blocks the delete.
+      subjectCountRows = [{ total: BigInt(2) }];
       await expect(ctrl.remove('s1', req)).rejects.toThrow(ConflictException);
       expect(mockPrisma.subjects.deleteMany).not.toHaveBeenCalled();
     });
@@ -230,12 +296,27 @@ describe('SubjectsController', () => {
       expect(mockOptionGroups.create).toHaveBeenCalledWith('u1', dto);
     });
 
+    it('rejects school-scoped writes to tenant-global option groups', () => {
+      const scopedReq = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      } as any;
+
+      expect(() =>
+        ctrl.createOptionGroup({ name: 'Humanities' } as any, scopedReq),
+      ).toThrow('Tenant-wide authority is required');
+      expect(mockOptionGroups.create).not.toHaveBeenCalled();
+    });
+
     it('enrollStudent delegates to the service with the caller tenant', async () => {
       await ctrl.enrollStudent(req, {
         studentId: 'stu1',
         courseId: 'c1',
       } as any);
-      expect(mockEnroll.enroll).toHaveBeenCalledWith('t1', {
+      expect(mockEnroll.enroll).toHaveBeenCalledWith('t1', 'u1', {
         studentId: 'stu1',
         courseId: 'c1',
       });
@@ -265,7 +346,9 @@ describe('SubjectsController', () => {
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'e1', tenant_id: 't1' },
-          select: { id: true },
+          // grade/credits_earned come back too: the delete is refused when
+          // either is recorded (enrollment-delete-guard).
+          select: { id: true, grade: true, credits_earned: true },
         }),
       );
       expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalledWith(
@@ -287,9 +370,9 @@ describe('SubjectsController', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
-      grades: { count: jest.fn().mockResolvedValue(0) },
-      class_subjects: { count: jest.fn().mockResolvedValue(0) },
-      subject_assignments: { count: jest.fn().mockResolvedValue(0) },
+      // A falsy tenant is refused before the guard runs, so no count is needed.
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 's1' }]),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(mockPrisma2)),
       // R16-01: enrollStudent FK-guards the body studentId before the create.
       students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu1' }) },
       student_course_enrollments: {
@@ -327,11 +410,15 @@ describe('SubjectsController', () => {
       );
     });
 
-    it('findAll fails closed for a tenant-less caller (returns [] without querying)', async () => {
+    it('findAll fails closed for a tenant-less caller with an empty page', async () => {
       // Tenant-less profile must NOT see every tenant's catalog. Mirror the
       // finance query services: no concrete tenant_id => empty result, no query.
       const result = await ctrl2.findAll(falsyReq);
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 0, page: 1, limit: 50, hasMore: false },
+        categoryCounts: [],
+      });
       expect(mockPrisma2.subjects.findMany).not.toHaveBeenCalled();
     });
 
@@ -360,7 +447,7 @@ describe('SubjectsController', () => {
         studentId: 'stu1',
         courseId: 'c1',
       } as any);
-      expect(mockEnroll2.enroll).toHaveBeenCalledWith('', {
+      expect(mockEnroll2.enroll).toHaveBeenCalledWith('', 'u1', {
         studentId: 'stu1',
         courseId: 'c1',
       });

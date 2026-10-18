@@ -18,7 +18,30 @@ vi.mock('@/hooks/queries/useStaff', () => ({
   // the staff list (useStaff) by matching assignment.teacher_user_id against
   // staff.user_id, and the name lives at staff.profiles.full_name.
   useStaffAssignments: (staffId: string) => ({
-    data: staffId ? [
+    data: staffId
+      ? [
+          {
+            id: 'a1',
+            teacher_user_id: 'u1',
+            created_at: '2025-01-15T00:00:00Z',
+            subjects: { name: 'Mathematics', code: 'MATH' },
+            classes: { name: 'Grade 1A' },
+          },
+          {
+            id: 'a2',
+            teacher_user_id: 'u2',
+            created_at: '2025-02-01T00:00:00Z',
+            subjects: { name: 'English', code: 'ENG' },
+            classes: { name: 'Grade 2B' },
+          },
+        ]
+      : [],
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useAllStaffAssignments: () => ({
+    data: [
       {
         id: 'a1',
         teacher_user_id: 'u1',
@@ -33,8 +56,10 @@ vi.mock('@/hooks/queries/useStaff', () => ({
         subjects: { name: 'English', code: 'ENG' },
         classes: { name: 'Grade 2B' },
       },
-    ] : [],
+    ],
     isLoading: false,
+    error: null,
+    refetch: vi.fn(),
   }),
   useRemoveSubjectAssignment: () => ({
     mutateAsync: mockDeleteMutation,
@@ -42,11 +67,26 @@ vi.mock('@/hooks/queries/useStaff', () => ({
   // Real backend staff row shape: `profiles` is a SIBLING of `users`
   // (Prisma include `{ users: true, profiles: true }`), NOT users.profiles.
   // `user_id` is the FK that assignment.teacher_user_id points at.
-  useStaff: () => ({
+  useAllStaff: () => ({
     data: [
-      { id: 's1', user_id: 'u1', staff_number: 'EMP-001', users: { email: 'alice@school.test' }, profiles: { full_name: 'Alice Teacher' } },
-      { id: 's2', user_id: 'u2', staff_number: 'EMP-002', users: { email: 'bob@school.test' }, profiles: { full_name: 'Bob Educator' } },
+      {
+        id: 's1',
+        user_id: 'u1',
+        staff_number: 'EMP-001',
+        users: { email: 'alice@school.test' },
+        profiles: { full_name: 'Alice Teacher' },
+      },
+      {
+        id: 's2',
+        user_id: 'u2',
+        staff_number: 'EMP-002',
+        users: { email: 'bob@school.test' },
+        profiles: { full_name: 'Bob Educator' },
+      },
     ],
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
   }),
   useAssignSubject: () => ({
     mutateAsync: vi.fn().mockResolvedValue({}),
@@ -72,18 +112,37 @@ vi.mock('@/lib/production-logger', () => ({
 
 // Mock ConfirmationDialog
 vi.mock('@/components/ui/confirmation-dialog', () => ({
-  ConfirmationDialog: ({ open, onConfirm, onOpenChange, title, description }: {
+  ConfirmationDialog: ({
+    open,
+    onConfirm,
+    onOpenChange,
+    title,
+    description,
+  }: {
     open: boolean;
     onConfirm: () => void;
     onOpenChange: (open: boolean) => void;
     title: string;
     description: string;
-  }) => open ? React.createElement('div', { 'data-testid': 'confirm-dialog' },
-    React.createElement('p', null, title),
-    React.createElement('p', null, description),
-    React.createElement('button', { onClick: onConfirm, 'data-testid': 'confirm-btn' }, 'Confirm'),
-    React.createElement('button', { onClick: () => onOpenChange(false), 'data-testid': 'cancel-confirm-btn' }, 'Cancel'),
-  ) : null,
+  }) =>
+    open
+      ? React.createElement(
+          'div',
+          { 'data-testid': 'confirm-dialog' },
+          React.createElement('p', null, title),
+          React.createElement('p', null, description),
+          React.createElement(
+            'button',
+            { onClick: onConfirm, 'data-testid': 'confirm-btn' },
+            'Confirm'
+          ),
+          React.createElement(
+            'button',
+            { onClick: () => onOpenChange(false), 'data-testid': 'cancel-confirm-btn' },
+            'Cancel'
+          )
+        )
+      : null,
 }));
 
 import { TeacherAssignmentsTab } from '@/components/staff/TeacherAssignmentsTab';

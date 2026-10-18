@@ -3,7 +3,7 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,11 +14,12 @@ part 'update_hearing_dto.g.dart';
 /// Properties:
 /// * [hearingDate] - Hearing date
 /// * [venue] - Hearing venue
-/// * [panelMembers] - Panel members
+/// * [panelMembers] - Panel members (array of names/roles)
 /// * [decision] - Decision
 /// * [decisionRationale] - Decision rationale
 @BuiltValue()
-abstract class UpdateHearingDto implements Built<UpdateHearingDto, UpdateHearingDtoBuilder> {
+abstract class UpdateHearingDto
+    implements Built<UpdateHearingDto, UpdateHearingDtoBuilder> {
   /// Hearing date
   @BuiltValueField(wireName: r'hearing_date')
   String? get hearingDate;
@@ -27,9 +28,9 @@ abstract class UpdateHearingDto implements Built<UpdateHearingDto, UpdateHearing
   @BuiltValueField(wireName: r'venue')
   String? get venue;
 
-  /// Panel members
+  /// Panel members (array of names/roles)
   @BuiltValueField(wireName: r'panel_members')
-  JsonObject? get panelMembers;
+  BuiltList<String>? get panelMembers;
 
   /// Decision
   @BuiltValueField(wireName: r'decision')
@@ -41,16 +42,19 @@ abstract class UpdateHearingDto implements Built<UpdateHearingDto, UpdateHearing
 
   UpdateHearingDto._();
 
-  factory UpdateHearingDto([void updates(UpdateHearingDtoBuilder b)]) = _$UpdateHearingDto;
+  factory UpdateHearingDto([void updates(UpdateHearingDtoBuilder b)]) =
+      _$UpdateHearingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateHearingDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateHearingDto> get serializer => _$UpdateHearingDtoSerializer();
+  static Serializer<UpdateHearingDto> get serializer =>
+      _$UpdateHearingDtoSerializer();
 }
 
-class _$UpdateHearingDtoSerializer implements PrimitiveSerializer<UpdateHearingDto> {
+class _$UpdateHearingDtoSerializer
+    implements PrimitiveSerializer<UpdateHearingDto> {
   @override
   final Iterable<Type> types = const [UpdateHearingDto, _$UpdateHearingDto];
 
@@ -80,7 +84,7 @@ class _$UpdateHearingDtoSerializer implements PrimitiveSerializer<UpdateHearingD
       yield r'panel_members';
       yield serializers.serialize(
         object.panelMembers,
-        specifiedType: const FullType(JsonObject),
+        specifiedType: const FullType(BuiltList, [FullType(String)]),
       );
     }
     if (object.decision != null) {
@@ -105,7 +109,11 @@ class _$UpdateHearingDtoSerializer implements PrimitiveSerializer<UpdateHearingD
     UpdateHearingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +145,9 @@ class _$UpdateHearingDtoSerializer implements PrimitiveSerializer<UpdateHearingD
         case r'panel_members':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
-          result.panelMembers = valueDes;
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.panelMembers.replace(valueDes);
           break;
         case r'decision':
           final valueDes = serializers.deserialize(
@@ -183,4 +191,3 @@ class _$UpdateHearingDtoSerializer implements PrimitiveSerializer<UpdateHearingD
     return result.build();
   }
 }
-

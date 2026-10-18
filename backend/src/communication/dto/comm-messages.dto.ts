@@ -9,6 +9,8 @@ import {
   Max,
   IsNotEmpty,
   MaxLength,
+  IsArray,
+  ArrayMaxSize,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 
@@ -58,9 +60,24 @@ export class CommMessagesQueryDto {
 
 // DTO for sending a direct message
 export class CommCreateMessageDto {
-  @ApiProperty({ description: 'Recipient user ID', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Single recipient user ID',
+    format: 'uuid',
+  })
+  @IsOptional()
   @IsUUID()
-  recipient_id!: string;
+  recipient_id?: string;
+
+  @ApiPropertyOptional({
+    description: 'Atomic recipient set',
+    type: [String],
+    maxItems: 100,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID('all', { each: true })
+  recipients?: string[];
 
   @ApiProperty({
     description: 'Message subject',

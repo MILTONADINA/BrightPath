@@ -1,26 +1,22 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
   decryptGatewaySettings,
   gatewayErrorMessage,
-  mergeGatewaySecrets,
+  isGatewayDispatchReady,
   safeGatewayView,
 } from './finance-gateway-settings.util';
+import {
+  findOrMigrateCanonicalGateway,
+  patchCanonicalGateway,
+  resolveGatewayProvider,
+} from './canonical-gateway-settings.helper';
+import { resolveFinanceTenant } from './finance-tenant-context.helper';
 
 type Result = { success: boolean; message?: string };
 
-/**
- * Payment-gateway credential storage (M-Pesa/Stripe) + connection tests.
- * Secrets are encrypted at rest via EncryptionService (ENCRYPTION_KEY); the raw
- * config is never persisted in plaintext. Tests make a live call to the gateway
- * and fail gracefully when credentials are absent or invalid.
- */
 @Injectable()
 export class FinanceGatewaySettingsService {
   constructor(
@@ -28,53 +24,45 @@ export class FinanceGatewaySettingsService {
     private readonly enc: EncryptionService,
   ) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
-  /**
-   * Absent config → {}. Undecryptable config → THROWS (see
-   * decryptGatewaySettings): a key fault must never be reported as "no config",
-   * or the next save overwrites live credentials with the UI's blanks.
-   */
+  /** Undecryptable config throws; it must never look like an empty config. */
   private decryptSettings(settings: unknown): Record<string, unknown> {
     return decryptGatewaySettings(settings, (c) => this.enc.decrypt(c));
   }
 
-  /**
-   * SAFE, client-facing view. Secrets (consumer_secret, passkey, secret_key,
-   * webhook_secret, …) are write-only and NEVER returned — only enablement
-   * state, a configured flag, and non-secret identifiers. See safeGatewayView.
-   */
+  /** Client-safe view; secrets remain write-only. */
   async get(
     userId: string,
     gateway: string,
+    trustedTenantId?: string,
   ): Promise<Record<string, unknown> | null> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) return null;
-    const row = await this.prisma.payment_gateway_settings.findFirst({
-      where: { tenant_id: t, gateway },
-    });
+    const row = await findOrMigrateCanonicalGateway(
+      this.prisma,
+      this.enc,
+      t,
+      gateway,
+    );
     if (!row) return null;
-    return safeGatewayView(gateway, this.decryptSettings(row.settings), row);
+    const config = this.withRuntimeSettings(
+      gateway,
+      this.decryptSettings(row.settings),
+      row.test_mode,
+    );
+    return safeGatewayView(gateway, config, {
+      ...row,
+      is_active:
+        (row.is_active ?? false) && isGatewayDispatchReady(gateway, config),
+    });
   }
 
-  /**
-   * SERVER-ONLY: fully-decrypted config (real secret_key/consumer_secret/passkey/
-   * collection_url/api_key/…) for charge initiation and connection tests. NEVER
-   * expose this over a controller — only the redacted get() is client-facing.
-   * Always tenant-scoped (derived from the caller's profile), so an initiator can
-   * never read another tenant's gateway credentials.
-   */
+  /** Server-only decrypted config for charge initiation. */
   async getForCharge(
     userId: string,
     gateway: string,
+    trustedTenantId?: string,
   ): Promise<Record<string, unknown> | null> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) return null;
     return this.getForTenant(t, gateway);
   }
@@ -84,22 +72,41 @@ export class FinanceGatewaySettingsService {
     tenantId: string,
     gateway: string,
   ): Promise<Record<string, unknown> | null> {
-    const row = await this.prisma.payment_gateway_settings.findFirst({
-      where: { tenant_id: tenantId, gateway },
-    });
+    const row = await findOrMigrateCanonicalGateway(
+      this.prisma,
+      this.enc,
+      tenantId,
+      gateway,
+    );
     if (!row) return null;
+    const config = this.withRuntimeSettings(
+      gateway,
+      this.decryptSettings(row.settings),
+      row.test_mode,
+    );
     return {
-      ...this.decryptSettings(row.settings),
-      is_enabled: row.is_active ?? false,
+      ...config,
+      is_enabled:
+        (row.is_active ?? false) && isGatewayDispatchReady(gateway, config),
       ...(gateway === 'mpesa' ? { is_sandbox: row.test_mode ?? true } : {}),
+      ...(gateway === 'stripe' ? { is_test_mode: row.test_mode ?? true } : {}),
     };
   }
 
-  /**
-   * Encrypt + upsert the gateway credentials. Omitted/blank secret fields
-   * PRESERVE the stored value (mergeGatewaySecrets), so toggling is_enabled
-   * never wipes credentials the admin didn't re-enter.
-   */
+  private withRuntimeSettings(
+    gateway: string,
+    config: Record<string, unknown>,
+    testMode: boolean | null,
+  ): Record<string, unknown> {
+    if (gateway === 'mpesa') {
+      return { ...config, callback_url: process.env.MPESA_CALLBACK_URL };
+    }
+    return gateway === 'stripe'
+      ? { ...config, is_test_mode: testMode ?? true }
+      : config;
+  }
+
+  /** Encrypt and CAS-save; omitted secrets preserve their stored value. */
   async upsert(
     userId: string,
     gateway: string,
@@ -107,43 +114,43 @@ export class FinanceGatewaySettingsService {
       is_enabled?: boolean;
       is_sandbox?: boolean;
     },
+    trustedTenantId?: string,
   ): Promise<Result> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const { is_enabled, is_sandbox, ...incoming } = dto;
-    const existing = await this.prisma.payment_gateway_settings.findFirst({
-      where: { tenant_id: t, gateway },
-      select: { id: true, settings: true },
-    });
-    const merged = mergeGatewaySecrets(
-      this.decryptSettings(existing?.settings),
-      incoming,
-    );
-    const data = {
-      settings: { _enc: this.enc.encrypt(JSON.stringify(merged)) },
-      is_active: !!is_enabled,
-      test_mode: gateway === 'mpesa' ? !!is_sandbox : true,
-      updated_at: new Date(),
-    };
-    if (existing) {
-      await this.prisma.payment_gateway_settings.update({
-        where: { id: existing.id },
-        data,
-      });
-    } else {
-      await this.prisma.payment_gateway_settings.create({
-        data: { tenant_id: t, gateway, ...data },
-      });
-    }
+    await this.upsertForTenant(t, gateway, dto);
     return { success: true };
   }
 
+  async upsertForTenant(
+    tenantId: string,
+    gateway: string,
+    dto: Record<string, unknown> & {
+      is_enabled?: boolean;
+      is_sandbox?: boolean;
+    },
+  ): Promise<void> {
+    await patchCanonicalGateway({
+      prisma: this.prisma,
+      encryption: this.enc,
+      tenantId,
+      gateway,
+      patch: dto,
+    });
+  }
+
   /** Live connection test against the gateway using stored credentials. */
-  async test(userId: string, gateway: string): Promise<Result> {
-    const cfg = await this.getForCharge(userId, gateway);
+  async test(
+    userId: string,
+    gateway: string,
+    trustedTenantId?: string,
+  ): Promise<Result> {
+    const cfg = await this.getForCharge(userId, gateway, trustedTenantId);
     // envelope: intentional 200 — connection-test outcome is report data the
     // portal renders (pass/fail + message), not an HTTP error.
-    if (!cfg) return { success: false, message: 'Gateway not configured' };
+    if (!cfg || !isGatewayDispatchReady(gateway, cfg)) {
+      return { success: false, message: 'Gateway configuration is incomplete' };
+    }
     try {
       if (gateway === 'mpesa') {
         const auth = Buffer.from(
@@ -170,22 +177,16 @@ export class FinanceGatewaySettingsService {
     }
   }
 
-  /** Store an encrypted config blob on a payment_gateways row. */
   async configureGateway(
     userId: string,
     gatewayId: string,
     config: Record<string, unknown>,
+    trustedTenantId?: string,
   ): Promise<Result> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const { count } = await this.prisma.payment_gateways.updateMany({
-      where: { id: gatewayId, tenant_id: t },
-      data: {
-        config_encrypted: this.enc.encrypt(JSON.stringify(config)),
-        updated_at: new Date(),
-      },
-    });
-    if (count === 0) throw new NotFoundException('Gateway not found');
+    const provider = await resolveGatewayProvider(this.prisma, t, gatewayId);
+    await this.upsertForTenant(t, provider, config);
     return { success: true };
   }
 }

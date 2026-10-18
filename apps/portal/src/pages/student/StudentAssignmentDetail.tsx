@@ -20,6 +20,7 @@ import { useStudentAssignmentDetail } from "./hooks/useStudentAssignmentDetail";
 import { StudentAssignmentInfo, StudentAssignmentSidebar } from "./StudentAssignmentInfo";
 import { StudentAssignmentSubmission } from "./StudentAssignmentSubmission";
 import { StudentAssignmentFeedback } from "./StudentAssignmentFeedback";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function StudentAssignmentDetail() {
   const {
@@ -27,6 +28,8 @@ export default function StudentAssignmentDetail() {
     assignment,
     submission,
     isLoading,
+    readError,
+    refetch,
     isOverdue,
     isClosed,
     textContent,
@@ -53,6 +56,11 @@ export default function StudentAssignmentDetail() {
       </Box>
     );
   }
+
+  // INV-TRUTH-001: an assignment/submission outage must not become "not found"
+  // or a blank draft that the student can overwrite.
+  if (readError) return <ErrorState error={readError} title="Failed to load assignment"
+    retry={() => void refetch()} />;
 
   if (!assignment) {
     return (

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { backendApi } from "@/lib/backend-api";
 import { useSubjects } from "@/hooks/useSubjectCatalog";
+import { ErrorState } from '@/components/shared/ErrorState';
 import {
   Dialog,
   DialogContent,
@@ -58,7 +59,8 @@ export function SubjectCombinationDialog({
   streamTypes,
 }: SubjectCombinationDialogProps) {
   const queryClient = useQueryClient();
-  const { data: subjects = [] } = useSubjects();
+  const subjectsQuery = useSubjects();
+  const { data: subjects = [] } = subjectsQuery;
   const [form, setForm] = React.useState<CombinationFormState>(EMPTY_FORM);
 
   const updateField = (field: "name" | "code" | "stream", value: string) =>
@@ -166,7 +168,15 @@ export function SubjectCombinationDialog({
                 flexDirection: 'column',
               }}
             >
-              {subjects.length === 0 ? (
+              {subjectsQuery.error ? (
+                <ErrorState
+                  error={subjectsQuery.error}
+                  title="Subject catalog unavailable"
+                  retry={() => void subjectsQuery.refetch()}
+                />
+              ) : subjectsQuery.isLoading ? (
+                <Box role="status" sx={{ p: 1 }}>Loading subjects…</Box>
+              ) : subjects.length === 0 ? (
                 <Box sx={{ p: 1, color: 'text.secondary', fontSize: 14 }}>
                   No subjects available — add subjects to the catalog first.
                 </Box>
@@ -187,7 +197,10 @@ export function SubjectCombinationDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={createMutation.isPending}>
+          <Button
+            onClick={handleSubmit}
+            disabled={createMutation.isPending || subjectsQuery.isLoading || !!subjectsQuery.error}
+          >
             {createMutation.isPending ? 'Creating...' : 'Create Combination'}
           </Button>
         </DialogFooter>

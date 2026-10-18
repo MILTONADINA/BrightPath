@@ -70,7 +70,7 @@ describe('InitializeOrgDto', () => {
     });
     const errors = await validate(dto);
     const err = errors.find((e) => e.property === 'currency');
-    expect(err?.constraints).toHaveProperty('maxLength');
+    expect(err?.constraints).toHaveProperty('isIn');
   });
 
   it('rejects over-length optional contact fields', async () => {

@@ -10,7 +10,12 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -21,6 +26,9 @@ import {
   UpdateSupportTicketDto,
   UpdateScheduledJobDto,
 } from './dto/update-tenant.dto';
+import { PlatformPaginationQueryDto } from './dto/platform-tenants-query.dto';
+import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
+import { SupportTicketsQueryDto } from './dto/support-tickets-query.dto';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -32,8 +40,8 @@ export class PlatformAdminController {
   @Get('support-tickets')
   @ApiOperation({ summary: 'List support tickets' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async getSupportTickets(@Query('status') status?: string) {
-    return this.platformService.getSupportTickets(status);
+  async getSupportTickets(@Query() query: SupportTicketsQueryDto) {
+    return this.platformService.getSupportTickets(query);
   }
 
   @Patch('support-tickets/:id')
@@ -53,6 +61,7 @@ export class PlatformAdminController {
 
   @Get('audit-logs')
   @ApiOperation({ summary: 'Get platform audit logs' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getAuditLogs(@Query('limit') limit = 100) {
     return this.platformService.getAuditLogs(limit);
@@ -61,8 +70,11 @@ export class PlatformAdminController {
   @Get('audit-logs/security')
   @ApiOperation({ summary: 'Get security audit logs' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async getSecurityAuditLogs(@Query('limit') limit = 100) {
-    return this.platformService.getSecurityAuditLogs(limit);
+  async getSecurityAuditLogs(@Query() query: PlatformPaginationQueryDto) {
+    return this.platformService.getSecurityAuditLogs(
+      query.limit ?? 100,
+      query.after,
+    );
   }
 
   @Get('scheduled-jobs')
@@ -89,9 +101,9 @@ export class PlatformAdminController {
 
   @Get('transfer-requests')
   @ApiOperation({ summary: 'List principal transfer requests' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async getTransferRequests() {
-    return this.platformService.getTransferRequests();
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
+  async getTransferRequests(@Query() query: TransferRequestsQueryDto) {
+    return this.platformService.getTransferRequests(query);
   }
 
   @Post('transfer-requests/:id/review')

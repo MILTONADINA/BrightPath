@@ -3,7 +3,6 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BusinessIcon from "@mui/icons-material/Business";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PeopleIcon from "@mui/icons-material/People";
-import SettingsIcon from "@mui/icons-material/Settings";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,7 +15,6 @@ import { SubscriptionBillingTab } from "@/components/owner/SubscriptionBillingTa
 import { UsageTab } from "@/components/owner/UsageTab";
 import { RequestsTab } from "@/components/owner/RequestsTab";
 import { UsageOverageManager } from "@/components/owner/billing/UsageOverageManager";
-import { TestAccountsTab } from "@/components/owner/TestAccountsTab";
 import Box from "@mui/material/Box";
 
 export default function OwnerConsole() {
@@ -52,7 +50,7 @@ export default function OwnerConsole() {
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(7, 1fr)', gap: { md: 0.5 }, height: { md: 40 }, p: { md: 0.5 } }}>
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(6, 1fr)', gap: { md: 0.5 }, height: { md: 40 }, p: { md: 0.5 } }}>
             <TabsTrigger value="organizations" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1 } }}>
               <BusinessIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
               <Box component="span" sx={{ display: { lg: 'inline' } }}>Organizations</Box>
@@ -81,11 +79,6 @@ export default function OwnerConsole() {
               <Box component="span" sx={{ display: { lg: 'inline' } }}>Requests</Box>
               <Box component="span" sx={{ display: { lg: 'none' } }}>Reqs</Box>
             </TabsTrigger>
-            <TabsTrigger value="test-accounts" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1 } }}>
-              <SettingsIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
-              <Box component="span" sx={{ display: { lg: 'inline' } }}>Test Accounts</Box>
-              <Box component="span" sx={{ display: { lg: 'none' } }}>Test</Box>
-            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="organizations" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
@@ -113,9 +106,6 @@ export default function OwnerConsole() {
             <RequestsTab />
           </TabsContent>
 
-          <TabsContent value="test-accounts" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
-            <TestAccountsTab />
-          </TabsContent>
         </Tabs>
       </Box>
     </DashboardLayout>

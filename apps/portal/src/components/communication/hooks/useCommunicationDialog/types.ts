@@ -6,10 +6,8 @@ import type { CommunicationWithDetails } from "@/hooks/useCommunication";
 
 export interface StudentRecipient {
   id: string;
-  profiles: {
-    full_name: string | null;
-    email: string | null;
-  } | null;
+  recipient_id: string | null;
+  full_name: string | null;
   admission_number?: string | null;
 }
 
@@ -23,10 +21,9 @@ export interface ParentRecipient {
 
 export interface StaffRecipient {
   id: string;
-  profiles: {
-    full_name: string | null;
-    email: string | null;
-  } | null;
+  recipient_id: string | null;
+  full_name: string | null;
+  staff_number?: string | null;
 }
 
 export interface ClassSection {

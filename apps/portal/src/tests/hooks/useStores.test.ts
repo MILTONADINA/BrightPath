@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/stores', () => ({
   fetchStoresStats: vi.fn().mockResolvedValue({ total_items: 0 }),
-  fetchStoreItems: vi.fn().mockResolvedValue([]),
+  fetchStoreItems: vi.fn().mockResolvedValue({ items: [], meta: { page: 1, limit: 50, total: 0, hasMore: false } }),
+  fetchAllStoreItemsForReport: vi.fn().mockResolvedValue([]),
   fetchStoreItem: vi.fn().mockResolvedValue({ id: 'item1' }),
   fetchStoreTransactions: vi.fn().mockResolvedValue([]),
   adjustStock: vi.fn().mockResolvedValue({ id: 'tx1' }),

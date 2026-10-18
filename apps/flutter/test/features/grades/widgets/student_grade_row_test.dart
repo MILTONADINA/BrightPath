@@ -59,14 +59,16 @@ void main() {
 
   testWidgets('shows admission number when non-empty', (tester) async {
     await tester.pumpWidget(
-        buildWidget(makeEntry(admissionNumber: 'BP-2024-099')),);
+      buildWidget(makeEntry(admissionNumber: 'BP-2024-099')),
+    );
     expect(find.text('BP-2024-099'), findsOneWidget);
   });
 
   testWidgets('does not show admission number text widget when empty',
       (tester) async {
     await tester.pumpWidget(
-        buildWidget(makeEntry(admissionNumber: '')),);
+      buildWidget(makeEntry(admissionNumber: '')),
+    );
     // The admission number Text widget is conditionally rendered — when empty
     // no Text widget for it should be visible in the column
     final nameWidget = find.text('Alice Mwangi');
@@ -101,14 +103,18 @@ void main() {
     // Remarks field is hidden initially
     expect(find.byTooltip('Add remarks'), findsOneWidget);
     expect(
-        find.widgetWithText(TextField, 'Optional remarks...'), findsNothing,);
+      find.widgetWithText(TextField, 'Optional remarks...'),
+      findsNothing,
+    );
 
     // Tap the comment icon
     await tester.tap(find.byIcon(Icons.comment_outlined));
     await tester.pump();
 
     expect(
-        find.widgetWithText(TextField, 'Optional remarks...'), findsOneWidget,);
+      find.widgetWithText(TextField, 'Optional remarks...'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows remarks field initially when entry has existing remarks',
@@ -116,12 +122,48 @@ void main() {
     final entry = makeEntry(remarks: 'Needs improvement');
     await tester.pumpWidget(buildWidget(entry));
     expect(
-        find.widgetWithText(TextField, 'Optional remarks...'), findsOneWidget,);
+      find.widgetWithText(TextField, 'Optional remarks...'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('marks TextField has correct hint text', (tester) async {
     final entry = makeEntry(maxMarks: 50);
     await tester.pumpWidget(buildWidget(entry));
     expect(find.text('/50'), findsOneWidget);
+  });
+
+  testWidgets('remarks cannot exceed the sync DTO limit', (tester) async {
+    String? changed;
+    await tester.pumpWidget(
+      buildWidget(
+        makeEntry(remarks: 'existing'),
+        onRemarksChanged: (value) => changed = value,
+      ),
+    );
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(2));
+    final remarks = fields.last;
+
+    await tester.enterText(remarks, ''.padRight(2001, 'x'));
+
+    expect(changed, isNotNull);
+    expect(changed, hasLength(2000));
+  });
+
+  testWidgets('remarks accept the exact sync DTO limit', (tester) async {
+    String? changed;
+    await tester.pumpWidget(
+      buildWidget(
+        makeEntry(remarks: 'existing'),
+        onRemarksChanged: (value) => changed = value,
+      ),
+    );
+
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(2));
+    await tester.enterText(fields.last, ''.padRight(2000, 'x'));
+
+    expect(changed, hasLength(2000));
   });
 }

@@ -1,34 +1,84 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { MemoryRouter } from "react-router-dom";
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
-vi.mock('@/components/shared/LoadingSpinner', () => ({
-  LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
+const state = vi.hoisted(() => ({
+  auth: {
+    profile: null as null | { id: string; tenant_id?: string | null },
+    user: null as null | { id: string },
+    isLoading: false,
+  },
+  pathname: "/admin/dashboard",
+  navigate: vi.fn(),
 }));
 
-import { OnboardingGuard } from '@/components/auth/OnboardingGuard';
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => state.auth,
+}));
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+vi.mock("react-router-dom", async () => {
+  const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
+  return {
+    ...actual,
+    useLocation: () => ({ pathname: state.pathname, search: "", hash: "", state: null, key: "test" }),
+    useNavigate: () => state.navigate,
+  };
+});
 
-describe('OnboardingGuard', () => {
-  it('renders OnboardingGuard without crashing', () => {
-    const { container } = wrap(<OnboardingGuard  />);
-    expect(container).toBeTruthy();
+vi.mock("@/components/shared/LoadingSpinner", () => ({
+  LoadingSpinner: () => <div data-testid="loading-spinner" />,
+}));
+
+import { OnboardingGuard } from "@/components/auth/OnboardingGuard";
+
+function renderGuard() {
+  return render(
+    <MemoryRouter>
+      <OnboardingGuard><div>protected child</div></OnboardingGuard>
+    </MemoryRouter>,
+  );
+}
+
+describe("OnboardingGuard", () => {
+  beforeEach(() => {
+    state.auth = { profile: null, user: null, isLoading: false };
+    state.pathname = "/admin/dashboard";
+    state.navigate.mockReset();
+  });
+
+  it("redirects an unauthenticated request to auth with its return path", async () => {
+    renderGuard();
+
+    await waitFor(() => expect(state.navigate).toHaveBeenCalledWith(
+      "/auth",
+      { replace: true, state: { from: "/admin/dashboard" } },
+    ));
+  });
+
+  it("admits an authenticated tenant member without redirecting", async () => {
+    state.auth = {
+      profile: { id: "user-a", tenant_id: "tenant-a" },
+      user: { id: "user-a" },
+      isLoading: false,
+    };
+    renderGuard();
+
+    expect(screen.getByText("protected child")).toBeInTheDocument();
+    await waitFor(() => expect(state.navigate).not.toHaveBeenCalled());
+  });
+
+  it("redirects an authenticated user without a tenant to setup", async () => {
+    state.auth = {
+      profile: { id: "user-a", tenant_id: null },
+      user: { id: "user-a" },
+      isLoading: false,
+    };
+    renderGuard();
+
+    await waitFor(() => expect(state.navigate).toHaveBeenCalledWith(
+      "/setup-required",
+      { replace: true },
+    ));
   });
 });

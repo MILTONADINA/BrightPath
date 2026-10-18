@@ -20,6 +20,11 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import {
+  assessmentRouteCaller,
+  authorizedAssessmentRoles,
+  GRADES_ASSESSMENT_READ_ROLES,
+} from '../grades-assessment-route-caller.helper';
 
 @ApiTags('Grade Assessments')
 @ApiBearerAuth('supabase-jwt')
@@ -36,17 +41,15 @@ export class GradesAssessmentsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user.sub;
-    return this.gradesService.createAssessment(createDto, userId);
+    return this.gradesService.createAssessment(
+      createDto,
+      userId,
+      authorizedAssessmentRoles(req),
+    );
   }
 
   @Get()
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'List all assessments' })
   findAll(
     @Query('termId') termId: string,
@@ -55,28 +58,30 @@ export class GradesAssessmentsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.findAllAssessments(tenantId, {
-      termId,
-      classId,
-      subjectId,
-    });
+    return this.gradesService.findAllAssessments(
+      tenantId,
+      {
+        termId,
+        classId,
+        subjectId,
+      },
+      assessmentRouteCaller(req),
+    );
   }
 
   @Get(':id')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get an assessment by ID' })
   findOne(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.findAssessmentById(id, tenantId);
+    return this.gradesService.findAssessmentById(
+      id,
+      tenantId,
+      assessmentRouteCaller(req),
+    );
   }
 
   @Patch(':id')
@@ -90,7 +95,7 @@ export class GradesAssessmentsController {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.updateAssessment(id, tenantId, updateDto, {
       userId: req.user.sub,
-      roles: req.userRoles,
+      roles: authorizedAssessmentRoles(req),
     });
   }
 
@@ -102,24 +107,26 @@ export class GradesAssessmentsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.deleteAssessment(id, tenantId);
+    return this.gradesService.deleteAssessment(
+      id,
+      tenantId,
+      assessmentRouteCaller(req),
+    );
   }
 
   @Get(':id/statistics')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get assessment statistics' })
   getStatistics(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.getAssessmentStatistics(id, tenantId);
+    return this.gradesService.getAssessmentStatistics(
+      id,
+      tenantId,
+      assessmentRouteCaller(req),
+    );
   }
 
   @Patch(':id/status')
@@ -133,7 +140,7 @@ export class GradesAssessmentsController {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.updateAssessmentStatus(id, tenantId, dto.status, {
       userId: req.user.sub,
-      roles: req.userRoles,
+      roles: authorizedAssessmentRoles(req),
     });
   }
 }

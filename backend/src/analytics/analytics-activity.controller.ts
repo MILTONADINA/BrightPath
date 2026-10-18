@@ -1,16 +1,16 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { ActivityFeedItem, ActivityFeedService } from './activity-feed.service';
+import { ActivityFeedPage, ActivityFeedService } from './activity-feed.service';
 import { ActivityFeedQueryDto } from './dto/activity-feed-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CurrentUser } from '../auth/current-user.decorator';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
@@ -31,13 +31,19 @@ export class AnalyticsActivityController {
   // teacher-scoped GET /teacher/activity-feed endpoint.
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   async getActivityFeed(
-    @CurrentUser() user: { userId: string },
     @Query() query: ActivityFeedQueryDto,
-  ): Promise<ActivityFeedItem[]> {
+    @Req() req: RoleScopedRequest,
+  ): Promise<ActivityFeedPage> {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required for the audit activity feed',
+    );
     return this.activityFeedService.getTenantFeed(
-      user.userId,
+      req.user.tenant_id ?? '',
       query.limit ?? 20,
       query.offset ?? 0,
+      query.search,
+      query.category,
     );
   }
 }

@@ -3,6 +3,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DedupGuardianDto } from './dto/import-dedup.dto';
 import { DedupStaffDto } from './dto/import-dedup.dto';
 import { DedupStudentDto } from './dto/import-dedup.dto';
+import { loadAllNameDobCandidates } from './import-dedup-complete-read.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  importGuardianScopeWhere,
+  importOrganizationRecordWhere,
+  requireImportOrganizationScope,
+} from './import-organization-scope.helper';
 
 export interface DedupResult {
   action: 'create' | 'update' | 'skip';
@@ -32,12 +39,18 @@ export class ImportDedupService {
   }
 
   /** Staff dedup by profile email (case-insensitive). */
-  async dedupStaff(userId: string, dto: DedupStaffDto): Promise<DedupResult> {
+  async dedupStaff(
+    userId: string,
+    dto: DedupStaffDto,
+    scopeValue: ActorOrganizationScope | undefined,
+  ): Promise<DedupResult> {
+    const scope = requireImportOrganizationScope(scopeValue);
     const tenantId = await this.tenant(userId);
     if (!tenantId || !dto.email) return CREATE;
     const profile = await this.prisma.profiles.findFirst({
       where: {
         tenant_id: tenantId,
+        ...importOrganizationRecordWhere(scope),
         email: { equals: dto.email, mode: 'insensitive' },
       },
       select: { id: true },
@@ -56,7 +69,9 @@ export class ImportDedupService {
   async dedupStudent(
     userId: string,
     dto: DedupStudentDto,
+    scopeValue: ActorOrganizationScope | undefined,
   ): Promise<DedupResult> {
+    const scope = requireImportOrganizationScope(scopeValue);
     const tenantId = await this.tenant(userId);
     if (!tenantId) return CREATE;
 
@@ -64,6 +79,7 @@ export class ImportDedupService {
       const exact = await this.prisma.students.findFirst({
         where: {
           tenant_id: tenantId,
+          ...importOrganizationRecordWhere(scope),
           admission_number: dto.admissionNumber,
           deleted_at: null,
         },
@@ -82,6 +98,7 @@ export class ImportDedupService {
     if (dto.fullName && dto.dateOfBirth) {
       const soft = await this.matchByNameDob(
         tenantId,
+        scope,
         dto.fullName,
         dto.dateOfBirth,
       );
@@ -100,21 +117,18 @@ export class ImportDedupService {
 
   private async matchByNameDob(
     tenantId: string,
+    organizationScope: ActorOrganizationScope,
     fullName: string,
     dateOfBirth: string,
   ): Promise<string | null> {
     const dob = new Date(dateOfBirth);
     if (Number.isNaN(dob.getTime())) return null;
-    const candidates = await this.prisma.students.findMany({
-      where: { tenant_id: tenantId, date_of_birth: dob, deleted_at: null },
-      select: {
-        id: true,
-        first_name: true,
-        middle_name: true,
-        last_name: true,
-      },
-      take: 1000,
-    });
+    const candidates = await loadAllNameDobCandidates(
+      this.prisma,
+      tenantId,
+      organizationScope,
+      dob,
+    );
     const target = fullName.trim().toLowerCase().replace(/\s+/g, ' ');
     for (const c of candidates) {
       const name = [c.first_name, c.middle_name, c.last_name]
@@ -131,7 +145,9 @@ export class ImportDedupService {
   async dedupGuardian(
     userId: string,
     dto: DedupGuardianDto,
+    scopeValue: ActorOrganizationScope | undefined,
   ): Promise<DedupResult> {
+    const scope = requireImportOrganizationScope(scopeValue);
     const tenantId = await this.tenant(userId);
     if (!tenantId || (!dto.email && !dto.phone)) return CREATE;
 
@@ -139,6 +155,7 @@ export class ImportDedupService {
       const byEmail = await this.prisma.guardians.findFirst({
         where: {
           tenant_id: tenantId,
+          ...importGuardianScopeWhere(tenantId, scope),
           email: { equals: dto.email, mode: 'insensitive' },
         },
         select: { id: true },
@@ -157,6 +174,7 @@ export class ImportDedupService {
       const byPhone = await this.prisma.guardians.findFirst({
         where: {
           tenant_id: tenantId,
+          ...importGuardianScopeWhere(tenantId, scope),
           OR: [{ phone_primary: dto.phone }, { phone_secondary: dto.phone }],
         },
         select: { id: true },

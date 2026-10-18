@@ -4,6 +4,7 @@ import {
   IsString,
   IsOptional,
   IsDateString,
+  Matches,
   MaxLength,
   IsIn,
 } from 'class-validator';
@@ -28,9 +29,10 @@ export class FinanceUpdateInvoiceDto {
   @IsIn(PATCHABLE_INVOICE_STATUSES)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Due date (ISO string)' })
+  @ApiPropertyOptional({ description: 'Due calendar day (YYYY-MM-DD)' })
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true, strictSeparator: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
   due_date?: string;
 
   @ApiPropertyOptional({ description: 'Notes', maxLength: 1000 })

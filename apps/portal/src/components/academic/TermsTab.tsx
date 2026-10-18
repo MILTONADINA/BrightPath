@@ -9,10 +9,12 @@ import { toast } from "sonner";
 import { Box } from "@mui/material";
 import { TermFormDialog } from "./TermFormDialog";
 import { TermsTable } from "./TermsTable";
+import { dbDateLabel } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function TermsTab() {
-  const { data: allTerms, isLoading } = useTerms();
-  const { data: academicYears } = useAcademicYears();
+  const { data: allTerms, isLoading, error: termsError, refetch: refetchTerms } = useTerms();
+  const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYears();
   const createMutation = useCreateTerm();
   const updateMutation = useUpdateTerm();
   const deleteMutation = useDeleteTerm();
@@ -48,8 +50,8 @@ export function TermsTab() {
       academic_year_id: term.academic_year_id,
       name: term.name,
       number: term.number,
-      start_date: term.start_date,
-      end_date: term.end_date,
+      start_date: dbDateLabel(term.start_date) ?? "",
+      end_date: dbDateLabel(term.end_date) ?? "",
       is_current: term.is_current ?? false,
     });
     setIsDialogOpen(true);
@@ -59,9 +61,9 @@ export function TermsTab() {
     e.preventDefault();
 
     if (formData.start_date && formData.end_date) {
-      const startDate = new Date(formData.start_date);
-      const endDate = new Date(formData.end_date);
-      if (endDate <= startDate) {
+      const startDate = dbDateLabel(formData.start_date);
+      const endDate = dbDateLabel(formData.end_date);
+      if (!startDate || !endDate || endDate <= startDate) {
         toast.error("End date must be after start date");
         return;
       }
@@ -71,10 +73,11 @@ export function TermsTab() {
       const overlappingTerm = allTerms.find((term) => {
         if (editingTerm && term.id === editingTerm.id) return false;
         if (term.academic_year_id !== formData.academic_year_id) return false;
-        const termStart = new Date(term.start_date);
-        const termEnd = new Date(term.end_date);
-        const newStart = new Date(formData.start_date);
-        const newEnd = new Date(formData.end_date);
+        const termStart = dbDateLabel(term.start_date);
+        const termEnd = dbDateLabel(term.end_date);
+        const newStart = dbDateLabel(formData.start_date);
+        const newEnd = dbDateLabel(formData.end_date);
+        if (!termStart || !termEnd || !newStart || !newEnd) return false;
         return (
           (newStart >= termStart && newStart <= termEnd) ||
           (newEnd >= termStart && newEnd <= termEnd) ||
@@ -111,6 +114,18 @@ export function TermsTab() {
 
   if (isLoading) {
     return <div>Loading...</div>;
+  }
+
+  const readError = termsError ?? yearsError;
+  if (readError || academicYears === undefined) {
+    return (
+      <ErrorState
+        error={readError}
+        title="Terms unavailable"
+        message={readError ? undefined : "School scope is unavailable, so terms cannot be loaded."}
+        retry={() => void Promise.all([refetchTerms(), refetchYears()])}
+      />
+    );
   }
 
   return (

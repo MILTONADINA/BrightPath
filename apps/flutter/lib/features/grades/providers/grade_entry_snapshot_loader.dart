@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/offline/offline_error.dart';
 import '../data/grade_entry_snapshot_cache.dart';
 import '../models/grade_entry.dart';
 import 'grade_assessment_loader.dart';
@@ -12,6 +13,7 @@ Future<List<AssessmentInfo>> loadGradeAssessmentsOfflineFirst({
   required GradeEntrySnapshotCache? cache,
   required String classId,
   required bool isOnline,
+  bool Function()? canWriteCache,
 }) async {
   if (!isOnline) {
     final cached = await _readAssessments(cache, classId);
@@ -21,11 +23,16 @@ Future<List<AssessmentInfo>> loadGradeAssessmentsOfflineFirst({
   }
   try {
     final assessments = await loadGradeAssessmentsForClass(api, classId);
-    await _writeBestEffort(
-      () => cache?.writeAssessments(classId, assessments),
-    );
+    if (canWriteCache?.call() ?? true) {
+      await _writeBestEffort(
+        () => cache?.writeAssessments(classId, assessments),
+      );
+    }
     return assessments;
   } catch (error, stackTrace) {
+    if (!isOfflineDioError(error)) {
+      Error.throwWithStackTrace(error, stackTrace);
+    }
     final cached = await _readAssessments(cache, classId);
     if (cached != null) return cached.assessments;
     Error.throwWithStackTrace(error, stackTrace);
@@ -38,6 +45,7 @@ Future<GradeEntrySnapshot?> loadGradeEntrySnapshotOfflineFirst({
   required String classId,
   required AssessmentInfo assessment,
   required bool isOnline,
+  bool Function()? canWriteCache,
 }) async {
   if (!isOnline) {
     final cached = await _readSnapshot(cache, classId, assessment);
@@ -47,11 +55,12 @@ Future<GradeEntrySnapshot?> loadGradeEntrySnapshotOfflineFirst({
     // F-023: the base-version pages and roster form one atomic editing
     // snapshot. Never cache or expose only one side of that pair.
     final bases = await fetchGradeBaseVersions(api, assessment.id);
-    if (bases == null) return _readSnapshot(cache, classId, assessment);
+    if (bases == null) return await _readSnapshot(cache, classId, assessment);
     final roster = await prepareCompleteGradeRoster(
       api,
       classId,
       assessment.maxMarks,
+      assessmentId: assessment.id,
       assessmentTermId: assessment.termId,
       baseRows: bases,
     );
@@ -60,11 +69,16 @@ Future<GradeEntrySnapshot?> loadGradeEntrySnapshotOfflineFirst({
       sectionByStudent: roster.sectionByStudent,
       baseVersions: bases,
     );
-    await _writeBestEffort(
-      () => cache?.writeSnapshot(classId, assessment.id, snapshot),
-    );
+    if (canWriteCache?.call() ?? true) {
+      await _writeBestEffort(
+        () => cache?.writeSnapshot(classId, assessment.id, snapshot),
+      );
+    }
     return snapshot;
-  } catch (_) {
+  } catch (error, stackTrace) {
+    if (!isOfflineDioError(error)) {
+      Error.throwWithStackTrace(error, stackTrace);
+    }
     return _readSnapshot(cache, classId, assessment);
   }
 }

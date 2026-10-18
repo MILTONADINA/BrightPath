@@ -1,4 +1,10 @@
 import { backendApi } from '../backendApi';
+import {
+  fetchSecurityAuditEventPage,
+  type SecurityAuditEventFilters,
+} from './security-audit-pages';
+
+export { fetchAllSecurityAuditEvents } from './security-audit-pages';
 
 // ============================================
 // MFA Settings
@@ -7,24 +13,20 @@ import { backendApi } from '../backendApi';
 // Uses the current-user status endpoint, which is reachable during mandatory MFA setup.
 export interface MFASettings {
   enabled: boolean;
-  method?: 'totp' | 'sms' | 'email';
+  method?: 'totp';
   verified: boolean;
 }
 
 export async function fetchMFASettings(_userId: string): Promise<MFASettings | null> {
-  try {
-    const { data } = await backendApi.get<MFASettings>(
-      '/security/2fa/status'
-    );
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<MFASettings | null>(
+    '/security/2fa/status'
+  );
+  return data;
 }
 
 export async function setupMFASettings(
   userId: string,
-  method: 'totp' | 'sms' | 'email'
+  method: 'totp'
 ): Promise<{ secret?: string; qrCode?: string; backupCodes?: string[] }> {
   const { data } = await backendApi.post<{
     secret?: string;
@@ -38,8 +40,8 @@ export async function enableMFASettings(userId: string, code: string): Promise<v
   await backendApi.post(`/security/mfa/${userId}/verify`, { code });
 }
 
-export async function disableMFASettings(userId: string): Promise<void> {
-  await backendApi.post(`/security/mfa/${userId}/disable`);
+export async function disableMFASettings(_userId: string): Promise<void> {
+  await backendApi.post('/security/2fa/disable');
 }
 
 // ============================================
@@ -241,12 +243,11 @@ export interface SecurityAuditEvent {
 // GET /security/audit-logs (tenant derived from the JWT — no userId param); the
 // legacy GET /security/audit-events route never existed and always 404'd.
 export async function fetchSecurityAuditEvents(
-  limit = 100
+  limit = 100,
+  filters: SecurityAuditEventFilters = {},
 ): Promise<SecurityAuditEvent[]> {
-  const { data } = await backendApi.get<SecurityAuditEvent[]>('/security/audit-logs', {
-    params: { limit },
-  });
-  return data;
+  const page = await fetchSecurityAuditEventPage(limit, filters);
+  return page.data;
 }
 
 // Create maps to POST /security/events (LogSecurityEventDto). tenant_id/user_id
@@ -259,7 +260,6 @@ export async function createSecurityAuditEvent(
     event_type: event.event_type,
     severity: event.severity,
     description: event.description,
-    ip_address: event.ip_address,
     ...(event.user_id ? { user_id: event.user_id } : {}),
   });
   return data;

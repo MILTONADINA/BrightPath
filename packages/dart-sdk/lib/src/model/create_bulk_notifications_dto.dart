@@ -15,25 +15,34 @@ part 'create_bulk_notifications_dto.g.dart';
 /// Properties:
 /// * [notifications] - Array of notifications to send
 @BuiltValue()
-abstract class CreateBulkNotificationsDto implements Built<CreateBulkNotificationsDto, CreateBulkNotificationsDtoBuilder> {
+abstract class CreateBulkNotificationsDto
+    implements
+        Built<CreateBulkNotificationsDto, CreateBulkNotificationsDtoBuilder> {
   /// Array of notifications to send
   @BuiltValueField(wireName: r'notifications')
   BuiltList<BulkNotificationItemDto> get notifications;
 
   CreateBulkNotificationsDto._();
 
-  factory CreateBulkNotificationsDto([void updates(CreateBulkNotificationsDtoBuilder b)]) = _$CreateBulkNotificationsDto;
+  factory CreateBulkNotificationsDto([
+    void updates(CreateBulkNotificationsDtoBuilder b),
+  ]) = _$CreateBulkNotificationsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateBulkNotificationsDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateBulkNotificationsDto> get serializer => _$CreateBulkNotificationsDtoSerializer();
+  static Serializer<CreateBulkNotificationsDto> get serializer =>
+      _$CreateBulkNotificationsDtoSerializer();
 }
 
-class _$CreateBulkNotificationsDtoSerializer implements PrimitiveSerializer<CreateBulkNotificationsDto> {
+class _$CreateBulkNotificationsDtoSerializer
+    implements PrimitiveSerializer<CreateBulkNotificationsDto> {
   @override
-  final Iterable<Type> types = const [CreateBulkNotificationsDto, _$CreateBulkNotificationsDto];
+  final Iterable<Type> types = const [
+    CreateBulkNotificationsDto,
+    _$CreateBulkNotificationsDto,
+  ];
 
   @override
   final String wireName = r'CreateBulkNotificationsDto';
@@ -46,7 +55,9 @@ class _$CreateBulkNotificationsDtoSerializer implements PrimitiveSerializer<Crea
     yield r'notifications';
     yield serializers.serialize(
       object.notifications,
-      specifiedType: const FullType(BuiltList, [FullType(BulkNotificationItemDto)]),
+      specifiedType: const FullType(BuiltList, [
+        FullType(BulkNotificationItemDto),
+      ]),
     );
   }
 
@@ -56,7 +67,11 @@ class _$CreateBulkNotificationsDtoSerializer implements PrimitiveSerializer<Crea
     CreateBulkNotificationsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -74,7 +89,9 @@ class _$CreateBulkNotificationsDtoSerializer implements PrimitiveSerializer<Crea
         case r'notifications':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(BulkNotificationItemDto)]),
+            specifiedType: const FullType(BuiltList, [
+              FullType(BulkNotificationItemDto),
+            ]),
           ) as BuiltList<BulkNotificationItemDto>;
           result.notifications.replace(valueDes);
           break;
@@ -106,4 +123,3 @@ class _$CreateBulkNotificationsDtoSerializer implements PrimitiveSerializer<Crea
     return result.build();
   }
 }
-

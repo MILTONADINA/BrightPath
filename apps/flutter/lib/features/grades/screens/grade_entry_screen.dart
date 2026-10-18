@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
+import '../../../shared/utils/localized_decimal.dart';
 import '../models/grade_entry.dart';
 import '../providers/grade_entry_provider.dart';
 import '../widgets/grade_save_bar.dart';
@@ -9,11 +11,7 @@ import '../widgets/grade_selectors.dart';
 import 'grade_entry_body.dart';
 import 'grade_marks_edit_buffer.dart';
 
-/// Teacher grade entry screen.
-///
-/// Flow: select class -> select assessment -> enter marks for each student.
-/// Designed for low-end devices: ListView.builder, numeric keyboard,
-/// no heavy animations. Offline-capable via SyncQueueManager.
+/// Teacher grade entry: select class/assessment, then enter marks offline-first.
 class GradeEntryScreen extends ConsumerStatefulWidget {
   const GradeEntryScreen({super.key});
 
@@ -43,7 +41,12 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
   TextEditingController _controllerFor(GradeEntryModel entry) {
     return _markControllers.putIfAbsent(entry.studentId, () {
       return TextEditingController(
-        text: entry.marksObtained?.toInt().toString() ?? '',
+        text: entry.marksObtained == null
+            ? ''
+            : formatLocalizedDecimal(
+                entry.marksObtained!,
+                Localizations.localeOf(context),
+              ),
       );
     });
   }
@@ -83,7 +86,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
   void _onMarksChanged(String studentId, String value, double maxMarks) {
     _marksEditBuffer.schedule(
       studentId: studentId,
-      value: value,
+      value: normalizeLocalizedDecimal(value),
       maxMarks: maxMarks,
       controller: _markControllers[studentId],
       onUpdate: (marks) {
@@ -110,9 +113,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
       if (gradeState.savedOffline) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text(
-              'Grades saved offline — will sync when connected',
-            ),
+            content: Text(context.l10n.gradesSavedOffline),
             backgroundColor: Colors.orange.shade700,
             duration: const Duration(seconds: 4),
           ),
@@ -121,7 +122,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Grades saved for ${gradeState.filledCount} students',
+              context.l10n.gradesSavedCount(gradeState.filledCount),
             ),
             duration: const Duration(seconds: 3),
           ),
@@ -130,7 +131,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(gradeState.error ?? 'Failed to save grades'),
+          content: Text(context.l10n.failedSaveGrades),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 4),
         ),
@@ -155,8 +156,8 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
           assessment != null
               ? assessment.name
               : _selectedClassName != null
-                  ? 'Enter Grades — $_selectedClassName'
-                  : 'Enter Grades',
+                  ? context.l10n.enterGradesForClass(_selectedClassName!)
+                  : context.l10n.enterGrades,
         ),
         actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
       ),

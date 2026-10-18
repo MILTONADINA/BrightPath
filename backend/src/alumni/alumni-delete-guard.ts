@@ -35,3 +35,23 @@ export async function assertNoAlumniContributionDependents(
     );
   }
 }
+
+/** Database-backed final guard for a contribution racing the friendly count. */
+export async function deleteAlumniWithoutContributions(
+  prisma: PrismaService,
+  alumniId: string,
+  tenantId: string,
+) {
+  try {
+    return await prisma.alumni.deleteMany({
+      where: { id: alumniId, tenant_id: tenantId },
+    });
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'P2003') {
+      throw new ConflictException(
+        'Cannot delete alumni: a financial contribution now references this alumnus.',
+      );
+    }
+    throw error;
+  }
+}

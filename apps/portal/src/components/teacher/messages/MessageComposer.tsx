@@ -18,6 +18,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import { ParentProfile } from "@/lib/api/teacher";
 import { MessageComposerRecipients } from "./MessageComposerRecipients";
 import { Box } from "@mui/material";
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
 interface MessageComposerProps {
   channel: MessageChannel;
@@ -89,10 +90,10 @@ export function MessageComposer({
                   SMS
                 </Box>
               </SelectItem>
-              <SelectItem value="whatsapp">
+              <SelectItem value="whatsapp" disabled={!WHATSAPP_CAPABILITY.available}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <ChatBubbleIcon sx={{ height: 16, width: 16 }} />
-                  WhatsApp
+                  WhatsApp {!WHATSAPP_CAPABILITY.available && "(Unavailable)"}
                 </Box>
               </SelectItem>
             </SelectContent>

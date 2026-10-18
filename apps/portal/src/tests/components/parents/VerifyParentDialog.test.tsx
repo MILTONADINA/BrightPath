@@ -170,6 +170,19 @@ describe('VerifyParentDialog', () => {
     fireEvent.change(input, { target: { value: '+254712345678' } });
     fireEvent.click(screen.getByText('Send Verification Code'));
     await waitFor(() => expect(screen.getByText('Enter 6-Digit Code')).toBeTruthy());
+    expect(mockCreateParentVerification).toHaveBeenCalledWith(
+      'parent-user-1',
+      'student-1',
+      'phone',
+    );
+    expect(mockCreateOtpCode).toHaveBeenCalledWith(
+      'parent-user-1',
+      'student-1',
+      'phone',
+    );
+    expect(mockCreateParentVerification.mock.invocationCallOrder[0]).toBeLessThan(
+      mockCreateOtpCode.mock.invocationCallOrder[0],
+    );
   });
 
   it('shows Back button on verify step', async () => {
@@ -219,8 +232,14 @@ describe('VerifyParentDialog', () => {
     fireEvent.change(otpInput, { target: { value: '123456' } });
     fireEvent.click(screen.getByText('Verify'));
     await waitFor(() => {
+      expect(mockVerifyOtpCode).toHaveBeenCalledWith(
+        'parent-user-1',
+        'student-1',
+        '123456',
+      );
       expect(onVerified).toHaveBeenCalledTimes(1);
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
+    expect(mockCreateParentVerification).toHaveBeenCalledTimes(1);
   });
 });

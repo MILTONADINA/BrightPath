@@ -156,15 +156,20 @@ describe('OfflineCache', () => {
   it('delete removes item', async () => {
     const { OfflineCache } = await import('@/lib/offline/indexedDB');
     await OfflineCache.save('students', { id: 'del-me' } as any);
+    expect(await OfflineCache.get('students', 'del-me')).toEqual({ id: 'del-me' });
+
     await OfflineCache.delete('students', 'del-me');
-    // No throw = success
-    expect(true).toBe(true);
+    expect(await OfflineCache.get('students', 'del-me')).toBeUndefined();
   });
 
   it('clear clears the store', async () => {
     const { OfflineCache } = await import('@/lib/offline/indexedDB');
+    await OfflineCache.save('students', { id: 'keep-1' } as any);
+    await OfflineCache.save('students', { id: 'keep-2' } as any);
+    expect((await OfflineCache.getAll('students')).length).toBeGreaterThan(0);
+
     await OfflineCache.clear('students');
-    expect(true).toBe(true);
+    expect(await OfflineCache.getAll('students')).toEqual([]);
   });
 });
 
@@ -173,9 +178,19 @@ describe('MetadataStore', () => {
   it('set and get round-trip', async () => {
     const { MetadataStore } = await import('@/lib/offline/indexedDB');
     await MetadataStore.set('test_key', 'test_value');
-    const val = await MetadataStore.get('test_key');
-    // The mock may return the full record; just confirm no throw
-    expect(true).toBe(true);
+    // get() must unwrap the stored { key, value, updatedAt } record and hand
+    // back the VALUE — returning the raw record would break every caller.
+    expect(await MetadataStore.get('test_key')).toBe('test_value');
+  });
+
+  it('getLastSync returns the timestamp setLastSync wrote', async () => {
+    const { MetadataStore } = await import('@/lib/offline/indexedDB');
+    const before = Date.now();
+    await MetadataStore.setLastSync('students');
+    const stamp = await MetadataStore.getLastSync('students');
+
+    expect(typeof stamp).toBe('number');
+    expect(stamp as number).toBeGreaterThanOrEqual(before);
   });
 
   it('getLastSync returns null when not set', async () => {

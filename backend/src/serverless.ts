@@ -97,7 +97,7 @@ export default async function handler(
     );
     res.setHeader(
       'Access-Control-Allow-Headers',
-      'Content-Type,Authorization,Accept,X-Requested-With,X-BrightPath-Surface,X-Idempotency-Key',
+      'Content-Type,Authorization,Accept,X-Requested-With,X-BrightPath-Surface,X-Request-Id,Idempotency-Key,X-Idempotency-Key',
     );
     res.setHeader('Access-Control-Max-Age', '86400');
     res.statusCode = 204;

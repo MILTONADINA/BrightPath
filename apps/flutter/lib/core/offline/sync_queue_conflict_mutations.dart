@@ -83,20 +83,28 @@ class SyncQueueConflictMutations {
         type: op.type,
         table: op.table,
         entityId: op.entityId,
-        data: _withoutConflictBase(op.data),
+        data: _withoutConflictBase(op.data, isGrade: op.table == 'grades'),
         tenantId: op.tenantId,
         userId: op.userId,
-        conflictStrategy: op.conflictStrategy,
+        // Removing the stale base is not enough for attendance: its create
+        // replay preflight must distinguish this explicit choice from a blind
+        // first-time create before it permits the client-wins write.
+        conflictStrategy: ConflictStrategy.clientWins,
         timestamp: op.timestamp,
       );
 
   /// Returns a copy of [data] with the optimistic-concurrency sentinels removed
   /// so a re-applied ("keep mine") write is unconditional last-write-wins. The
   /// original map is never mutated — every other (user-supplied) field is kept.
-  static Map<String, dynamic> _withoutConflictBase(Map<String, dynamic> data) {
-    return Map<String, dynamic>.of(data)
+  static Map<String, dynamic> _withoutConflictBase(
+    Map<String, dynamic> data, {
+    required bool isGrade,
+  }) {
+    final cleaned = Map<String, dynamic>.of(data)
       ..remove('_base_updated_at')
       ..remove('_version');
+    if (isGrade) cleaned['_client_intent'] = 'overwrite';
+    return cleaned;
   }
 
   static bool _isLive(SyncOperation op) =>

@@ -11,6 +11,7 @@ import { rbacRoute } from "./route-helpers";
 const OwnerConsole = lazyWithRetry(() => import("@/pages/owner/NetworkDashboard"), "OwnerConsole");
 const OwnerDashboard = lazyWithRetry(() => import("@/pages/owner/OwnerDashboard"), "OwnerDashboard");
 const OwnerSchools = lazyWithRetry(() => import("@/pages/owner/SchoolsDirectory"), "OwnerSchools");
+const OwnerSchoolDetail = lazyWithRetry(() => import("@/pages/owner/OwnerSchoolDetail"), "OwnerSchoolDetail");
 const AssignPrincipals = lazyWithRetry(() => import("@/pages/owner/AssignPrincipals"), "AssignPrincipals");
 const TransferRequests = lazyWithRetry(() => import("@/pages/owner/TransferRequests"), "TransferRequests");
 const OwnerBilling = lazyWithRetry(() => import("@/pages/owner/OrganizationBilling"), "OwnerBilling");
@@ -25,6 +26,7 @@ export const ownerRoutes: RouteObject[] = [
   rbacRoute("/owner/console", OwnerConsole),
   rbacRoute("/owner/dashboard", OwnerDashboard),
   rbacRoute("/owner/schools", OwnerSchools),
+  rbacRoute("/owner/schools/:schoolId", OwnerSchoolDetail),
   rbacRoute("/owner/assign-principals", AssignPrincipals),
   rbacRoute("/owner/transfer-requests", TransferRequests),
   rbacRoute("/owner/billing", OwnerBilling),

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { ROLE_HIERARCHY } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 // The portal's ExamSession contract is
 // draft|published|ongoing|completed|canceled. Only the explicit publication
@@ -58,7 +59,7 @@ export async function fetchExamTimetable(
       take: 100,
       orderBy: [{ exam_date: 'asc' }, { start_time: 'asc' }],
       include: {
-        subjects: true,
+        subjects: { select: SUBJECT_APPLIED_SELECT },
         grade_levels: true,
         _count: {
           select: {

@@ -137,7 +137,7 @@ export function OnboardingLayout({
                 sx={{ fontSize: '0.75rem' }}
               >
                 <SaveIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                Save & Continue Later
+                Save &amp; Continue Later
               </Button>
             )}
           </Box>

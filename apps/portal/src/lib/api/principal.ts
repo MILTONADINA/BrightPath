@@ -42,16 +42,15 @@ export interface SystemAlert {
 
 export interface OverdueFees {
   count: number;
-  total: number;
+  total: string;
+  currency: string | null;
 }
 
 // ============================================================================
 // PRINCIPAL DASHBOARD
 // ============================================================================
 
-export async function fetchPendingApprovals(
-  _schoolId?: string
-): Promise<PendingApprovals> {
+export async function fetchPendingApprovals(_schoolId?: string): Promise<PendingApprovals> {
   const { data } = await backendApi.get<PendingApprovals>('/principal/approvals/counts');
   return data;
 }
@@ -59,9 +58,7 @@ export async function fetchPendingApprovals(
 export async function fetchRecentCommunications(
   _tenantId?: string
 ): Promise<RecentCommunication[]> {
-  const { data } = await backendApi.get<RecentCommunication[]>(
-    '/principal/recent-communications'
-  );
+  const { data } = await backendApi.get<RecentCommunication[]>('/principal/recent-communications');
   return data;
 }
 
@@ -126,10 +123,7 @@ export async function fetchTermAssessments(
   return data;
 }
 
-export async function fetchGradeStats(
-  _tenantId: string,
-  termId: string
-): Promise<GradeStatData[]> {
+export async function fetchGradeStats(_tenantId: string, termId: string): Promise<GradeStatData[]> {
   const { data } = await backendApi.get<GradeStatData[]>(
     `/principal/grade-release/terms/${termId}/grade-stats`
   );
@@ -137,9 +131,7 @@ export async function fetchGradeStats(
 }
 
 export async function fetchTotalActiveStudents(_tenantId?: string): Promise<number> {
-  const { data } = await backendApi.get<{ count: number }>(
-    '/principal/students/active-count'
-  );
+  const { data } = await backendApi.get<{ count: number }>('/principal/students/active-count');
   return data.count;
 }
 
@@ -179,9 +171,7 @@ export interface PendingLeaveRequest {
 export async function fetchPendingAssessmentsForApproval(
   _tenantId?: string
 ): Promise<PendingAssessment[]> {
-  const { data } = await backendApi.get<PendingAssessment[]>(
-    '/principal/approvals/assessments'
-  );
+  const { data } = await backendApi.get<PendingAssessment[]>('/principal/approvals/assessments');
   return data;
 }
 
@@ -194,11 +184,10 @@ export async function fetchPendingLeaveRequests(
   return data;
 }
 
-export async function approveAssessment(
-  assessmentId: string,
-  _tenantId?: string
-): Promise<void> {
-  await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, { approved: true });
+export async function approveAssessment(assessmentId: string, _tenantId?: string): Promise<void> {
+  await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, {
+    approved: true,
+  });
 }
 
 export async function approveLeaveRequest(

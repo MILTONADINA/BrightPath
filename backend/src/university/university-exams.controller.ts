@@ -15,7 +15,6 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { UniversityExamsService } from './university-exams.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -27,6 +26,8 @@ import {
   ListExamRegistrationsQueryDto,
 } from './dto/university-exams.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 /**
  * UniversityExamsController — tertiary (university/college) exam periods,
@@ -46,8 +47,14 @@ export class UniversityExamsController {
   @Roles(...EXAM_ADMIN_ROLES)
   @ApiOperation({ summary: 'List tertiary exam periods' })
   @ApiResponse({ status: 200, description: 'Exam periods returned' })
-  listPeriods(@Req() req: Request, @Query('semesterId') semesterId?: string) {
-    return this.exams.listPeriods(req.user?.sub ?? '', semesterId);
+  listPeriods(
+    @Req() req: RoleScopedRequest,
+    @Query('semesterId') semesterId?: string,
+  ) {
+    return this.exams.listPeriods(
+      universityAuthorizationContext(req),
+      semesterId,
+    );
   }
 
   @Post('periods')
@@ -56,8 +63,11 @@ export class UniversityExamsController {
   @ApiOperation({ summary: 'Create a tertiary exam period' })
   @ApiResponse({ status: 201, description: 'Exam period created' })
   @ApiResponse({ status: 404, description: 'Semester not found for tenant' })
-  createPeriod(@Body() dto: CreateExamPeriodDto, @Req() req: Request) {
-    return this.exams.createPeriod(req.user?.sub ?? '', dto);
+  createPeriod(
+    @Body() dto: CreateExamPeriodDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.exams.createPeriod(universityAuthorizationContext(req), dto);
   }
 
   // ---- Registrations ----
@@ -67,9 +77,12 @@ export class UniversityExamsController {
   @ApiResponse({ status: 200, description: 'Registrations returned' })
   listRegistrations(
     @Query() query: ListExamRegistrationsQueryDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.exams.listRegistrations(req.user?.sub ?? '', query);
+    return this.exams.listRegistrations(
+      universityAuthorizationContext(req),
+      query,
+    );
   }
 
   @Post('registrations')
@@ -80,9 +93,12 @@ export class UniversityExamsController {
   @ApiResponse({ status: 409, description: 'Already registered' })
   createRegistration(
     @Body() dto: CreateExamRegistrationDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.exams.createRegistration(req.user?.sub ?? '', dto);
+    return this.exams.createRegistration(
+      universityAuthorizationContext(req),
+      dto,
+    );
   }
 
   // ---- Timetable ----
@@ -91,10 +107,13 @@ export class UniversityExamsController {
   @ApiOperation({ summary: 'List tertiary exam timetable entries' })
   @ApiResponse({ status: 200, description: 'Timetable entries returned' })
   listTimetable(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query('examPeriodId') examPeriodId?: string,
   ) {
-    return this.exams.listTimetable(req.user?.sub ?? '', examPeriodId);
+    return this.exams.listTimetable(
+      universityAuthorizationContext(req),
+      examPeriodId,
+    );
   }
 
   @Post('timetable')
@@ -104,8 +123,11 @@ export class UniversityExamsController {
   @ApiResponse({ status: 201, description: 'Timetable entry created' })
   createTimetableEntry(
     @Body() dto: CreateExamTimetableDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.exams.createTimetableEntry(req.user?.sub ?? '', dto);
+    return this.exams.createTimetableEntry(
+      universityAuthorizationContext(req),
+      dto,
+    );
   }
 }

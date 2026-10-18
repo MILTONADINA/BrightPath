@@ -87,7 +87,7 @@ export const useSchoolStudentStats = (organizationId?: string) => {
       // Use the API function we imported
       if (!organizationId) return { total: 0, active: 0 };
       const stats = await getStudentStats(organizationId);
-      return { active: stats.total, ...stats }; // Map 'total' to 'active' for dashboard compatibility if needed
+      return stats;
     },
     enabled: true, // Always enabled, returns 0 if no ID
   });

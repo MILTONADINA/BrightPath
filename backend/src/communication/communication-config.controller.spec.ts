@@ -2,15 +2,25 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { Request } from 'express';
 import { CommunicationConfigController } from './communication-config.controller';
+import { DECORATORS } from '@nestjs/swagger';
 import { CommunicationTemplatesService } from './communication-templates.service';
 import { CommunicationDeliveryService } from './communication-delivery.service';
 import { CommunicationRolePermissionsService } from './communication-role-permissions.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { COMM_SENDER_ROLES } from './comm-admin.access';
+import { CommunicationOperationalPermissionResponseDto } from './dto/communication-operational-permission-response.dto';
 
 const req = (over: Record<string, unknown> = {}) =>
-  ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
+  ({
+    user: { tenant_id: 't-1', sub: 'u-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+    authorizedRoles: ['admin'],
+    authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+    ...over,
+  }) as unknown as Request;
 
 describe('CommunicationConfigController', () => {
   let controller: CommunicationConfigController;
@@ -26,11 +36,10 @@ describe('CommunicationConfigController', () => {
     } as unknown as jest.Mocked<CommunicationTemplatesService>;
     delivery = {
       getDeliveryStatus: jest.fn().mockResolvedValue({}),
-      track: jest.fn().mockResolvedValue({}),
-      patchBroadcast: jest.fn().mockResolvedValue({ success: true }),
     } as unknown as jest.Mocked<CommunicationDeliveryService>;
     permissions = {
       list: jest.fn().mockResolvedValue([]),
+      listOperational: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<CommunicationRolePermissionsService>;
     audit = { log: jest.fn() };
 
@@ -55,7 +64,7 @@ describe('CommunicationConfigController', () => {
 
   it('setupTemplates delegates with tenant + user + audits', async () => {
     await controller.setupTemplates({ templates: [] }, req());
-    expect(templates.setupDefaults).toHaveBeenCalledWith('t-1', 'u-1', {
+    expect(templates.setupDefaults).toHaveBeenCalledWith('t-1', 'u-1', null, {
       templates: [],
     });
     expect(audit.log).toHaveBeenCalledWith(
@@ -72,12 +81,36 @@ describe('CommunicationConfigController', () => {
     };
     const res = await controller.createTemplate(dto, req());
     expect(res).toEqual({ id: 'tpl-1' });
-    expect(templates.create).toHaveBeenCalledWith('t-1', 'u-1', dto);
+    expect(templates.create).toHaveBeenCalledWith('t-1', 'u-1', null, dto);
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceType: 'CommunicationTemplate',
         resourceId: 'tpl-1',
       }),
+    );
+  });
+
+  it('stamps the sole route-authorized school on a principal template', async () => {
+    const dto = {
+      template_name: 'School A notice',
+      template_type: 'notice',
+      body_template: 'School A only',
+      default_channels: ['email'],
+    };
+    await controller.createTemplate(
+      dto,
+      req({
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      }),
+    );
+    expect(templates.create).toHaveBeenCalledWith(
+      't-1',
+      'u-1',
+      'school-a',
+      dto,
     );
   });
 
@@ -96,28 +129,165 @@ describe('CommunicationConfigController', () => {
     expect(templates.create).not.toHaveBeenCalled();
   });
 
-  it('allowedRecipients delegates to the permissions list', async () => {
+  it('allowedRecipients delegates only the route-authorized caller roles', async () => {
     await controller.allowedRecipients(req());
-    expect(permissions.list).toHaveBeenCalledWith('t-1');
+    expect(permissions.listOperational).toHaveBeenCalledWith('t-1', ['admin']);
+    expect(permissions.list).not.toHaveBeenCalled();
   });
 
-  it('deliveryStatus + track delegate', async () => {
+  it('accepts a school-scoped teacher without demanding tenant-wide authority', async () => {
+    await controller.allowedRecipients(
+      req({
+        authorizedRoleRows: [{ role: 'teacher', organization_id: 'school-a' }],
+        authorizedRoles: ['teacher'],
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      }),
+    );
+
+    expect(permissions.listOperational).toHaveBeenCalledWith('t-1', [
+      'teacher',
+    ]);
+  });
+
+  it('canonicalizes route-authorizing aliases and preserves genuine multi-role authority', async () => {
+    await controller.allowedRecipients(
+      req({
+        authorizedRoleRows: [
+          { role: 'head_of_department', organization_id: 'school-a' },
+          { role: 'school_admin', organization_id: 'school-a' },
+        ],
+        authorizedRoles: ['hod', 'admin'],
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      }),
+    );
+
+    expect(permissions.listOperational).toHaveBeenCalledWith('t-1', [
+      'hod',
+      'admin',
+    ]);
+  });
+
+  it('uses the assigned class_teacher policy identity instead of its implied teacher route role', async () => {
+    await controller.allowedRecipients(
+      req({
+        authorizedRoleRows: [
+          { role: 'class_teacher', organization_id: 'school-a' },
+        ],
+        authorizedRoles: ['teacher'],
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      }),
+    );
+
+    expect(permissions.listOperational).toHaveBeenCalledWith('t-1', [
+      'class_teacher',
+    ]);
+  });
+
+  it.each([
+    ['missing scope', { organizationScope: undefined }],
+    ['missing roles', { authorizedRoles: undefined }],
+    ['missing role rows', { authorizedRoleRows: undefined }],
+    ['empty roles', { authorizedRoles: [] }],
+    ['invalid role', { authorizedRoles: ['not-a-role'] }],
+    [
+      'role-row organization scope',
+      {
+        authorizedRoleRows: [{ role: 'admin' }],
+      },
+    ],
+    [
+      'roles inconsistent with rows',
+      {
+        authorizedRoles: ['teacher'],
+        authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+      },
+    ],
+    [
+      'scope inconsistent with rows',
+      {
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      },
+    ],
+  ])('allowedRecipients fails closed on %s', async (_label, context) => {
+    await expect(
+      Promise.resolve().then(() =>
+        controller.allowedRecipients(req(context as Record<string, unknown>)),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(permissions.listOperational).not.toHaveBeenCalled();
+  });
+
+  it('keeps the sender role policy on the compatibility route', () => {
+    expect(
+      Reflect.getMetadata(
+        ROLES_KEY,
+        CommunicationConfigController.prototype.allowedRecipients,
+      ),
+    ).toEqual(COMM_SENDER_ROLES);
+  });
+
+  it('does not advertise the ignored userId query parameter', () => {
+    const parameters =
+      Reflect.getMetadata(
+        DECORATORS.API_PARAMETERS,
+        CommunicationConfigController.prototype.allowedRecipients,
+      ) ?? [];
+    expect(
+      parameters.map((parameter: { name?: string }) => parameter.name),
+    ).not.toContain('userId');
+  });
+
+  it('publishes the exact five-field operational response contract', () => {
+    const responses = Reflect.getMetadata(
+      DECORATORS.API_RESPONSE,
+      CommunicationConfigController.prototype.allowedRecipients,
+    );
+    expect(responses?.['200']).toEqual(
+      expect.objectContaining({
+        type: CommunicationOperationalPermissionResponseDto,
+        isArray: true,
+      }),
+    );
+    for (const field of [
+      'role',
+      'channel',
+      'can_send',
+      'can_broadcast',
+      'requires_approval',
+    ]) {
+      expect(
+        Reflect.getMetadata(
+          DECORATORS.API_MODEL_PROPERTIES,
+          CommunicationOperationalPermissionResponseDto.prototype,
+          field,
+        ),
+      ).toBeDefined();
+    }
+  });
+
+  it('deliveryStatus delegates with sender authority', async () => {
     await controller.deliveryStatus('m-1', req());
-    expect(delivery.getDeliveryStatus).toHaveBeenCalledWith('t-1', 'm-1');
-    await controller.track({ messageId: 'm-1', status: 'sent' }, req());
-    expect(delivery.track).toHaveBeenCalledWith('t-1', {
-      messageId: 'm-1',
-      status: 'sent',
-    });
-  });
-
-  it('updateBroadcast delegates + audits', async () => {
-    await controller.updateBroadcast('b-1', { sentCount: 5 }, req());
-    expect(delivery.patchBroadcast).toHaveBeenCalledWith('t-1', 'b-1', {
-      sentCount: 5,
-    });
-    expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ resourceType: 'Broadcast', resourceId: 'b-1' }),
+    const actor = {
+      userId: 'u-1',
+      organizationScope: { tenantWide: true, organizationIds: [] },
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+    };
+    expect(delivery.getDeliveryStatus).toHaveBeenCalledWith(
+      't-1',
+      'm-1',
+      actor,
     );
   });
 
@@ -131,11 +301,5 @@ describe('CommunicationConfigController', () => {
     expect(() => controller.deliveryStatus('m-1', req({ user: {} }))).toThrow(
       ForbiddenException,
     );
-    expect(() =>
-      controller.track({ messageId: 'm-1' }, req({ user: {} })),
-    ).toThrow(ForbiddenException);
-    expect(() =>
-      controller.updateBroadcast('b-1', {}, req({ user: {} })),
-    ).toThrow(ForbiddenException);
   });
 });

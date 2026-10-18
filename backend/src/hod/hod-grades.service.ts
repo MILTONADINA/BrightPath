@@ -1,20 +1,26 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { logGradeMutation } from '../grades/grade-audit.helper';
-import { Prisma } from '@prisma/client';
 import { departmentStaffWhere } from './hod-department-match.helper';
 import {
   assertCanVerifyGrades,
-  assertHeadsDepartment,
-  findHeadedDepartmentNames,
+  assertDepartmentPermission,
   HodCaller,
-  isPrivilegedDeptRole,
 } from './hod-headship';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
+import {
+  createDepartmentAnnouncement,
+  listDepartmentAnnouncements,
+} from './hod-announcement-write.helper';
+import {
+  findPendingGradesPage,
+  PendingGradesPage,
+} from './hod-pending-grades.helper';
+import {
+  findAppliedHodDepartment,
+  requireHodAppliedSchema,
+} from './hod-applied-schema.helper';
 
 /**
  * HodGradesService — grades/announcements/stats methods split from HodService.
@@ -27,75 +33,52 @@ export class HodGradesService {
     private readonly auditService: AuditService,
   ) {}
 
+  /**
+   * One page of the pending-grade verification queue, OLDEST first. See
+   * hod-pending-grades.helper: newest-first + a hard cap starved the oldest
+   * pending grades forever, and nothing could page past the cap (F0870).
+   */
   async findPendingGrades(
     departmentId: string,
     tenantId: string,
     caller?: HodCaller,
+    page?: PendingGradesPage,
   ) {
     // Object-level auth: a privileged role (ADMIN/PRINCIPAL/…) keeps school-wide
     // scope, but a plain HOD may only read pending grades for a department they
     // head — symmetric with verifyGrades / assertCanVerifyGrades. Without this,
     // any HOD heading one department could read every unverified grade (and
     // student PII) across all departments in the tenant.
-    if (caller && !isPrivilegedDeptRole(caller.roles)) {
-      // Assert the caller actually heads the requested :id department (the
-      // controller only existence-checks it otherwise).
-      await assertHeadsDepartment(
+    if (caller) {
+      await assertDepartmentPermission(
         this.prisma,
         departmentId,
         tenantId,
         caller.userId,
         caller.roles,
+        'verify_grades',
+        caller.roleRows ?? [],
       );
-      const deptNames = await findHeadedDepartmentNames(
+    } else {
+      const dept = await findAppliedHodDepartment(this.prisma, {
+        id: departmentId,
+        tenant_id: tenantId,
+      });
+      if (!dept) throw new NotFoundException('Department not found');
+    }
+
+    return requireHodAppliedSchema('HOD grade verification', () =>
+      findPendingGradesPage(
         this.prisma,
-        tenantId,
-        caller.userId,
-      );
-      if (deptNames.length === 0) {
-        throw new ForbiddenException(
-          'You can only read grades for a department you head',
-        );
-      }
-      return this.prisma.grades.findMany({
-        where: {
+        {
           deleted_at: null,
           tenant_id: tenantId,
           verified_at: null,
-          subjects: { is: { category: { in: deptNames } } },
+          subjects: { is: { department_id: departmentId } },
         },
-        include: this.pendingGradesInclude(),
-        orderBy: { created_at: 'desc' },
-        take: 100,
-      });
-    }
-
-    // Privileged (or internal, callerless) path: validate department exists and
-    // return school-wide pending grades.
-    const dept = await this.prisma.departments.findFirst({
-      where: { id: departmentId, tenant_id: tenantId },
-    });
-    if (!dept) throw new NotFoundException('Department not found');
-
-    return this.prisma.grades.findMany({
-      where: { deleted_at: null, tenant_id: tenantId, verified_at: null },
-      include: this.pendingGradesInclude(),
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-  }
-
-  /** Shared include shape for pending-grade reads (student identity + subject). */
-  private pendingGradesInclude(): Prisma.gradesInclude {
-    return {
-      students: {
-        select: {
-          admission_number: true,
-          profiles: { select: { full_name: true } },
-        },
-      },
-      subjects: { select: { name: true, code: true } },
-    };
+        page,
+      ),
+    );
   }
 
   async verifyGrades(
@@ -103,15 +86,17 @@ export class HodGradesService {
     verifierId: string,
     tenantId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ) {
     // Object-level auth: ADMIN/PRINCIPAL keep school-wide scope, but a plain HOD
     // may only verify grades whose subject sits in a department they head.
-    await assertCanVerifyGrades(
+    const departmentIds = await assertCanVerifyGrades(
       this.prisma,
       gradeIds,
       tenantId,
       verifierId,
       roles,
+      roleRows,
     );
 
     // CAS: only stamp still-UNVERIFIED grades. Verification provenance is
@@ -126,6 +111,7 @@ export class HodGradesService {
         tenant_id: tenantId,
         deleted_at: null,
         verified_at: null,
+        subjects: { is: { department_id: { in: departmentIds } } },
       },
       data: { verified_at: new Date(), verified_by: verifierId },
     });
@@ -147,23 +133,32 @@ export class HodGradesService {
     return res;
   }
 
-  async findDepartmentAnnouncements(authorId: string, tenantId: string) {
-    return this.prisma.announcements.findMany({
-      where: { tenant_id: tenantId, author_id: authorId },
-      orderBy: { created_at: 'desc' },
-      take: 20,
-    });
+  findDepartmentAnnouncements(
+    departmentId: string,
+    authorId: string,
+    tenantId: string,
+    caller: HodCaller,
+  ) {
+    return listDepartmentAnnouncements(
+      this.prisma,
+      departmentId,
+      authorId,
+      tenantId,
+      caller,
+    );
   }
 
-  async createAnnouncement(data: Prisma.announcementsUncheckedCreateInput) {
-    return this.prisma.announcements.create({
-      data: { ...data, is_published: true, publish_at: new Date() },
-    });
+  createAnnouncement(
+    input: Parameters<typeof createDepartmentAnnouncement>[1],
+    caller: HodCaller,
+  ) {
+    return createDepartmentAnnouncement(this.prisma, input, caller);
   }
 
   async getStats(departmentId: string, tenantId: string) {
-    const department = await this.prisma.departments.findFirst({
-      where: { id: departmentId, tenant_id: tenantId },
+    const department = await findAppliedHodDepartment(this.prisma, {
+      id: departmentId,
+      tenant_id: tenantId,
     });
     if (!department) throw new NotFoundException('Department not found');
 
@@ -180,9 +175,16 @@ export class HodGradesService {
           is_active: true,
         },
       }),
-      this.prisma.grades.count({
-        where: { deleted_at: null, tenant_id: tenantId, verified_at: null },
-      }),
+      requireHodAppliedSchema('HOD department stats', () =>
+        this.prisma.grades.count({
+          where: {
+            deleted_at: null,
+            tenant_id: tenantId,
+            verified_at: null,
+            subjects: { is: { department_id: departmentId } },
+          },
+        }),
+      ),
     ]);
 
     return {

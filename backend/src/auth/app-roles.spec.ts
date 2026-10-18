@@ -41,6 +41,13 @@ describe('app-roles', () => {
       expect(normalizeRole('head_teacher')).toBe('principal');
     });
 
+    it('aliases the assignable university CFO title to bursar permissions', () => {
+      expect(normalizeRole(APP_ROLES.UNIVERSITY_BURSAR)).toBe(APP_ROLES.BURSAR);
+      expect(getRoleLevel(APP_ROLES.UNIVERSITY_BURSAR)).toBe(
+        getRoleLevel(APP_ROLES.BURSAR),
+      );
+    });
+
     it('should return null for invalid roles', () => {
       expect(normalizeRole('invalid_role_xyz')).toBeNull();
     });

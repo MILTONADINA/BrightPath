@@ -8,6 +8,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
 import helmet from 'helmet';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { createBrightPathOpenApiDocument } from './openapi-response-envelope';
+import { isReleaseRestrictedRuntime } from './common/guards/release-admission.guard';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -22,7 +24,7 @@ const SWAGGER_PROD_SERVER =
 /** Apply every global pipe/interceptor/middleware to a created Nest app. */
 export function configureApp(
   app: INestApplication,
-  opts: { skipCors?: boolean } = {},
+  opts: { skipCors?: boolean; allowSwaggerExport?: boolean } = {},
 ): void {
   const logger = new Logger('AppSetup');
 
@@ -119,6 +121,8 @@ export function configureApp(
         'Accept',
         'X-Requested-With',
         'X-BrightPath-Surface',
+        'X-Request-Id',
+        'Idempotency-Key',
         'X-Idempotency-Key',
       ],
     });
@@ -150,15 +154,18 @@ export function configureApp(
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-  maybeSetupSwagger(app, logger);
+  maybeSetupSwagger(app, logger, opts.allowSwaggerExport === true);
 }
 
-/** Swagger is on outside production, when explicitly enabled, or for export. */
-function maybeSetupSwagger(app: INestApplication, logger: Logger): void {
-  const enableSwagger =
-    process.env.NODE_ENV !== 'production' ||
-    process.env.SWAGGER_ENABLED === 'true' ||
-    process.env.SWAGGER_EXPORT === 'true';
+/** Swagger is never runtime-discoverable while production is contained. */
+function maybeSetupSwagger(
+  app: INestApplication,
+  logger: Logger,
+  allowSwaggerExport: boolean,
+): void {
+  const exportMode =
+    allowSwaggerExport && process.env.SWAGGER_EXPORT === 'true';
+  const enableSwagger = exportMode || !isReleaseRestrictedRuntime(process.env);
   if (!enableSwagger) return;
 
   const swaggerConfig = new DocumentBuilder()
@@ -182,7 +189,7 @@ function maybeSetupSwagger(app: INestApplication, logger: Logger): void {
     .addServer(SWAGGER_PROD_SERVER, 'Production')
     .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  const document = createBrightPathOpenApiDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document, {
     swaggerOptions: {
       persistAuthorization: true,
@@ -193,7 +200,7 @@ function maybeSetupSwagger(app: INestApplication, logger: Logger): void {
   });
 
   // Export OpenAPI spec to file (for Dart SDK generation) — server entry only.
-  if (process.env.SWAGGER_EXPORT === 'true') {
+  if (exportMode) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const fs = require('fs') as typeof import('fs');
     fs.writeFileSync('./openapi.json', JSON.stringify(document, null, 2));

@@ -9,6 +9,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ParseEnumPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -25,11 +26,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { BorrowBookDto, CreateReservationDto } from './dto/library.dto';
-
-/**
- * Library Circulation Controller
- * Handles borrowings and reservations.
- */
+import {
+  LibraryBorrowerType,
+  LibraryBorrowingStatus,
+} from './library-query.enums';
+import { LibraryReturnResponse } from './library-money.swagger';
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
 @Controller('library')
@@ -37,12 +38,8 @@ import { BorrowBookDto, CreateReservationDto } from './dto/library.dto';
 export class LibraryCirculationController {
   constructor(
     private readonly libraryService: LibraryService,
-    // R46-01: reservation create/cancel route through the circulation service
-    // directly so the caller's `sub` reaches the object-level authz check.
     private readonly circulationService: LibraryCirculationService,
   ) {}
-
-  // ========== BORROWINGS ==========
   @Post('borrow')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Issue a book to a borrower' })
@@ -52,15 +49,14 @@ export class LibraryCirculationController {
     const issuedBy = req.user?.sub ?? '';
     return this.libraryService.borrowBook({
       ...data,
-      dueDate: new Date(data.dueDate),
+      dueDate: data.dueDate,
       tenantId,
       issuedBy,
     });
   }
-
   @Post('return/:borrowingId')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Return a borrowed book' })
+  @LibraryReturnResponse()
   @ApiParam({ name: 'borrowingId', format: 'uuid' })
   returnBook(
     @Param('borrowingId', ParseUUIDPipe) borrowingId: string,
@@ -69,9 +65,9 @@ export class LibraryCirculationController {
     return this.libraryService.returnBook(
       borrowingId,
       req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
     );
   }
-
   @Get('borrowings')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List borrowing records with optional filters' })
@@ -80,29 +76,34 @@ export class LibraryCirculationController {
   @ApiQuery({
     name: 'borrowerType',
     required: false,
-    enum: ['student', 'staff'],
+    enum: LibraryBorrowerType,
   })
   @ApiQuery({
     name: 'status',
     required: false,
-    enum: ['borrowed', 'returned', 'overdue'],
+    enum: LibraryBorrowingStatus,
   })
   findBorrowings(
     @Req() req: Request,
     @Query('borrowerId') borrowerId?: string,
     @Query('bookId') bookId?: string,
-    @Query('borrowerType') borrowerType?: 'student' | 'staff',
-    @Query('status') status?: 'borrowed' | 'returned' | 'overdue',
+    @Query(
+      'borrowerType',
+      new ParseEnumPipe(LibraryBorrowerType, { optional: true }),
+    )
+    borrowerType?: 'student' | 'staff',
+    @Query(
+      'status',
+      new ParseEnumPipe(LibraryBorrowingStatus, { optional: true }),
+    )
+    status?: 'borrowed' | 'returned' | 'overdue',
   ) {
-    return this.libraryService.findBorrowings(req.user?.tenant_id ?? '', {
-      borrowerId,
-      bookId,
-      borrowerType,
-      status,
-    });
+    return this.libraryService.findBorrowings(
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+      { borrowerId, bookId, borrowerType, status },
+    );
   }
-
-  // ========== RESERVATIONS ==========
   @Post('reservations')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'Create a book reservation' })
@@ -116,7 +117,6 @@ export class LibraryCirculationController {
       userId: req.user?.sub ?? '',
     });
   }
-
   @Delete('reservations/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'Cancel a book reservation' })
@@ -131,7 +131,6 @@ export class LibraryCirculationController {
       req.user?.sub ?? '',
     );
   }
-
   @Get('reservations')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({
@@ -144,6 +143,7 @@ export class LibraryCirculationController {
   ) {
     return this.libraryService.findReservations(
       req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
       studentId,
     );
   }

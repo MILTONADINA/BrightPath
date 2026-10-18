@@ -11,14 +11,21 @@ part 'increment_usage_dto.g.dart';
 /// IncrementUsageDto
 ///
 /// Properties:
-/// * [tenantId] - Tenant UUID (defaults to authenticated user tenant)
+/// * [tenantId] - IGNORED. Tenant is always derived from the authenticated JWT (R6-05).
+/// * [requestId] - Client correlation id (optional).
 /// * [featureKey] - Feature key to increment
 /// * [increment] - Amount to increment by
 @BuiltValue()
-abstract class IncrementUsageDto implements Built<IncrementUsageDto, IncrementUsageDtoBuilder> {
-  /// Tenant UUID (defaults to authenticated user tenant)
+abstract class IncrementUsageDto
+    implements Built<IncrementUsageDto, IncrementUsageDtoBuilder> {
+  /// IGNORED. Tenant is always derived from the authenticated JWT (R6-05).
+  @Deprecated('tenantId has been deprecated')
   @BuiltValueField(wireName: r'tenantId')
   String? get tenantId;
+
+  /// Client correlation id (optional).
+  @BuiltValueField(wireName: r'requestId')
+  String? get requestId;
 
   /// Feature key to increment
   @BuiltValueField(wireName: r'featureKey')
@@ -30,16 +37,19 @@ abstract class IncrementUsageDto implements Built<IncrementUsageDto, IncrementUs
 
   IncrementUsageDto._();
 
-  factory IncrementUsageDto([void updates(IncrementUsageDtoBuilder b)]) = _$IncrementUsageDto;
+  factory IncrementUsageDto([void updates(IncrementUsageDtoBuilder b)]) =
+      _$IncrementUsageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IncrementUsageDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<IncrementUsageDto> get serializer => _$IncrementUsageDtoSerializer();
+  static Serializer<IncrementUsageDto> get serializer =>
+      _$IncrementUsageDtoSerializer();
 }
 
-class _$IncrementUsageDtoSerializer implements PrimitiveSerializer<IncrementUsageDto> {
+class _$IncrementUsageDtoSerializer
+    implements PrimitiveSerializer<IncrementUsageDto> {
   @override
   final Iterable<Type> types = const [IncrementUsageDto, _$IncrementUsageDto];
 
@@ -55,6 +65,13 @@ class _$IncrementUsageDtoSerializer implements PrimitiveSerializer<IncrementUsag
       yield r'tenantId';
       yield serializers.serialize(
         object.tenantId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.requestId != null) {
+      yield r'requestId';
+      yield serializers.serialize(
+        object.requestId,
         specifiedType: const FullType(String),
       );
     }
@@ -76,7 +93,11 @@ class _$IncrementUsageDtoSerializer implements PrimitiveSerializer<IncrementUsag
     IncrementUsageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -97,6 +118,13 @@ class _$IncrementUsageDtoSerializer implements PrimitiveSerializer<IncrementUsag
             specifiedType: const FullType(String),
           ) as String;
           result.tenantId = valueDes;
+          break;
+        case r'requestId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.requestId = valueDes;
           break;
         case r'featureKey':
           final valueDes = serializers.deserialize(
@@ -140,4 +168,3 @@ class _$IncrementUsageDtoSerializer implements PrimitiveSerializer<IncrementUsag
     return result.build();
   }
 }
-

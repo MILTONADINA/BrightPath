@@ -1,7 +1,10 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
-import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
+import {
+  assertEnrollmentTargetsInTenant,
+  lockAndAssertEnrollmentTargetsInTenant,
+} from './enrollment-tenant-guard';
 import { applyActiveTransition } from './enrollment-status-guard';
 import { assertSectionHasCapacity } from './enrollment-capacity-guard';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
@@ -43,6 +46,12 @@ export async function transferEnrollment(
     // was transferred to this exact section; withdrawn/completed sources 409.
     if (existingTarget.id === id) return existingTarget;
     return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+      await lockAndAssertEnrollmentTargetsInTenant(tx, tenantId, {
+        studentId: existing.student_id,
+        classSectionId: newClassSectionId,
+        gradeLevelId: newGradeLevelId ?? existing.grade_level_id,
+        academicYearId: existing.academic_year_id,
+      });
       // The target was found before this transaction. Revalidate it before
       // closing the source so a concurrent soft-delete cannot strand the
       // student with a transferred source and no live target enrollment.
@@ -94,6 +103,12 @@ export async function transferEnrollment(
   // enrollment_date is @db.Date: resolve tenant-local calendar day (UTC-midnight) before the tx.
   const enrollDate = new Date(await resolveTenantLocalDate(prisma, tenantId));
   return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+    await lockAndAssertEnrollmentTargetsInTenant(tx, tenantId, {
+      studentId: existing.student_id,
+      classSectionId: newClassSectionId,
+      gradeLevelId: newGradeLevelId ?? existing.grade_level_id,
+      academicYearId: existing.academic_year_id,
+    });
     // R86 state-machine: guarded compare-and-set so an already-terminal
     // source enrolment cannot be re-transferred (which would mint another
     // active row). Throws Conflict when the source is no longer active.

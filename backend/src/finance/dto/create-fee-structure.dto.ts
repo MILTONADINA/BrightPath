@@ -2,18 +2,26 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
-  IsNumber,
   IsUUID,
   IsOptional,
   IsBoolean,
-  Min,
-  Max,
   MaxLength,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // Swagger previously collapsed this documented billing payload into the
 // financial controller's undecorated schema, publishing an empty request body.
 export class FinanceCreateFeeStructureDto {
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'Organization UUID. Required for ambiguous multi-school ADMIN scope; omit only for a tenant-wide fee.',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string | null;
+
   @ApiProperty({
     description: 'Fee structure name',
     example: 'Tuition Fee - Term 1',
@@ -34,12 +42,14 @@ export class FinanceCreateFeeStructureDto {
   @MaxLength(50)
   category!: string;
 
-  @ApiProperty({ description: 'Fee amount', example: 25000 })
+  @ApiProperty({
+    description: 'Exact decimal fee amount',
+    example: '25000.00',
+    type: String,
+  })
   @IsNotEmpty()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0.01, { message: 'amount must be at least 0.01' })
-  @Max(10_000_000, { message: 'amount cannot exceed 10,000,000' })
-  amount!: number;
+  @IsExactMoney({ min: '0.01', max: '10000000' })
+  amount!: string;
 
   @ApiProperty({
     description: 'Billing frequency (e.g. termly, monthly, annual)',

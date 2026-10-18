@@ -7,26 +7,26 @@ import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
 import { formatCurrency } from "@/lib/utils";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from "@/lib/exact-money";
 
 interface InvoiceCardProps {
   invoice: {
     id: string;
     invoice_number: string | null;
-    total_amount: number;
-    paid_amount: number | null;
-    balance: number;
+    total_amount: string;
+    paid_amount: string | null;
+    balance: string;
     currency: string | null;
     due_date?: string;
     status: string;
     students?: {
       admission_number?: string;
-      profiles?: {
-        full_name?: string | null;
-      } | null;
+      first_name?: string | null;
+      last_name?: string | null;
     } | null;
   };
   onView?: (id: string) => void;
@@ -44,8 +44,13 @@ export function InvoiceCard({
   onMpesaPayment,
   onStripePayment,
 }: InvoiceCardProps) {
-  const hasBalance = invoice.balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
-  const studentName = invoice.students?.profiles?.full_name;
+  const hasBalance = compareExactMoney(invoice.balance, "0.00") === 1 && invoice.status !== "paid" && invoice.status !== "cancelled";
+  // GET /finance/invoices projects the student row directly. It does not
+  // include a nested profile, so derive the label from the actual wire shape.
+  const studentName = [
+    invoice.students?.first_name,
+    invoice.students?.last_name,
+  ].filter(Boolean).join(" ");
   const admissionNumber = invoice.students?.admission_number;
   // Defaults do not repair historical nulls; keeping the fallback here avoids
   // emitting an invalid ISO code while preserving every currency the API sends.
@@ -81,9 +86,11 @@ export function InvoiceCard({
         </Box>
 
         {/* Student Info */}
-        {studentName && (
+        {(studentName || admissionNumber) && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            <Box component="p" sx={{ fontWeight: 500, fontSize: { sm: '1rem' } }}>{studentName}</Box>
+            {studentName && (
+              <Box component="p" sx={{ fontWeight: 500, fontSize: { sm: '1rem' } }}>{studentName}</Box>
+            )}
             {admissionNumber && (
               <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                 #{admissionNumber}
@@ -104,7 +111,7 @@ export function InvoiceCard({
             <Box component="span" sx={{ color: 'text.secondary' }}>Balance:</Box>
             <Box
               component="span"
-              sx={{ fontWeight: 500, color: invoice.balance > 0 ? 'error.main' : 'success.main' }}
+              sx={{ fontWeight: 500, color: compareExactMoney(invoice.balance, "0.00") === 1 ? 'error.main' : 'success.main' }}
             >
               {formatCurrency(invoice.balance, currency)}
             </Box>
@@ -115,7 +122,7 @@ export function InvoiceCard({
         {invoice.due_date && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
             <CalendarTodayIcon sx={{ height: 16, width: 16, flexShrink: 0 }} />
-            <span>Due: {format(new Date(invoice.due_date), "PP")}</span>
+            <Box component="span">Due: {formatDbDate(invoice.due_date, "PP")}</Box>
           </Box>
         )}
 

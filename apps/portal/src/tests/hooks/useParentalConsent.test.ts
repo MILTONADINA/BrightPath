@@ -9,11 +9,13 @@ import React from 'react';
 const mockFetchParentLinkedStudents = vi.fn();
 const mockFetchConsentRecords = vi.fn();
 const mockGrantConsent = vi.fn();
+const mockGrantConsentsBatch = vi.fn();
 
 vi.mock('@/lib/api/parent', () => ({
   fetchParentLinkedStudents: (...args: unknown[]) => mockFetchParentLinkedStudents(...args),
   fetchConsentRecords: (...args: unknown[]) => mockFetchConsentRecords(...args),
   grantConsent: (...args: unknown[]) => mockGrantConsent(...args),
+  grantConsentsBatch: (...args: unknown[]) => mockGrantConsentsBatch(...args),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -193,8 +195,8 @@ describe('useParentalConsent hooks', () => {
   });
 
   describe('useSubmitConsents', () => {
-    it('submits multiple consents in sequence', async () => {
-      mockGrantConsent.mockResolvedValue({ id: 'cg-1', granted: true });
+    it('submits multiple consents as one atomic batch', async () => {
+      mockGrantConsentsBatch.mockResolvedValue(undefined);
 
       const { result } = renderHook(() => useSubmitConsents(), { wrapper });
 
@@ -205,14 +207,17 @@ describe('useParentalConsent hooks', () => {
         ]);
       });
 
-      expect(mockGrantConsent).toHaveBeenCalledTimes(2);
+      expect(mockGrantConsentsBatch).toHaveBeenCalledTimes(1);
+      expect(mockGrantConsentsBatch).toHaveBeenCalledWith('parent-1', [
+        { studentId: 'student-1', consentType: 'medical', granted: true },
+        { studentId: 'student-1', consentType: 'photo', granted: false },
+      ]);
+      expect(mockGrantConsent).not.toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledWith('Consent preferences saved');
     });
 
     it('shows error if any consent submission fails', async () => {
-      mockGrantConsent
-        .mockResolvedValueOnce({ id: 'cg-1' })
-        .mockRejectedValueOnce(new Error('Second consent failed'));
+      mockGrantConsentsBatch.mockRejectedValue(new Error('Batch failed'));
 
       const { result } = renderHook(() => useSubmitConsents(), { wrapper });
 
@@ -227,9 +232,7 @@ describe('useParentalConsent hooks', () => {
         }
       });
 
-      expect(toast.error).toHaveBeenCalledWith(
-        expect.stringContaining('Failed to save')
-      );
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Failed to save'));
     });
   });
 });

@@ -35,6 +35,8 @@ class _SnapshotAuth extends AuthNotifier {
         ),
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -42,6 +44,10 @@ class _SnapshotApi extends ApiClient {
   _SnapshotApi() : super(storage: FakeSecureStorage());
 
   bool offline = false;
+  bool denied = false;
+  String marks = '37.00';
+  String updatedAt = '2026-07-30T10:00:00.000Z';
+  final List<Map<String, dynamic>> posts = [];
 
   @override
   Future<Response<T>> get<T>(
@@ -54,7 +60,19 @@ class _SnapshotApi extends ApiClient {
         type: DioExceptionType.connectionError,
       );
     }
+    if (denied && path == '/grades/assessments/list') {
+      final request = RequestOptions(path: path);
+      throw DioException(
+        requestOptions: request,
+        response: Response<dynamic>(
+          requestOptions: request,
+          statusCode: 403,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    }
     final data = switch (path) {
+      '/grading/scale/effective' => <Map<String, dynamic>>[],
       '/grades/assessments/list' => [
           {
             'id': _assessmentId,
@@ -69,9 +87,9 @@ class _SnapshotApi extends ApiClient {
           'data': [
             {
               'student_id': _studentId,
-              'marks_obtained': '37.00',
+              'marks_obtained': marks,
               'remarks': 'Good work',
-              'updated_at': '2026-07-30T10:00:00.000Z',
+              'updated_at': updatedAt,
             },
           ],
           'meta': {'hasMore': false},
@@ -93,12 +111,44 @@ class _SnapshotApi extends ApiClient {
             ],
           },
         ],
+      '/teacher/assessments/$_assessmentId/roster' => {
+          'data': {
+            'students': [
+              {
+                'student_id': _studentId,
+                'name': 'Ada Lovelace',
+                'admission_number': 'ADM-1',
+                'class_section_id': _sectionId,
+              },
+            ],
+            'hasMore': false,
+            'nextCursor': null,
+          },
+        },
       _ => throw StateError('Unexpected GET $path'),
     };
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
       data: data as T,
+    );
+  }
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    if (offline) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
+      );
+    }
+    final payload = Map<String, dynamic>.from(data as Map);
+    posts.add(payload);
+    marks = payload['marks_obtained'].toString();
+    updatedAt = '2026-07-30T10:05:00.000Z';
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
     );
   }
 }
@@ -175,5 +225,111 @@ void main() {
       pending.data['_base_updated_at'],
       '2026-07-30T10:00:00.000Z',
     );
+
+    final reopened = _container(
+      api: api,
+      database: database,
+      queue: queue,
+      online: false,
+    );
+    addTearDown(reopened.dispose);
+    final reopenedNotifier = reopened.read(gradeEntryProvider.notifier);
+    await reopenedNotifier.loadAssessments(_classId);
+    await reopenedNotifier.selectAssessment(_assessmentId);
+
+    final reopenedEntries = reopened.read(gradeEntryProvider).entries;
+    expect(reopenedEntries, isNotEmpty);
+    expect(reopenedEntries.single.marksObtained, 42);
+  });
+
+  test('an explicit grade authorization denial never falls back to cache',
+      () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final api = _SnapshotApi();
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final seed = _container(
+      api: api,
+      database: database,
+      queue: queue,
+      online: true,
+    );
+    await seed.read(gradeEntryProvider.notifier).loadAssessments(_classId);
+    expect(seed.read(gradeEntryProvider).assessments, isNotEmpty);
+    seed.dispose();
+
+    api.denied = true;
+    final denied = _container(
+      api: api,
+      database: database,
+      queue: queue,
+      online: true,
+    );
+    addTearDown(denied.dispose);
+    await denied.read(gradeEntryProvider.notifier).loadAssessments(_classId);
+
+    expect(denied.read(gradeEntryProvider).error, isNotNull);
+    expect(denied.read(gradeEntryProvider).assessments, isEmpty);
+  });
+
+  test(
+      '[R101 grade base preservation] an accepted base and mark survive an '
+      'offline provider restart', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final api = _SnapshotApi();
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final online = _container(
+      api: api,
+      database: database,
+      queue: queue,
+      online: true,
+    );
+    final notifier = online.read(gradeEntryProvider.notifier);
+    await notifier.loadAssessments(_classId);
+    await notifier.selectAssessment(_assessmentId);
+    notifier.updateMarks(_studentId, 41);
+
+    expect(await notifier.saveGrades(), isTrue);
+    expect(api.posts, hasLength(1));
+    expect(api.posts.single['student_id'], _studentId);
+    expect(
+      api.posts.single['_base_updated_at'],
+      '2026-07-30T10:00:00.000Z',
+    );
+    online.dispose();
+
+    api.offline = true;
+    final offline = _container(
+      api: api,
+      database: database,
+      queue: queue,
+      online: false,
+    );
+    addTearDown(offline.dispose);
+    final reopened = offline.read(gradeEntryProvider.notifier);
+    await reopened.loadAssessments(_classId);
+    await reopened.selectAssessment(_assessmentId);
+    final restored = offline.read(gradeEntryProvider).entries;
+    expect(restored, hasLength(1));
+    expect(restored.single.studentId, _studentId);
+    expect(restored.single.marksObtained, 41);
+
+    reopened.updateMarks(_studentId, 43);
+    expect(await reopened.saveGrades(), isTrue);
+    expect(queue.pending, hasLength(1));
+    expect(
+      queue.pending.single.data['_base_updated_at'],
+      '2026-07-30T10:05:00.000Z',
+    );
+    expect(queue.pending.single.data['marks_obtained'], 43);
   });
 }

@@ -17,11 +17,11 @@ import {
 export class SendInvoiceReminderDto {
   @ApiPropertyOptional({
     description: 'Delivery channel',
-    enum: ['email', 'sms', 'whatsapp', 'in_app'],
+    enum: ['email', 'sms', 'whatsapp'],
     default: 'email',
   })
   @IsOptional()
-  @IsIn(['email', 'sms', 'whatsapp', 'in_app'])
+  @IsIn(['email', 'sms', 'whatsapp'])
   channel?: string;
 
   @ApiPropertyOptional({ description: 'Reminder message body' })

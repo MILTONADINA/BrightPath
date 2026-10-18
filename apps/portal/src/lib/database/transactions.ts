@@ -17,16 +17,11 @@ export async function checkIdempotency(
   key: string,
   tenantId: string,
 ): Promise<IdempotencyResult> {
-  try {
-    const { data } = await backendApi.post<IdempotencyResult>(
-      '/finance/idempotency/check',
-      { key, tenant_id: tenantId },
-    );
-    return data;
-  } catch {
-    // If check fails, allow the transaction to proceed (fail-open for availability)
-    return { executed: false };
-  }
+  const { data } = await backendApi.post<IdempotencyResult>(
+    '/finance/idempotency/check',
+    { key, tenant_id: tenantId },
+  );
+  return data;
 }
 
 /**
@@ -37,13 +32,9 @@ export async function recordIdempotency(
   tenantId: string,
   result: unknown,
 ): Promise<void> {
-  try {
-    await backendApi.post('/finance/idempotency/record', {
-      key,
-      tenant_id: tenantId,
-      result,
-    });
-  } catch {
-    // Non-critical — the payment was already processed successfully
-  }
+  await backendApi.post('/finance/idempotency/record', {
+    key,
+    tenant_id: tenantId,
+    result,
+  });
 }

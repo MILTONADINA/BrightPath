@@ -1,10 +1,10 @@
-import 'dart:io' show SocketException;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/sync_queue.dart'
-    show SyncOperation, SyncOperationType, SyncQueueManager;
+    show SyncOperation, SyncOperationType, SyncQueueManager, SyncQueueScopedOps;
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
+import '../../../core/offline/offline_error.dart';
+import '../../../core/offline/sync_owner_scope.dart';
 import '../models/message_models.dart';
 import 'message_mappers.dart';
 
@@ -14,6 +14,7 @@ import 'message_mappers.dart';
 /// [SyncOperation] (drained via [MessageReplay], not the rejected generic
 /// `/sync/record/messages` path).
 typedef MessageOfflineEnqueue = Future<void> Function({
+  required SyncOwnerScope owner,
   required String conversationId,
   required String content,
   required String clientMessageId,
@@ -21,6 +22,10 @@ typedef MessageOfflineEnqueue = Future<void> Function({
   String? attachmentUrl,
   String? replyToId,
 });
+
+typedef MessageOfflineAcknowledge = Future<void> Function(
+  String clientMessageId,
+);
 
 /// Rebuild optimistic bubbles from durable queue entries for one authenticated
 /// conversation. Exact tenant + user + conversation fences prevent a shared
@@ -35,7 +40,13 @@ List<Message> queuedMessagesForConversation({
     return const [];
   }
   final candidates = operations.toList()
-    ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+    ..sort((a, b) {
+      final left = a.enqueueSequence;
+      final right = b.enqueueSequence;
+      if (left != null && right != null) return left.compareTo(right);
+      final byTime = a.timestamp.compareTo(b.timestamp);
+      return byTime != 0 ? byTime : a.id.compareTo(b.id);
+    });
   final messages = <String, Message>{};
   for (final operation in candidates) {
     final data = operation.data;
@@ -77,34 +88,37 @@ List<Message> queuedMessagesForConversation({
 /// the server), so the typed message can be safely queued rather than dropped.
 /// Mirrors `SyncRetryPolicy.isConnectivityError` — a real HTTP response (e.g.
 /// 400/403) is NOT offline and must keep the existing remove+rethrow path.
-bool isOfflineSendError(Object error) {
+bool isOfflineSendError(Object error) => isOfflineDioError(error);
+
+/// True when a durable send should remain queued because the server has not
+/// made a definitive client-data rejection. Connectivity failures, request
+/// timeout, throttling, and server failures are replayable; ordinary 4xx
+/// validation/authorization responses retain the existing discard path.
+bool isRetryableSendError(Object error) {
+  if (isOfflineSendError(error)) return true;
   if (error is! DioException) return false;
-  if (error.response != null) {
-    return false; // got an HTTP response → real result
-  }
-  switch (error.type) {
-    case DioExceptionType.connectionError:
-    case DioExceptionType.connectionTimeout:
-    case DioExceptionType.sendTimeout:
-    case DioExceptionType.receiveTimeout:
-      return true;
-    case DioExceptionType.unknown:
-      return error.error is SocketException;
-    default:
-      return false;
-  }
+  final status = error.response?.statusCode;
+  return status == 401 ||
+      _isReplayOwnerMismatch(error) ||
+      status == 408 ||
+      status == 429 ||
+      (status != null && status >= 500 && status <= 599);
 }
 
-/// Build a [MessageOfflineEnqueue] that stamps the queued op with [userId] so
-/// the sync drain fences it to its creator (F-008 shared-device safety —
-/// without it a second user on the device could replay this send under their
-/// own JWT and misattribute the sender).
-MessageOfflineEnqueue buildMessageOfflineEnqueue(
-  SyncQueueManager queue,
-  String Function() userId, {
-  String Function()? tenantId,
-}) {
+bool _isReplayOwnerMismatch(DioException error) {
+  if (error.response?.statusCode != 403) return false;
+  final data = error.response?.data;
+  if (data is! Map) return false;
+  final nested = data['error'];
+  final code = nested is Map ? nested['code'] : data['code'];
+  return code == 'SYNC.USER_CONTEXT.MISMATCH' ||
+      code == 'SYNC.TENANT_CONTEXT.MISMATCH';
+}
+
+/// Build an enqueue that requires the immutable owner captured at send start.
+MessageOfflineEnqueue buildMessageOfflineEnqueue(SyncQueueManager queue) {
   return ({
+    required SyncOwnerScope owner,
     required String conversationId,
     required String content,
     required String clientMessageId,
@@ -118,8 +132,8 @@ MessageOfflineEnqueue buildMessageOfflineEnqueue(
         type: SyncOperationType.create,
         table: 'messages',
         entityId: clientMessageId,
-        tenantId: tenantId?.call() ?? '',
-        userId: userId(),
+        tenantId: owner.tenantId,
+        userId: owner.userId,
         data: {
           'conversationId': conversationId,
           'content': content,
@@ -133,12 +147,18 @@ MessageOfflineEnqueue buildMessageOfflineEnqueue(
   };
 }
 
+MessageOfflineAcknowledge buildMessageOfflineAcknowledge(
+  SyncQueueManager queue,
+) =>
+    (clientMessageId) => queue.markCompleted('message_$clientMessageId');
+
 /// Provides the [MessageOfflineEnqueue] bound to the live sync queue + session
 /// user, mirroring `fileUploadServiceProvider`'s `currentUserId` stamping.
 final messageOfflineEnqueueProvider = Provider<MessageOfflineEnqueue>((ref) {
-  return buildMessageOfflineEnqueue(
-    ref.read(syncQueueProvider),
-    () => ref.read(authProvider).user?.id ?? '',
-    tenantId: () => ref.read(authProvider).tenantId ?? '',
-  );
+  return buildMessageOfflineEnqueue(ref.read(syncQueueProvider));
+});
+
+final messageOfflineAcknowledgeProvider =
+    Provider<MessageOfflineAcknowledge>((ref) {
+  return buildMessageOfflineAcknowledge(ref.read(syncQueueProvider));
 });

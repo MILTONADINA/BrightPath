@@ -6,6 +6,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 /**
  * Filters for the tenant-scoped department list.
@@ -14,7 +15,7 @@ import {
  * lets import callers resolve one department without depending on which rows
  * happen to fall inside the list endpoint's 100-row response cap.
  */
-export class DepartmentsQueryDto {
+export class DepartmentsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Organization (school) ID to scope the department lookup',
     format: 'uuid',

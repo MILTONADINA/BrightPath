@@ -9,13 +9,21 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const competencyData: { current: any[] } = { current: [] };
+const competencyState = vi.hoisted(() => ({
+  data: [] as any[], error: null as unknown, refetch: vi.fn(),
+}));
 vi.mock('@/hooks/queries/useTertiaryTVET', () => ({
-  useCompetencyUnits: () => ({ data: competencyData.current, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCompetencyUnits: () => ({ ...competencyState, isLoading: false })
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="error-state" data-retryable={typeof retry === 'function'}>error-state</button>
+  ),
 }));
 
 vi.mock('@/components/shared/EmptyState', () => ({
@@ -64,7 +72,8 @@ const statValue = (container: HTMLElement, title: string): string => {
 
 describe('CompetencySummaryPage', () => {
   beforeEach(() => {
-    competencyData.current = [];
+    competencyState.data = [];
+    competencyState.error = null;
   });
 
   it('renders without crashing', () => {
@@ -75,7 +84,7 @@ describe('CompetencySummaryPage', () => {
   it('splits units into core/elective buckets and sums total hours from the real catalogue fields', () => {
     // Rows match the real GET /tvet/competency-units shape (competency_units table):
     // unit_code, unit_title, level, is_core, total_hours. No assessment/completion state.
-    competencyData.current = [
+    competencyState.data = [
       { id: '1', unit_code: 'A1', unit_title: 'Unit A', level: 4, is_core: true, total_hours: 40 },
       { id: '2', unit_code: 'A2', unit_title: 'Unit B', level: 4, is_core: true, total_hours: 30 },
       { id: '3', unit_code: 'A3', unit_title: 'Unit C', level: 5, is_core: false, total_hours: 20 },
@@ -107,5 +116,14 @@ describe('CompetencySummaryPage', () => {
       .map((b) => b.textContent);
     expect(badgeTexts).toContain('Core');
     expect(badgeTexts).toContain('Elective');
+  });
+
+  it('renders a retryable error instead of zero competency facts when the read fails', () => {
+    competencyState.error = new Error('competencies unavailable');
+    const { getByTestId, queryByText } = wrap(<CompetencySummaryPage />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'prog-1' } });
+    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('Total Units')).toBeNull();
+    expect(queryByText('No competencies found')).toBeNull();
   });
 });

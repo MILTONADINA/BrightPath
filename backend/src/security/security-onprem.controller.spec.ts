@@ -1,13 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityOnpremController } from './security-onprem.controller';
+import { SecurityApiKeysController } from './security-api-keys.controller';
 import { SecurityOnpremService } from './security-onprem.service';
 import { SecurityApiKeysService } from './security-apikeys.service';
 import { SecuritySettingsService } from './security-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ForbiddenException, RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 
 describe('SecurityOnpremController', () => {
   let controller: SecurityOnpremController;
+  let apiController: SecurityApiKeysController;
 
   const onprem = {
     getStats: jest.fn(),
@@ -18,7 +22,6 @@ describe('SecurityOnpremController', () => {
   };
   const apiKeys = {
     listKeys: jest.fn(),
-    createKey: jest.fn(),
     revokeKey: jest.fn(),
   };
   const settings = {
@@ -28,11 +31,14 @@ describe('SecurityOnpremController', () => {
     getSessionDetails: jest.fn(),
   };
 
-  const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as any;
+  const req = {
+    user: { sub: 'u-1', tenant_id: 't-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [SecurityOnpremController],
+      controllers: [SecurityOnpremController, SecurityApiKeysController],
       providers: [
         { provide: SecurityOnpremService, useValue: onprem },
         { provide: SecurityApiKeysService, useValue: apiKeys },
@@ -46,6 +52,7 @@ describe('SecurityOnpremController', () => {
       .compile();
 
     controller = module.get(SecurityOnpremController);
+    apiController = module.get(SecurityApiKeysController);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -57,7 +64,7 @@ describe('SecurityOnpremController', () => {
   it('getStats delegates with caller sub', async () => {
     onprem.getStats.mockResolvedValue({ onSite: 1 });
     expect(await controller.getStats(req)).toEqual({ onSite: 1 });
-    expect(onprem.getStats).toHaveBeenCalledWith('u-1');
+    expect(onprem.getStats).toHaveBeenCalledWith('u-1', req.organizationScope);
   });
 
   it('getVisitors passes search and provided limit', async () => {
@@ -81,46 +88,83 @@ describe('SecurityOnpremController', () => {
   it('getGatePasses passes status', async () => {
     onprem.listGatePasses.mockResolvedValue([]);
     await controller.getGatePasses(req, { status: 'pending' });
-    expect(onprem.listGatePasses).toHaveBeenCalledWith('u-1', 'pending');
+    expect(onprem.listGatePasses).toHaveBeenCalledWith(
+      'u-1',
+      'pending',
+      req.organizationScope,
+    );
   });
 
   it('getIncidents passes provided limit', async () => {
     onprem.listIncidents.mockResolvedValue([]);
     await controller.getIncidents(req, { limit: 5 });
-    expect(onprem.listIncidents).toHaveBeenCalledWith('u-1', 5);
+    expect(onprem.listIncidents).toHaveBeenCalledWith(
+      'u-1',
+      5,
+      req.organizationScope,
+    );
   });
 
   it('getIncidents defaults limit to 30', async () => {
     onprem.listIncidents.mockResolvedValue([]);
     await controller.getIncidents(req, {});
-    expect(onprem.listIncidents).toHaveBeenCalledWith('u-1', 30);
+    expect(onprem.listIncidents).toHaveBeenCalledWith(
+      'u-1',
+      30,
+      req.organizationScope,
+    );
   });
 
   it('getApiKeys delegates', async () => {
     apiKeys.listKeys.mockResolvedValue([]);
-    await controller.getApiKeys(req);
-    expect(apiKeys.listKeys).toHaveBeenCalledWith('u-1');
+    await apiController.list(req, {});
+    expect(apiKeys.listKeys).toHaveBeenCalledWith('u-1', undefined, 50);
   });
 
-  it('createApiKey forwards the body', async () => {
-    apiKeys.createKey.mockResolvedValue({ key: {}, secret: 's' });
-    await controller.createApiKey(req, {
-      name: 'CI',
-      permissions: ['read'],
-      rate_limit: 100,
-      expires_at: '2027-01-01',
+  it('denies tenant-global API keys to a school-scoped leadership row', async () => {
+    expect(() =>
+      apiController.list(
+        {
+          ...req,
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a'],
+          },
+        },
+        {},
+      ),
+    ).toThrow(ForbiddenException);
+    expect(apiKeys.listKeys).not.toHaveBeenCalled();
+  });
+
+  it('publishes only legacy inventory and revocation (INV-CONTRACT-027)', () => {
+    const routes = Object.getOwnPropertyNames(
+      SecurityApiKeysController.prototype,
+    ).flatMap((name) => {
+      if (name === 'constructor') return [];
+      const handler =
+        SecurityApiKeysController.prototype[
+          name as keyof SecurityApiKeysController
+        ];
+      if (typeof handler !== 'function') return [];
+      const path = Reflect.getMetadata(PATH_METADATA, handler) as
+        string | undefined;
+      const method = Reflect.getMetadata(METHOD_METADATA, handler) as
+        RequestMethod | undefined;
+      return path === undefined || method === undefined
+        ? []
+        : [{ method, path }];
     });
-    expect(apiKeys.createKey).toHaveBeenCalledWith('u-1', {
-      name: 'CI',
-      permissions: ['read'],
-      rate_limit: 100,
-      expires_at: '2027-01-01',
-    });
+
+    expect(routes).toEqual([
+      { method: RequestMethod.GET, path: '/' },
+      { method: RequestMethod.DELETE, path: ':id' },
+    ]);
   });
 
   it('revokeApiKey delegates with id', async () => {
     apiKeys.revokeKey.mockResolvedValue({ success: true });
-    await controller.revokeApiKey(req, 'k-1');
+    await apiController.revoke(req, 'k-1');
     expect(apiKeys.revokeKey).toHaveBeenCalledWith('u-1', 'k-1');
   });
 
@@ -156,18 +200,25 @@ describe('SecurityOnpremController', () => {
     expect(settings.getSessionDetails).toHaveBeenCalledWith(
       'target-user',
       't-1',
+      undefined,
+      req.organizationScope,
     );
   });
 
   it('getSessionDetails defaults tenant to empty string when missing', async () => {
     settings.getSessionDetails.mockResolvedValue([]);
     await controller.getSessionDetails({ user: {} } as any, 'target-user');
-    expect(settings.getSessionDetails).toHaveBeenCalledWith('target-user', '');
+    expect(settings.getSessionDetails).toHaveBeenCalledWith(
+      'target-user',
+      '',
+      undefined,
+      undefined,
+    );
   });
 
   it('defaults sub to empty string when missing on the request', async () => {
     onprem.getStats.mockResolvedValue({});
     await controller.getStats({ user: {} } as any);
-    expect(onprem.getStats).toHaveBeenCalledWith('');
+    expect(onprem.getStats).toHaveBeenCalledWith('', undefined);
   });
 });

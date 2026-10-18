@@ -14,6 +14,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiConsumes,
+  ApiBody,
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
@@ -23,18 +24,11 @@ import {
 } from './lms-materials-create.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
-
-const WRITE_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.HOD,
-  UserRole.TEACHER,
-] as const;
+import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 
 /**
  * LmsMaterialsCreateController — create course-material metadata rows and the
@@ -51,21 +45,25 @@ export class LmsMaterialsCreateController {
 
   @Post('materials')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...WRITE_ROLES)
+  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Create a course-material metadata record' })
   @ApiResponse({ status: 201, description: 'Course material created' })
-  create(
-    @Body() dto: CreateCourseMaterialDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.service.create(req.user.sub, dto);
+  create(@Body() dto: CreateCourseMaterialDto, @Req() req: RoleScopedRequest) {
+    return this.service.create(req.user.sub, dto, req.authorizedRoleRows ?? []);
   }
 
   @Post('materials/upload')
   @HttpCode(HttpStatus.OK)
-  @Roles(...WRITE_ROLES)
+  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
   @ApiOperation({ summary: 'Upload a material file and return its URL' })
   @ApiResponse({ status: 200, description: 'File stored; URL returned' })
   uploadFile(

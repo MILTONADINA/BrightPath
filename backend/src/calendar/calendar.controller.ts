@@ -8,6 +8,7 @@ import {
   UseGuards,
   UnauthorizedException,
   ParseUUIDPipe,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -18,7 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { CalendarService, CalendarEvent } from './calendar.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -26,6 +27,8 @@ import {
   CreateCalendarEventDto,
   UpdateCalendarEventDto,
 } from './dto/calendar.dto';
+import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
+import { CALENDAR_EVENT_WRITE_ROLES } from './calendar-event-policy.roles';
 
 @ApiTags('Calendar')
 @ApiBearerAuth('supabase-jwt')
@@ -51,7 +54,7 @@ export class CalendarController {
   // ============ EVENTS ============
 
   @Post('events')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  @Roles(...CALENDAR_EVENT_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a calendar event' })
   @ApiResponse({ status: 201, description: 'Event created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -60,19 +63,31 @@ export class CalendarController {
     @CurrentUser() user: { sub: string },
   ) {
     const tenantId = await this.getTenantId(user.sub);
-    return this.calendarService.createEvent({
-      title: dto.title,
-      description: dto.description,
-      startDate: new Date(dto.startDate),
-      endDate: new Date(dto.endDate),
-      type: dto.type || 'event',
-      location: dto.location,
-      tenantId,
-      metadata: {
-        ...dto.metadata,
-        created_by: user.sub,
+    const [startDate, endDate] = await Promise.all([
+      resolveTenantCalendarDateInput(this.prisma, tenantId, dto.startDate),
+      resolveTenantCalendarDateInput(this.prisma, tenantId, dto.endDate),
+    ]);
+    return this.calendarService.createEvent(
+      {
+        title: dto.title,
+        description: dto.description,
+        startDate,
+        endDate,
+        type: dto.type || 'event',
+        location: dto.location,
+        allDay: dto.allDay,
+        meetingPlatform: dto.meetingPlatform,
+        syncToCalendar: dto.syncToCalendar,
+        reminderEnabled: dto.reminderEnabled,
+        reminderHoursBefore: dto.reminderHoursBefore,
+        tenantId,
+        metadata: {
+          ...dto.metadata,
+          created_by: user.sub,
+        },
       },
-    });
+      user.sub,
+    );
   }
 
   @Put('events/:id')
@@ -84,18 +99,34 @@ export class CalendarController {
   async updateEvent(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCalendarEventDto,
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = await this.getTenantId(user.sub);
-    // Mirror createEvent: the DTO declares startDate/endDate as @IsDateString
-    // (strings), so coerce them to real Date objects before delegating. The
-    // service's assertDateOrder calls .getTime() on these — passing raw strings
-    // surfaces an uncaught 500 when a TEACHER/HOD/ADMIN reschedules an event.
-    return this.calendarService.updateEvent(id, tenantId, {
-      ...(dto as Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>),
-      startDate: dto.startDate ? new Date(dto.startDate) : undefined,
-      endDate: dto.endDate ? new Date(dto.endDate) : undefined,
-    });
+    const tenantId = await this.getTenantId(req.user.sub);
+    const [startDate, endDate] = await Promise.all([
+      dto.startDate
+        ? resolveTenantCalendarDateInput(this.prisma, tenantId, dto.startDate)
+        : undefined,
+      dto.endDate
+        ? resolveTenantCalendarDateInput(this.prisma, tenantId, dto.endDate)
+        : undefined,
+    ]);
+    return this.calendarService.updateEvent(
+      id,
+      tenantId,
+      {
+        ...(dto as Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>),
+        startDate,
+        endDate,
+      },
+      {
+        userId: req.user.sub,
+        roles: req.authorizedRoles ?? req.userRoles ?? [],
+        organizationScope: req.organizationScope ?? {
+          tenantWide: false,
+          organizationIds: [],
+        },
+      },
+    );
   }
 
   @Delete('events/:id')
@@ -105,10 +136,14 @@ export class CalendarController {
   @ApiResponse({ status: 200, description: 'Event deleted' })
   async deleteEvent(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = await this.getTenantId(user.sub);
-    await this.calendarService.deleteEvent(id, tenantId);
+    const tenantId = await this.getTenantId(req.user.sub);
+    await this.calendarService.deleteEvent(
+      id,
+      tenantId,
+      req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+    );
     return { success: true };
   }
 }

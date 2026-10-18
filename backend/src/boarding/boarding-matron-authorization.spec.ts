@@ -1,0 +1,28 @@
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { BoardingAllocationsController } from './boarding-allocations.controller';
+import { BoardingExeatMessController } from './boarding-exeat-mess.controller';
+import { BoardingMessController } from './boarding-mess.controller';
+import { BoardingController } from './boarding.controller';
+
+describe('canonical matron welfare authorization profile', () => {
+  const dashboardHandlers = [
+    BoardingMessController.prototype.getStats,
+    BoardingController.prototype.findAllDormitories,
+    BoardingAllocationsController.prototype.findAllocations,
+    BoardingExeatMessController.prototype.createExeat,
+    BoardingExeatMessController.prototype.findExeats,
+    BoardingExeatMessController.prototype.rejectExeat,
+    BoardingExeatMessController.prototype.recordExeatReturn,
+  ];
+
+  it('grants MATRON every dashboard API while preserving admin and denying unrelated support', () => {
+    expect(dashboardHandlers).not.toHaveLength(0);
+    for (const handler of dashboardHandlers) {
+      const roles: string[] = Reflect.getMetadata(ROLES_KEY, handler) ?? [];
+      expect(roles).not.toHaveLength(0);
+      expect(roles).toContain(UserRole.MATRON);
+      expect(roles).toContain(UserRole.ADMIN);
+      expect(roles).not.toContain(UserRole.COOK);
+    }
+  });
+});

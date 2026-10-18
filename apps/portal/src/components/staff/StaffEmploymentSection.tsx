@@ -1,21 +1,16 @@
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Box } from "@mui/material";
-import { STAFF_ROLE_OPTIONS } from "@/lib/constants/roles";
+} from '@/components/ui/select';
+import { Box } from '@mui/material';
+import { STAFF_ROLE_OPTIONS } from '@/lib/constants/roles';
 
-export type StaffEmploymentType =
-  | "full_time"
-  | "part_time"
-  | "contract"
-  | "intern"
-  | "consultant";
+export type StaffEmploymentType = 'full_time' | 'part_time' | 'contract' | 'intern' | 'consultant';
 
 interface EmploymentFormData {
   employee_id: string;
@@ -31,14 +26,23 @@ interface StaffEmploymentSectionProps {
   formData: EmploymentFormData;
   onChange: (patch: Partial<EmploymentFormData>) => void;
   departments: unknown[] | undefined;
-  mode?: "create" | "edit";
+  mode?: 'create' | 'edit';
+  currencyCode?: string;
 }
 
-export function StaffEmploymentSection({ formData, onChange, departments, mode = "create" }: StaffEmploymentSectionProps) {
+export function StaffEmploymentSection({
+  formData,
+  onChange,
+  departments,
+  mode = 'create',
+  currencyCode,
+}: StaffEmploymentSectionProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Employment Information</Box>
-      {mode === "create" && (
+      <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
+        Employment Information
+      </Box>
+      {mode === 'create' && (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="employee_id">Employee ID *</Label>
@@ -51,10 +55,7 @@ export function StaffEmploymentSection({ formData, onChange, departments, mode =
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="role">Role *</Label>
-            <Select
-              value={formData.role}
-              onValueChange={(value) => onChange({ role: value })}
-            >
+            <Select value={formData.role} onValueChange={(value) => onChange({ role: value })}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -145,8 +146,12 @@ export function StaffEmploymentSection({ formData, onChange, departments, mode =
                 departments?.map((dept: unknown) => (
                   <SelectItem key={(dept as { id: string }).id} value={(dept as { id: string }).id}>
                     <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                      <Box component="span" sx={{ fontWeight: 500 }}>{(dept as { name: string }).name}</Box>
-                      <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{(dept as { code: string }).code}</Box>
+                      <Box component="span" sx={{ fontWeight: 500 }}>
+                        {(dept as { name: string }).name}
+                      </Box>
+                      <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                        {(dept as { code: string }).code}
+                      </Box>
                     </Box>
                   </SelectItem>
                 ))
@@ -155,8 +160,8 @@ export function StaffEmploymentSection({ formData, onChange, departments, mode =
           </Select>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             {departments?.length === 0
-              ? "Create departments from the Staff page to organize staff members"
-              : "Assign staff to a department for better organization"}
+              ? 'Create departments from the Staff page to organize staff members'
+              : 'Assign staff to a department for better organization'}
           </Box>
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -170,17 +175,28 @@ export function StaffEmploymentSection({ formData, onChange, departments, mode =
           />
         </Box>
       </Box>
-      {mode === "edit" && (
+      {mode === 'edit' && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="salary">Salary (KES)</Label>
+          <Label htmlFor="salary">
+            {currencyCode ? `Salary (${currencyCode})` : 'Salary currency unavailable'}
+          </Label>
           <Input
             id="salary"
-            type="number"
-            min="0"
-            step="0.01"
+            type="text"
+            inputMode="decimal"
+            placeholder="0.00"
             value={formData.salary}
             onChange={(e) => onChange({ salary: e.target.value })}
+            disabled={!currencyCode}
+            aria-describedby="salary-format"
           />
+          <Box
+            id="salary-format"
+            component="p"
+            sx={{ fontSize: '0.75rem', color: 'text.secondary' }}
+          >
+            Enter a non-negative amount with exactly two decimal places.
+          </Box>
         </Box>
       )}
     </Box>

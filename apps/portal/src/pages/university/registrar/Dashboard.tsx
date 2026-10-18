@@ -9,33 +9,53 @@ import SchoolIcon from "@mui/icons-material/School";
 import SearchIcon from "@mui/icons-material/Search";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { useRegistrarStats, useRecentStudents, useTranscriptRequests, type Student, type TranscriptRequest } from "@/hooks/useUniversity";
+import { useRegistrarStats, useRecentStudents, useTranscriptRequests, type TranscriptRequest } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { format } from "date-fns";
+import { RecentStudentsCard } from "./RecentStudentsCard";
 
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function RegistrarDashboard() {
 
-  const { tenantId, } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const [activeTab, setActiveTab] = useState("students");
   const [searchTerm, setSearchTerm] = useState("");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading, } = useRegistrarStats(tenantId);
-  const { data: recentStudents, isLoading: studentsLoading } = useRecentStudents(tenantId);
-  const { data: transcriptRequests, } = useTranscriptRequests(tenantId);
+  const statsQuery = useRegistrarStats(tenantId);
+  const studentsQuery = useRecentStudents(tenantId);
+  const transcriptsQuery = useTranscriptRequests(tenantId);
+  const { data: stats } = statsQuery;
+  const { data: recentStudents } = studentsQuery;
+  const { data: transcriptRequests } = transcriptsQuery;
 
   const statCards = [
     { label: "Total Students", value: stats?.totalStudents || 0, icon: PeopleIcon, color: "#2563eb" },
     { label: "Active Students", value: stats?.activeEnrollments || 0, icon: SchoolIcon, color: "#16a34a" },
-    { label: "Pending Admissions", value: stats?.pendingApplications || 0, icon: PersonAddIcon, color: "#ea580c" },
+    { label: "Pending Admissions", value: stats?.pendingApplications ?? "Unavailable", icon: PersonAddIcon, color: "#ea580c" },
     { label: "Transcript Requests", value: stats?.transcriptRequests || 0, icon: DescriptionIcon, color: "#9333ea" },
   ];
+
+  const dashboardError = statsQuery.error || studentsQuery.error || transcriptsQuery.error;
+  if (statsQuery.isLoading || studentsQuery.isLoading || transcriptsQuery.isLoading) {
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
+  }
+  if (dashboardError) {
+    return <ErrorState error={dashboardError} title="Failed to load registrar dashboard" retry={() => {
+      void Promise.all([statsQuery.refetch(), studentsQuery.refetch(), transcriptsQuery.refetch()]);
+    }} />;
+  }
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -69,7 +89,7 @@ export default function RegistrarDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {isLoading ? "..." : stat.value.toLocaleString()}
+                {stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -107,66 +127,11 @@ export default function RegistrarDashboard() {
             </CardContent>
           </Card>
 
-          {/* Student List */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Students</CardTitle>
-              <CardDescription>Latest student records</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {studentsLoading ? (
-                <p>Loading students...</p>
-              ) : recentStudents && recentStudents.length > 0 ? (
-                <Box sx={{ overflowX: 'auto' }}>
-                  <table sx={{ width: '100%' }}>
-                    <thead>
-                      <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Name</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Admission No.</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Registered</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recentStudents.map((student: Student) => (
-                        <tr key={student.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
-                          <td sx={{ py: 1, px: 2, fontWeight: 500 }}>
-                            {student.first_name} {student.last_name}
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>{student.admission_number}</td>
-                          <td sx={{ py: 1, px: 2 }}>
-                            <Badge
-                              variant={
-                                student.status === "active"
-                                  ? "default"
-                                  : student.status === "pending"
-                                  ? "secondary"
-                                  : "outline"
-                              }
-                            >
-                              {student.status}
-                            </Badge>
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>
-                            {format(new Date(student.created_at), "PP")}
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>
-                            <Button variant="ghost" size="sm" disabled title="Student details coming soon" aria-label="View student (coming soon)">View</Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </Box>
-              ) : (
-                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                  <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
-                  <p>No students found</p>
-                </Box>
-              )}
-            </CardContent>
-          </Card>
+          {/* Student List. `searchTerm` used to be captured into state and then
+              used by nothing at all — the Input above looked operable but the
+              list below rendered the raw query result unfiltered. The card owns
+              the filtering and the "no match" copy now; see RecentStudentsCard. */}
+          <RecentStudentsCard students={recentStudents} searchTerm={searchTerm} />
         </TabsContent>
 
         <TabsContent value="admissions">

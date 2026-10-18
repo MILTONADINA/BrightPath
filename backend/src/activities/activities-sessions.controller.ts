@@ -23,6 +23,7 @@ import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import {
   CreateSessionDto,
   UpdateSessionDto,
@@ -39,7 +40,7 @@ export class ActivitiesSessionsController {
   constructor(private readonly activitiesService: ActivitiesService) {}
 
   @Post(':activityId/sessions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Create a session for an activity' })
   @ApiParam({ name: 'activityId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Session created' })
@@ -60,7 +61,7 @@ export class ActivitiesSessionsController {
   }
 
   @Get('sessions/list')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT)
   @ApiOperation({ summary: 'List activity sessions with optional filters' })
   @ApiResponse({ status: 200, description: 'List of sessions' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -71,11 +72,13 @@ export class ActivitiesSessionsController {
       fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
       toDate: query.toDate ? new Date(query.toDate) : undefined,
       upcoming: query.upcoming === 'true',
+      page: query.page ?? 1,
+      limit: query.limit ?? 25,
     });
   }
 
   @Patch('sessions/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Update a session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Session updated' })
@@ -92,7 +95,7 @@ export class ActivitiesSessionsController {
   }
 
   @Post('sessions/:id/cancel')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Cancel a session with reason' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Session cancelled' })
@@ -109,7 +112,7 @@ export class ActivitiesSessionsController {
   }
 
   @Post('sessions/:id/attendance')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Record attendance for a session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Attendance recorded' })

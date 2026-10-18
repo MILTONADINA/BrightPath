@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import {
+  type UniversityAuthorizationContext,
+  universityOrganizationWhere,
+} from './university-authorization-context.helper';
 
 /**
  * UniversityRegistrarDashboardService — registrar / student-records reporting.
@@ -11,11 +15,13 @@ import { ENROLLED_STATUSES } from '../students/enrollment-status';
 export class UniversityRegistrarDashboardService {
   constructor(private prisma: PrismaService) {}
 
-  async getRegistrarStats(tenantId: string) {
+  async getRegistrarStats(context: UniversityAuthorizationContext) {
+    const { tenantId } = context;
+    const organization = universityOrganizationWhere(context);
     const [totalStudents, activeEnrollments, transcriptRequests] =
       await Promise.all([
         this.prisma.students.count({
-          where: { tenant_id: tenantId, deleted_at: null },
+          where: { tenant_id: tenantId, deleted_at: null, ...organization },
         }),
         this.prisma.student_enrollments.count({
           // R46-02: tenant-scope the active-enrollment count. Without tenant_id
@@ -29,23 +35,41 @@ export class UniversityRegistrarDashboardService {
             tenant_id: tenantId,
             deleted_at: null,
             status: { in: ENROLLED_STATUSES },
+            students: {
+              tenant_id: tenantId,
+              deleted_at: null,
+              ...organization,
+            },
           },
         }),
         this.prisma.transcript_requests.count({
-          where: { tenant_id: tenantId, status: 'pending' },
+          where: {
+            tenant_id: tenantId,
+            status: 'pending',
+            students: { tenant_id: tenantId, ...organization },
+          },
         }),
       ]);
     return {
       totalStudents,
       activeEnrollments: activeEnrollments || 0,
-      pendingApplications: 0,
+      // No inbound university-admissions entity exists in the current domain.
+      // `university_applications` records this tenant's own secondary students
+      // applying OUT to external universities, so counting it here would be a
+      // category error. Preserve the key but say the KPI is unavailable.
+      pendingApplications: null,
       transcriptRequests,
     };
   }
 
-  async getRecentStudents(tenantId: string) {
+  async getRecentStudents(context: UniversityAuthorizationContext) {
+    const { tenantId } = context;
     const students = await this.prisma.students.findMany({
-      where: { tenant_id: tenantId, deleted_at: null },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...universityOrganizationWhere(context),
+      },
       orderBy: { created_at: 'desc' },
       take: 10,
       select: {
@@ -67,9 +91,16 @@ export class UniversityRegistrarDashboardService {
     }));
   }
 
-  async getTranscriptRequests(tenantId: string) {
+  async getTranscriptRequests(context: UniversityAuthorizationContext) {
+    const { tenantId } = context;
     return this.prisma.transcript_requests.findMany({
-      where: { tenant_id: tenantId },
+      where: {
+        tenant_id: tenantId,
+        students: {
+          tenant_id: tenantId,
+          ...universityOrganizationWhere(context),
+        },
+      },
       include: {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },

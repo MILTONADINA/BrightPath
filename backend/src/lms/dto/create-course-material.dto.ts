@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -88,18 +89,27 @@ export class CreateCourseMaterialDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  // INV-CONTRACT-007 / INV-VERIFY-013: the destination is BigInt, but this DTO
+  // is a JS number; reject integers that cannot be represented exactly before
+  // BigInt(dto.file_size_bytes) persists a rounded value.
+  @Max(9_007_199_254_740_991)
   file_size_bytes?: number;
 
   @ApiPropertyOptional({ minimum: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
+  // INV-CONTRACT-007 / INV-VERIFY-013: duration_seconds is int4. The one-year
+  // ceiling is well inside the column and makes an overflow a DTO 400.
+  @Max(31_536_000)
   duration_seconds?: number;
 
   @ApiPropertyOptional({ minimum: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
+  // course_materials.display_order is int4; keep ordering input bounded.
+  @Max(100_000)
   display_order?: number;
 
   /** Accepted for wire compatibility; IGNORED — resolved from the tenant. */

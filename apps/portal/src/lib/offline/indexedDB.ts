@@ -19,7 +19,7 @@
  *   - src/lib/offlineMode.ts → connectivity state + useIsOnline() React hook (kept in lib/)
  */
 
-import { openDB, DBSchema, IDBPDatabase } from 'idb';
+import { openDB, DBSchema, IDBPDatabase, type StoreNames } from 'idb';
 
 // Database schema
 interface BrightPathDB extends DBSchema {
@@ -155,7 +155,7 @@ export class OfflineCache {
     /**
      * Save entity to cache
      */
-    static async save<T extends keyof BrightPathDB>(
+    static async save<T extends StoreNames<BrightPathDB>>(
         storeName: T,
         data: BrightPathDB[T]['value']
     ): Promise<void> {
@@ -166,7 +166,7 @@ export class OfflineCache {
     /**
      * Save multiple entities
      */
-    static async saveMany<T extends keyof BrightPathDB>(
+    static async saveMany<T extends StoreNames<BrightPathDB>>(
         storeName: T,
         items: BrightPathDB[T]['value'][]
     ): Promise<void> {
@@ -179,7 +179,7 @@ export class OfflineCache {
     /**
      * Get entity from cache
      */
-    static async get<T extends keyof BrightPathDB>(
+    static async get<T extends StoreNames<BrightPathDB>>(
         storeName: T,
         id: string
     ): Promise<BrightPathDB[T]['value'] | undefined> {
@@ -190,7 +190,7 @@ export class OfflineCache {
     /**
      * Get all entities from cache
      */
-    static async getAll<T extends keyof BrightPathDB>(
+    static async getAll<T extends StoreNames<BrightPathDB>>(
         storeName: T
     ): Promise<BrightPathDB[T]['value'][]> {
         const db = await getDB();
@@ -200,7 +200,7 @@ export class OfflineCache {
     /**
      * Delete entity from cache
      */
-    static async delete<T extends keyof BrightPathDB>(
+    static async delete<T extends StoreNames<BrightPathDB>>(
         storeName: T,
         id: string
     ): Promise<void> {
@@ -211,7 +211,7 @@ export class OfflineCache {
     /**
      * Clear entire store
      */
-    static async clear<T extends keyof BrightPathDB>(
+    static async clear<T extends StoreNames<BrightPathDB>>(
         storeName: T
     ): Promise<void> {
         const db = await getDB();
@@ -249,7 +249,7 @@ export class MetadataStore {
      */
     static async getLastSync(table: string): Promise<number | null> {
         const value = await this.get(`last_sync_${table}`);
-        return value || null;
+        return typeof value === 'number' && Number.isFinite(value) ? value : null;
     }
 
     /**

@@ -1,12 +1,17 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({
-      data: {
+    get: vi.fn().mockImplementation((url: string) => Promise.resolve({
+      data: url === '/organization/onboarding-status' ? {
+        items: [{ tenant_id: 't1', tenant_name: 'School A', created_at: '2026-01-01T00:00:00.000Z', completion_percent: 50, status: 'in_progress', last_activity_at: '2026-01-02T00:00:00.000Z', completed_steps: ['0'], total_steps: 11 }],
+        total: 137,
+        hasMore: true,
+        nextCursor: 't1',
+      } : {
         totalSchools: 3,
         totalStudents: 450,
         totalStaff: 55,
@@ -16,7 +21,7 @@ vi.mock('@/lib/backend-api', () => ({
           { id: 's2', name: 'School B', student_count: 200, staff_count: 22, status: 'active' },
         ],
       },
-    }),
+    })),
     post: vi.fn().mockResolvedValue({ data: {} }),
     patch: vi.fn().mockResolvedValue({}),
     delete: vi.fn().mockResolvedValue({}),
@@ -91,6 +96,17 @@ describe('useTenantOnboardingStatus', () => {
     renderHook(() => useTenantOnboardingStatus(), { wrapper });
     await vi.waitFor(() => {
       expect(backendApi.get).toHaveBeenCalledWith('/organization/onboarding-status');
+    });
+  });
+
+  it('returns the canonical cursor-page contract (INV-CONTRACT-004)', async () => {
+    const { result } = renderHook(() => useTenantOnboardingStatus(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toMatchObject({
+      total: 137,
+      hasMore: true,
+      nextCursor: 't1',
+      items: [expect.objectContaining({ completed_steps: ['0'], total_steps: 11 })],
     });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,12 +9,13 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const broadcastState = vi.hoisted(() => ({ logs: [] as any[] }));
 vi.mock('@/hooks/useBroadcastLogs', () => ({
-  useBroadcastLogs: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useBroadcastLogs: () => ({ logs: broadcastState.logs, isLoading: false, error: null })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -61,5 +62,19 @@ describe('BroadcastLogsDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<BroadcastLogsDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('labels aggregates as the capped 50-broadcast window (INV-TRUTH-004)', () => {
+    broadcastState.logs = [{
+      id: 'b1', subject: 'Update', broadcast_type: 'single_tenant', channels: ['sms'],
+      recipient_count: 10, sent_count: 8, delivered_count: 7, failed_count: 1,
+      created_at: '2026-01-01T00:00:00.000Z',
+    }];
+    wrap(<BroadcastLogsDashboard />);
+    expect(screen.getByText('Broadcasts loaded (50 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('Sent (50 most recent broadcasts)')).toBeInTheDocument();
+    expect(screen.getByText('Delivered (50 most recent broadcasts)')).toBeInTheDocument();
+    expect(screen.getByText('Failed (50 most recent broadcasts)')).toBeInTheDocument();
+    expect(screen.getByText('Showing 1 rows from 1 loaded broadcasts (50 maximum)')).toBeInTheDocument();
   });
 });

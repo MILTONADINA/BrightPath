@@ -1,39 +1,46 @@
 /**
  * Authentication Flow (audited 2026-03-28)
  *
- * 1. User submits email/username + password on /auth page
- * 2. If username, resolves to email via backendApi.get('/auth/resolve-username/:username')
- * 3. Calls supabase.auth.signInWithPassword({ email, password })
- * 4. Supabase returns a Session (JWT stored in Supabase's own managed storage —
+ * 1. User submits email + password on /auth page
+ * 2. Calls supabase.auth.signInWithPassword({ email, password })
+ * 3. Supabase returns a Session (JWT stored in Supabase's own managed storage —
  *    NOT raw localStorage. Supabase JS SDK handles token persistence internally.)
- * 5. onAuthStateChange fires → fetchUserData(userId) called
- * 6. fetchUserData calls backendApi.get('/users/me/profile') and backendApi.get('/auth/roles')
+ * 4. onAuthStateChange fires → fetchUserData(userId) called
+ * 5. fetchUserData calls backendApi.get('/users/me/profile') and backendApi.get('/auth/roles')
  *    — both use the JWT (no userId in URL); interceptor attaches token automatically
- * 7. On 401 response, backend-api-client.ts refreshes the session via
+ * 6. On 401 response, backend-api-client.ts refreshes the session via
  *    supabase.auth.refreshSession() and retries the request once
- * 8. Profile + roles are set in React state, isLoading becomes false
- * 9. ProtectedRoute renders the dashboard
+ * 7. Profile + roles are set in React state, isLoading becomes false
+ * 8. ProtectedRoute renders the dashboard
  */
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
+  Fragment,
   ReactNode,
 } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
 import { useNavigate } from "react-router-dom";
 
 import type { Profile, UserRole, TenantSetupData, AuthContextType } from "./auth-types";
-import { checkHasRole, checkHasAnyRole, checkHasPermission, getRoleHierarchyLevel } from "./auth-utils";
+import { checkHasRole, checkHasAnyRole, checkHasPermission } from "./auth-utils";
 import { useProfileManager } from "./useProfileManager";
+import { clearRolesCache } from "./useProfileManager.roles";
 import { useSessionManager } from "./useSessionManager";
 import { signUpUser, signInUser, signOutUser } from "./auth-helpers";
 import { trackEvent } from "@/lib/posthog";
+import {
+  clearFinanceAuthorityQueries,
+  FINANCE_AUTHORITY_CHANGED_EVENT,
+} from "@/lib/finance-authority-cache";
 
 // Re-export types for consumers that import from AuthContext
 export type { Profile, UserRole, TenantSetupData, AuthContextType };
@@ -46,6 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [authorityEpoch, setAuthorityEpoch] = useState(0);
+  const authorityVersionRef = useRef<string | null>(null);
 
   // useNavigate is safe here because AuthProvider is rendered inside BrowserRouter in App.tsx
   // This is guaranteed by the component tree: BrowserRouter > ErrorBoundary > AuthProvider
@@ -54,12 +63,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // AuthProvider is rendered inside QueryClientProvider (App.tsx), so the
   // app-wide query cache is reachable here for the logout flush below.
   const queryClient = useQueryClient();
+  const transitionAuthority = useCallback(() => {
+    clearFinanceAuthorityQueries(queryClient);
+    setAuthorityEpoch((epoch) => epoch + 1);
+  }, [queryClient]);
 
   // Rate limiter for login attempts: 5 attempts per 15 minutes
   const loginRateLimiter = new RateLimiter("login", 5, 15 * 60 * 1000);
 
   // Profile + roles fetching (extracted)
-  const { fetchUserData, invalidateUserDataRequests } = useProfileManager({
+  const {
+    fetchUserData: loadUserData,
+    invalidateUserDataRequests,
+  } = useProfileManager({
     user,
     setProfile,
     setRoles,
@@ -68,6 +84,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading,
     navigate,
   });
+  const fetchUserData = useCallback(
+    async (...args: Parameters<typeof loadUserData>) => {
+      // `/auth/roles` exposes names, not authorizedRoleRows organization ids.
+      // Evict before every refresh so a same-role reassignment cannot reuse a
+      // still-fresh finance snapshot produced under the old server scope.
+      transitionAuthority();
+      const result = await loadUserData(...args);
+      if (result) authorityVersionRef.current = result.authorityVersion;
+      return result;
+    },
+    [loadUserData, transitionAuthority],
+  );
+  const loadSessionUserData = useCallback(
+    async (...args: Parameters<typeof loadUserData>) => {
+      const previousVersion = authorityVersionRef.current;
+      const options = args[3];
+      const result = await loadUserData(args[0], args[1], args[2], {
+        ...options,
+        beforeAuthorityCommit: (nextVersion) => {
+          authorityVersionRef.current = nextVersion;
+          if (
+            options?.compareAuthority &&
+            (!previousVersion ||
+              !nextVersion ||
+              previousVersion !== nextVersion)
+          ) {
+            transitionAuthority();
+          }
+        },
+      });
+      if (!result) return undefined;
+      return result;
+    },
+    [loadUserData, transitionAuthority],
+  );
+  const resetAuthorityVersion = useCallback(() => {
+    authorityVersionRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener(FINANCE_AUTHORITY_CHANGED_EVENT, transitionAuthority);
+    return () =>
+      window.removeEventListener(
+        FINANCE_AUTHORITY_CHANGED_EVENT,
+        transitionAuthority,
+      );
+  }, [transitionAuthority]);
 
   // Session lifecycle management (extracted)
   const { createSafetyTimeout } = useSessionManager({
@@ -77,7 +140,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRoles,
     setIsLoading,
     invalidateUserData: invalidateUserDataRequests,
-    fetchUserData,
+    resetAuthorityVersion,
+    transitionAuthority,
+    // Session events classify credential refresh vs authority refresh before
+    // loading. Explicit refreshUserData still uses the wrapper above.
+    fetchUserData: loadSessionUserData,
   });
 
   // Safety timeout to prevent infinite loading
@@ -116,12 +183,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setProfile(null);
     setRoles([]);
+    resetAuthorityVersion();
     navigate("/", { replace: true });
   };
 
   const refreshToken = async () => {
     try {
-      await supabase.auth.refreshSession();
+      const { error } = await supabase.auth.refreshSession();
+      if (error) throw error;
     } catch (error) {
       prodConsole.error("Error refreshing token:", error);
       await signOut();
@@ -133,11 +202,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let userId = user?.id;
 
     if (!userId) {
-      const { data: sessionData } = await supabase.auth.getSession();
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
       userId = sessionData?.session?.user?.id;
     }
 
     if (userId) {
+      // An explicit refresh must bypass a previously successful cache so role
+      // changes and recovery after a transient roles outage are observable now.
+      clearRolesCache(userId);
       setIsLoading(true);
       await fetchUserData(userId);
     }
@@ -147,7 +220,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hasRole = (role: string) => checkHasRole(roles, role);
   const hasAnyRole = (roleList: string[]) => checkHasAnyRole(roles, roleList);
   const hasPermission = (permission: string) => checkHasPermission(roles, permission);
-  const getRoleHierarchy = () => getRoleHierarchyLevel(roles);
   const getCurrentTenantId = () => profile?.tenant_id ?? null;
   // Prefer the canonical organization_id; fall back to school_id during
   // the Q-3 transition window (backend dual-writes both columns).
@@ -172,14 +244,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     hasRole,
     hasAnyRole,
     hasPermission,
-    getRoleHierarchy,
     getCurrentTenantId,
     getCurrentSchoolId,
     getCurrentOrganizationId,
     getCurrentUserRoles,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      <Fragment key={authorityEpoch}>{children}</Fragment>
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

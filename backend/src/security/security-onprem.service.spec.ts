@@ -13,6 +13,7 @@ const mockResolveTz = resolveTenantTimezone as jest.Mock;
 describe('SecurityOnpremService', () => {
   let service: SecurityOnpremService;
   let prisma: any;
+  const SCOPE = { tenantWide: true, organizationIds: [] };
 
   const visitorRow = {
     id: 'v-1',
@@ -39,6 +40,7 @@ describe('SecurityOnpremService', () => {
         {
           provide: PrismaService,
           useValue: {
+            $queryRaw: jest.fn(),
             profiles: { findUnique: jest.fn() },
             visitor_logs: { count: jest.fn(), findMany: jest.fn() },
             gate_passes: { count: jest.fn(), findMany: jest.fn() },
@@ -62,7 +64,7 @@ describe('SecurityOnpremService', () => {
   describe('getStats', () => {
     it('returns zeros when caller has no tenant', async () => {
       noTenant();
-      expect(await service.getStats('u-1')).toEqual({
+      expect(await service.getStats('u-1', SCOPE)).toEqual({
         todayCheckIns: 0,
         onSite: 0,
         pendingPasses: 0,
@@ -71,7 +73,7 @@ describe('SecurityOnpremService', () => {
     });
 
     it('returns zeros when userId is empty (no profile lookup)', async () => {
-      const result = await service.getStats('');
+      const result = await service.getStats('', SCOPE);
       expect(result.onSite).toBe(0);
       expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     });
@@ -82,8 +84,8 @@ describe('SecurityOnpremService', () => {
         .mockResolvedValueOnce(3) // todayCheckIns
         .mockResolvedValueOnce(2); // onSite
       prisma.gate_passes.count.mockResolvedValue(1);
-      prisma.security_incidents.count.mockResolvedValue(4);
-      expect(await service.getStats('u-1')).toEqual({
+      prisma.$queryRaw.mockResolvedValue([{ total: 4n }]);
+      expect(await service.getStats('u-1', SCOPE)).toEqual({
         todayCheckIns: 3,
         onSite: 2,
         pendingPasses: 1,
@@ -98,14 +100,12 @@ describe('SecurityOnpremService', () => {
       withTenant();
       prisma.visitor_logs.count.mockResolvedValue(0);
       prisma.gate_passes.count.mockResolvedValue(0);
-      prisma.security_incidents.count.mockResolvedValue(2);
-      await service.getStats('u-1');
-      expect(prisma.security_incidents.count).toHaveBeenCalledWith({
-        where: {
-          tenant_id: 't-1',
-          status: { notIn: ['resolved', 'closed'] },
-        },
-      });
+      prisma.$queryRaw.mockResolvedValue([{ total: 2n }]);
+      await service.getStats('u-1', SCOPE);
+      const query = prisma.$queryRaw.mock.calls[0][0];
+      expect(query.strings.join('?')).toContain(
+        "incident.status NOT IN ('resolved', 'closed')",
+      );
     });
 
     // R75: today's check-in boundary must be the tenant-LOCAL midnight as a UTC
@@ -117,8 +117,8 @@ describe('SecurityOnpremService', () => {
       mockResolveTz.mockResolvedValue('Africa/Nairobi'); // UTC+3
       prisma.visitor_logs.count.mockResolvedValue(0);
       prisma.gate_passes.count.mockResolvedValue(0);
-      prisma.security_incidents.count.mockResolvedValue(0);
-      await service.getStats('u-1');
+      prisma.$queryRaw.mockResolvedValue([{ total: 0n }]);
+      await service.getStats('u-1', SCOPE);
       const todayCheckInsArg = prisma.visitor_logs.count.mock.calls[0][0];
       expect(todayCheckInsArg.where.check_in_time.gte.toISOString()).toBe(
         '2026-06-14T21:00:00.000Z',
@@ -192,38 +192,36 @@ describe('SecurityOnpremService', () => {
 
     it('filters by status when provided', async () => {
       withTenant();
-      prisma.gate_passes.findMany.mockResolvedValue([{ id: 'gp-1' }]);
-      await service.listGatePasses('u-1', 'pending');
-      expect(prisma.gate_passes.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { tenant_id: 't-1', status: 'pending' },
-        }),
-      );
+      prisma.$queryRaw.mockResolvedValue([{ id: 'gp-1' }]);
+      await service.listGatePasses('u-1', 'pending', SCOPE);
+      const query = prisma.$queryRaw.mock.calls[0][0];
+      expect(query.strings.join('?')).toContain('gp.status = ?');
+      expect(query.values).toEqual(expect.arrayContaining(['t-1', 'pending']));
     });
 
     it('omits status filter when not provided', async () => {
       withTenant();
-      prisma.gate_passes.findMany.mockResolvedValue([]);
-      await service.listGatePasses('u-1');
-      expect(prisma.gate_passes.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 't-1' } }),
-      );
+      prisma.$queryRaw.mockResolvedValue([]);
+      await service.listGatePasses('u-1', undefined, SCOPE);
+      const query = prisma.$queryRaw.mock.calls[0][0];
+      expect(query.strings.join('?')).not.toContain('gp.status = ?');
+      expect(query.values).toContain('t-1');
     });
   });
 
   describe('listIncidents', () => {
     it('returns [] without a tenant', async () => {
       noTenant();
-      expect(await service.listIncidents('u-1')).toEqual([]);
+      expect(await service.listIncidents('u-1', 30, SCOPE)).toEqual([]);
     });
 
     it('returns incidents with the default limit', async () => {
       withTenant();
-      prisma.security_incidents.findMany.mockResolvedValue([{ id: 'si-1' }]);
-      const result = await service.listIncidents('u-1');
-      expect(prisma.security_incidents.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 't-1' }, take: 30 }),
-      );
+      prisma.$queryRaw.mockResolvedValue([{ id: 'si-1' }]);
+      const result = await service.listIncidents('u-1', 30, SCOPE);
+      const query = prisma.$queryRaw.mock.calls[0][0];
+      expect(query.strings.join('?')).toContain('LIMIT ?');
+      expect(query.values).toContain(30);
       expect(result).toHaveLength(1);
     });
   });

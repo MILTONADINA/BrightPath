@@ -30,21 +30,14 @@ export default function ChurnAnalysisDashboard() {
 
     const activeSubscriptions = subscriptions?.filter(s => s.status === "active").length || 0;
     const cancelledSubscriptions = subscriptions?.filter(s => s.status === "cancelled").length || 0;
-    const trialSubscriptions = subscriptions?.filter(s => s.status === "trial").length || 0;
-
       // Calculate churn rate (cancelled / total active at start of period)
       const churnRate = totalTenants > 0 ? ((cancelledSubscriptions / totalTenants) * 100).toFixed(1) : "0";
 
-      // Trial conversion rate
-      const trialConversionRate = trialSubscriptions > 0
-        ? (((activeSubscriptions) / (activeSubscriptions + trialSubscriptions)) * 100).toFixed(1)
-        : "0";
-
       // Monthly trend — REAL, derived by bucketing the fetched plan instances by
-      // start_date (signups / conversions) and end_date (churn). No simulation.
+      // start_date (plan starts) and end_date (churn). No simulation.
       const monthBuckets = Array.from({ length: 6 }, (_, i) => {
         const date = subMonths(new Date(), 5 - i);
-        return { date, month: format(date, "MMM"), newSignups: 0, conversions: 0, churned: 0 };
+        return { date, month: format(date, "MMM"), newSignups: 0, activeStarts: 0, churned: 0 };
       });
       const bucketFor = (iso?: string) => {
         if (!iso) return undefined;
@@ -55,23 +48,22 @@ export default function ChurnAnalysisDashboard() {
         const startBucket = bucketFor(s.start_date);
         if (startBucket) {
           startBucket.newSignups += 1;
-          if (s.status === "active") startBucket.conversions += 1;
+          if (s.status === "active") startBucket.activeStarts += 1;
         }
         if (s.status === "cancelled" || s.status === "expired") {
           const endBucket = bucketFor(s.end_date);
           if (endBucket) endBucket.churned += 1;
         }
       }
-      const monthlyTrend = monthBuckets.map(({ month, newSignups, conversions, churned }) => ({
-        month, newSignups, conversions, churned,
+      const monthlyTrend = monthBuckets.map(({ month, newSignups, activeStarts, churned }) => ({
+        month, newSignups, activeStarts, churned,
       }));
 
       // Funnel data — derived from real counts (no fabricated 0.9 multiplier).
       const funnelData = [
         { stage: "Signups", value: totalTenants },
-        { stage: "Trials", value: trialSubscriptions + activeSubscriptions },
-        { stage: "Conversions", value: activeSubscriptions },
-        { stage: "Active", value: activeSubscriptions },
+        { stage: "Active plans", value: activeSubscriptions },
+        { stage: "Active tenants", value: activeTenants },
       ];
 
       return {
@@ -80,9 +72,7 @@ export default function ChurnAnalysisDashboard() {
         suspendedTenants,
         activeSubscriptions,
         cancelledSubscriptions,
-        trialSubscriptions,
         churnRate,
-        trialConversionRate,
         monthlyTrend,
         funnelData,
       };
@@ -134,12 +124,12 @@ export default function ChurnAnalysisDashboard() {
           </Card>
           <Card>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Conversion Rate</CardTitle>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Plans</CardTitle>
               <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{churnData?.trialConversionRate}%</Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Trial to paid</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{churnData?.activeSubscriptions}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Current plan instances</Box>
             </CardContent>
           </Card>
           <Card>
@@ -182,7 +172,7 @@ export default function ChurnAnalysisDashboard() {
                     <Tooltip />
                     <Legend />
                     <Line type="monotone" dataKey="newSignups" stroke="#6366f1" name="Signups" />
-                    <Line type="monotone" dataKey="conversions" stroke="#22c55e" name="Conversions" />
+                    <Line type="monotone" dataKey="activeStarts" stroke="#22c55e" name="Active plan starts" />
                     <Line type="monotone" dataKey="churned" stroke="#ef4444" name="Churned" />
                   </LineChart>
                 </ResponsiveContainer>

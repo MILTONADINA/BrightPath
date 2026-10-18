@@ -12,8 +12,9 @@ import { IS_PUBLIC_KEY } from './public.decorator';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveAuthenticatedPrincipal } from '../common/guards/subscription-tenant-resolver';
-import { mfaSessionProofAt } from './mfa-session-proof.helper';
+import { mfaSessionProof } from './mfa-session-proof.helper';
 import { MFA_PROOF_MODE_KEY, MfaProofMode } from './mfa-proof.decorator';
+import { loadVerifiedMfaFactor } from './user-mfa-version-fallback.helper';
 
 /**
  * MfaPolicyGuard — enforces `tenant_security_settings.require_mfa` SERVER-SIDE.
@@ -121,6 +122,8 @@ export class MfaPolicyGuard implements CanActivate {
             userId,
             tenantId,
             sessionId,
+            actorFactor.id,
+            actorFactor.version,
             actorFactor.verified_at,
           ))
         ) {
@@ -143,6 +146,8 @@ export class MfaPolicyGuard implements CanActivate {
             userId,
             tenantId,
             sessionId,
+            factor.id,
+            factor.version,
             factor.verified_at,
           ))
         ) {
@@ -180,21 +185,20 @@ export class MfaPolicyGuard implements CanActivate {
     });
   }
 
+  // INV-CONTRACT-008: `user_mfa.version` is added only by an UNAPPLIED
+  // migration, so selecting it raised P2022 and the fail-closed catch above
+  // turned EVERY MFA-enforced and MFA-settings route into a 503. The loader
+  // reads the applied columns when the pending one is absent.
   private verifiedFactor(userId: string) {
-    return this.prisma.user_mfa.findFirst({
-      where: {
-        user_id: userId,
-        is_enabled: true,
-        verified_at: { not: null },
-      },
-      select: { id: true, verified_at: true },
-    });
+    return loadVerifiedMfaFactor(this.prisma, userId);
   }
 
   private async hasSessionProof(
     userId: string,
     tenantId: string | null,
     sessionId: string,
+    factorId: string,
+    factorVersion: number,
     factorVerifiedAt: Date,
   ): Promise<boolean> {
     const session = await this.prisma.user_sessions.findFirst({
@@ -207,8 +211,13 @@ export class MfaPolicyGuard implements CanActivate {
       },
       select: { device_info: true },
     });
-    const proofAt = mfaSessionProofAt(session?.device_info);
-    return !!proofAt && proofAt >= factorVerifiedAt;
+    const proof = mfaSessionProof(session?.device_info);
+    return (
+      !!proof &&
+      proof.at >= factorVerifiedAt &&
+      proof.factorId === factorId &&
+      proof.factorVersion === factorVersion
+    );
   }
 
   /**

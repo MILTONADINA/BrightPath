@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../timetable/screens/timetable_screen.dart' show timetableProvider;
 import '../providers/teacher_dashboard_provider.dart';
+import '../domain/teacher_attendance_subtitle.dart';
 import 'dashboard_states.dart';
 
 /// "Mark Attendance" primary action card. Subtitle is driven by the teacher's
@@ -19,11 +20,9 @@ class MarkAttendanceCard extends ConsumerWidget {
     final subtitle = classAsync.when(
       loading: () => 'Loading your classes…',
       error: (_, __) => 'Tap to mark attendance',
-      data: (cls) => cls == null
-          ? 'Tap to mark attendance'
-          : '${cls.name}'
-              '${cls.students > 0 ? ' · ${cls.students} students' : ''}'
-              ' · Not marked',
+      // `/classes.capacity` is a room limit, not enrollment, and the feed has
+      // no record for today's mark state. Only the class name is known.
+      data: (cls) => teacherAttendanceSubtitle(cls?.name),
     );
 
     return Card(

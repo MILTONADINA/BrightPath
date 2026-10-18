@@ -15,7 +15,8 @@ part 'record_hearing_outcome_dto.g.dart';
 /// * [notes] - Notes on the decision
 /// * [sanctionRecommended] - Sanction recommended
 @BuiltValue()
-abstract class RecordHearingOutcomeDto implements Built<RecordHearingOutcomeDto, RecordHearingOutcomeDtoBuilder> {
+abstract class RecordHearingOutcomeDto
+    implements Built<RecordHearingOutcomeDto, RecordHearingOutcomeDtoBuilder> {
   /// Decision made at hearing
   @BuiltValueField(wireName: r'decision')
   String get decision;
@@ -30,18 +31,25 @@ abstract class RecordHearingOutcomeDto implements Built<RecordHearingOutcomeDto,
 
   RecordHearingOutcomeDto._();
 
-  factory RecordHearingOutcomeDto([void updates(RecordHearingOutcomeDtoBuilder b)]) = _$RecordHearingOutcomeDto;
+  factory RecordHearingOutcomeDto([
+    void updates(RecordHearingOutcomeDtoBuilder b),
+  ]) = _$RecordHearingOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordHearingOutcomeDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RecordHearingOutcomeDto> get serializer => _$RecordHearingOutcomeDtoSerializer();
+  static Serializer<RecordHearingOutcomeDto> get serializer =>
+      _$RecordHearingOutcomeDtoSerializer();
 }
 
-class _$RecordHearingOutcomeDtoSerializer implements PrimitiveSerializer<RecordHearingOutcomeDto> {
+class _$RecordHearingOutcomeDtoSerializer
+    implements PrimitiveSerializer<RecordHearingOutcomeDto> {
   @override
-  final Iterable<Type> types = const [RecordHearingOutcomeDto, _$RecordHearingOutcomeDto];
+  final Iterable<Type> types = const [
+    RecordHearingOutcomeDto,
+    _$RecordHearingOutcomeDto,
+  ];
 
   @override
   final String wireName = r'RecordHearingOutcomeDto';
@@ -76,7 +84,11 @@ class _$RecordHearingOutcomeDtoSerializer implements PrimitiveSerializer<RecordH
     RecordHearingOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -140,4 +152,3 @@ class _$RecordHearingOutcomeDtoSerializer implements PrimitiveSerializer<RecordH
     return result.build();
   }
 }
-

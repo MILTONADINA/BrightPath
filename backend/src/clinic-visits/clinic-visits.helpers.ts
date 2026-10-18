@@ -1,7 +1,78 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { BadRequestException } from '@nestjs/common';
+import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
+import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
 
 type Row = Prisma.clinic_visitsGetPayload<Record<string, never>>;
+
+function parseClinicTime(value?: string): Date | undefined {
+  if (!value) return undefined;
+  const full = /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
+  return new Date(`1970-01-01T${full}Z`);
+}
+
+/** Whitelist create fields and stamp all server-owned identity columns. */
+export function buildClinicVisitCreateData(
+  tenantId: string,
+  dto: CreateClinicVisitDto,
+  userId?: string,
+): Prisma.clinic_visitsCreateInput {
+  if (!dto.visit_date) {
+    throw new BadRequestException('visit_date is required');
+  }
+  return {
+    tenant_id: tenantId,
+    student_id: dto.student_id,
+    complaint: dto.complaint,
+    status: dto.status ?? 'observation',
+    diagnosis: dto.diagnosis ?? null,
+    treatment: dto.treatment ?? null,
+    prescription: dto.prescription ?? null,
+    temperature: dto.temperature ?? null,
+    blood_pressure: dto.blood_pressure ?? null,
+    weight: dto.weight ?? null,
+    referred_to: dto.referred_to ?? null,
+    return_to_class: dto.return_to_class ?? true,
+    attended_by: userId ?? null,
+    notes: dto.notes ?? null,
+    visit_date: new Date(`${dto.visit_date}T00:00:00Z`),
+    ...(dto.visit_time ? { visit_time: parseClinicTime(dto.visit_time) } : {}),
+  };
+}
+
+/** Whitelist mutable clinical fields; attended_by remains immutable. */
+export function buildClinicVisitUpdateData(
+  dto: UpdateClinicVisitDto,
+): Prisma.clinic_visitsUpdateInput {
+  const data: Prisma.clinic_visitsUpdateInput = { updated_at: new Date() };
+  const assign = <K extends keyof UpdateClinicVisitDto>(key: K) => {
+    if (dto[key] !== undefined) {
+      (data as Record<string, unknown>)[key] = dto[key];
+    }
+  };
+  (
+    [
+      'student_id',
+      'complaint',
+      'status',
+      'diagnosis',
+      'treatment',
+      'prescription',
+      'temperature',
+      'blood_pressure',
+      'weight',
+      'referred_to',
+      'return_to_class',
+      'notes',
+    ] as (keyof UpdateClinicVisitDto)[]
+  ).forEach(assign);
+  if (dto.visit_date) {
+    data.visit_date = new Date(`${dto.visit_date}T00:00:00Z`);
+  }
+  if (dto.visit_time) data.visit_time = parseClinicTime(dto.visit_time);
+  return data;
+}
 
 /**
  * R9-22: idempotent offline-replay write for a clinic visit.

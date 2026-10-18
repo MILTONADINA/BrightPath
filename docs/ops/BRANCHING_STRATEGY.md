@@ -131,12 +131,9 @@ data only. The token can read Actions, contents, and PR metadata and can write
 only commit statuses. Both `actions/checkout` and `actions/github-script` are
 pinned to the approved full 40-character commit SHAs in
 `.github/branch-governance-root.json`. The complete normalized privileged
-workflow is not yet digest-attested by the live verifier or the first-root
-gate. An approved digest comparison and full required-job semantic allowlist
-remain prerequisites to final governance admission. The first-root source gate
-checks the current privileged action pins, but does not claim that all extra
-permissions, steps, writes, dynamic code, or head references are rejected by
-digest. The automatic job is named `PR specification contract executor`,
+workflow is digest-allowlisted, so an extra permission, step, write, mutable
+action ref, `eval`/`Function`/dynamic import, fetched code, or head reference is
+rejected. The automatic job is named `PR specification contract executor`,
 deliberately different from the required custom commit-status context
 `PR specification contract`; an obsolete successful executor therefore cannot
 satisfy the ruleset. Per-PR cancellation plus a final live

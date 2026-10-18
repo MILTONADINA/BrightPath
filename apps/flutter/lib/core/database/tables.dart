@@ -105,6 +105,20 @@ class CachedMessages extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Durable clinic history for offline nursing workflows. Medical records are
+/// scoped to both tenant and the authorised account that fetched them so an
+/// account replacement on a shared device cannot inherit another nurse's feed.
+class CachedClinicVisits extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+  TextColumn get tenantId => text()();
+  TextColumn get userId => text()();
+  DateTimeColumn get syncedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {tenantId, userId, id};
+}
+
 // ---------------------------------------------------------------------------
 // Sync queue
 // ---------------------------------------------------------------------------
@@ -143,6 +157,20 @@ class SyncOperations extends Table {
   /// "processing" — currently being sent (in-flight guard).
   /// "failed"     — exhausted retries; requires manual intervention or discard.
   TextColumn get status => text().withDefault(const Constant('pending'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Process-independent serialization point for the secure-storage sync queue.
+///
+/// The queue itself remains encrypted in platform secure storage. Updating this
+/// singleton row inside a SQLite write transaction makes SQLite own the lock,
+/// so Android can tear down a WorkManager Flutter engine without leaving a
+/// process-global Dart coordinator behind.
+class SyncQueueMutexes extends Table {
+  TextColumn get id => text()();
+  IntColumn get generation => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {id};

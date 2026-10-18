@@ -17,15 +17,14 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { StaffService } from './staff.service';
-
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
-import { StaffQueryDto } from './dto/staff-query.dto';
+import { StaffQueryDto, StaffStatsQueryDto } from './dto/staff-query.dto';
+import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
@@ -37,51 +36,54 @@ export class StaffController {
   @Post()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new staff member' })
-  @ApiResponse({
-    status: 201,
-    description: 'Staff member created successfully',
-  })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
-  create(
-    @Body() data: CreateStaffDto,
-    @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
-  ) {
+  create(@Body() data: CreateStaffDto, @Req() req: RoleScopedRequest) {
     return this.staffService.create(
       data,
       req.user?.sub || '',
       req.user?.tenant_id,
+      String(
+        req.headers?.['idempotency-key'] ??
+          req.headers?.['x-idempotency-key'] ??
+          '',
+      ),
     );
   }
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
   @ApiOperation({ summary: 'Get staff statistics' })
   @ApiResponse({ status: 200, description: 'Staff statistics returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
   async getStats(
-    @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
+    @Req() req: RoleScopedRequest,
+    @Query() query: StaffStatsQueryDto = {},
   ) {
-    return this.staffService.getStats(req.user?.tenant_id ?? '');
+    return query.organizationId
+      ? this.staffService.getStats(
+          req.user?.tenant_id ?? '',
+          query.organizationId,
+          req.user?.sub ?? '',
+          req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+        )
+      : this.staffService.getStats(
+          req.user?.tenant_id ?? '',
+          undefined,
+          undefined,
+          req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+        );
   }
 
   @Get()
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
   @ApiOperation({ summary: 'List all staff members with optional filters' })
   @ApiResponse({ status: 200, description: 'Paginated list of staff members' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
-  findAll(
-    @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
-    @Query() query: StaffQueryDto,
-  ) {
+  findAll(@Req() req: RoleScopedRequest, @Query() query: StaffQueryDto) {
     return this.staffService.findAll({
       search: query.search,
       tenantId: req.user?.tenant_id ?? '',
       page: query.page ?? 1,
       limit: query.limit ?? 25,
+      organizationScope: req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       isTeachingStaff:
         query.isTeachingStaff === 'true'
           ? true
@@ -92,20 +94,23 @@ export class StaffController {
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
   @ApiOperation({ summary: 'Get a staff member by ID' })
   @ApiResponse({ status: 200, description: 'Staff member details returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Staff member not found' })
   findOne(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.staffService.findOne(id, req.user?.tenant_id ?? '');
+    return this.staffService.findOne(
+      id,
+      req.user?.tenant_id ?? '',
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+    );
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
   @ApiOperation({ summary: 'Update a staff member' })
   @ApiResponse({
     status: 200,
@@ -117,23 +122,24 @@ export class StaffController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateStaffDto,
-    @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.staffService.update(id, req.user?.tenant_id ?? '', data);
+    return this.staffService.update(
+      id,
+      req.user?.tenant_id ?? '',
+      data,
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+    );
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete a staff member' })
-  @ApiResponse({
-    status: 200,
-    description: 'Staff member deleted successfully',
-  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Staff member not found' })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
+    @Req() req: RoleScopedRequest,
   ) {
     return this.staffService.remove(
       id,

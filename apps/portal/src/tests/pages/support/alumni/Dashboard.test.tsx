@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -6,11 +6,27 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mutable so the mixed-currency case can be exercised without a second copy
+// of this mock tree.
+const alumniMoney = vi.hoisted(() => ({
+  totalContributionAmount: 50000 as number | null,
+  contributionCurrency: 'KES' as string | null,
+  mixedCurrency: false,
+  contributionAmountsByCurrency: [] as Array<{ currency: string | null; amount: number; count: number }>,
+  donationCurrency: 'KES' as string | null,
+}));
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Alumni data unavailable</button>,
+}));
+
 vi.mock('@/hooks/useAlumni', () => ({
   // Real /alumni/stats/overview shape (totalContributionAmount + graduationYearBreakdown),
   // not the fabricated graduationClasses/totalDonations the dashboard used to misread as 0.
-  useAlumniStats: () => ({ data: { totalAlumni: 120, activeAlumni: 90, totalContributions: 8, totalContributionAmount: 50000, upcomingEvents: 3, graduationYearBreakdown: [{ graduation_year: 2020 }, { graduation_year: 2021 }] }, isLoading: false }),
+  useAlumniStats: () => ({ data: { totalAlumni: 120, activeAlumni: 90, totalContributions: 8, totalContributionAmount: alumniMoney.totalContributionAmount, contributionCurrency: alumniMoney.contributionCurrency, mixedCurrency: alumniMoney.mixedCurrency, contributionAmountsByCurrency: alumniMoney.contributionAmountsByCurrency, upcomingEvents: 3, graduationYearBreakdown: [{ graduation_year: 2020 }, { graduation_year: 2021 }] }, isLoading: false, ...reads }),
   useAlumniDirectory: () => ({
+    ...reads,
     data: [
       { id: 'a1', graduation_year: 2010, current_occupation: 'Engineer', current_company: 'TechCorp' },
       { id: 'a2', graduation_year: 2015, current_occupation: 'Doctor', current_company: 'City Hospital' },
@@ -18,13 +34,15 @@ vi.mock('@/hooks/useAlumni', () => ({
     isLoading: false
   }),
   useAlumniEvents: () => ({
+    ...reads,
     data: [
       { id: 'e1', title: 'Annual Reunion', event_date: '2025-12-01', location: 'School Hall', event_type: 'reunion' }
     ]
   }),
   useAlumniDonations: () => ({
+    ...reads,
     data: [
-      { id: 'd1', amount: 5000, purpose: 'Library Fund' }
+      { id: 'd1', amount: 5000, currency: alumniMoney.donationCurrency, purpose: 'Library Fund' }
     ]
   }),
   useCreateAlumniEvent: () => ({
@@ -86,7 +104,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+afterEach(() => {
+  reads.error = null;
+  reads.refetch.mockClear();
+});
+
 describe('AlumniDashboard', () => {
+  it('renders an outage instead of zero totals and empty alumni histories', () => {
+    reads.error = new Error('alumni offline');
+    const { getByTestId, queryByText } = wrap(<AlumniDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(4);
+    expect(queryByText('Registered Alumni')).toBeNull();
+    expect(queryByText('No donations yet')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<AlumniDashboard />);
     expect(container).toBeTruthy();
@@ -163,5 +196,56 @@ describe('AlumniDashboard', () => {
     expect(dateInput.required).toBe(true);
     fireEvent.change(dateInput, { target: { value: '2026-08-01' } });
     expect(createBtn.disabled).toBe(false);
+  });
+
+  // The page hard-coded en-KE/KES and coerced the total with `|| 0`. The
+  // backend sets totalContributionAmount to null ON PURPOSE when donations span
+  // more than one currency (alumni-events-stats.helper.ts), so a school with
+  // real naira and shilling donations saw a confident "KSh 0.00".
+  describe('REGRESSION: donation totals', () => {
+    afterEach(() => {
+      alumniMoney.totalContributionAmount = 50000;
+      alumniMoney.contributionCurrency = 'KES';
+      alumniMoney.mixedCurrency = false;
+      alumniMoney.contributionAmountsByCurrency = [];
+      alumniMoney.donationCurrency = 'KES';
+    });
+
+    it('never renders a deliberate null total as zero money', () => {
+      alumniMoney.totalContributionAmount = null;
+      alumniMoney.contributionCurrency = null;
+      alumniMoney.mixedCurrency = true;
+      alumniMoney.contributionAmountsByCurrency = [
+        { currency: 'KES', amount: 50000, count: 4 },
+        { currency: 'NGN', amount: 90000, count: 2 },
+      ];
+      const { queryByText, getByText } = wrap(<AlumniDashboard />);
+      expect(queryByText('KSh 0.00')).toBeNull();
+      expect(queryByText('KSh 0')).toBeNull();
+      // Both denominations are shown, because neither one alone is the answer.
+      expect(getByText('KSh 50,000 + ₦ 90,000')).toBeTruthy();
+    });
+
+    it('says so when the backend could not produce a total at all', () => {
+      alumniMoney.totalContributionAmount = null;
+      alumniMoney.contributionCurrency = null;
+      alumniMoney.mixedCurrency = false;
+      alumniMoney.contributionAmountsByCurrency = [];
+      const { getByText } = wrap(<AlumniDashboard />);
+      expect(getByText('Amount unavailable')).toBeTruthy();
+    });
+
+    it('labels a single-currency total in that currency, not KES', () => {
+      alumniMoney.totalContributionAmount = 90000;
+      alumniMoney.contributionCurrency = 'NGN';
+      const { getByText } = wrap(<AlumniDashboard />);
+      expect(getByText('₦ 90,000')).toBeTruthy();
+    });
+
+    it('formats each donation row in its OWN currency', () => {
+      alumniMoney.donationCurrency = 'GHS';
+      const { getByText } = wrap(<AlumniDashboard />);
+      expect(getByText('GH₵ 5,000')).toBeTruthy();
+    });
   });
 });

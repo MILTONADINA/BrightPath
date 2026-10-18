@@ -8,10 +8,20 @@ export const AIRTEL_SETTLEMENT_CURRENCY = "KES";
 
 /**
  * True only when the invoice is denominated in the currency Airtel can settle.
- * Tolerates undefined/empty by defaulting to KES (matches the historical
- * hardcoded assumption for invoices predating the currency column).
+ *
+ * NULL/undefined FAILS CLOSED. `subscription_invoices.currency` is nullable
+ * (`String? @default("USD")`, backend/prisma/schema.prisma; baseline SQL
+ * `"currency" TEXT DEFAULT 'USD'` with no NOT NULL), so SQL NULL is a legal
+ * stored state — and its canonical meaning on the platform-billing surface is
+ * USD, not KES: `PLATFORM_DEFAULT_CURRENCY = 'USD'`
+ * (backend/src/finance/currency-default.ts) and the settlement RPC compares
+ * `COALESCE(currency, 'USD')`
+ * (supabase/migrations/20260814220000_atomic_stripe_subscription_lifecycle.sql).
+ * Substituting KES for NULL therefore charged a USD subscription debt as KES
+ * (a ~130x undercollection) while the numeric-amount reconciliation still
+ * marked the invoice paid.
  */
 export function isAirtelSupportedCurrency(currency?: string | null): boolean {
-  const normalized = (currency ?? AIRTEL_SETTLEMENT_CURRENCY).toUpperCase();
-  return normalized === AIRTEL_SETTLEMENT_CURRENCY;
+  if (typeof currency !== "string") return false;
+  return currency.trim().toUpperCase() === AIRTEL_SETTLEMENT_CURRENCY;
 }

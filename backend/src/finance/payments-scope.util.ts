@@ -1,6 +1,9 @@
 import { Prisma } from '@prisma/client';
+import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
+import { utcCalendarDate } from '../common/utc-calendar-day';
 
 /**
  * Comma-separated value -> Prisma string filter. `pending,processing` becomes
@@ -16,22 +19,67 @@ export function csv(value: string): string | Prisma.StringFilter {
  * inclusive (gte/lte). Returns undefined when neither bound is supplied so the
  * caller can leave created_at off the where clause entirely.
  */
-export function buildCreatedAtRange(
+export async function buildCreatedAtRange(
+  prisma: PrismaService,
+  tenantId: string,
+  startDate?: string,
+  endDate?: string,
+): Promise<Prisma.DateTimeFilter | undefined> {
+  const range: Prisma.DateTimeFilter = {};
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
+  if (startDate) {
+    range.gte = dateOnly.test(startDate)
+      ? (await tenantLocalDateInstantRange(prisma, tenantId, startDate)).gte
+      : new Date(startDate);
+  }
+  if (endDate) {
+    if (dateOnly.test(endDate)) {
+      range.lt = (
+        await tenantLocalDateInstantRange(prisma, tenantId, undefined, endDate)
+      ).lt;
+    } else {
+      // A qualified date-time already names an exact instant. Preserve it;
+      // tenant calendar conversion applies only to calendar-day inputs.
+      range.lte = new Date(endDate);
+    }
+  }
+  const lower = range.gte instanceof Date ? range.gte : undefined;
+  const exclusiveUpper = range.lt instanceof Date ? range.lt : undefined;
+  const inclusiveUpper = range.lte instanceof Date ? range.lte : undefined;
+  if (
+    lower &&
+    ((exclusiveUpper && lower >= exclusiveUpper) ||
+      (inclusiveUpper && lower > inclusiveUpper))
+  ) {
+    throw new BadRequestException('start_date must be on or before end_date');
+  }
+  return range.gte || range.lt || range.lte ? range : undefined;
+}
+
+/** Build a half-open UTC-date filter for the authoritative payments.payment_date. */
+export function buildPaymentDateRange(
   startDate?: string,
   endDate?: string,
 ): Prisma.DateTimeFilter | undefined {
-  const range: Prisma.DateTimeFilter = {};
-  if (startDate) range.gte = new Date(startDate);
-  if (endDate) {
-    // created_at is @db.Timestamptz. A date-only ?end_date (e.g. "2026-03-31")
-    // parses to UTC midnight; without extending to end-of-day, every payment
-    // made on the final selected day is dropped (created_at > 00:00:00). Mirror
-    // finance-reports.controller and cover the whole UTC day.
-    const lte = new Date(endDate);
-    if (!endDate.includes('T')) lte.setUTCHours(23, 59, 59, 999);
-    range.lte = lte;
+  if (!startDate && !endDate) return undefined;
+  let gte: Date | undefined;
+  let lt: Date | undefined;
+  try {
+    if (startDate) gte = utcCalendarDate(startDate, 'start_date');
+    if (endDate) {
+      const end = utcCalendarDate(endDate, 'end_date');
+      end.setUTCDate(end.getUTCDate() + 1);
+      lt = end;
+    }
+  } catch (error) {
+    throw new BadRequestException(
+      error instanceof Error ? error.message : 'Invalid payment date range',
+    );
   }
-  return range.gte || range.lte ? range : undefined;
+  if (gte && lt && gte >= lt) {
+    throw new BadRequestException('start_date must be on or before end_date');
+  }
+  return { ...(gte ? { gte } : {}), ...(lt ? { lt } : {}) };
 }
 
 /**
@@ -46,7 +94,7 @@ export function buildCreatedAtRange(
  * another family's payments by guessing invoice ids within the same tenant.
  */
 export async function resolveAccessibleStudentIds(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'students' | 'guardians'>,
   userId: string,
   tenantId: string,
   userRoles: string[],

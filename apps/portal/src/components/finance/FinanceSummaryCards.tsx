@@ -6,14 +6,16 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { fetchFinanceSummaryStats } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Box } from "@mui/material";
+import { Box, Button } from "@mui/material";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 
 export function FinanceSummaryCards() {
-  const { data: summary, isLoading } = useQuery({
+  const { data: summary, isLoading, isError, refetch } = useQuery({
     queryKey: ["finance-summary"],
     queryFn: async () => {
       const stats = await fetchFinanceSummaryStats();
       return {
+        currency: stats.currency,
         totalRevenue: stats.totalRevenue,
         totalPending: stats.totalPending,
         paidCount: stats.paidCount,
@@ -32,28 +34,42 @@ export function FinanceSummaryCards() {
     );
   }
 
+  if (isError || !summary) {
+    return (
+      <Box role="alert" sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+        <Box component="span">Finance summary could not be loaded.</Box>
+        <Button onClick={() => void refetch()} variant="outlined">
+          Retry finance summary
+        </Button>
+      </Box>
+    );
+  }
+
+  // INV-MONEY-001: the backend names the unit of these scalar aggregates;
+  // dropping it here made the cards relabel every tenant as dollars.
+  const currency = resolveNamedFeeCurrency(summary.currency);
   const cards = [
     {
       title: "Total Revenue",
-      value: `$${(summary?.totalRevenue || 0).toLocaleString()}`,
+      value: formatFeeAggregate(summary.totalRevenue, currency),
       icon: AttachMoneyIcon,
       description: "Collected this term",
     },
     {
       title: "Pending Amount",
-      value: `$${(summary?.totalPending || 0).toLocaleString()}`,
+      value: formatFeeAggregate(summary.totalPending, currency),
       icon: TrendingUpIcon,
       description: "Outstanding fees",
     },
     {
       title: "Paid Invoices",
-      value: summary?.paidCount || 0,
+      value: summary.paidCount,
       icon: CheckCircleIcon,
       description: "Fully paid",
     },
     {
       title: "Pending Invoices",
-      value: summary?.pendingCount || 0,
+      value: summary.pendingCount,
       icon: ErrorIcon,
       description: "Awaiting payment",
     },

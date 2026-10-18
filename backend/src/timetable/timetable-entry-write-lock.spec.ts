@@ -22,8 +22,32 @@ describe('TimetableEntriesService — transactional conflict lock ordering', () 
   beforeEach(() => {
     events = [];
     inTransaction = false;
-    const echoIds = jest.fn(({ where }: any) =>
-      Promise.resolve(where.id.in.map((id: string) => ({ id }))),
+    const echoTimetables = jest.fn(({ where }: any) =>
+      Promise.resolve(
+        where.id.in.map((id: string) => ({ id, organization_id: 'org-1' })),
+      ),
+    );
+    const echoClassSections = jest.fn(({ where }: any) =>
+      Promise.resolve(
+        where.id.in.map((id: string) => ({
+          id,
+          classes: { organization_id: 'org-1' },
+          programs: null,
+        })),
+      ),
+    );
+    const echoSubjects = jest.fn(({ where }: any) =>
+      Promise.resolve(
+        where.id.in.map((id: string) => ({
+          id,
+          departments: { organization_id: 'org-1' },
+        })),
+      ),
+    );
+    const echoStaff = jest.fn(({ where }: any) =>
+      Promise.resolve(
+        where.id.in.map((id: string) => ({ id, organization_id: 'org-1' })),
+      ),
     );
     const record = (name: string, result: unknown) =>
       jest.fn(() => {
@@ -32,10 +56,10 @@ describe('TimetableEntriesService — transactional conflict lock ordering', () 
         return Promise.resolve(result);
       });
     tx = {
-      timetables: { findMany: echoIds },
-      class_sections: { findMany: echoIds },
-      subjects: { findMany: echoIds },
-      staff: { findMany: echoIds },
+      timetables: { findMany: echoTimetables },
+      class_sections: { findMany: echoClassSections },
+      subjects: { findMany: echoSubjects },
+      staff: { findMany: echoStaff },
       timetable_entries: {
         findFirst: record('find', {
           id: 'entry-1',
@@ -53,6 +77,11 @@ describe('TimetableEntriesService — transactional conflict lock ordering', () 
       $queryRaw: record('lock', []),
     };
     prisma = {
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: 'org-1' }]),
+      },
       $transaction: jest.fn(async (callback: (client: any) => unknown) => {
         events.push('transaction');
         inTransaction = true;

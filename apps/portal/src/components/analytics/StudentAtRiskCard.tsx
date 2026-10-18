@@ -13,12 +13,24 @@ import { Progress } from "@/components/ui/progress";
 import { useStudentsAtRisk } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import type { StudentAtRisk } from "@/types/analytics";
+import { useNavigate } from "react-router-dom";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function StudentAtRiskCard() {
-  const { data, isLoading } = useStudentsAtRisk();
+  const navigate = useNavigate();
+  const { data, isLoading, error, refetch } = useStudentsAtRisk();
   const atRiskStudents = (data ?? []) as StudentAtRisk[];
 
   if (isLoading) return <LoadingSpinner />;
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="At-risk students unavailable"
+        retry={() => void refetch()}
+      />
+    );
+  }
   if (atRiskStudents.length === 0) {
     return (
       <Card>
@@ -113,6 +125,7 @@ export function StudentAtRiskCard() {
               <Button
                 size="sm"
                 variant="outline"
+                onClick={() => navigate(`/students/${student.id}/details`)}
                 sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' } }}
               >
                 View Details
@@ -123,6 +136,7 @@ export function StudentAtRiskCard() {
 
         <Button
           variant="outline"
+          onClick={() => navigate("/analytics/predictive")}
           sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
         >
           View All At-Risk Students

@@ -17,7 +17,13 @@ export interface ApiResponse<T> {
   data: T | null;
   message?: string;
   meta?: {
+    /**
+     * Size of the WHOLE matching set. INV-TRUTH-004: only a handler that
+     * counted the set may publish this — the envelope never infers it.
+     */
     total?: number;
+    /** Items carried by THIS response. Never a completeness claim. */
+    count?: number;
     page?: number;
     limit?: number;
     timestamp?: string;
@@ -56,11 +62,18 @@ export class ResponseInterceptor<T> implements NestInterceptor<
           },
         };
 
-        // Add pagination info for list responses
+        // INV-TRUTH-004: this interceptor sees ONE array, never the query that
+        // produced it. Hundreds of handlers end in `take: 100/200/500/1000`,
+        // so `total: data.length` published the page size as the tenant's
+        // total — a positively false completeness claim, worse than silence,
+        // and one the OpenAPI-generated Dart SDK reads as authoritative.
+        // `count` states only what is provably true: how many items are in
+        // this response. A handler that actually counted the set supplies its
+        // own `{ data, meta }` object, which takes the branch above untouched.
         if (isListResponse && Array.isArray(data)) {
           apiResponse.meta = {
             ...apiResponse.meta,
-            total: data.length,
+            count: data.length,
           };
         }
 

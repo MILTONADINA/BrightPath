@@ -160,9 +160,14 @@ describe('GradingTabPanel', () => {
     expect(screen.getByLabelText('Passing Grade (%)')).toBeTruthy();
   });
 
-  it('renders helper text about failing students', () => {
+  it('marks the unwritten passing-grade policy unavailable during onboarding', () => {
     render_();
-    expect(screen.getByText('Students scoring below this will be marked as failing')).toBeTruthy();
+    expect(screen.getByLabelText('Passing Grade (%)')).toBeDisabled();
+    expect(
+      screen.getByText(
+        'Passing-grade policy is not written by onboarding yet. Configure it after setup.',
+      ),
+    ).toBeTruthy();
   });
 });
 

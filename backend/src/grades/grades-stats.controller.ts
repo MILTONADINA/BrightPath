@@ -35,6 +35,8 @@ export class GradesStatsController {
     UserRole.PRINCIPAL,
     UserRole.HOD,
     UserRole.EXAM_OFFICER,
+    UserRole.DEPUTY_ACADEMICS,
+    UserRole.DIRECTOR_OF_STUDIES,
   )
   @ApiOperation({
     summary: 'Per-assessment count of entered grades for a term',
@@ -48,6 +50,9 @@ export class GradesStatsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.assessmentsList.gradeStatsByTerm(tenantId, query.termId);
+    return this.assessmentsList.gradeStatsByTerm(tenantId, query.termId, {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    });
   }
 }

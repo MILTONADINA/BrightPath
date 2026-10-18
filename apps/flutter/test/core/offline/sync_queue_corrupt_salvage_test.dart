@@ -17,15 +17,19 @@ class _CaptureSpy {
   final List<Object> errors = [];
   final List<Map<String, dynamic>?> extras = [];
 
-  Future<void> call(Object error,
-      {StackTrace? stackTrace, Map<String, dynamic>? extras,}) async {
+  Future<void> call(
+    Object error, {
+    StackTrace? stackTrace,
+    Map<String, dynamic>? extras,
+  }) async {
     errors.add(error);
     this.extras.add(extras);
   }
 }
 
 /// A valid serialized op (round-trips through SyncOperation.fromJson).
-Map<String, dynamic> _validOpJson(String id) => SyncFieldPayloads.securityRoundOp(
+Map<String, dynamic> _validOpJson(String id) =>
+    SyncFieldPayloads.securityRoundOp(
       roundId: id,
       checkpoint: 'Gate A',
       tenantId: 'tenant-1',
@@ -84,15 +88,111 @@ void main() {
       expect(q2.pendingCount, 1);
       expect(spy2.errors, isEmpty, reason: 'no further corruption to report');
     });
+
+    test('salvaged current merges complete backup and current id wins',
+        () async {
+      final storage = FakeSecureStorage();
+      final backupOnly = _validOpJson('backup-only');
+      final backupShared = _validOpJson('shared-round');
+      final currentShared = _validOpJson('shared-round')
+        ..['id'] = backupShared['id'];
+      (currentShared['data'] as Map<String, dynamic>)['checkpoint'] =
+          'Current Gate';
+      final currentOnly = _validOpJson('current-only');
+      await storage.write(
+        key: SyncQueuePersistence.backupKey,
+        value: jsonEncode([backupOnly, backupShared]),
+      );
+      await storage.write(
+        key: SyncQueuePersistence.storageKey,
+        value: jsonEncode([
+          currentShared,
+          {'garbage': true},
+          currentOnly,
+        ]),
+      );
+
+      final queue = SyncQueueManager(storage: storage);
+      await queue.init();
+
+      expect(
+        queue.pending.map((operation) => operation.entityId),
+        containsAll(['backup-only', 'shared-round', 'current-only']),
+      );
+      expect(queue.pending, hasLength(3));
+      expect(
+        queue.pending
+            .singleWhere((op) => op.id == backupShared['id'])
+            .data['checkpoint'],
+        'Current Gate',
+      );
+    });
   });
 
   group('F-024 — whole-blob reset still quarantines + captures', () {
+    test('missing first primary recovers its complete backup', () async {
+      final storage = FakeSecureStorage();
+      final backup = jsonEncode([_validOpJson('first-persist-round')]);
+      // persist() writes this generation first; absence of the primary models
+      // process death before its following secure-storage write completes.
+      await storage.write(
+        key: SyncQueuePersistence.backupKey,
+        value: backup,
+      );
+
+      final recovered = SyncQueueManager(storage: storage);
+      await recovered.init();
+
+      expect(recovered.pending, hasLength(1));
+      expect(recovered.pending.single.entityId, 'first-persist-round');
+      expect(
+        await storage.read(key: SyncQueuePersistence.storageKey),
+        backup,
+      );
+    });
+
+    test('a torn current blob recovers the last complete generation', () async {
+      final storage = FakeSecureStorage();
+      final writer = SyncQueueManager(storage: storage);
+      await writer.init();
+      await writer.enqueue(
+        SyncFieldPayloads.securityRoundOp(
+          roundId: 'first-durable-round',
+          checkpoint: 'Gate A',
+          tenantId: 'tenant-1',
+        ),
+      );
+      await writer.enqueue(
+        SyncFieldPayloads.securityRoundOp(
+          roundId: 'newer-round',
+          checkpoint: 'Gate B',
+          tenantId: 'tenant-1',
+        ),
+      );
+      await storage.write(
+        key: SyncQueuePersistence.storageKey,
+        value: '{truncated',
+      );
+
+      final recovered = SyncQueueManager(storage: storage);
+      await recovered.init();
+
+      expect(recovered.pending, hasLength(1));
+      expect(recovered.pending.single.entityId, 'first-durable-round');
+      expect(
+        await storage.read(key: SyncQueuePersistence.storageKey),
+        await storage.read(key: SyncQueuePersistence.backupKey),
+      );
+    });
+
     test('top-level garbage JSON quarantines + captures, then resets',
         () async {
       final storage = FakeSecureStorage();
       final spy = _CaptureSpy();
       await storage.write(
-          key: SyncQueuePersistence.storageKey, value: '{not valid json[',);
+        key: SyncQueuePersistence.storageKey,
+        value: '{not valid json[',
+      );
 
       final queue = SyncQueueManager(
         persistence: SyncQueuePersistence(storage: storage, capture: spy.call),
@@ -117,7 +217,9 @@ void main() {
       final storage = FakeSecureStorage();
       final spy = _CaptureSpy();
       await storage.write(
-          key: SyncQueuePersistence.storageKey, value: '{"not":"a list"}',);
+        key: SyncQueuePersistence.storageKey,
+        value: '{"not":"a list"}',
+      );
 
       final queue = SyncQueueManager(
         persistence: SyncQueuePersistence(storage: storage, capture: spy.call),

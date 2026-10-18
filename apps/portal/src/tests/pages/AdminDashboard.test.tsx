@@ -89,7 +89,7 @@ describe('AdminDashboard', () => {
     mockStatsData = {
       totalStudents: 120,
       totalStaff: 15,
-      activeTerms: 2,
+      totalClasses: 2,
       pendingInvites: 5,
     };
     render(<AdminDashboard />);
@@ -101,16 +101,16 @@ describe('AdminDashboard', () => {
   });
 
   it('renders stat labels', () => {
-    mockStatsData = { totalStudents: 0, totalStaff: 0, activeTerms: 0, pendingInvites: 0 };
+    mockStatsData = { totalStudents: 0, totalStaff: 0, totalClasses: 0, pendingInvites: 0 };
     render(<AdminDashboard />);
     expect(screen.getByText('Total Students')).toBeInTheDocument();
     expect(screen.getByText('Staff Members')).toBeInTheDocument();
-    expect(screen.getByText('Active Terms')).toBeInTheDocument();
+    expect(screen.getByText('Active Classes')).toBeInTheDocument();
     expect(screen.getByText('Pending Invites')).toBeInTheDocument();
   });
 
   it('renders quick actions section', () => {
-    mockStatsData = { totalStudents: 0, totalStaff: 0, activeTerms: 0, pendingInvites: 0 };
+    mockStatsData = { totalStudents: 0, totalStaff: 0, totalClasses: 0, pendingInvites: 0 };
     render(<AdminDashboard />);
     expect(screen.getByText('Quick Actions')).toBeInTheDocument();
     expect(screen.getByText('Add Student')).toBeInTheDocument();
@@ -119,20 +119,20 @@ describe('AdminDashboard', () => {
   });
 
   it('renders recent activity section', () => {
-    mockStatsData = { totalStudents: 0, totalStaff: 0, activeTerms: 0, pendingInvites: 0 };
+    mockStatsData = { totalStudents: 0, totalStaff: 0, totalClasses: 0, pendingInvites: 0 };
     render(<AdminDashboard />);
     expect(screen.getByText('Recent Activity')).toBeInTheDocument();
   });
 
   it('shows empty activity message when no activity', () => {
-    mockStatsData = { totalStudents: 0, totalStaff: 0, activeTerms: 0, pendingInvites: 0 };
+    mockStatsData = { totalStudents: 0, totalStaff: 0, totalClasses: 0, pendingInvites: 0 };
     mockActivityData = [];
     render(<AdminDashboard />);
     expect(screen.getByText('No recent activity yet.')).toBeInTheDocument();
   });
 
   it('renders activity loading spinner', () => {
-    mockStatsData = { totalStudents: 0, totalStaff: 0, activeTerms: 0, pendingInvites: 0 };
+    mockStatsData = { totalStudents: 0, totalStaff: 0, totalClasses: 0, pendingInvites: 0 };
     mockActivityLoading = true;
     render(<AdminDashboard />);
     // Activity section should show spinner (CircularProgress)
@@ -140,36 +140,36 @@ describe('AdminDashboard', () => {
   });
 
   it('shows activity error message', () => {
-    mockStatsData = { totalStudents: 0, totalStaff: 0, activeTerms: 0, pendingInvites: 0 };
+    mockStatsData = { totalStudents: 0, totalStaff: 0, totalClasses: 0, pendingInvites: 0 };
     mockActivityError = new Error('Activity error');
     render(<AdminDashboard />);
     expect(screen.getByText('Failed to load activity.')).toBeInTheDocument();
   });
 
   it('renders activity items when present', () => {
-    mockStatsData = { totalStudents: 0, totalStaff: 0, activeTerms: 0, pendingInvites: 0 };
+    mockStatsData = { totalStudents: 0, totalStaff: 0, totalClasses: 0, pendingInvites: 0 };
     mockActivityData = [
-      { id: '1', action: 'Added student', entity_type: 'student', created_at: '2026-01-15T10:00:00Z' },
-      { id: '2', action: 'Updated class', entity_type: 'class', created_at: '2026-01-14T09:00:00Z' },
+      { id: '1', event_type: 'student_added', description: 'Added student', severity: 'info', created_at: '2026-01-15T10:00:00Z' },
+      { id: '2', event_type: 'class_updated', description: 'Updated class', severity: 'info', created_at: '2026-01-14T09:00:00Z' },
     ];
     render(<AdminDashboard />);
+    expect(screen.getByText('student added')).toBeInTheDocument();
     expect(screen.getByText('Added student')).toBeInTheDocument();
-    expect(screen.getByText('Updated class')).toBeInTheDocument();
+    expect(screen.getByText('class updated')).toBeInTheDocument();
   });
 
   it('renders setup checklist', () => {
-    mockStatsData = { totalStudents: 0, totalStaff: 0, activeTerms: 0, pendingInvites: 0 };
+    mockStatsData = { totalStudents: 0, totalStaff: 0, totalClasses: 0, pendingInvites: 0 };
     render(<AdminDashboard />);
     expect(screen.getByTestId('setup-checklist')).toBeInTheDocument();
   });
 
-  it('defaults stats to zero when data is null', () => {
+  it('shows an unavailable state when a completed query has no stats payload', () => {
     mockStatsData = null;
     mockStatsLoading = false;
     mockStatsError = null;
     render(<AdminDashboard />);
-    // With null stats, displayStats defaults to all zeros
-    const zeros = screen.getAllByText('0');
-    expect(zeros.length).toBeGreaterThanOrEqual(4);
+    expect(screen.getByText(/Failed to load dashboard statistics/)).toBeInTheDocument();
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
   });
 });

@@ -65,12 +65,14 @@ ClinicVisitSaveService _buildService({
   required _RecordingQueue queue,
   required bool isOnline,
   String? tenantId = 'tenant-1',
+  String? userId = 'nurse-a',
 }) {
   return ClinicVisitSaveService.withDeps(
     apiPost: api.call,
     isOnline: () => isOnline,
     enqueueSync: queue.enqueue,
     tenantIdProvider: () => tenantId,
+    userIdProvider: () => userId,
   );
 }
 
@@ -239,6 +241,7 @@ void main() {
       final op = queue.calls.single;
       expect(op.table, 'clinic_visits');
       expect(op.tenantId, 'tenant-1');
+      expect(op.userId, 'nurse-a');
       expect(op.type, SyncOperationType.create);
       // data must match SyncPushClinicVisitDto exactly (snake_case).
       expect(op.data['id'], isNotNull);
@@ -255,7 +258,7 @@ void main() {
       expect(op.data.containsKey('attended_by'), isFalse);
     });
 
-    test('uses empty string when tenant id is null', () async {
+    test('a missing owner fails closed without an unowned queue row', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(
@@ -265,9 +268,11 @@ void main() {
         tenantId: null,
       );
 
-      await service.save(studentId: kStudentUuid, complaint: 'Cough');
+      final result =
+          await service.save(studentId: kStudentUuid, complaint: 'Cough');
 
-      expect(queue.calls.single.tenantId, '');
+      expect(result.success, isFalse);
+      expect(queue.calls, isEmpty);
     });
   });
 
@@ -276,6 +281,75 @@ void main() {
   // ---------------------------------------------------------------------------
   group('ClinicVisitSaveService.save — connectivity drop → offline fallback',
       () {
+    test('[R101 time regression] preserves the pre-request clinic occurrence',
+        () async {
+      var clock = DateTime(2026, 8, 14, 23, 59, 58);
+      final api = _ApiPostRecorder();
+      api.throwOnCall = _connectionError();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result = await service.save(
+        studentId: kStudentUuid,
+        complaint: 'Boundary headache',
+        now: () {
+          final sampled = clock;
+          clock = DateTime(2026, 8, 15, 0, 0, 12);
+          return sampled;
+        },
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(api.calls, hasLength(1));
+      expect(api.calls.single.body['visit_date'], '2026-08-14');
+      expect(api.calls.single.body['visit_time'], '23:59:58');
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.data['visit_date'], '2026-08-14');
+      expect(queue.calls.single.data['visit_time'], '23:59:58');
+      expect(queue.calls.single.data['complaint'], 'Boundary headache');
+    });
+
+    test('[R101 dispose regression] fallback never re-reads disposed identity',
+        () async {
+      var disposed = false;
+      var tenantReads = 0;
+      var userReads = 0;
+      final queue = _RecordingQueue();
+      final service = ClinicVisitSaveService.withDeps(
+        apiPost: (_, __) async {
+          disposed = true;
+          throw _connectionError();
+        },
+        isOnline: () => true,
+        enqueueSync: queue.enqueue,
+        tenantIdProvider: () {
+          tenantReads++;
+          if (disposed) throw StateError('disposed tenant read');
+          return 'tenant-before-dispose';
+        },
+        userIdProvider: () {
+          userReads++;
+          if (disposed) throw StateError('disposed user read');
+          return 'nurse-before-dispose';
+        },
+      );
+
+      final result = await service.save(
+        studentId: kStudentUuid,
+        complaint: 'Tagged complaint',
+      );
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(tenantReads, 1);
+      expect(userReads, 1);
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.tenantId, 'tenant-before-dispose');
+      expect(queue.calls.single.userId, 'nurse-before-dispose');
+      expect(queue.calls.single.data['complaint'], 'Tagged complaint');
+    });
+
     test('falls back to queue when the API call is a connectivity error',
         () async {
       final api = _ApiPostRecorder()..throwOnCall = _connectionError();

@@ -13,54 +13,8 @@ window.__REACT_LOADED__ = true;
 
 import "./index.css";
 import App from "./App.tsx";
-import { setupGlobalErrorHandlers } from "./lib/error-handler";
-import { validateEnv } from "./lib/env";
+import { setupGlobalErrorHandlers } from "./lib/error-handler/filters";
 import { activateWaitingServiceWorker } from "./lib/serviceWorker";
-import "./lib/auth/terminal-unauthorized-handler";
-
-
-// Validate environment variables at startup (CRITICAL)
-// Must be called before any other code runs
-// In test/CI environments, use soft validation to avoid blocking
-try {
-  const validationResult = validateEnv(import.meta.env.MODE !== "test");
-  if (!validationResult.valid) {
-    if (import.meta.env.MODE === "test") {
-      // Production-optimized E2E bundles intentionally run without live
-      // credentials. They still exercise generated assets and service workers.
-    } else if (import.meta.env.PROD) {
-      // In production, validation failures are fatal
-      throw new Error("Environment validation failed");
-    } else {
-      // In development, log warning but continue
-      import("@/lib/production-logger")
-        .then(({ prodConsole }) => {
-          prodConsole.warn("Environment validation warning:", validationResult);
-        })
-        .catch((e) => {
-          void e;
-        });
-    }
-  }
-} catch (err) {
-  // In production, this will show user-friendly error page
-  // In development/test, log warning but continue
-  if (import.meta.env.MODE === "test") {
-    // Silently continue in test mode
-  } else if (import.meta.env.DEV) {
-    import("@/lib/production-logger")
-      .then(({ prodConsole }) => {
-        prodConsole.warn("Environment validation warning:", err);
-      })
-      .catch((e) => {
-        void e;
-      });
-  }
-  // Re-throw in production to prevent app from starting with invalid config
-  if (import.meta.env.PROD && import.meta.env.MODE !== "test") {
-    throw err;
-  }
-}
 
 // Setup global error handlers to suppress browser extension errors
 // Must be called before any other code runs

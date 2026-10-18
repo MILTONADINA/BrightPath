@@ -18,18 +18,19 @@ export function useStudentStats(studentId: string, classSectionId?: string, term
   });
 }
 
-// Utility functions are still exported for components that need them directly
-export function calculateGrade(percentage: number): string {
-  if (percentage >= 90) return "A";
-  if (percentage >= 80) return "A-";
-  if (percentage >= 75) return "B+";
-  if (percentage >= 70) return "B";
-  if (percentage >= 65) return "B-";
-  if (percentage >= 60) return "C+";
-  if (percentage >= 55) return "C";
-  if (percentage >= 50) return "C-";
-  if (percentage >= 45) return "D+";
-  if (percentage >= 40) return "D";
-  if (percentage >= 35) return "D-";
-  return "E";
-}
+/**
+ * INV-CONTRACT-006: there is deliberately NO letter-grade function here.
+ *
+ * This hook used to export `calculateGrade(percentage)`, a private 12-band
+ * ladder ("A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "E")
+ * that matched no backend definition and no tenant's
+ * `grading_systems.grade_ranges`. The parent dashboard lettered its term
+ * average through it, so a child averaging 82% was shown "A-" to the parent
+ * while the backend-stamped "B" was shown to the student, on the same marks.
+ *
+ * Callers that need a letter for an aggregate read the school's own bands
+ * (GET /grading/scale/effective via `fetchEffectiveGradeScale`, readable by
+ * students and parents) and pass them to `letterFromScale` from
+ * `@/lib/grades/letter-from-scale`, which returns null when no scale is
+ * configured so the percentage is shown alone.
+ */

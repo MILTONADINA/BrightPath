@@ -4,7 +4,7 @@
  * Matches specification: Class selector, date selector, offline-capable
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { onActivate } from "@/lib/a11y/activate";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
@@ -21,8 +21,10 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
-import { useAttendance } from "@/hooks/useAttendance";
-import { format } from "date-fns";
+import { useAttendance, type AttendanceRecord } from "@/hooks/useAttendance";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { dbDateToLocalDate, formatDbDate } from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
 import {
   Select,
   SelectContent,
@@ -36,15 +38,25 @@ import Box from "@mui/material/Box";
 const TeacherAttendance = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  const [selectedDate, setSelectedDate] = useState("");
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!configLoading && !selectedDate) {
+      // INV-TIME-001: attendance_records.date is @db.Date. Seed it from the
+      // tenant day only after the flat tenant timezone has loaded, never UTC.
+      setSelectedDate(tenantToday(locale.timezone));
+    }
+  }, [configLoading, locale.timezone, selectedDate]);
 
   // Get teacher's timetable
   const { data: teacherTimetable, isLoading: timetableLoading } = useTeacherTimetable(user?.id || "");
 
   // Get current day of week (0 = Sunday, 1 = Monday, etc.)
-  const selectedDateObj = new Date(selectedDate);
-  const dayOfWeek = selectedDateObj.getDay() === 0 ? 7 : selectedDateObj.getDay();
+  const selectedDateObj = dbDateToLocalDate(selectedDate);
+  const localDay = selectedDateObj?.getDay();
+  const dayOfWeek = localDay === 0 ? 7 : (localDay ?? -1);
 
   // Filter to selected date's schedule
   type TimetableSlot = {
@@ -72,10 +84,20 @@ const TeacherAttendance = () => {
     ).values()
   );
 
-  // Get attendance sessions for selected date
-  const { data: attendanceSessions } = useAttendance({ date: selectedDate });
+  // Get attendance sessions for selected date.
+  //
+  // This destructured `data`, which useAttendance does not return — its single
+  // return is { attendanceRecords, pagination, isLoading, error, … }; the
+  // `{ records, pagination }` shape belongs to the queryFn and is only ever
+  // reachable as query.data. So `attendanceSessions` was permanently
+  // undefined: every class on the page rendered as unmarked (the `isMarked`
+  // border never appeared, even minutes after a register was submitted) and
+  // Today's Summary never rendered at all.
+  const { attendanceRecords: attendanceSessions } = useAttendance({
+    date: selectedDate,
+  });
 
-  const isLoading = timetableLoading;
+  const isLoading = timetableLoading || configLoading || !selectedDate;
 
   if (isLoading) {
     return (
@@ -144,7 +166,7 @@ const TeacherAttendance = () => {
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
-            Classes for {format(selectedDateObj, "EEEE, MMMM d, yyyy")}
+            Classes for {formatDbDate(selectedDate, "EEEE, MMMM d, yyyy")}
           </CardTitle>
           <CardDescription>
             {daySlots.length > 0
@@ -156,9 +178,11 @@ const TeacherAttendance = () => {
           {daySlots.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {uniqueClasses.map((classItem: { id: string; name?: string;[key: string]: unknown }) => {
-                type AttendanceSession = { class_id?: string;[key: string]: unknown };
-                const session = (attendanceSessions as AttendanceSession[] | undefined)?.find(
-                  (s: AttendanceSession) => s.class_id === classItem.id
+                // The hook's own AttendanceRecord — no local re-declaration
+                // and no cast, so a shape change on the hook is a compile
+                // error here rather than a silently-unmarked class.
+                const session = attendanceSessions.find(
+                  (s: AttendanceRecord) => s.class_id === classItem.id,
                 );
                 const isMarked = !!session;
 
@@ -210,7 +234,7 @@ const TeacherAttendance = () => {
           ) : (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               <CalendarMonthIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
-              <p>No classes scheduled for {format(selectedDateObj, "MMMM d, yyyy")}</p>
+              <p>No classes scheduled for {formatDbDate(selectedDate, "MMMM d, yyyy")}</p>
               <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Select a different date or contact your administrator</Box>
             </Box>
           )}

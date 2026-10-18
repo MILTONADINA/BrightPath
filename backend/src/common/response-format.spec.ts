@@ -193,7 +193,7 @@ describe('Response format contract (ResponseInterceptor + HttpExceptionFilter)',
       expect(res.body.error).toBeUndefined();
     });
 
-    it('array response is wrapped in success envelope with meta.total', async () => {
+    it('array response reports page count without claiming a total', async () => {
       const res = await request(app.getHttpServer())
         .get('/test-contract/success-array')
         .expect(200);
@@ -202,7 +202,8 @@ describe('Response format contract (ResponseInterceptor + HttpExceptionFilter)',
       expect(Array.isArray(res.body.data)).toBe(true);
       expect(res.body.data).toHaveLength(2);
       expect(res.body.meta).toBeDefined();
-      expect(res.body.meta.total).toBe(2);
+      expect(res.body.meta.count).toBe(2);
+      expect(res.body.meta.total).toBeUndefined();
     });
 
     it('null response is normalised to { success: true, data: null }', async () => {

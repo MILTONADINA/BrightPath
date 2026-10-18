@@ -1,6 +1,8 @@
 import { useEffect, useRef, Suspense } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 import { useNavigate } from "react-router-dom";
 import { refreshSession } from "@/lib/services/authService";
 import { useOnboardingState } from "@/hooks/useOnboardingState";
@@ -33,6 +35,9 @@ export function OnboardingFlow({
     skipStep,
     goToPreviousStep,
     refresh,
+    syncStatus,
+    syncError,
+    retrySync,
   } = useOnboardingState({
     persona,
     totalSteps: steps.length,
@@ -167,6 +172,11 @@ export function OnboardingFlow({
       onBack={goToPreviousStep}
       onSaveAndContinueLater={handleSaveAndContinueLater}
     >
+      {syncStatus === 'failed' && (
+        <Alert severity="warning" action={<Button color="inherit" size="small" onClick={() => void retrySync()}>Retry save</Button>} sx={{ mb: 2 }}>
+          Progress is saved on this device but not on the server. {syncError?.message ?? ''}
+        </Alert>
+      )}
       <Box sx={{ minHeight: 400 }}>
         <Suspense fallback={
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 6 }}>

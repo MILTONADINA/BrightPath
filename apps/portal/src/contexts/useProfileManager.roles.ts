@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { normalizeRoles } from "./auth-utils";
@@ -9,6 +9,30 @@ import type { UserRole } from "./auth-types";
 // even if no explicit invalidation fired. The backend enforces RBAC on every
 // request regardless — this cache is a UI convenience only (audit LOW-15).
 const ROLES_CACHE_TTL_MS = 2 * 60 * 1000;
+const AUTHORITY_VERSION_PATTERN = /^v1:[0-9a-f]{64}$/;
+
+interface RolesCacheEntry {
+  roles: unknown;
+  timestamp: number;
+  authorityVersion?: unknown;
+}
+
+interface RolesFetchOptions {
+  bypassCache?: boolean;
+  requireAuthorityVersion?: boolean;
+}
+
+interface RolesFetchResult {
+  data: UserRole[];
+  error: Error | null;
+  authorityVersion: string | null;
+}
+
+function parseAuthorityVersion(value: unknown): string | null {
+  return typeof value === 'string' && AUTHORITY_VERSION_PATTERN.test(value)
+    ? value
+    : null;
+}
 
 /**
  * Invalidate the cached roles for a user (or all users when no id is given).
@@ -39,7 +63,8 @@ export function clearRolesCache(userId?: string): void {
 export async function fetchRolesWithRetry(
   userId: string,
   accessToken?: string,
-): Promise<{ data: UserRole[]; error: Error | null }> {
+  options: RolesFetchOptions = {},
+): Promise<RolesFetchResult> {
   const cacheKey = `authContext_roles_${userId}`;
   // Defense-in-depth: a role cache must only ever exist for the CURRENT user.
   // Sweep any other user's role cache so a stale/cross-user entry can never be
@@ -55,15 +80,19 @@ export async function fetchRolesWithRetry(
     /* sessionStorage unavailable — non-fatal */
   }
   const cachedRoles = sessionStorage.getItem(cacheKey);
+  let cached: RolesCacheEntry | null = null;
 
   if (cachedRoles) {
-    let cached;
-    try { cached = JSON.parse(cachedRoles); } catch { cached = null; }
-    if (cached) {
+    try { cached = JSON.parse(cachedRoles) as RolesCacheEntry; } catch { cached = null; }
+    if (cached && !options.bypassCache) {
       const cacheAge = Date.now() - cached.timestamp;
       if (cacheAge < ROLES_CACHE_TTL_MS) {
         prodConsole.log('[AuthContext] Using cached roles:', cached.roles);
-        return { data: cached.roles, error: null };
+        return {
+          data: cached.roles as UserRole[],
+          error: null,
+          authorityVersion: parseAuthorityVersion(cached.authorityVersion),
+        };
       }
     }
   }
@@ -78,14 +107,16 @@ export async function fetchRolesWithRetry(
   // token we refuse to fetch (return no roles, do NOT cache) so the next auth
   // event re-fetches with the correct token rather than poisoning the cache.
   let resolvedToken: string | undefined = accessToken;
+  let sessionLookupError: Error | null = null;
   if (!resolvedToken) {
     try {
-      const { data: sess } = await supabase.auth.getSession();
+      const { data: sess, error } = await supabase.auth.getSession();
+      if (error) throw error;
       if (sess.session?.user?.id === userId) {
         resolvedToken = sess.session.access_token;
       }
-    } catch {
-      /* getSession unavailable — handled below */
+    } catch (error) {
+      sessionLookupError = error instanceof Error ? error : new Error(String(error));
     }
   }
   if (!resolvedToken) {
@@ -93,7 +124,7 @@ export async function fetchRolesWithRetry(
       '[AuthContext] No session token matching user; skipping role fetch to avoid cross-user cache poisoning:',
       userId,
     );
-    return { data: [], error: null };
+    return { data: [], error: sessionLookupError, authorityVersion: null };
   }
 
   let rolesData: { role: string }[] | null = null;
@@ -125,10 +156,18 @@ export async function fetchRolesWithRetry(
           setTimeout(() => reject(new Error('[Timeout] Role query exceeded 5 seconds')), 5000)
         )
       ]);
-      const raw = result.data;
+      const rawResponse = result.data;
+      const authorityVersion = parseAuthorityVersion(
+        (rawResponse as { authorityVersion?: unknown })?.authorityVersion,
+      );
+      const raw = rawResponse;
       rolesData = Array.isArray(raw)
         ? raw
         : (raw as { roles: string[] })?.roles?.map(r => ({ role: r })) ?? [];
+      if (!authorityVersion && options.requireAuthorityVersion) {
+        throw new Error('/auth/roles omitted a valid authorityVersion');
+      }
+      cached = { roles: rolesData, timestamp: Date.now(), authorityVersion };
       rolesError = null;
 
       const queryDuration = Date.now() - queryStartTime;
@@ -160,13 +199,18 @@ export async function fetchRolesWithRetry(
   }
 
   if (rolesError) {
-    return { data: [], error: rolesError };
+    return { data: [], error: rolesError, authorityVersion: null };
   }
 
   const normalized = normalizeRoles(rolesData || []);
+  const authorityVersion = parseAuthorityVersion(cached?.authorityVersion);
 
   // Cache the fetched roles
-  sessionStorage.setItem(cacheKey, JSON.stringify({ roles: normalized, timestamp: Date.now() }));
+  sessionStorage.setItem(cacheKey, JSON.stringify({
+    roles: normalized,
+    timestamp: Date.now(),
+    authorityVersion,
+  }));
 
-  return { data: normalized, error: null };
+  return { data: normalized, error: null, authorityVersion };
 }

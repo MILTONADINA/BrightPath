@@ -5,6 +5,7 @@
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "../errors";
+import { formatExactMoneyMinorUnits, normalizeExactMoney, toExactMoneyString } from "@/lib/exact-money";
 import type {
   PaymentProvider,
   PaymentInitiateRequest,
@@ -38,7 +39,7 @@ export class CardProvider implements PaymentProvider {
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
       const { data: payment } = await backendApi.get<{
-        status: string; amount?: number; paid_at?: string; metadata?: Record<string, unknown>;
+        status: string; amount?: string; paid_at?: string; metadata?: Record<string, unknown>;
       }>(`/payments/status/${transactionId}`);
 
       if (!payment) throw new VerificationError("Payment not found", this.name);
@@ -59,7 +60,7 @@ export class CardProvider implements PaymentProvider {
     try {
       const event = payload as {
         id?: string; type?: string;
-        data?: { object?: { id?: string; amount?: number; currency?: string; status?: string; metadata?: Record<string, string> } };
+        data?: { object?: { id?: string; amount?: number; currency?: string; status?: string; metadata?: Record<string, string> } }; // justified: Stripe's webhook amount is integer minor units, never Decimal major-unit money.
       };
 
       if (!event.type || !event.data?.object) throw new WebhookError("Invalid webhook payload", this.name);
@@ -77,11 +78,15 @@ export class CardProvider implements PaymentProvider {
       else if (paymentIntent.status === "failed") status = "failed";
       else status = "pending";
 
+      const providerMinor = paymentIntent.amount ?? 0;
+      if (!Number.isSafeInteger(providerMinor) || providerMinor < 0) {
+        throw new WebhookError("Invalid Stripe minor-unit amount", this.name);
+      }
       return {
         provider: this.name,
         transactionId: paymentIntent.id || "",
         status,
-        amount: (paymentIntent.amount || 0) / 100,
+        amount: formatExactMoneyMinorUnits(BigInt(providerMinor)),
         currency: (paymentIntent.currency || "USD").toUpperCase(),
         reference: paymentIntent.metadata?.invoice_number || paymentIntent.id || "",
         timestamp: new Date().toISOString(),
@@ -98,7 +103,7 @@ export class BankProvider implements PaymentProvider {
   name = "bank";
 
   async initiate(params: {
-    amount: number;
+    amount: string;
     currency: string;
     reference: string;
     description: string;
@@ -109,8 +114,10 @@ export class BankProvider implements PaymentProvider {
     }
 
     try {
+      // INV-MONEY-002: BankInitiateDto.amount is @IsExactMoney — an exact
+      // decimal string; a JSON number is rejected outright.
       const { data } = await backendApi.post<{ id: string }>('/payments/bank/initiate', {
-        amount: params.amount, currency: params.currency, payment_method: "bank_transfer",
+        amount: toExactMoneyString(params.amount), currency: params.currency, payment_method: "bank_transfer",
         payment_reference: params.reference, tenant_id: params.metadata.tenant_id,
         description: params.description, metadata: params.metadata,
       });
@@ -124,7 +131,7 @@ export class BankProvider implements PaymentProvider {
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
       const { data: payment } = await backendApi.get<{
-        status: string; amount?: number; paid_at?: string; metadata?: Record<string, unknown>;
+        status: string; amount?: string; paid_at?: string; metadata?: Record<string, unknown>;
       }>(`/payments/status/${transactionId}`);
 
       if (!payment) throw new VerificationError("Payment not found", this.name);
@@ -146,7 +153,7 @@ export class BankProvider implements PaymentProvider {
     try {
       const data = payload as {
         transactionId?: string; reference?: string; status?: string;
-        amount?: number; currency?: string; timestamp?: string;
+        amount?: string; currency?: string; timestamp?: string;
       };
 
       if (!data.transactionId || !data.status) throw new WebhookError("Invalid webhook payload", this.name);
@@ -159,7 +166,7 @@ export class BankProvider implements PaymentProvider {
 
       return {
         provider: this.name, transactionId: data.transactionId, status,
-        amount: data.amount || 0, currency: data.currency || "USD",
+        amount: normalizeExactMoney(data.amount || "0") ?? "0.00", currency: data.currency || "USD",
         reference: data.reference || data.transactionId,
         timestamp: data.timestamp || new Date().toISOString(), raw: payload,
       };

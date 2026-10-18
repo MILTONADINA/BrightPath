@@ -1,7 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { UniversityWriteService } from './university-write.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { universityTestContext } from './university-test-context.spec-helper';
 
 describe('UniversityWriteService', () => {
   let service: UniversityWriteService;
@@ -19,6 +24,7 @@ describe('UniversityWriteService', () => {
 
   const USER = 'user-1';
   const TENANT = 'tenant-1';
+  const ADMIN_CONTEXT = universityTestContext(TENANT, USER);
 
   const offeringDto = {
     course_id: 'c-1',
@@ -46,26 +52,29 @@ describe('UniversityWriteService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('createCourseOffering', () => {
-    it('throws NotFound when caller has no tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+    it('requires tenant-wide authority for a resource with no school key', async () => {
       await expect(
-        service.createCourseOffering(USER, offeringDto),
-      ).rejects.toBeInstanceOf(NotFoundException);
+        service.createCourseOffering(
+          universityTestContext(TENANT, USER, 'admin', 'org-a'),
+          offeringDto,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrisma.course_offerings.create).not.toHaveBeenCalled();
     });
 
-    it('treats null tenant_id as no tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+    it('uses the immutable request tenant without re-reading profiles', async () => {
+      mockPrisma.courses.findFirst.mockResolvedValue(null);
       await expect(
-        service.createCourseOffering(USER, offeringDto),
+        service.createCourseOffering(ADMIN_CONTEXT, offeringDto),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
     it('throws NotFound when the course is not in tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       mockPrisma.courses.findFirst.mockResolvedValue(null);
       await expect(
-        service.createCourseOffering(USER, offeringDto),
+        service.createCourseOffering(ADMIN_CONTEXT, offeringDto),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrisma.courses.findFirst).toHaveBeenCalledWith({
         where: { id: 'c-1', tenant_id: TENANT },
@@ -78,7 +87,7 @@ describe('UniversityWriteService', () => {
       mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
       mockPrisma.academic_years.findFirst.mockResolvedValue(null);
       await expect(
-        service.createCourseOffering(USER, offeringDto),
+        service.createCourseOffering(ADMIN_CONTEXT, offeringDto),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -88,11 +97,20 @@ describe('UniversityWriteService', () => {
       mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
       mockPrisma.staff.findFirst.mockResolvedValue(null);
       await expect(
-        service.createCourseOffering(USER, {
+        service.createCourseOffering(ADMIN_CONTEXT, {
           ...offeringDto,
           lecturer_id: 'l-1',
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'l-1',
+          tenant_id: TENANT,
+          deleted_at: null,
+          employment_status: { in: ['active', 'probation', 'on_leave'] },
+        },
+        select: { id: true },
+      });
     });
 
     it('creates a tenant-scoped offering with defaults for optional fields', async () => {
@@ -101,7 +119,10 @@ describe('UniversityWriteService', () => {
       mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
       mockPrisma.course_offerings.create.mockResolvedValue({ id: 'off-1' });
 
-      const result = await service.createCourseOffering(USER, offeringDto);
+      const result = await service.createCourseOffering(
+        ADMIN_CONTEXT,
+        offeringDto,
+      );
 
       expect(result).toEqual({ id: 'off-1' });
       expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
@@ -128,7 +149,7 @@ describe('UniversityWriteService', () => {
       mockPrisma.staff.findFirst.mockResolvedValue({ id: 'l-1' });
       mockPrisma.course_offerings.create.mockResolvedValue({ id: 'off-2' });
 
-      await service.createCourseOffering(USER, {
+      await service.createCourseOffering(ADMIN_CONTEXT, {
         ...offeringDto,
         lecturer_id: 'l-1',
         max_enrollment: 40,
@@ -146,15 +167,26 @@ describe('UniversityWriteService', () => {
           is_active: false,
         }),
       });
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ deleted_at: null }),
+        }),
+      );
     });
   });
 
   describe('createEnrollment', () => {
-    it('throws NotFound when caller has no tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+    it('rejects a student outside the authorizing organization', async () => {
+      mockPrisma.students.findFirst.mockResolvedValue({
+        id: 's-1',
+        organization_id: 'org-b',
+      });
       await expect(
-        service.createEnrollment(USER, enrollmentDto),
-      ).rejects.toBeInstanceOf(NotFoundException);
+        service.createEnrollment(
+          universityTestContext(TENANT, USER, 'admin', 'org-a'),
+          enrollmentDto,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(
         mockPrisma.student_program_enrollments.create,
       ).not.toHaveBeenCalled();
@@ -164,28 +196,46 @@ describe('UniversityWriteService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       mockPrisma.students.findFirst.mockResolvedValue(null);
       await expect(
-        service.createEnrollment(USER, enrollmentDto),
+        service.createEnrollment(ADMIN_CONTEXT, enrollmentDto),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 's-1',
+          tenant_id: TENANT,
+          deleted_at: null,
+          current_status: { in: ['active', 'enrolled'] },
+        },
+        select: { id: true, organization_id: true },
+      });
     });
 
     it('throws NotFound when the program is not in tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+      mockPrisma.students.findFirst.mockResolvedValue({
+        id: 's-1',
+        organization_id: 'org-a',
+      });
       mockPrisma.programs.findFirst.mockResolvedValue(null);
       await expect(
-        service.createEnrollment(USER, enrollmentDto),
+        service.createEnrollment(ADMIN_CONTEXT, enrollmentDto),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('throws Conflict on a duplicate registration number', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
-      mockPrisma.programs.findFirst.mockResolvedValue({ id: 'p-1' });
+      mockPrisma.students.findFirst.mockResolvedValue({
+        id: 's-1',
+        organization_id: 'org-a',
+      });
+      mockPrisma.programs.findFirst.mockResolvedValue({
+        id: 'p-1',
+        organization_id: 'org-a',
+      });
       mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
         id: 'dup',
       });
       await expect(
-        service.createEnrollment(USER, enrollmentDto),
+        service.createEnrollment(ADMIN_CONTEXT, enrollmentDto),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(
         mockPrisma.student_program_enrollments.findFirst,
@@ -197,15 +247,24 @@ describe('UniversityWriteService', () => {
 
     it('creates a trimmed, tenant-scoped enrollment with defaults', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
-      mockPrisma.programs.findFirst.mockResolvedValue({ id: 'p-1' });
+      mockPrisma.students.findFirst.mockResolvedValue({
+        id: 's-1',
+        organization_id: 'org-a',
+      });
+      mockPrisma.programs.findFirst.mockResolvedValue({
+        id: 'p-1',
+        organization_id: 'org-a',
+      });
       mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(null);
       mockPrisma.student_program_enrollments.create.mockResolvedValue({
         id: 'enr-1',
         cumulative_gpa: null,
       });
 
-      const result = await service.createEnrollment(USER, enrollmentDto);
+      const result = await service.createEnrollment(
+        ADMIN_CONTEXT,
+        enrollmentDto,
+      );
 
       expect(result).toEqual({ id: 'enr-1', cumulative_gpa: null });
       expect(
@@ -227,15 +286,21 @@ describe('UniversityWriteService', () => {
 
     it('honors supplied level/semester/status and numifies gpa', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
-      mockPrisma.programs.findFirst.mockResolvedValue({ id: 'p-1' });
+      mockPrisma.students.findFirst.mockResolvedValue({
+        id: 's-1',
+        organization_id: 'org-a',
+      });
+      mockPrisma.programs.findFirst.mockResolvedValue({
+        id: 'p-1',
+        organization_id: 'org-a',
+      });
       mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(null);
       mockPrisma.student_program_enrollments.create.mockResolvedValue({
         id: 'enr-2',
         cumulative_gpa: { toString: () => '3.5' },
       });
 
-      const result = await service.createEnrollment(USER, {
+      const result = await service.createEnrollment(ADMIN_CONTEXT, {
         ...enrollmentDto,
         current_year_level: 2,
         current_semester: 3,
@@ -252,6 +317,22 @@ describe('UniversityWriteService', () => {
           status: 'deferred',
         }),
       });
+    });
+
+    it('requires the destination program to share the student organization', async () => {
+      mockPrisma.students.findFirst.mockResolvedValue({
+        id: 's-1',
+        organization_id: 'org-a',
+      });
+      mockPrisma.programs.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createEnrollment(ADMIN_CONTEXT, enrollmentDto),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(
+        mockPrisma.student_program_enrollments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 });

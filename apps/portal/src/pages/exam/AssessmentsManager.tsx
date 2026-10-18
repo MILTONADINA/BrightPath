@@ -30,7 +30,6 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { format } from "date-fns";
 import {
   useTermsForManager,
   useAssessmentsForManager,
@@ -41,6 +40,8 @@ import {
 } from "@/hooks/useAssessmentsManager";
 import { AssessmentFormDialog } from "@/components/exam/AssessmentFormDialog";
 import { AssessmentsFilters } from "./AssessmentsFilters";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface Assessment {
   id: string;
@@ -77,8 +78,8 @@ const AssessmentsManager = () => {
     setFormData({ name: "", type: "exam", max_marks: 100, weight: 0, due_date: "", term_id: "" });
   };
 
-  const { data: terms } = useTermsForManager();
-  const { data: assessments, isLoading } = useAssessmentsForManager(
+  const { data: terms, error: termsError, refetch: refetchTerms } = useTermsForManager();
+  const { data: assessments, isLoading, error: assessmentsError, refetch: refetchAssessments } = useAssessmentsForManager(
     filterTermId === "all" ? undefined : filterTermId,
     filterType === "all" ? undefined : filterType
   );
@@ -123,6 +124,12 @@ const AssessmentsManager = () => {
       </Box>
     );
   }
+
+  // INV-TRUTH-001: failed term/assessment reads are not empty filters, zero
+  // unpublished assessments, or an empty assessment table.
+  const readError = termsError || assessmentsError;
+  if (readError) return <ErrorState error={readError} title="Failed to load assessments"
+    retry={() => void Promise.all([refetchTerms(), refetchAssessments()])} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -194,7 +201,7 @@ const AssessmentsManager = () => {
                   <TableCell>{assessment.weight ? `${assessment.weight}%` : "-"}</TableCell>
                   <TableCell>
                     {assessment.due_date
-                      ? format(new Date(assessment.due_date), "MMM d, yyyy")
+                      ? formatDbDate(assessment.due_date, "MMM d, yyyy")
                       : "-"}
                   </TableCell>
                   <TableCell>

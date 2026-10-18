@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActivities, useActivitySessions, useActivitiesStats } from "@/hooks/useExtraCurricular";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 
@@ -24,22 +24,24 @@ interface Session { id: string; session_date: string; start_time?: string; end_t
 interface Stats { totalActivities: number; activeActivities: number; totalParticipation: number; totalSessions: number; upcomingSessions: number; }
 
 export default function ExtraCurricularManager() {
-  const { data: activities, isLoading, error, } = useActivities();
-  const { data: sessions, } = useActivitySessions({ upcoming: true });
-  const { data: stats, } = useActivitiesStats();
+  const { data: activities, isLoading, error, refetch } = useActivities();
+  const { data: sessions, isLoading: sessionsLoading, error: sessionsError, refetch: refetchSessions } = useActivitySessions({ upcoming: true });
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useActivitiesStats();
 
-  if (isLoading) {
+  if (isLoading || sessionsLoading || statsLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
-  if (error) {
+  const readError = error ?? sessionsError ?? statsError;
+  if (readError) {
+    // INV-TRUTH-001: rejected activity/session/stat reads are unknown, not empty tabs or zero KPIs.
     return (
       <ErrorState
-        error={error}
-        title="Failed to load"
+        error={readError}
+        title="Extra-curricular data unavailable"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetch(), refetchSessions(), refetchStats()])}
       />
     );
   }
@@ -87,7 +89,7 @@ export default function ExtraCurricularManager() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming</CardTitle>
             <EventIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedStats.upcomingSessions || typedSessions.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedStats.upcomingSessions}</Box></CardContent>
         </Card>
       </Box>
 
@@ -130,7 +132,7 @@ export default function ExtraCurricularManager() {
                     {typedSessions.map((session) => (
                       <TableRow key={session.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{session.extra_curricular_activities?.name || "-"}</TableCell>
-                        <TableCell>{format(new Date(session.session_date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(session.session_date, "MMM d, yyyy")}</TableCell>
                         <TableCell>{session.start_time ? `${session.start_time} - ${session.end_time || ""}` : "-"}</TableCell>
                         <TableCell>{session.location || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[session.status] || "outline"}>{session.status}</Badge></TableCell>

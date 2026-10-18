@@ -22,10 +22,11 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MilestoneRecordDialog } from './MilestoneRecordDialog';
-import { domainConfig, statusConfig, getSampleMilestones } from './milestonesConfig';
+import { domainConfig, statusConfig } from './milestonesConfig';
 import { domainTextColor, domainBgColor, statusBgColor, statusBadgeVariant } from './milestones-colors';
 import { toast } from 'sonner';
 import { useState } from 'react';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
@@ -40,7 +41,7 @@ interface Milestone {
 }
 
 const DevelopmentMilestones: React.FC = () => {
-  useAuth();
+  const { profile } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDomain, setSelectedDomain] = useState<string>('all');
   const [selectedChild, setSelectedChild] = useState<string>('');
@@ -49,9 +50,9 @@ const DevelopmentMilestones: React.FC = () => {
   const [recordForm, setRecordForm] = useState({ status: '', notes: '' });
 
   // Use hooks instead of inline queries
-  const { data: children } = useECDChildren();
-  const { data: milestones, isLoading } = useDevelopmentalMilestones();
-  const { data: childProgress } = useChildMilestoneProgress(selectedChild || undefined);
+  const { data: children, error: childrenError, refetch: refetchChildren } = useECDChildren();
+  const { data: milestones, isLoading, error: milestonesError, refetch: refetchMilestones } = useDevelopmentalMilestones();
+  const { data: childProgress, error: progressError, refetch: refetchProgress } = useChildMilestoneProgress(selectedChild || undefined);
   const recordProgressMutation = useRecordMilestoneProgress();
 
   const handleRecordSubmit = () => {
@@ -69,7 +70,7 @@ const DevelopmentMilestones: React.FC = () => {
     });
   };
 
-  const filteredMilestones = (milestones || getSampleMilestones())?.filter(m => {
+  const filteredMilestones = (milestones ?? []).filter(m => {
     const matchesSearch = m.milestone_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           m.description?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDomain = selectedDomain === 'all' || m.domain === selectedDomain;
@@ -96,6 +97,13 @@ const DevelopmentMilestones: React.FC = () => {
     setRecordForm({ status: getProgressStatus(milestone.id), notes: '' });
     setIsRecordDialogOpen(true);
   };
+
+  const readError = childrenError || milestonesError || progressError;
+  // INV-TRUTH-001: failed roster/milestone reads cannot become sample or empty progress data.
+  if (readError) return <ErrorState error={readError} retry={() => { void refetchChildren(); void refetchMilestones(); if (selectedChild) void refetchProgress(); }} />;
+  if (!profile?.tenant_id) {
+    return <ErrorState title="School context unavailable" message="A school context is required to load developmental milestones." />;
+  }
 
   return (
     <>
@@ -195,6 +203,10 @@ const DevelopmentMilestones: React.FC = () => {
 
         {isLoading ? (
           <Box sx={{ textAlign: 'center', py: 4 }}>Loading milestones...</Box>
+        ) : filteredMilestones.length === 0 ? (
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+            No developmental milestones configured
+          </Box>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {Object.entries(groupedMilestones || {}).map(([domain, domainMilestones]) => {

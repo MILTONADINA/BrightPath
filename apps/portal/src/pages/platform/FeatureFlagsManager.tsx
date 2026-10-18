@@ -14,12 +14,13 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function FeatureFlagsManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: flags, isLoading } = useQuery({
+  const { data: flags, isLoading, error, refetch } = useQuery({
     queryKey: ["platform-feature-flags"],
     queryFn: () => featureFlags.getAll(),
   });
@@ -62,6 +63,17 @@ export default function FeatureFlagsManager() {
     );
   }
 
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Feature flags unavailable"
+        message="The feature flag inventory could not be loaded. No flags have been changed."
+        retry={() => { void refetch(); }}
+      />
+    );
+  }
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
@@ -77,6 +89,11 @@ export default function FeatureFlagsManager() {
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {flags?.length === 0 && (
+            <Box sx={{ color: 'text.secondary', py: 2, textAlign: 'center' }}>
+              No feature flags configured.
+            </Box>
+          )}
           {flags?.map((flag) => {
             const isEnabled = typeof flag.value === "boolean"
               ? flag.value

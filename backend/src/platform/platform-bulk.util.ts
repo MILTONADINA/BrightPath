@@ -1,13 +1,13 @@
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+
 /**
  * Bulk-email audience-resolution helpers.
  *
  * A platform-admin mass email legitimately targets EVERY selected tenant's admin
  * roster, so a fixed `take` cap on the resolving findMany silently drops every
  * admin past the cap — undercounting the reported `recipients` AND leaving those
- * tenants' admins unemailed. These helpers cursor-page the full role set (no
- * audience-wide cap) and chunk the profile lookup for a bounded, non-timeout
- * fan-out. Each page / chunk is itself a `take`-bounded query, so there is no
- * unbounded scan.
+ * tenants' admins unemailed. These helpers cursor-page the role set up to the
+ * fixed INV-TRUTH-006 safety ceiling and chunk profile lookups/fan-out.
  */
 
 /** Rows-per-page for the cursor walk (each page is itself a capped findMany). */
@@ -17,13 +17,12 @@ export const ROLE_PAGE_SIZE = 1000;
 export const PROFILE_CHUNK_SIZE = 1000;
 
 /**
- * Cursor-page a findMany delegate across its ENTIRE result set — no audience-wide
- * cap — accumulating every row until a short page ends the walk.
+ * Cursor-page a findMany delegate across its result set until a short page.
  *
  * `fetch(cursor, take)` must issue a `take`-capped findMany ordered by `id`, seeked
  * past `cursor` (undefined on the first page), returning rows that carry the cursor
- * `id`. Because every page is `take`-bounded there is no unbounded scan; the loop
- * simply stitches the pages together.
+ * `id`. INV-TRUTH-006 / INV-VERIFY-013: a bounded page is not a bounded stitched
+ * result, so the shared fixed ceiling is charged before each append.
  */
 export async function collectAllRows<R extends { id: string }>(
   fetch: (cursor: string | undefined, take: number) => Promise<R[]>,
@@ -33,6 +32,11 @@ export async function collectAllRows<R extends { id: string }>(
   for (;;) {
     const rows = await fetch(cursor, ROLE_PAGE_SIZE);
     if (!rows.length) break;
+    assertMaterializationWithinLimit(
+      out.length,
+      rows.length,
+      'platform bulk audience',
+    );
     out.push(...rows);
     if (rows.length < ROLE_PAGE_SIZE) break;
     cursor = rows[rows.length - 1].id;

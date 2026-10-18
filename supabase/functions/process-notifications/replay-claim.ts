@@ -9,14 +9,14 @@ type ReplayOutcome =
 const UNIQUE_VIOLATION = "23505";
 const REPLAY_TTL_MS = 10 * 60 * 1000;
 
-/** Build a non-secret, fixed-length key for the exact signed timestamp/body. */
+/** Build a non-secret, fixed-length key for one semantic request/body pair. */
 export async function buildNotificationReplayKey(
-  timestamp: string,
+  requestKey: string,
   body: string,
 ): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(`${timestamp}.${body}`),
+    new TextEncoder().encode(`${requestKey}.${body}`),
   );
   const hex = Array.from(
     new Uint8Array(digest),
@@ -55,6 +55,27 @@ export async function reserveNotificationReplay(
     );
   }
   if (stored?.response !== null && stored?.response !== undefined) {
+    if (
+      typeof stored.status_code === "number" && stored.status_code >= 500
+    ) {
+      // A completed failure is the real prior outcome, but unlike a success it
+      // must not be replayed forever. CAS it back to an open claim so exactly
+      // one duplicate retries while concurrent duplicates remain in-flight.
+      const { data: reclaimed, error: reclaimError } = await db
+        .from("idempotency_keys")
+        .update({ response: null, status_code: null })
+        .eq("key", key)
+        .eq("status_code", stored.status_code)
+        .select("key");
+      if (reclaimError) {
+        throw new Error(
+          reclaimError.message ?? "notification replay retry claim failed",
+        );
+      }
+      return reclaimed?.length === 1
+        ? { status: "reserved" }
+        : { status: "in_flight" };
+    }
     return {
       status: "cached",
       response: stored.response,
@@ -64,7 +85,7 @@ export async function reserveNotificationReplay(
   return { status: "in_flight" };
 }
 
-/** Cache the first completed response; never overwrite a prior winner. */
+/** Record the first completed outcome; never overwrite a prior winner. */
 export async function completeNotificationReplay(
   db: ReplayDb,
   key: string,

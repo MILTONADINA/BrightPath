@@ -93,7 +93,8 @@ describe('IntegrationsTestService — Airtel Money', () => {
     );
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain('invalid client');
+    expect(result.error).toBe('Connection test failed');
+    expect(JSON.stringify(result)).not.toContain('invalid client');
   });
 
   it('fails closed when the API returns no access token', async () => {
@@ -124,5 +125,37 @@ describe('IntegrationsTestService — Airtel Money', () => {
     expect(result.success).toBe(false);
     expect(result.error).toContain('Missing Airtel Money API credentials');
     expect(mockHttpService.post).not.toHaveBeenCalled();
+  });
+
+  it('does not expose an M-Pesa provider error in the connection result', async () => {
+    mockHttpService.get.mockReturnValue(
+      throwError(() => ({
+        response: { data: { errorMessage: 'secret provider diagnostic' } },
+      })),
+    );
+
+    const result = await service.testConnection('t1', 'mpesa', 'safaricom', {
+      consumerKey: 'key',
+      consumerSecret: 'secret',
+      isSandbox: true,
+    });
+
+    expect(result).toEqual({ success: false, error: 'Connection test failed' });
+    expect(JSON.stringify(result)).not.toContain('secret provider diagnostic');
+  });
+
+  it('does not expose a Stripe provider error in the connection result', async () => {
+    mockHttpService.get.mockReturnValue(
+      throwError(() => ({
+        response: { data: { error: { message: 'sk_live leaked diagnostic' } } },
+      })),
+    );
+
+    const result = await service.testConnection('t1', 'stripe', 'stripe', {
+      secret_key: 'sk_test_value',
+    });
+
+    expect(result).toEqual({ success: false, error: 'Connection test failed' });
+    expect(JSON.stringify(result)).not.toContain('sk_live');
   });
 });

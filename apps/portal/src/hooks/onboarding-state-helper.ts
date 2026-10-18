@@ -1,4 +1,25 @@
 import type { OnboardingState } from "@/lib/api/analytics";
+import { prodConsole } from '@/lib/production-logger';
+
+const draftKey = (userId: string, persona: string) => `onboarding_draft_${userId}_${persona}`;
+
+export function getOnboardingDraft(userId: string, persona: string): OnboardingState | null {
+  try {
+    const raw = localStorage.getItem(draftKey(userId, persona));
+    return raw ? JSON.parse(raw) as OnboardingState : null;
+  } catch (error) {
+    prodConsole.error('Failed to load local draft', error);
+    return null;
+  }
+}
+
+export function saveOnboardingDraft(userId: string, persona: string, state: OnboardingState) {
+  try {
+    localStorage.setItem(draftKey(userId, persona), JSON.stringify(state));
+  } catch (error) {
+    prodConsole.error('Failed to save local draft', error);
+  }
+}
 
 function numericSteps(steps: unknown): number[] {
   if (!Array.isArray(steps)) return [];

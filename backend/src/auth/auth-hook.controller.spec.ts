@@ -89,6 +89,9 @@ describe('AuthHookSecretGuard', () => {
     expect(() => guard.canActivate(ctx('Bearer wrong-secret'))).toThrow(
       UnauthorizedException,
     );
+    expect(() => guard.canActivate(ctx('Bearer short'))).toThrow(
+      UnauthorizedException,
+    );
     expect(() => guard.canActivate(ctx(undefined))).toThrow(
       UnauthorizedException,
     );

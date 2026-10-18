@@ -1,0 +1,57 @@
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { FinancePayerPaymentsService } from './finance-payer-payments.service';
+import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
+
+@ApiTags('Finance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('finance/payer/payments')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class FinancePayerPaymentsController {
+  constructor(private readonly payments: FinancePayerPaymentsService) {}
+
+  @Get(':id')
+  @Roles(...PAYMENT_ROUTE_ROLES)
+  @ApiOperation({ summary: 'Read an own/family payment status' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  status(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.payments.status(
+      req.user?.sub ?? '',
+      id,
+      req.authorizedRoles ?? [],
+    );
+  }
+
+  @Get(':id/receipt')
+  @Roles(...PAYMENT_ROUTE_ROLES)
+  @ApiOperation({ summary: 'Download an own/family payment receipt' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  receipt(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.payments.receipt(
+      req.user?.sub ?? '',
+      id,
+      req.authorizedRoles ?? [],
+    );
+  }
+}

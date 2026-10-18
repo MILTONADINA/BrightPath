@@ -30,7 +30,10 @@ export async function ensureInvitationPublicUser(
   signedEmail?: string,
 ): Promise<string | null> {
   const existing = await tx.public_users.findUnique({
-    where: { id: userId },
+    // public_users is queried through service_role; the globally unique id is
+    // not enough to prove that an existing mirror belongs to this invitation's
+    // tenant. Keep the tenant predicate in the same read that authorizes reuse.
+    where: { id: userId, tenant_id: invitation.tenant_id },
     select: { id: true },
   });
   if (existing) return userId;

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,16 +9,21 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useSubscriptionBilling', () => ({
-  useSubscriptionBilling: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSubscriptionBilling: vi.fn()
 }));
 
+vi.mock('@/hooks/useCompleteSubscriptionBilling', () => ({
+  useCompleteSubscriptionBilling: vi.fn(),
+}));
+
+const exportInvoices = vi.hoisted(() => ({ mutate: vi.fn() }));
 vi.mock('@/hooks/useBillingExport', () => ({
-  useBillingExport: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useBillingExport: () => ({ exportInvoices }),
 }));
 
 vi.mock('@/lib/api/owner', () => ({
@@ -30,18 +35,22 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
+  Tabs: ({ children, onValueChange: _onValueChange, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
   TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
   TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
   TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
 }));
 
 vi.mock('@/components/owner/billing/BillingAnalyticsCard', () => ({
-  BillingAnalyticsCard: (props: any) => <div data-testid="BillingAnalyticsCard">{props.children || 'BillingAnalyticsCard'}</div>
+  BillingAnalyticsCard: (props: any) => (
+    <div data-testid="BillingAnalyticsCard">{props.invoices?.map((invoice: any) => invoice.id).join(',')}</div>
+  ),
 }));
 
 vi.mock('@/components/owner/billing/InvoiceListCard', () => ({
-  InvoiceListCard: (props: any) => <div data-testid="InvoiceListCard">{props.children || 'InvoiceListCard'}</div>
+  InvoiceListCard: (props: any) => (
+    <div data-testid="InvoiceListCard">{props.invoices?.map((invoice: any) => invoice.id).join(',')}</div>
+  ),
 }));
 
 vi.mock('@/components/owner/billing/GenerateInvoiceDialog', () => ({
@@ -98,6 +107,9 @@ vi.mock('@/components/owner/billing/BulkInvoiceGenerationDialog', () => ({
 }));
 
 import { BillingTab } from '@/components/owner/BillingTab';
+import { useSubscriptionBilling } from '@/hooks/useSubscriptionBilling';
+import { useCompleteSubscriptionBilling } from '@/hooks/useCompleteSubscriptionBilling';
+import { fetchAllPlanInstances } from '@/lib/api/owner';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -105,8 +117,82 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BillingTab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchAllPlanInstances).mockResolvedValue([] as never);
+    vi.mocked(useSubscriptionBilling).mockReturnValue({
+      invoices: [], payments: [], billingHistory: [],
+      invoiceTotal: 0, paymentTotal: 0,
+      hasMoreInvoices: false, hasMorePayments: false,
+      loadMoreInvoices: vi.fn(), loadMorePayments: vi.fn(),
+      isLoadingMoreInvoices: false, isLoadingMorePayments: false,
+      isLoading: false, error: null, retry: vi.fn(),
+    } as never);
+    vi.mocked(useCompleteSubscriptionBilling).mockReturnValue({
+      invoices: [], payments: [], isLoading: false, error: null, retry: vi.fn(),
+    } as never);
+  });
+
   it('renders BillingTab without crashing', () => {
     const { container } = wrap(<BillingTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('blocks analytics and export when the billing ledger read failed', () => {
+    const retry = vi.fn();
+    vi.mocked(useSubscriptionBilling).mockReturnValue({
+      invoices: undefined, payments: undefined, billingHistory: undefined,
+      isLoading: false, error: new Error('ledger offline'), retry,
+    } as never);
+    wrap(<BillingTab />);
+
+    expect(screen.getByText('Subscription billing could not be loaded')).toBeTruthy();
+    expect(screen.queryByText('Export')).toBeNull();
+    expect(screen.queryByTestId('BillingAnalyticsCard')).toBeNull();
+  });
+
+  it('uses complete invoices for analytics and export but pages the rendered table', () => {
+    vi.mocked(useSubscriptionBilling).mockReturnValue({
+      invoices: [{ id: 'invoice-new', amount: '10.00' }],
+      payments: [],
+      billingHistory: [],
+      invoiceTotal: 501,
+      paymentTotal: 0,
+      hasMoreInvoices: true,
+      hasMorePayments: false,
+      loadMoreInvoices: vi.fn(),
+      loadMorePayments: vi.fn(),
+      isLoadingMoreInvoices: false,
+      isLoadingMorePayments: false,
+      isLoading: false,
+      error: null,
+      retry: vi.fn(),
+    } as never);
+    vi.mocked(useCompleteSubscriptionBilling).mockReturnValue({
+      invoices: [
+        { id: 'invoice-new', amount: '10.00' },
+        { id: 'invoice-from-later-page', amount: '20.00' },
+      ],
+      payments: [],
+      isLoading: false,
+      error: null,
+      retry: vi.fn(),
+    } as never);
+
+    wrap(<BillingTab />);
+
+    expect(screen.getByTestId('InvoiceListCard')).toHaveTextContent('invoice-new');
+    expect(screen.getByTestId('InvoiceListCard')).not.toHaveTextContent('later-page');
+    expect(screen.getByTestId('BillingAnalyticsCard')).toHaveTextContent(
+      'invoice-new,invoice-from-later-page',
+    );
+    expect(screen.getByText('Showing 1 of 501 invoices')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Export'));
+    expect(exportInvoices.mutate).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'invoice-from-later-page' }),
+      ]),
+    );
   });
 });

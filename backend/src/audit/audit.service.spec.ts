@@ -128,8 +128,8 @@ describe('AuditService', () => {
   // =========================================================================
 
   describe('record', () => {
-    it('awaits the create and returns the persisted row', async () => {
-      const row = { id: 'audit-1', action: 'void_invoice' };
+    it('awaits a client-telemetry create without forging an authoritative audit', async () => {
+      const row = { id: 'audit-1', action: 'client.reported' };
       mockPrismaService.audit_logs.create.mockResolvedValueOnce(row);
 
       const result = await service.record({
@@ -146,24 +146,37 @@ describe('AuditService', () => {
         data: expect.objectContaining({
           tenant_id: 'tenant-1',
           user_id: 'user-1',
-          action: 'void_invoice',
-          resource_type: 'invoice',
-          resource_id: 'inv-1',
-          changes: { reason: 'duplicate' },
-          status: 'success',
+          action: 'client.reported',
+          resource_type: 'client_telemetry',
+          resource_id: undefined,
+          changes: {
+            claimed_action: 'void_invoice',
+            claimed_resource_type: 'invoice',
+            claimed_resource_id: 'inv-1',
+            metadata: { reason: 'duplicate' },
+          },
+          status: 'client_reported',
         }),
       });
     });
 
-    it('defaults resource_type to "unknown" and changes to {} when omitted', async () => {
+    it('records omitted client claims as null inside telemetry metadata', async () => {
       mockPrismaService.audit_logs.create.mockResolvedValueOnce({ id: 'a2' });
 
       await service.record({ tenantId: 'tenant-1', action: 'custom_event' });
 
       expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
-          resource_type: 'unknown',
-          changes: {},
+          action: 'client.reported',
+          resource_type: 'client_telemetry',
+          resource_id: undefined,
+          changes: {
+            claimed_action: 'custom_event',
+            claimed_resource_type: null,
+            claimed_resource_id: null,
+            metadata: {},
+          },
+          status: 'client_reported',
         }),
       });
     });

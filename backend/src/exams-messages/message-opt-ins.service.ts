@@ -2,6 +2,11 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type OptInChannel = 'sms' | 'whatsapp' | 'push';
+const SUPPORTED_OPT_IN_CHANNELS: readonly OptInChannel[] = [
+  'sms',
+  'whatsapp',
+  'push',
+];
 
 /**
  * Per-user messaging-channel consent (message_opt_ins). Tenant is resolved from
@@ -34,7 +39,9 @@ export class MessageOptInsService {
       id: row.id,
       user_id: row.user_id,
       channel_type: row.channel,
-      opted_in: row.is_opted_in ?? false,
+      // Delivery is opt-out: only an explicit false suppresses fan-out. Null is
+      // therefore the same effective state as an absent row (enabled).
+      opted_in: row.is_opted_in !== false,
       consented_at: row.opted_in_at?.toISOString() ?? null,
       revoked_at: row.opted_out_at?.toISOString() ?? null,
     };
@@ -43,11 +50,31 @@ export class MessageOptInsService {
   async list(callerId: string, targetUserId: string) {
     const tenantId = await this.resolveTenant(callerId);
     const rows = await this.prisma.message_opt_ins.findMany({
-      where: { tenant_id: tenantId, user_id: targetUserId },
+      // INV-TRUTH-004: unsupported channel rows must not consume the cap before
+      // the three switches are mapped; push the final channel set into SQL.
+      where: {
+        tenant_id: tenantId,
+        user_id: targetUserId,
+        channel: { in: [...SUPPORTED_OPT_IN_CHANNELS] },
+      },
       orderBy: { created_at: 'asc' },
-      take: 100,
+      // prisma-scan-allow-unbounded: @@unique(tenant_id,user_id,channel) plus
+      // the fixed three-channel predicate bounds this complete read to 3 rows.
+      take: SUPPORTED_OPT_IN_CHANNELS.length,
     });
-    return rows.map((r) => this.present(r));
+    const persisted = new Map(rows.map((row) => [row.channel, row]));
+    return SUPPORTED_OPT_IN_CHANNELS.map((channel) => {
+      const row = persisted.get(channel);
+      if (row) return this.present(row);
+      return {
+        id: `effective-default:${targetUserId}:${channel}`,
+        user_id: targetUserId,
+        channel_type: channel,
+        opted_in: true,
+        consented_at: null,
+        revoked_at: null,
+      };
+    });
   }
 
   async upsert(

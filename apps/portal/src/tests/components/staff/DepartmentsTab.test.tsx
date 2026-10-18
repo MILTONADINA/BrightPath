@@ -15,17 +15,40 @@ vi.mock('react-router-dom', () => ({
 }));
 
 // Mock hooks
+const departmentHook = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useDepartments', () => ({
-  useDepartments: vi.fn(),
+  useDepartments: departmentHook,
+  useDepartmentPage: (...args: unknown[]) => {
+    const result = departmentHook(...args);
+    if (!Array.isArray(result?.data)) return result;
+    const rows = result.data;
+    const withHeads = rows.filter((row: { head_id?: string | null }) => row.head_id).length;
+    return {
+      ...result,
+      data: {
+        data: rows,
+        meta: { total: rows.length, page: 1, limit: 25, hasMore: false },
+        summary: { total: rows.length, withHeads, vacant: rows.length - withHeads },
+      },
+    };
+  },
 }));
 
-vi.mock('@/lib/api/staff', () => ({
-  fetchDepartmentStatsBulk: vi.fn().mockResolvedValue({
-    'd1': { staffCount: 5, coursesCount: 3 },
-    'd2': { staffCount: 2, coursesCount: 1 },
-  }),
-  fetchOrphanedHODsCount: vi.fn().mockResolvedValue(0),
-  deleteDepartment: vi.fn().mockResolvedValue(undefined),
+const staffFx = vi.hoisted(() => ({
+  fetchDepartmentStatsBulk: vi.fn(),
+  fetchOrphanedHODsCount: vi.fn(),
+  deleteDepartment: vi.fn(),
+}));
+
+vi.mock('@/lib/api/staff', () => staffFx);
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div data-testid="departments-error">
+      <span>{title}</span>
+      <button onClick={retry}>Retry department reads</button>
+    </div>
+  ),
 }));
 
 vi.mock('sonner', () => ({
@@ -69,12 +92,25 @@ describe('DepartmentsTab', () => {
   let queryClient: QueryClient;
 
   const mockDepartments = [
-    { id: 'd1', name: 'Mathematics', code: 'MATH', head_id: 'h1', school_id: 's1', tenant_id: 't1' },
+    {
+      id: 'd1',
+      name: 'Mathematics',
+      code: 'MATH',
+      head_id: 'h1',
+      school_id: 's1',
+      tenant_id: 't1',
+    },
     { id: 'd2', name: 'Science', code: 'SCI', head_id: null, school_id: 's1', tenant_id: 't1' },
   ];
 
   beforeEach(() => {
     vi.clearAllMocks();
+    staffFx.fetchDepartmentStatsBulk.mockResolvedValue({
+      d1: { staffCount: 5, coursesCount: 3 },
+      d2: { staffCount: 2, coursesCount: 1 },
+    });
+    staffFx.fetchOrphanedHODsCount.mockResolvedValue(0);
+    staffFx.deleteDepartment.mockResolvedValue(undefined);
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -126,6 +162,23 @@ describe('DepartmentsTab', () => {
     renderTab();
     expect(screen.getByText('Mathematics')).toBeInTheDocument();
     expect(screen.getByText('Science')).toBeInTheDocument();
+  });
+
+  it('renders authoritative per-department course counts instead of a local zero', async () => {
+    vi.mocked(useDepartments).mockReturnValue({
+      data: mockDepartments,
+      isLoading: false,
+    } as any);
+    renderTab();
+
+    await waitFor(() => {
+      const mathRow = screen.getByText('Mathematics').closest('tr');
+      const scienceRow = screen.getByText('Science').closest('tr');
+      expect(mathRow).toHaveTextContent('5');
+      expect(mathRow).toHaveTextContent('3');
+      expect(scienceRow).toHaveTextContent('2');
+      expect(scienceRow).toHaveTextContent('1');
+    });
   });
 
   it('should show department codes as badges', () => {
@@ -189,6 +242,13 @@ describe('DepartmentsTab', () => {
     expect(screen.getByText('Courses')).toBeInTheDocument();
   });
 
+  it('does not invent an Academic department type when the contract has no type field', () => {
+    vi.mocked(useDepartments).mockReturnValue({ data: mockDepartments, isLoading: false } as any);
+    renderTab();
+    expect(screen.queryByText('Academic')).toBeNull();
+    expect(screen.getAllByText('-').length).toBeGreaterThanOrEqual(2);
+  });
+
   it('should have edit buttons with aria-labels', () => {
     vi.mocked(useDepartments).mockReturnValue({
       data: mockDepartments,
@@ -229,4 +289,60 @@ describe('DepartmentsTab', () => {
     expect(screen.getByText('Departments')).toBeInTheDocument();
     expect(screen.getByText('Manage academic and administrative departments')).toBeInTheDocument();
   });
+
+  it('requests the next server page so departments after row 100 remain manageable', () => {
+    vi.mocked(useDepartments).mockReturnValue({
+      data: {
+        data: mockDepartments,
+        meta: { total: 101, page: 1, limit: 25, hasMore: true },
+        summary: { total: 101, withHeads: 50, vacant: 51 },
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as any);
+    renderTab();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
+
+    expect(departmentHook).toHaveBeenLastCalledWith(2);
+  });
+
+  it('INV-TRUTH-001: renders the primary department failure before the empty state', () => {
+    const refetch = vi.fn();
+    vi.mocked(useDepartments).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('departments down'),
+      refetch,
+    } as any);
+    renderTab();
+
+    expect(screen.getByTestId('departments-error')).toHaveTextContent('Failed to load departments');
+    expect(screen.queryByText(/No departments found/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Retry department reads'));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['department stats', staffFx.fetchDepartmentStatsBulk],
+    ['orphaned-HOD count', staffFx.fetchOrphanedHODsCount],
+  ])(
+    'INV-TRUTH-001: renders a %s rejection before zero-count data',
+    async (_label, failingRead) => {
+      vi.mocked(useDepartments).mockReturnValue({
+        data: mockDepartments,
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      } as any);
+      failingRead.mockRejectedValueOnce(new Error('department read down'));
+      renderTab();
+
+      expect(await screen.findByTestId('departments-error')).toHaveTextContent(
+        'Failed to load departments'
+      );
+      expect(screen.queryByText('Mathematics')).not.toBeInTheDocument();
+    }
+  );
 });

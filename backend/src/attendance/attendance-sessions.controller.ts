@@ -6,6 +6,8 @@ import {
   UseGuards,
   Query,
   Req,
+  Param,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -14,10 +16,15 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import {
+  ATTENDANCE_STAFF_READ_ROLES,
+  ATTENDANCE_WRITE_ROLES,
+} from './attendance-access';
 import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
 
 /**
@@ -35,23 +42,40 @@ export class AttendanceSessionsController {
   constructor(private readonly attendanceService: AttendanceService) {}
 
   @Get('sessions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({
     summary: 'List recent attendance sessions (records) for the directory',
   })
   @ApiResponse({ status: 200, description: 'Attendance sessions returned' })
   listSessions(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Query() query: AttendanceSessionsQueryDto,
   ) {
     return this.attendanceService.listSessions(
-      req.user!.sub,
+      req.user.sub,
       query.limit ?? 20,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
+  }
+
+  @Get('sessions/:id')
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @ApiOperation({ summary: 'Get one attendance session directly by ID' })
+  @ApiResponse({ status: 200, description: 'Attendance session returned' })
+  @ApiResponse({ status: 404, description: 'Attendance session not found' })
+  getSession(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.attendanceService.getSession(
+      req.user.sub,
+      id,
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Post('sessions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({
     summary: 'Create an attendance session (record) for a class section/date',
   })
@@ -65,16 +89,20 @@ export class AttendanceSessionsController {
       req.user!.sub,
       dto.class_section_id,
       dto.date,
+      req.userRoles,
     );
   }
 
   @Get('summary/weekly')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({
     summary: 'Weekly attendance summary cards (last 7 days, tenant-wide)',
   })
   @ApiResponse({ status: 200, description: 'Weekly attendance summary' })
-  getWeeklySummary(@Req() req: Request) {
-    return this.attendanceService.getWeeklySummary(req.user!.sub);
+  getWeeklySummary(@Req() req: AuthenticatedRequest) {
+    return this.attendanceService.getWeeklySummary(
+      req.user.sub,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
   }
 }

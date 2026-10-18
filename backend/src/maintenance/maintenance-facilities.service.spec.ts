@@ -13,6 +13,7 @@ describe('MaintenanceFacilitiesService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
 
@@ -142,7 +143,9 @@ describe('MaintenanceFacilitiesService', () => {
         status: 'inactive',
         description: 'd',
       });
-      const data = prisma.facilities.update.mock.calls[0][0].data;
+      const update = prisma.facilities.update.mock.calls[0][0];
+      expect(update.where).toEqual({ id: 'f1', tenant_id: 'tenant-1' });
+      const data = update.data;
       expect(data).toMatchObject({
         name: 'n',
         type: 't',

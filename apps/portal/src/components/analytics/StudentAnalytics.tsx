@@ -12,7 +12,13 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function StudentAnalytics() {
-  const { isLoading, error } = useAdvancedAnalytics();
+  // `data` used to be destructured away: the overview WAS fetched and thrown
+  // out while four literals — 850 students, +12, 23, 5, 94.2% — were rendered
+  // in its place, so every school saw the same invented intake.
+  const { data, isLoading, error } = useAdvancedAnalytics();
+  const overview = data?.overview;
+  const show = (value: number | null | undefined) =>
+    value === null || value === undefined ? "—" : value.toLocaleString();
 
   if (isLoading) return <LoadingSpinner />;
   if (error) {
@@ -33,9 +39,9 @@ export function StudentAnalytics() {
             <PeopleIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>850</Box>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{show(overview?.totalStudents)}</Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              +12 from last month
+              Currently enrolled
             </Box>
           </CardContent>
         </Card>
@@ -45,7 +51,7 @@ export function StudentAnalytics() {
             <PersonAddIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>23</Box>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{show(overview?.newEnrollments)}</Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               This month
             </Box>
@@ -57,7 +63,7 @@ export function StudentAnalytics() {
             <PersonRemoveIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>5</Box>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{show(overview?.withdrawals)}</Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               This month
             </Box>
@@ -69,9 +75,15 @@ export function StudentAnalytics() {
             <SchoolIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>94.2%</Box>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>
+              {overview?.graduationRate === null || overview?.graduationRate === undefined
+                ? "—"
+                : `${overview.graduationRate}%`}
+            </Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              Last academic year
+              {overview?.completedCohort
+                ? `of ${overview.completedCohort} who left in the last 12 months`
+                : "No cohort has completed yet"}
             </Box>
           </CardContent>
         </Card>

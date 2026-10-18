@@ -23,7 +23,8 @@ part 'update_dormitory_dto.g.dart';
 /// * [floorCount] - Number of floors
 /// * [isActive] - Whether the dormitory is active
 @BuiltValue()
-abstract class UpdateDormitoryDto implements Built<UpdateDormitoryDto, UpdateDormitoryDtoBuilder> {
+abstract class UpdateDormitoryDto
+    implements Built<UpdateDormitoryDto, UpdateDormitoryDtoBuilder> {
   /// Dormitory name
   @BuiltValueField(wireName: r'name')
   String? get name;
@@ -70,16 +71,19 @@ abstract class UpdateDormitoryDto implements Built<UpdateDormitoryDto, UpdateDor
 
   UpdateDormitoryDto._();
 
-  factory UpdateDormitoryDto([void updates(UpdateDormitoryDtoBuilder b)]) = _$UpdateDormitoryDto;
+  factory UpdateDormitoryDto([void updates(UpdateDormitoryDtoBuilder b)]) =
+      _$UpdateDormitoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateDormitoryDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateDormitoryDto> get serializer => _$UpdateDormitoryDtoSerializer();
+  static Serializer<UpdateDormitoryDto> get serializer =>
+      _$UpdateDormitoryDtoSerializer();
 }
 
-class _$UpdateDormitoryDtoSerializer implements PrimitiveSerializer<UpdateDormitoryDto> {
+class _$UpdateDormitoryDtoSerializer
+    implements PrimitiveSerializer<UpdateDormitoryDto> {
   @override
   final Iterable<Type> types = const [UpdateDormitoryDto, _$UpdateDormitoryDto];
 
@@ -176,7 +180,11 @@ class _$UpdateDormitoryDtoSerializer implements PrimitiveSerializer<UpdateDormit
     UpdateDormitoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -296,4 +304,3 @@ class _$UpdateDormitoryDtoSerializer implements PrimitiveSerializer<UpdateDormit
     return result.build();
   }
 }
-

@@ -118,13 +118,13 @@ export async function runEmailSendWithRetry(
         lastError = error.message;
         if (isTransientEmailError(error) && attempt < EMAIL_SEND_MAX_ATTEMPTS) {
           logger.warn(
-            `Resend transient error (attempt ${attempt}/${EMAIL_SEND_MAX_ATTEMPTS}): ${error.message}`,
+            `Resend transient error (attempt ${attempt}/${EMAIL_SEND_MAX_ATTEMPTS})`,
           );
           await sleep(emailBackoffDelayMs(attempt));
           continue;
         }
-        logger.error(`Resend error: ${error.message}`);
-        return { success: false, error: error.message };
+        logger.error('Resend rejected email delivery');
+        return { success: false, error: 'EMAIL_DELIVERY_FAILED' };
       }
 
       const messageId = data?.id?.trim();
@@ -135,13 +135,13 @@ export async function runEmailSendWithRetry(
         );
         return { success: false, error: lastError };
       }
-      logger.log(`Email sent successfully: ${messageId}`);
+      logger.log('Email provider accepted delivery');
       return { success: true, messageId };
     } catch (err) {
       lastError = err instanceof Error ? err.message : 'Unknown error';
       if (isTransientEmailError(err) && attempt < EMAIL_SEND_MAX_ATTEMPTS) {
         logger.warn(
-          `Resend transient throw (attempt ${attempt}/${EMAIL_SEND_MAX_ATTEMPTS}): ${lastError}`,
+          `Resend transient throw (attempt ${attempt}/${EMAIL_SEND_MAX_ATTEMPTS})`,
         );
         await sleep(emailBackoffDelayMs(attempt));
         continue;
@@ -150,5 +150,5 @@ export async function runEmailSendWithRetry(
     }
   }
 
-  return { success: false, error: lastError };
+  return { success: false, error: 'EMAIL_DELIVERY_FAILED' };
 }

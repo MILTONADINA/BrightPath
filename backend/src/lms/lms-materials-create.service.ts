@@ -9,9 +9,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { safeContentType } from '../common/safe-content-type';
-import { assertLmsRefsInTenant } from './lms-refs-guard';
+import { authorizeLmsRefs } from './lms-refs-guard';
+// Shared with the delete path — the object removed there MUST be this object.
+import { LMS_MATERIAL_STORAGE_BUCKET as STORAGE_BUCKET } from './lms-material-object-delete.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
+import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
+import {
+  mapCreatedCourseMaterial,
+  resolveMaterialOrganizationId,
+} from './lms-material-create.helper';
 
-const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
@@ -68,16 +75,6 @@ export class LmsMaterialsCreateService {
     return u?.tenant_id ?? null;
   }
 
-  /** Resolve the caller's organization within the tenant, or null. */
-  private async organization(tenantId: string): Promise<string | null> {
-    const org = await this.prisma.organizations.findFirst({
-      where: { tenant_id: tenantId },
-      select: { id: true },
-      orderBy: { created_at: 'asc' },
-    });
-    return org?.id ?? null;
-  }
-
   private assertFile(
     file?: UploadedFileLike,
   ): asserts file is UploadedFileLike {
@@ -127,22 +124,38 @@ export class LmsMaterialsCreateService {
   async create(
     userId: string,
     dto: CreateCourseMaterialDto,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
   ): Promise<CourseMaterialView | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
-    const organizationId = await this.organization(tenantId);
-    if (!organizationId) {
-      throw new BadRequestException('No organization exists for this tenant');
+    const visibility = dto.visibility ?? 'students_only';
+    const audienceCount =
+      Number(Boolean(dto.class_id)) + Number(Boolean(dto.course_id));
+    if (visibility !== 'draft' && audienceCount !== 1) {
+      throw new BadRequestException(
+        'Published material must target exactly one class or course',
+      );
     }
     // R67: FK-validate course/subject/class against the caller's tenant before
     // the write. Service role bypasses RLS, so an unvalidated client FK could
     // reference another tenant's row (tenant-isolation break); mirrors the
     // sibling academic/course-materials.service.ts findFirst-in-tenant checks.
-    await assertLmsRefsInTenant(this.prisma, tenantId, {
-      course_id: dto.course_id,
-      subject_id: dto.subject_id,
-      class_id: dto.class_id,
-    });
+    const authorization = await authorizeLmsRefs(
+      this.prisma,
+      tenantId,
+      {
+        course_id: dto.course_id,
+        subject_id: dto.subject_id,
+        class_id: dto.class_id,
+      },
+      authorizedRoleRows,
+      LMS_MATERIAL_AUTHOR_ROLES,
+    );
+    const organizationId = await resolveMaterialOrganizationId(
+      this.prisma,
+      tenantId,
+      authorization.organizationId,
+    );
     const created = await this.prisma.course_materials.create({
       data: {
         tenant_id: tenantId,
@@ -156,35 +169,13 @@ export class LmsMaterialsCreateService {
         course_id: dto.course_id ?? null,
         subject_id: dto.subject_id ?? null,
         class_id: dto.class_id ?? null,
-        visibility: dto.visibility ?? 'students_only',
+        visibility,
         file_size_bytes:
           dto.file_size_bytes == null ? null : BigInt(dto.file_size_bytes),
         duration_seconds: dto.duration_seconds ?? null,
         display_order: dto.display_order ?? null,
       },
     });
-    return {
-      id: created.id,
-      tenant_id: created.tenant_id,
-      organization_id: created.organization_id,
-      course_id: created.course_id,
-      subject_id: created.subject_id,
-      class_id: created.class_id,
-      title: created.title,
-      description: created.description,
-      material_type: created.material_type,
-      file_url: created.file_url,
-      external_url: created.external_url,
-      file_size_bytes:
-        created.file_size_bytes == null
-          ? null
-          : Number(created.file_size_bytes),
-      duration_seconds: created.duration_seconds,
-      uploaded_by: created.uploaded_by,
-      visibility: created.visibility || 'students_only',
-      display_order: created.display_order,
-      created_at: created.created_at.toISOString(),
-      updated_at: created.updated_at.toISOString(),
-    };
+    return mapCreatedCourseMaterial(created);
   }
 }

@@ -18,7 +18,7 @@ export default function AssessmentsManagement() {
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Assessments & Grading</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Assessments &amp; Grading</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage assessments, record grades, and track student performance
           </Box>

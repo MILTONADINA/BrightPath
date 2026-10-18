@@ -2,7 +2,9 @@ import 'core/api/api_client.dart';
 import 'core/offline/sync_queue.dart';
 import 'core/services/file_upload_service.dart';
 import 'features/messaging/data/message_replay.dart' show MessageReplay;
+import 'features/messaging/data/message_replay_dispatch.dart';
 import 'features/messaging/repositories/messages_repository.dart';
+import 'features/security/data/security_api.dart';
 
 /// R6-02: builds the `file_uploads` replay for the SyncService instance created
 /// outside the Riverpod scope during deferred startup. Without it,
@@ -33,14 +35,10 @@ FileUploadReplay bootstrapUploadReplay(
 MessageReplay bootstrapMessageReplay(ApiClient api) {
   final repository = MessagesRepository(api);
   return (op) async {
-    final data = op.data;
-    await repository.sendMessage(
-      conversationId: data['conversationId'] as String,
-      content: data['content'] as String,
-      clientMessageId: data['clientMessageId'] as String,
-      contentType: (data['contentType'] as String?) ?? 'text',
-      attachmentUrl: data['attachmentUrl'] as String?,
-      replyToId: data['replyToId'] as String?,
+    await replayMessageChannelOperation(
+      repository,
+      op,
+      createIncident: SecurityApi(api).createIncident,
     );
   };
 }

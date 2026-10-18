@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# BrightPath — SSL Certificate SPKI Pin Extractor
+# BrightPath — TLS SPKI Evidence Inspector (does not activate pinning)
 # =============================================================================
 #
 # Usage:
@@ -13,7 +13,8 @@
 #
 # Output:
 #   The SHA-256 SPKI pin in Base64 format (44 characters, ending with '=').
-#   Copy this value into certificate_pinner.dart before building a release.
+#   Candidate evidence for a future mobile transport-trust ADR. BrightPath has
+#   no runtime pinning path; do not paste this value into application code.
 #
 # Prerequisites:
 #   - openssl (available on macOS, Linux, and WSL on Windows)
@@ -26,8 +27,8 @@
 #   4. Computes SHA-256 over those bytes
 #   5. Base64-encodes the hash
 #
-#   The resulting value is what Dart's HttpClient receives during a TLS
-#   handshake, making it the correct format for certificate_pinner.dart.
+#   The resulting value is the standard SPKI hash form. It is inspection data,
+#   not release authority and not sufficient rotation/recovery evidence.
 #
 # Why SPKI (not full certificate)?
 #   Pinning the SPKI survives certificate renewal without a pin change,
@@ -76,7 +77,7 @@ fi
 # ---------------------------------------------------------------------------
 
 echo ""
-echo -e "${BOLD}BrightPath Certificate Pin Extractor${RESET}"
+echo -e "${BOLD}BrightPath TLS SPKI Evidence Inspector${RESET}"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo -e "  Domain : ${CYAN}${DOMAIN}${RESET}"
 echo -e "  Port   : ${CYAN}${PORT}${RESET}"
@@ -124,22 +125,16 @@ echo -e "  ${BOLD}${PIN}${RESET}"
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
-echo -e "${YELLOW}Next steps:${RESET}"
+echo -e "${YELLOW}Use boundary:${RESET}"
 echo ""
-echo "1. Open:"
-echo "   apps/flutter/lib/core/security/certificate_pinner.dart"
+echo "1. Record this only as candidate ADR research with the observed certificate"
+echo "   identity, time, chain, environment and independent rotation material."
 echo ""
-echo "2. If this is the CURRENT live certificate, set:"
-echo "   static const String _primaryPin = '${PIN}';"
+echo "2. Do NOT add it to Flutter or introduce an activation build flag."
+echo "   Standard platform TLS remains the complete production policy."
 echo ""
-echo "3. If this is the NEXT rotation certificate, set:"
-echo "   static const String _backupPin  = '${PIN}';"
-echo ""
-echo "4. NEVER set _primaryPin and _backupPin to the same value."
-echo "   The backup must be a different (future) certificate."
-echo ""
-echo "5. Run the build-time guard before releasing:"
-echo "   dart run apps/flutter/lib/core/security/pin_check.dart"
+echo "3. Run the fail-closed repository guard:"
+echo "   node scripts/check-flutter-transport-trust.mjs"
 echo ""
 
 # ---------------------------------------------------------------------------

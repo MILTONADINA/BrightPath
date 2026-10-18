@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { fetchAllRows } from '@/lib/api/pagination';
 
 interface ApiError {
     response?: { data?: { message?: string } };
@@ -87,9 +88,9 @@ export function useGuardians(organizationId?: string) {
     return useQuery({
         queryKey: ['guardians', organizationId],
         queryFn: async () => {
-            const params = organizationId ? `?organizationId=${organizationId}` : '';
-            const { data } = await backendApi.get<Guardian[]>(`/guardians${params}`);
-            return Array.isArray(data) ? data : (((data as unknown) as { data?: Guardian[] })?.data ?? []);
+            return fetchAllRows<Guardian>((after) => backendApi.get('/guardians', {
+                params: { organizationId, limit: 100, after },
+            }), { resource: 'Guardian register' });
         },
     });
 }

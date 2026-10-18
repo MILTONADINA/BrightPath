@@ -170,83 +170,18 @@ export function PlanFormDialog({
             </div>
           </Box>
 
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)",
-              gap: 2,
-            }}
-          >
-            <div>
-              <Label htmlFor={`${prefix}max_institutions`}>
-                Max Institutions
-              </Label>
-              <Input
-                id={`${prefix}max_institutions`}
-                type="number"
-                value={formData.max_institutions}
-                onChange={(e) =>
-                  onFormDataChange({
-                    ...formData,
-                    max_institutions: e.target.value,
-                  })
-                }
-                placeholder="e.g., 5"
-              />
-            </div>
+          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 2 }}>
             <div>
               <Label htmlFor={`${prefix}max_students`}>Max Students</Label>
-              <Input
-                id={`${prefix}max_students`}
-                type="number"
-                value={formData.max_students}
-                onChange={(e) =>
-                  onFormDataChange({
-                    ...formData,
-                    max_students: e.target.value,
-                  })
-                }
-                placeholder="e.g., 1000"
-              />
+              <Input id={`${prefix}max_students`} value={formData.max_students} readOnly placeholder="Not specified" />
             </div>
-          </Box>
-
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)",
-              gap: 2,
-            }}
-          >
             <div>
               <Label htmlFor={`${prefix}max_staff`}>Max Staff</Label>
-              <Input
-                id={`${prefix}max_staff`}
-                type="number"
-                value={formData.max_staff}
-                onChange={(e) =>
-                  onFormDataChange({ ...formData, max_staff: e.target.value })
-                }
-                placeholder="e.g., 50"
-              />
+              <Input id={`${prefix}max_staff`} value={formData.max_staff} readOnly placeholder="Not specified" />
             </div>
-            <div>
-              <Label htmlFor={`${prefix}max_storage_gb`}>
-                Max Storage (GB)
-              </Label>
-              <Input
-                id={`${prefix}max_storage_gb`}
-                type="number"
-                value={formData.max_storage_gb}
-                onChange={(e) =>
-                  onFormDataChange({
-                    ...formData,
-                    max_storage_gb: e.target.value,
-                  })
-                }
-                placeholder="e.g., 10"
-              />
-            </div>
+          </Box>
+          <Box component="p" sx={{ color: "text.secondary", fontSize: "0.875rem" }}>
+            Student and staff limits are read-only; plan updates do not support changing them.
           </Box>
 
           {formData.base_countries !== undefined && (

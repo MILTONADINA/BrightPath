@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -33,6 +33,14 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 let mockInvoicesData: any[] = [];
+let desktopTableProps: any = null;
+let stripeDialogProps: any = null;
+let mockHasNextPage = false;
+let mockIsMobile = false;
+let mockLoadMoreError: Error | null = null;
+const mockFetchNextPage = vi.fn();
+const mockRestartFromFirstPage = vi.fn();
+let mockSnapshotConflict = false;
 vi.mock('@/hooks/useFees', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
   const mocked: Record<string, unknown> = {};
@@ -44,7 +52,18 @@ vi.mock('@/hooks/useFees', async (importOriginal) => {
     }
   }
   // useInvoices is the data source InvoicesTable filters; make it controllable.
-  mocked.useInvoices = () => ({ data: mockInvoicesData, isLoading: false, isError: false, refetch: vi.fn() });
+  mocked.useInvoices = () => ({
+    data: mockInvoicesData,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+    hasNextPage: mockHasNextPage,
+    fetchNextPage: mockFetchNextPage,
+    isFetchingNextPage: false,
+    loadMoreError: mockLoadMoreError,
+    restartFromFirstPage: mockRestartFromFirstPage,
+    snapshotConflict: mockSnapshotConflict,
+  });
   return mocked;
 });
 
@@ -59,7 +78,7 @@ vi.mock('@/hooks/useMobile', async (importOriginal) => {
     }
   }
   // Force desktop table path so the status-filter test inspects InvoicesDesktopTable.
-  mocked.useIsMobile = () => false;
+  mocked.useIsMobile = () => mockIsMobile;
   return mocked;
 });
 
@@ -85,17 +104,23 @@ vi.mock('@/components/fees/MpesaPaymentDialog', () => ({
 }));
 
 vi.mock('@/components/fees/StripePaymentDialog', () => ({
-  StripePaymentDialog: ({ children, ...props }: any) => <div data-testid="stripepaymentdialog" {...props}>{children}</div>
+  StripePaymentDialog: (props: any) => {
+    stripeDialogProps = props;
+    return <div data-testid="stripepaymentdialog" />;
+  }
 }));
 
 vi.mock('@/components/finance/InvoicesDesktopTable', () => ({
-  InvoicesDesktopTable: (props: any) => (
-    <div data-testid="InvoicesDesktopTable" data-count={props.invoices?.length ?? 0}>
-      {(props.invoices ?? []).map((i: any) => (
-        <div key={i.id} data-testid={'row-' + i.id}>{i.invoice_number}</div>
-      ))}
-    </div>
-  )
+  InvoicesDesktopTable: (props: any) => {
+    desktopTableProps = props;
+    return (
+      <div data-testid="InvoicesDesktopTable" data-count={props.invoices?.length ?? 0}>
+        {(props.invoices ?? []).map((i: any) => (
+          <div key={i.id} data-testid={'row-' + i.id}>{i.invoice_number}</div>
+        ))}
+      </div>
+    );
+  }
 }));
 
 vi.mock('@/components/finance/InvoiceCard', () => ({
@@ -120,6 +145,14 @@ const makeInvoice = (over: Record<string, unknown> = {}) => ({
 describe('InvoicesTable', () => {
   beforeEach(() => {
     mockInvoicesData = [];
+    desktopTableProps = null;
+    stripeDialogProps = null;
+    mockHasNextPage = false;
+    mockIsMobile = false;
+    mockLoadMoreError = null;
+    mockFetchNextPage.mockReset();
+    mockRestartFromFirstPage.mockReset();
+    mockSnapshotConflict = false;
   });
 
   it('renders without crashing', () => {
@@ -146,5 +179,80 @@ describe('InvoicesTable', () => {
     ];
     const { getByTestId } = wrap(<InvoicesTable searchQuery="" />);
     expect(getByTestId('InvoicesDesktopTable').getAttribute('data-count')).toBe('2');
+  });
+
+  it('renders the tagged older invoice when complete query data is searched', () => {
+    mockInvoicesData = [
+      ...Array.from({ length: 100 }, (_, index) => makeInvoice({
+        id: `newer-${index + 1}`,
+        invoice_number: `INV-NEWER-${index + 1}`,
+      })),
+      makeInvoice({ id: 'older-101', invoice_number: 'INV-OLDER-TAGGED' }),
+    ];
+
+    const { getByTestId, queryByTestId } = wrap(
+      <InvoicesTable searchQuery="OLDER-TAGGED" />
+    );
+
+    expect(getByTestId('InvoicesDesktopTable').getAttribute('data-count')).toBe('1');
+    expect(getByTestId('row-older-101')).toHaveTextContent('INV-OLDER-TAGGED');
+    expect(queryByTestId('row-newer-1')).toBeNull();
+  });
+
+  it('offers a continuation control when the server says older invoices exist', () => {
+    mockInvoicesData = [makeInvoice()];
+    mockHasNextPage = true;
+    const { getByRole } = wrap(<InvoicesTable searchQuery="" />);
+
+    fireEvent.click(getByRole('button', { name: 'Load older invoices' }));
+    expect(mockFetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the same continuation control in the mounted mobile layout', () => {
+    mockInvoicesData = [makeInvoice()];
+    mockHasNextPage = true;
+    mockIsMobile = true;
+    const { getByRole } = wrap(<InvoicesTable searchQuery="" />);
+
+    fireEvent.click(getByRole('button', { name: 'Load older invoices' }));
+    expect(mockFetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('retains invoice rows and retries a failed continuation in place', () => {
+    mockInvoicesData = [makeInvoice({ id: 'retained', invoice_number: 'INV-RETAINED' })];
+    mockHasNextPage = true;
+    mockLoadMoreError = new Error('older page unavailable');
+    const { getByRole, getByTestId, queryByTestId } = wrap(<InvoicesTable searchQuery="" />);
+
+    expect(getByTestId('row-retained')).toHaveTextContent('INV-RETAINED');
+    expect(queryByTestId('emptystate')).toBeNull();
+    expect(getByRole('alert')).toHaveTextContent('invoices already loaded are still available');
+    fireEvent.click(getByRole('button', { name: 'Retry loading older invoices' }));
+    expect(mockFetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a restart action instead of an empty-state claim after snapshot conflict', () => {
+    mockInvoicesData = [];
+    mockSnapshotConflict = true;
+    const { getByRole, queryByTestId } = wrap(<InvoicesTable searchQuery="" />);
+
+    expect(queryByTestId('emptystate')).toBeNull();
+    expect(getByRole('alert')).toHaveTextContent('avoid showing a mixed snapshot');
+    fireEvent.click(getByRole('button', { name: 'Restart from first page' }));
+    expect(mockRestartFromFirstPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('derives an exact two-decimal Stripe balance from Decimal strings', () => {
+    mockInvoicesData = [makeInvoice({
+      total_amount: '9352.22',
+      paid_amount: '7479.40',
+      status: 'partial',
+    })];
+    wrap(<InvoicesTable searchQuery="" />);
+
+    act(() => desktopTableProps.onStripePayment(mockInvoicesData[0]));
+
+    expect(stripeDialogProps.balance).toBe('1872.82');
+    expect(stripeDialogProps.balance).not.toBe('1872.8199999999997');
   });
 });

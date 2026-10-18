@@ -5,28 +5,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchAllTimetableEntries, type ScheduleCreatorEntry } from "@/lib/api/scheduling";
-import { TIME_SLOTS } from "./ScheduleEntryDialog";
+import { deriveScheduleAxes, scheduleWallTime } from "./schedule-grid-axes";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
-
-const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const dayNames = ["monday", "tuesday", "wednesday", "thursday", "friday"];
-// Derived from the entry-creation dialog's TIME_SLOTS so the grid rows and the
-// slots users can actually create are always a single source of truth.
-const timeSlots = TIME_SLOTS.map((s) => `${s.start}-${s.end}`);
+import { ErrorState } from '@/components/shared/ErrorState';
 
 export default function AdvancedScheduling() {
   useAuth();
 
-  const { data: schedules, isLoading } = useQuery({
+  const { data: schedules, isLoading, error, refetch } = useQuery({
     queryKey: ["timetable-entries-all"],
     queryFn: () => fetchAllTimetableEntries(),
   });
 
-  const getScheduleForSlot = (dayIdx: number, timeSlot: string): ScheduleCreatorEntry[] => {
+  const axes = deriveScheduleAxes(schedules ?? []);
+  const getScheduleForSlot = (dayName: string, timeSlot: string): ScheduleCreatorEntry[] => {
     if (!schedules) return [];
 
-    const dayName = dayNames[dayIdx];
     const [slotStart, slotEnd] = timeSlot.split("-");
 
     return schedules.filter((entry: ScheduleCreatorEntry) => {
@@ -39,16 +34,15 @@ export default function AdvancedScheduling() {
       // datetimes (e.g. "1970-01-01T08:00:00.000Z"); extract the wall-clock
       // HH:mm so the comparison against slotStart/slotEnd succeeds. Mirrors
       // ClassTimetable's fmtTime().
-      const startTime = typeof entry.start_time === 'string'
-        ? (entry.start_time.match(/\d{2}:\d{2}/)?.[0] ?? '')
-        : '';
-      const endTime = typeof entry.end_time === 'string'
-        ? (entry.end_time.match(/\d{2}:\d{2}/)?.[0] ?? '')
-        : '';
+      const startTime = scheduleWallTime(entry.start_time);
+      const endTime = scheduleWallTime(entry.end_time);
 
       return entryDay === dayName && startTime === slotStart && endTime === slotEnd;
     });
   };
+
+  // INV-TRUTH-001: a failed schedule read is unavailable, not a genuinely empty grid.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -76,21 +70,21 @@ export default function AdvancedScheduling() {
                     <th sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100' }}>
                       <AccessTimeIcon sx={{ height: 16, width: 16, mx: 'auto' }} />
                     </th>
-                    {days.map((day) => (
-                      <th key={day} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
-                        {day}
+                    {axes.days.map((day) => (
+                      <th key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
+                        {day.label}
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {timeSlots.map((slot) => (
+                  {axes.slots.map((slot) => (
                     <tr key={slot}>
                       <td sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontSize: '0.875rem', fontWeight: 500 }}>{slot}</td>
-                      {days.map((day, dayIdx) => {
-                        const daySchedules = getScheduleForSlot(dayIdx, slot);
+                      {axes.days.map((day) => {
+                        const daySchedules = getScheduleForSlot(day.value, slot);
                         return (
-                          <td key={`${day}-${slot}`} sx={{ border: 1, borderColor: 'divider', p: 1, minWidth: '150px' }}>
+                          <td key={`${day.value}-${slot}`} sx={{ border: 1, borderColor: 'divider', p: 1, minWidth: '150px' }}>
                             {daySchedules.map((schedule) => (
                               <Box
                                 key={schedule.id} sx={{ mb: 1, p: 1, borderRadius: 1, fontSize: '0.875rem', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>

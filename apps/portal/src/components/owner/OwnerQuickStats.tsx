@@ -18,7 +18,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface OwnerOrganization {
   id: string;
-  currency?: string;
 }
 
 const cardHeaderSx = {
@@ -123,8 +122,8 @@ export function OwnerQuickStats() {
   const orgCount = orgsQuery.data?.length ?? 0;
   const activePlanCount = plansQuery.data?.length ?? 0;
   const templateCount = templatesQuery.data?.length ?? 0;
-  const revenue = metricsQuery.data?.total_revenue ?? 0;
-  const revenueCurrency = orgsQuery.data?.[0]?.currency ?? "KES";
+  const revenue = metricsQuery.data?.total_revenue ?? "0.00";
+  const revenueCurrency = metricsQuery.data?.currency ?? null;
   const pendingCount =
     requestsQuery.data?.filter((r) => r.status === "pending").length ?? 0;
 
@@ -156,8 +155,12 @@ export function OwnerQuickStats() {
       <StatCard
         title="Monthly Revenue"
         icon={<AttachMoneyIcon sx={iconSx} />}
-        value={formatCurrency(revenue, revenueCurrency)}
-        isLoading={metricsQuery.isLoading || orgsQuery.isLoading}
+        value={
+          revenueCurrency
+            ? formatCurrency(revenue, revenueCurrency)
+            : "Currency unavailable"
+        }
+        isLoading={metricsQuery.isLoading}
       />
       <StatCard
         title="Pending Requests"

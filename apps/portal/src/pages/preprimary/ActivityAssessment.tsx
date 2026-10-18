@@ -7,6 +7,8 @@ import TimelineIcon from "@mui/icons-material/Timeline";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -16,14 +18,18 @@ import {
   createActivityAssessment,
   getActivityAssessmentStats,
   fetchActiveStudents,
-  type ActivityAssessment as ActivityAssessmentType
 } from '@/lib/api/institution';
 
 import Box from "@mui/material/Box";
-import { RecordActivityDialog } from './RecordActivityDialog';
+import {
+  RecordActivityDialog,
+  type ActivityAssessmentDraft,
+  type ActivityType,
+} from './RecordActivityDialog';
 import { ActivityCards } from './ActivityCards';
+import { ErrorState } from '@/components/shared/ErrorState';
 
-const activityTypes = [
+const activityTypes: ActivityType[] = [
   { value: 'all', label: 'All Activities', icon: AutoAwesomeIcon },
   { value: 'play', label: 'Play-Based', icon: PeopleIcon },
   { value: 'art', label: 'Art & Craft', icon: PaletteIcon },
@@ -36,28 +42,29 @@ const activityTypes = [
 
 const ActivityAssessment: React.FC = () => {
   const { profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [selectedChild, setSelectedChild] = useState<string>('all');
   const [isRecordDialogOpen, setIsRecordDialogOpen] = useState(false);
   const [selectedActivityType, setSelectedActivityType] = useState<string>('all');
 
-  const [newAssessment, setNewAssessment] = useState({
+  const [newAssessment, setNewAssessment] = useState<ActivityAssessmentDraft>({
     student_id: '',
-    activity_type: '' as ActivityAssessmentType['activity_type'],
+    activity_type: '',
     activity_name: '',
-    engagement_level: '' as ActivityAssessmentType['engagement_level'],
+    engagement_level: '',
     skill_demonstrated: '',
     observations: ''
   });
 
-  const { data: children } = useQuery({
+  const { data: children, error: childrenError, refetch: refetchChildren } = useQuery({
     queryKey: ['preprimary-children', tenantId],
     queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId
   });
 
-  const { data: assessments, isLoading: assessmentsLoading } = useQuery({
+  const { data: assessments, isLoading: assessmentsLoading, error: assessmentsError, refetch: refetchAssessments } = useQuery({
     queryKey: ['activity-assessments', tenantId, selectedChild],
     queryFn: () =>
       fetchActivityAssessments(selectedChild !== 'all' ? selectedChild : undefined),
@@ -74,14 +81,17 @@ const ActivityAssessment: React.FC = () => {
     [assessments, selectedActivityType]
   );
 
-  const { data: stats } = useQuery({
+  const { data: stats, error: statsError, refetch: refetchStats } = useQuery({
     queryKey: ['activity-assessment-stats', tenantId],
-    queryFn: () => getActivityAssessmentStats(tenantId!),
+    queryFn: () => getActivityAssessmentStats(),
     enabled: !!tenantId
   });
 
   const createMutation = useMutation({
-    mutationFn: () => createActivityAssessment({
+    mutationFn: async () => {
+      if (configLoading) throw new Error('School timezone is still loading');
+      if (!newAssessment.activity_type) throw new Error('Activity type is required');
+      return createActivityAssessment({
       student_id: newAssessment.student_id,
       activity_type: newAssessment.activity_type,
       activity_name: newAssessment.activity_name,
@@ -92,8 +102,11 @@ const ActivityAssessment: React.FC = () => {
         : {}),
       skill_demonstrated: newAssessment.skill_demonstrated.split(',').map(s => s.trim()).filter(Boolean),
       observations: newAssessment.observations,
-      assessment_date: new Date().toISOString().split('T')[0]
-    }),
+      // INV-TIME-001: activity_assessments.assessment_date is @db.Date; UTC's
+      // day can differ from the tenant's day around local midnight.
+      assessment_date: tenantToday(locale.timezone)
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['activity-assessments'] });
       queryClient.invalidateQueries({ queryKey: ['activity-assessment-stats'] });
@@ -101,9 +114,9 @@ const ActivityAssessment: React.FC = () => {
       setIsRecordDialogOpen(false);
       setNewAssessment({
         student_id: '',
-        activity_type: '' as ActivityAssessmentType['activity_type'],
+        activity_type: '',
         activity_name: '',
-        engagement_level: '' as ActivityAssessmentType['engagement_level'],
+        engagement_level: '',
         skill_demonstrated: '',
         observations: ''
       });
@@ -112,6 +125,10 @@ const ActivityAssessment: React.FC = () => {
       toast.error('Failed to record assessment');
     }
   });
+
+  const readError = childrenError || assessmentsError || statsError;
+  // INV-TRUTH-001: failed assessment reads are unavailable, not zero children or observations.
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchChildren(), refetchAssessments(), refetchStats()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -139,7 +156,7 @@ const ActivityAssessment: React.FC = () => {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Today's Activities</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.todayActivities || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.todayActivities ?? 0}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -147,7 +164,7 @@ const ActivityAssessment: React.FC = () => {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>High Engagement</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.highEngagement || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.highEngagement ?? 0}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -188,14 +205,14 @@ const ActivityAssessment: React.FC = () => {
               </Select>
             </Box>
             <Select value={selectedActivityType} onValueChange={setSelectedActivityType}>
-              <SelectTrigger sx={{ width: '200px' }}>
+              <SelectTrigger>
                 <SelectValue placeholder="Activity type" />
               </SelectTrigger>
               <SelectContent>
                 {activityTypes.map(type => (
                   <SelectItem key={type.value} value={type.value}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <type.icon sx={{ height: 16, width: 16 }} />
+                      {type.icon && <type.icon sx={{ height: 16, width: 16 }} />}
                       {type.label}
                     </Box>
                   </SelectItem>
@@ -216,7 +233,7 @@ const ActivityAssessment: React.FC = () => {
         newAssessment={newAssessment}
         setNewAssessment={setNewAssessment}
         onSave={() => createMutation.mutate()}
-        isPending={createMutation.isPending}
+        isPending={createMutation.isPending || configLoading}
       />
     </Box>
   );

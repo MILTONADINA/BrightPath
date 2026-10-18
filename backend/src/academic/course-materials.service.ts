@@ -1,11 +1,24 @@
 import {
+  Logger,
   Injectable,
   BadRequestException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
+import { removeMaterialStorageObject } from '../lms/lms-material-object-delete.helper';
 import { AcademicCreateCourseMaterialDto } from './dto/course-material.dto';
 import { assertCourseMaterialOwner } from './course-material-ownership.helper';
+import {
+  assertScopeCoversOrganization,
+  roleRowsAuthorizingCapabilities,
+  rolesEffectiveInOrganization,
+  scopeFromRoleRows,
+  resolveActorRoleRows,
+} from '../common/organization-scope.helper';
+import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
+import { ACADEMIC_COURSE_MATERIAL_WRITE_ROLES } from './academic-course-material-policy.roles';
 
 /**
  * CourseMaterialsService — create/delete operations for course_materials.
@@ -13,7 +26,12 @@ import { assertCourseMaterialOwner } from './course-material-ownership.helper';
  */
 @Injectable()
 export class CourseMaterialsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(CourseMaterialsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly supabase: SupabaseService,
+  ) {}
 
   async create(
     dto: AcademicCreateCourseMaterialDto,
@@ -24,15 +42,7 @@ export class CourseMaterialsService {
       throw new BadRequestException('Tenant context is required');
     }
 
-    const org = await this.prisma.organizations.findFirst({
-      where: { tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!org) {
-      throw new BadRequestException(
-        'Organization could not be resolved for tenant',
-      );
-    }
+    let organizationId: string | undefined;
 
     if (dto.course_id) {
       const course = await this.prisma.courses.findFirst({
@@ -55,17 +65,36 @@ export class CourseMaterialsService {
     if (dto.class_id) {
       const klass = await this.prisma.classes.findFirst({
         where: { id: dto.class_id, tenant_id: tenantId },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       if (!klass) {
         throw new NotFoundException('Class not found');
       }
+      const rows = roleRowsAuthorizingCapabilities(
+        await resolveActorRoleRows(this.prisma, tenantId, uploadedBy),
+        ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+      );
+      if (rows.length === 0) {
+        throw new ForbiddenException('No role row authorizes course materials');
+      }
+      assertScopeCoversOrganization(
+        scopeFromRoleRows(rows),
+        klass.organization_id,
+        'the material school',
+      );
+      organizationId = klass.organization_id;
     }
+    organizationId ??= await resolveActorCapabilityOrganizationId(
+      this.prisma,
+      tenantId,
+      uploadedBy,
+      ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+    );
 
     return this.prisma.course_materials.create({
       data: {
         tenant_id: tenantId,
-        organization_id: org.id,
+        organization_id: organizationId,
         uploaded_by: uploadedBy,
         title: dto.title,
         description: dto.description ?? null,
@@ -87,18 +116,54 @@ export class CourseMaterialsService {
     id: string,
     tenantId: string,
     userId?: string,
-    roles?: string[],
+    _roles?: string[],
   ) {
     const existing = await this.prisma.course_materials.findFirst({
       where: { id, tenant_id: tenantId },
-      select: { id: true, uploaded_by: true },
+      select: {
+        id: true,
+        organization_id: true,
+        uploaded_by: true,
+        file_url: true,
+      },
     });
     if (!existing) {
       throw new NotFoundException('Course material not found');
     }
+    if (!userId) throw new ForbiddenException('Caller identity is required');
+    const roleRows = await resolveActorRoleRows(this.prisma, tenantId, userId);
+    const authorRows = roleRowsAuthorizingCapabilities(
+      roleRows,
+      ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+    );
+    if (authorRows.length === 0) {
+      throw new ForbiddenException('No role row authorizes course materials');
+    }
+    assertScopeCoversOrganization(
+      scopeFromRoleRows(authorRows),
+      existing.organization_id,
+      'the material school',
+    );
     // Object-level authz: a plain teacher may only delete a material THEY
     // uploaded (this is a HARD, irreversible delete). Privileged roles bypass.
-    assertCourseMaterialOwner(existing.uploaded_by, userId, roles);
+    assertCourseMaterialOwner(
+      existing.uploaded_by,
+      userId,
+      rolesEffectiveInOrganization(roleRows, existing.organization_id),
+    );
+    // Bytes FIRST, row second — the same order the LMS route uses on this very
+    // table (lms-materials.controller.ts). Dropping the row first orphans the
+    // object with nothing left pointing at it, so a "deleted" material stayed
+    // readable at its public URL forever. Purging first also fails closed: if
+    // the object cannot be removed this throws and the row survives, leaving a
+    // material that is still visible rather than one that is silently leaked.
+    await removeMaterialStorageObject({
+      client: this.supabase.getClient(),
+      logger: this.logger,
+      fileUrl: existing.file_url,
+      tenantId,
+      materialId: id,
+    });
     await this.prisma.course_materials.deleteMany({
       where: { id, tenant_id: tenantId },
     });

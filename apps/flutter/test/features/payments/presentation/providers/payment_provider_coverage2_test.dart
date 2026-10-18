@@ -34,6 +34,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/features/payments/data/payment_api.dart';
+import 'package:brightpath/features/payments/domain/mpesa_payment_confirmation.dart';
 import 'package:brightpath/features/payments/domain/payment_model.dart';
 import 'package:brightpath/features/payments/presentation/providers/payment_provider.dart';
 
@@ -77,12 +78,14 @@ class _PollPaymentApi extends PaymentApi {
   _PollPaymentApi({
     required this.statusSequence,
     this.throwOnStatus = false,
+    this.queryGate,
   }) : super(_RecordingApiClient());
 
   /// One [PaymentStatus] per poll. The last entry is reused if polling
   /// continues past the end of the list (e.g. a long "pending" run).
   final List<PaymentStatus> statusSequence;
   final bool throwOnStatus;
+  final Completer<void>? queryGate;
 
   int statusCalls = 0;
   final List<String> checkoutIds = [];
@@ -91,7 +94,7 @@ class _PollPaymentApi extends PaymentApi {
   Future<MpesaInitiateResponse> initiateMpesaPayment({
     required String invoiceId,
     required String phoneNumber,
-    required double amount,
+    required int amount,
   }) async {
     return const MpesaInitiateResponse(
       checkoutRequestId: 'ws_CO_poll',
@@ -107,10 +110,26 @@ class _PollPaymentApi extends PaymentApi {
     if (throwOnStatus) {
       throw Exception('network down during poll');
     }
+    await queryGate?.future;
     return index < statusSequence.length
         ? statusSequence[index]
         : statusSequence.last;
   }
+
+  @override
+  Future<MpesaPaymentConfirmation?> getMpesaConfirmation({
+    required String paymentId,
+    required String invoiceId,
+  }) async =>
+      MpesaPaymentConfirmation(
+        paymentId: paymentId,
+        invoiceId: invoiceId,
+        invoiceNumber: 'INV-POLL',
+        currency: 'KES',
+        receivedAmountMinor: 150000,
+        balanceMinor: 350000,
+        receiptNumber: 'RCP-999',
+      );
 }
 
 /// Creates the container, pumps a trivial widget so the test binding's fake
@@ -129,11 +148,13 @@ Future<({MpesaFlowNotifier notifier, ProviderContainer container})> _startFlow(
   await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox())));
 
   final notifier = container.read(mpesaFlowProvider.notifier);
-  unawaited(notifier.initiate(
-    invoiceId: 'inv-poll',
-    phoneNumber: '254700000000',
-    amount: 1500,
-  ),);
+  unawaited(
+    notifier.initiate(
+      invoiceId: 'inv-poll',
+      phoneNumber: '254700000000',
+      amount: 1500,
+    ),
+  );
   // Let the (already-resolved) initiate future settle so the polling timer is
   // armed and state is waitingForCallback.
   await tester.pump();
@@ -148,7 +169,10 @@ void main() {
       final api = _PollPaymentApi(
         statusSequence: const [
           PaymentStatus(
-              id: 'pay-poll', status: 'completed', receiptNumber: 'RCP-999',),
+            id: 'pay-poll',
+            status: 'completed',
+            receiptNumber: 'RCP-999',
+          ),
         ],
       );
       final flow = await _startFlow(tester, api);
@@ -183,7 +207,10 @@ void main() {
           PaymentStatus(id: 'pay-poll', status: 'pending'),
           PaymentStatus(id: 'pay-poll', status: 'pending'),
           PaymentStatus(
-              id: 'pay-poll', status: 'completed', receiptNumber: 'RCP-1',),
+            id: 'pay-poll',
+            status: 'completed',
+            receiptNumber: 'RCP-1',
+          ),
         ],
       );
       final flow = await _startFlow(tester, api);
@@ -288,11 +315,38 @@ void main() {
       // Cancel the live timer before the test ends.
       flow.notifier.reset();
     });
+
+    testWidgets('a slow 3G query is serialized and cannot exhaust poll budget',
+        (tester) async {
+      final gate = Completer<void>();
+      final api = _PollPaymentApi(
+        statusSequence: const [
+          PaymentStatus(id: 'pay-poll', status: 'pending'),
+        ],
+        queryGate: gate,
+      );
+      final flow = await _startFlow(tester, api);
+      addTearDown(flow.container.dispose);
+
+      await tester.pump(const Duration(seconds: 5));
+      expect(api.statusCalls, 1);
+      await tester.pump(const Duration(seconds: 5 * 30));
+
+      expect(api.statusCalls, 1);
+      expect(
+        flow.container.read(mpesaFlowProvider).status,
+        MpesaFlowStatus.waitingForCallback,
+      );
+
+      gate.complete();
+      await tester.pump();
+      flow.notifier.reset();
+    });
   });
 
   group('MpesaFlowNotifier polling — timeout guard (_pollCount > _maxPolls)',
       () {
-    testWidgets('after 18 pending polls the 19th trips the timeout failure',
+    testWidgets('after 18 pending polls the outcome remains reconcilable',
         (tester) async {
       // Always pending so the loop runs to the _maxPolls guard.
       final api = _PollPaymentApi(
@@ -311,18 +365,27 @@ void main() {
         MpesaFlowStatus.waitingForCallback,
       );
 
-      // 19th tick: _pollCount (19) > _maxPolls (18) -> timeout, timer cancelled.
+      // The automatic budget stops, but an unknown outcome is not a failure.
       await tester.pump(const Duration(seconds: 5));
 
       final state = flow.container.read(mpesaFlowProvider);
-      expect(state.status, MpesaFlowStatus.failed);
-      expect(state.error, contains('timed out'));
+      expect(state.status, MpesaFlowStatus.reconciliationPending);
+      expect(state.status, isNot(MpesaFlowStatus.failed));
+      expect(state.error, isNull);
       // The guard returns BEFORE calling checkPaymentStatus on the 19th tick.
       expect(api.statusCalls, 18);
 
       // Timer cancelled inside the guard — no further polls fire.
       await tester.pump(const Duration(seconds: 30));
       expect(api.statusCalls, 18);
+
+      // A manual reconciliation check remains available after auto-polling.
+      await flow.notifier.forceCheck();
+      expect(api.statusCalls, 19);
+      expect(
+        flow.container.read(mpesaFlowProvider).status,
+        MpesaFlowStatus.reconciliationPending,
+      );
     });
   });
 }

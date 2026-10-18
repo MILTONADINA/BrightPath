@@ -17,7 +17,8 @@ part 'update_sanction_dto.g.dart';
 /// * [endDate] - End date
 /// * [notes] - Notes
 @BuiltValue()
-abstract class UpdateSanctionDto implements Built<UpdateSanctionDto, UpdateSanctionDtoBuilder> {
+abstract class UpdateSanctionDto
+    implements Built<UpdateSanctionDto, UpdateSanctionDtoBuilder> {
   /// Type of sanction
   @BuiltValueField(wireName: r'sanction_type')
   String? get sanctionType;
@@ -40,16 +41,19 @@ abstract class UpdateSanctionDto implements Built<UpdateSanctionDto, UpdateSanct
 
   UpdateSanctionDto._();
 
-  factory UpdateSanctionDto([void updates(UpdateSanctionDtoBuilder b)]) = _$UpdateSanctionDto;
+  factory UpdateSanctionDto([void updates(UpdateSanctionDtoBuilder b)]) =
+      _$UpdateSanctionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateSanctionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateSanctionDto> get serializer => _$UpdateSanctionDtoSerializer();
+  static Serializer<UpdateSanctionDto> get serializer =>
+      _$UpdateSanctionDtoSerializer();
 }
 
-class _$UpdateSanctionDtoSerializer implements PrimitiveSerializer<UpdateSanctionDto> {
+class _$UpdateSanctionDtoSerializer
+    implements PrimitiveSerializer<UpdateSanctionDto> {
   @override
   final Iterable<Type> types = const [UpdateSanctionDto, _$UpdateSanctionDto];
 
@@ -104,7 +108,11 @@ class _$UpdateSanctionDtoSerializer implements PrimitiveSerializer<UpdateSanctio
     UpdateSanctionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -182,4 +190,3 @@ class _$UpdateSanctionDtoSerializer implements PrimitiveSerializer<UpdateSanctio
     return result.build();
   }
 }
-

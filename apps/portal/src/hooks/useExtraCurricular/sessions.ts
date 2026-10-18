@@ -8,21 +8,24 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { fetchAllNumberedRows } from "@/lib/api/pagination";
 import type { ActivitySession } from './types';
 
 export function useActivitySessions(filters?: { activityId?: string; fromDate?: string; toDate?: string; upcoming?: boolean }) {
   return useQuery({
     queryKey: ["activity-sessions", filters],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (filters?.activityId) params.append("activityId", filters.activityId);
-      if (filters?.fromDate) params.append("fromDate", filters.fromDate);
-      if (filters?.toDate) params.append("toDate", filters.toDate);
-      if (filters?.upcoming) params.append("upcoming", "true");
-      const { data } = await backendApi.get(`/activities/sessions/list?${params}`);
-      // backendApi unwraps the {success,data} envelope; tolerate bare array
-      // or paginated {data,meta} so the query never returns undefined.
-      return (Array.isArray(data) ? data : (data?.data ?? [])) as ActivitySession[];
+      return fetchAllNumberedRows<ActivitySession>(
+        (page) => backendApi.get("/activities/sessions/list", {
+          params: {
+            ...filters,
+            ...(filters?.upcoming ? { upcoming: "true" } : {}),
+            page,
+            limit: 100,
+          },
+        }),
+        { resource: "Upcoming activity sessions", maxRows: 10_000 },
+      );
     },
   });
 }

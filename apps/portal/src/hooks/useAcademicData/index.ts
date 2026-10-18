@@ -2,6 +2,8 @@
  * Academic Data Hooks (barrel)
  */
 
+export type { AcademicYear, Program, Term } from "./types";
+
 export {
   useAcademicYears,
   useCreateAcademicYear,
@@ -32,6 +34,8 @@ export {
 
 export {
   useCourses,
+  useCoursePage,
+  useCourseCount,
   useCreateCourse,
   useUpdateCourse,
   useDeleteCourse,

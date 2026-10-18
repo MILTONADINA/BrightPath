@@ -66,6 +66,7 @@ export class NotificationController {
       {
         limit: query.limit ?? 25,
         unreadOnly: query.unreadOnly === 'true',
+        after: query.after,
       },
     );
   }
@@ -95,6 +96,20 @@ export class NotificationController {
   @ApiResponse({ status: 200, description: 'All notifications marked as read' })
   async markAllAsRead(@CurrentUser() user: AuthenticatedUser) {
     await this.notificationService.markAllAsRead(
+      user.sub,
+      user.tenant_id ?? '',
+    );
+    return { success: true };
+  }
+
+  @Delete('read-all')
+  @SkipRoles() // Any authenticated user can clear their own read notifications
+  @ApiOperation({
+    summary: 'Delete all read notifications for the current user',
+  })
+  @ApiResponse({ status: 200, description: 'Read notifications deleted' })
+  async deleteAllRead(@CurrentUser() user: AuthenticatedUser) {
+    await this.notificationService.deleteAllRead(
       user.sub,
       user.tenant_id ?? '',
     );

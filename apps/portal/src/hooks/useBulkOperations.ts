@@ -24,14 +24,15 @@ export function useBulkEnrollStudents() {
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "enrollments.bulk_created", entityType: "enrollment",
-        details: { count: studentIds.length, classSectionId },
+        details: { requested: studentIds.length, committed: result.success, failed: result.failed, classSectionId },
       });
 
       return result;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      toast.success(`Successfully enrolled ${data.success} students`);
+      if (data.failed > 0) toast.warning(`${data.success} enrolled; ${data.failed} need attention`);
+      else toast.success(`Successfully enrolled ${data.success} students`);
     },
     onError: (error: Error) => { toast.error(`Bulk enrollment failed: ${error.message}`); },
   });
@@ -57,14 +58,15 @@ export function useBulkGenerateInvoices() {
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "invoices.bulk_generated", entityType: "invoice",
-        details: { count: studentIds.length, academicYearId, termId },
+        details: { requested: studentIds.length, committed: result.success, failed: result.failed, academicYearId, termId },
       });
 
       return result;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      toast.success(`Successfully generated ${data.created} invoices`);
+      if (data.failed > 0) toast.warning(`${data.success} invoices generated; ${data.failed} need attention`);
+      else toast.success(`Successfully generated ${data.success} invoices`);
     },
     onError: (error: Error) => { toast.error(`Bulk invoice generation failed: ${error.message}`); },
   });
@@ -122,14 +124,15 @@ export function useBulkPromoteStudents() {
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "enrollments.bulk_promoted", entityType: "enrollment",
-        details: { count: enrollmentIds.length, newClassSectionId },
+        details: { requested: enrollmentIds.length, committed: result.success, failed: result.failed, newClassSectionId },
       });
 
       return result;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      toast.success(`Successfully promoted ${data.success} students`);
+      if (data.failed > 0) toast.warning(`${data.success} promoted; ${data.failed} need attention`);
+      else toast.success(`Successfully promoted ${data.success} students`);
     },
     onError: (error: Error) => { toast.error(`Bulk promotion failed: ${error.message}`); },
   });

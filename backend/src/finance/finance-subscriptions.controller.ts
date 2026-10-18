@@ -23,18 +23,16 @@ import { FinancePdfService } from './finance-pdf.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PlatformInvoicesQueryDto } from './dto/platform-invoices-query.dto';
 
 const BILLING_ROLES = [
   UserRole.ADMIN,
+  UserRole.OWNER,
   UserRole.FINANCE,
+  UserRole.BURSAR,
   UserRole.PLATFORM_ADMIN,
 ];
-
-/**
- * Platform-billing subscription endpoints. Tenant-scoped reads (a school's own
- * subscription) derive tenant from the JWT; the catalog (plans/addons) is global;
- * GET /finance/tenants is PLATFORM_ADMIN-only (cross-tenant).
- */
+/** Tenant subscription reads plus guarded global catalog aliases. */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance')
@@ -49,7 +47,6 @@ export class FinanceSubscriptionsController {
   private sub(req: Request): string {
     return req.user?.sub ?? '';
   }
-
   @Get('subscription-invoices')
   @Roles(...BILLING_ROLES)
   @ApiOperation({ summary: "Current tenant's subscription invoices" })
@@ -144,7 +141,7 @@ export class FinanceSubscriptionsController {
   @Get('tenants')
   @Roles(UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'All tenants (platform admin)' })
-  tenants() {
-    return this.catalog.listTenants();
+  tenants(@Query() query: PlatformInvoicesQueryDto) {
+    return this.catalog.listTenants(query.page, query.limit);
   }
 }

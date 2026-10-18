@@ -16,31 +16,34 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import { fetchPrefectBoard, appointPrefectBoardMember, removePrefectBoardMember, fetchPrefectDutyRoster, fetchActiveStudents, type PrefectBoardMember, type PrefectDutyAssignment } from '@/lib/api/institution';
 import PrefectDialog from '@/components/secondary/PrefectDialog';
-import { HOUSES, EMPTY_PREFECT_FORM, type PrefectFormData } from '@/components/secondary/PrefectDialog.types';
+import { HOUSES, emptyPrefectForm, type PrefectFormData } from '@/components/secondary/PrefectDialog.types';
 import { PrefectStatsCards } from './PrefectStatsCards';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
 const PrefectBoard: React.FC = () => {
   const { profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [isAppointDialogOpen, setIsAppointDialogOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [newAppointment, setNewAppointment] = useState<PrefectFormData>({ ...EMPTY_PREFECT_FORM });
+  const [newAppointment, setNewAppointment] = useState<PrefectFormData>(() => emptyPrefectForm(''));
+  const openAppointDialog = () => { setNewAppointment(emptyPrefectForm(tenantToday(locale.timezone))); setIsAppointDialogOpen(true); };
 
   const academicYearId = '00000000-0000-0000-0000-000000000001';
-
-  const { data: students } = useQuery({
+  const { data: students, error: studentsError, refetch: refetchStudents } = useQuery({
     queryKey: ['secondary-students', tenantId],
     queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId
   });
-
-  const { data: prefects, isLoading } = useQuery({
+  const { data: prefects, isLoading, error: prefectsError, refetch: refetchPrefects } = useQuery({
     queryKey: ['prefect-board', tenantId, academicYearId, selectedCategory],
     queryFn: () => fetchPrefectBoard(
       tenantId!,
@@ -49,8 +52,7 @@ const PrefectBoard: React.FC = () => {
     ),
     enabled: !!tenantId
   });
-
-  const { data: dutyRoster } = useQuery({
+  const { data: dutyRoster, error: dutyError, refetch: refetchDutyRoster } = useQuery({
     queryKey: ['prefect-duty-roster', tenantId],
     queryFn: () => fetchPrefectDutyRoster(tenantId!),
     enabled: !!tenantId
@@ -72,7 +74,7 @@ const PrefectBoard: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['prefect-board'] });
       toast.success('Prefect appointed successfully');
       setIsAppointDialogOpen(false);
-      setNewAppointment({ ...EMPTY_PREFECT_FORM });
+      setNewAppointment(emptyPrefectForm(tenantToday(locale.timezone)));
     },
     onError: () => {
       toast.error('Failed to appoint prefect');
@@ -107,6 +109,10 @@ const PrefectBoard: React.FC = () => {
     return PeopleIcon;
   };
 
+  const readError = studentsError || prefectsError || dutyError;
+  // INV-TRUTH-001: failed leadership reads are unavailable, not an empty board/roster.
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchStudents(), refetchPrefects(), refetchDutyRoster()]); }} />;
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
@@ -120,7 +126,7 @@ const PrefectBoard: React.FC = () => {
             Manage student leadership positions and duties
           </Box>
         </div>
-        <Button onClick={() => setIsAppointDialogOpen(true)}>
+        <Button onClick={openAppointDialog} disabled={configLoading}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Appoint Prefect
         </Button>
@@ -195,7 +201,7 @@ const PrefectBoard: React.FC = () => {
                           </Box>
                         )}
                         <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
-                          Appointed: {format(new Date(prefect.appointed_date), 'MMM d, yyyy')}
+                          Appointed: {formatDbDate(prefect.appointed_date, 'MMM d, yyyy')}
                         </Box>
                         <Button variant="outline" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => removeMutation.mutate(prefect.id)} disabled={removeMutation.isPending}>
                           Remove
@@ -225,7 +231,7 @@ const PrefectBoard: React.FC = () => {
                   <TableBody>
                     {dutyRoster?.map((duty: PrefectDutyAssignment) => (
                       <TableRow key={duty.id}>
-                        <TableCell>{format(new Date(duty.duty_date), 'MMM d')}</TableCell>
+                        <TableCell>{formatDbDate(duty.duty_date, 'MMM d')}</TableCell>
                         <TableCell>{duty.prefect?.student?.first_name} {duty.prefect?.student?.last_name}</TableCell>
                         <TableCell>{duty.duty_type}</TableCell>
                         <TableCell>{duty.time_slot || '-'}</TableCell>

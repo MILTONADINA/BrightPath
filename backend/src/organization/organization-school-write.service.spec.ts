@@ -10,6 +10,11 @@ describe('OrganizationSchoolWriteService', () => {
     $executeRaw: jest.Mock;
   };
   let metrics: { getSchoolBasic: jest.Mock };
+  const schoolScope = {
+    tenantWide: false,
+    organizationIds: ['s1'],
+  };
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   beforeEach(async () => {
     prisma = {
@@ -32,7 +37,12 @@ describe('OrganizationSchoolWriteService', () => {
 
   it('returns null (no write) for a school owned by another tenant', async () => {
     prisma.organizations.findFirst.mockResolvedValueOnce(null);
-    const res = await service.updateSchoolBasic('t1', 's1', { motto: 'x' });
+    const res = await service.updateSchoolBasic(
+      't1',
+      's1',
+      { motto: 'x' },
+      schoolScope,
+    );
     expect(res).toBeNull();
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
     expect(prisma.organizations.update).not.toHaveBeenCalled();
@@ -44,7 +54,12 @@ describe('OrganizationSchoolWriteService', () => {
   // against a whole-column read-modify-write, which would omit `||`/jsonb_set
   // and pass settings through organizations.update.
   it('merges ONLY the changed settings sub-keys atomically', async () => {
-    await service.updateSchoolBasic('t1', 's1', { motto: 'Excellence' });
+    await service.updateSchoolBasic(
+      't1',
+      's1',
+      { motto: 'Excellence' },
+      schoolScope,
+    );
 
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     const sql = prisma.$executeRaw.mock.calls[0][0] as {
@@ -63,9 +78,14 @@ describe('OrganizationSchoolWriteService', () => {
   });
 
   it('deep-merges preferences (nested jsonb_set) so untouched nested keys survive', async () => {
-    await service.updateSchoolBasic('t1', 's1', {
-      preferences: { theme: 'dark' },
-    });
+    await service.updateSchoolBasic(
+      't1',
+      's1',
+      {
+        preferences: { theme: 'dark' },
+      },
+      schoolScope,
+    );
     const sql = prisma.$executeRaw.mock.calls[0][0] as {
       sql: string;
       values: unknown[];
@@ -76,7 +96,12 @@ describe('OrganizationSchoolWriteService', () => {
   });
 
   it('writes scalar columns separately from the atomic settings merge', async () => {
-    await service.updateSchoolBasic('t1', 's1', { name: 'New', motto: 'M' });
+    await service.updateSchoolBasic(
+      't1',
+      's1',
+      { name: 'New', motto: 'M' },
+      schoolScope,
+    );
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(prisma.organizations.update).toHaveBeenCalledTimes(1);
     const data = prisma.organizations.update.mock.calls[0][0].data;
@@ -86,7 +111,13 @@ describe('OrganizationSchoolWriteService', () => {
 
   // setSchoolActive: suspension must merge, not overwrite branding.
   it('merges ONLY the suspension sub-key atomically on suspend', async () => {
-    await service.setSchoolActive('t1', 's1', false, { reason: 'x' });
+    await service.setSchoolActive(
+      't1',
+      's1',
+      false,
+      { reason: 'x' },
+      tenantWideScope,
+    );
 
     expect(prisma.organizations.update).toHaveBeenCalledTimes(1); // is_active
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
@@ -100,5 +131,22 @@ describe('OrganizationSchoolWriteService', () => {
     );
     expect(sql.values).toContain('s1');
     expect(sql.values).toContain('t1');
+  });
+
+  it('denies school B when the route-authorizing role is scoped to A', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({ id: 's2' });
+
+    await expect(
+      service.updateSchoolBasic('t1', 's2', { name: 'B' }, schoolScope),
+    ).rejects.toThrow('not scoped to that school');
+    expect(prisma.organizations.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when no route-authorizing organization scope is supplied', async () => {
+    await expect(
+      service.setSchoolActive('t1', 's1', true, undefined, undefined),
+    ).rejects.toThrow('School authorization scope is required');
+    expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
   });
 });

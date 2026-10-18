@@ -29,8 +29,10 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { useEnrollInActivity, useActivityParticipation } from '@/hooks/useActivities';
+import { useEnrollInActivity, useCompleteActivityParticipation } from '@/hooks/useActivities';
 import { useStudents } from '@/hooks/useStudents';
+import { useAcademicYears } from '@/hooks/useAcademicData';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { toast } from 'sonner';
 import { Box } from "@mui/material";
 
@@ -52,13 +54,28 @@ export function EnrollStudentDialog({
     const [role, setRole] = useState('');
 
     const enrollMutation = useEnrollInActivity();
-    const { data: students, isLoading: studentsLoading } = useStudents();
-    const { data: existingParticipation } = useActivityParticipation(activityId);
+    const studentsQuery = useStudents();
+    const { data: students, isLoading: studentsLoading } = studentsQuery;
+    const participationQuery = useCompleteActivityParticipation(activityId);
+    const academicYearsQuery = useAcademicYears();
+    const { data: existingParticipation } = participationQuery;
+    const { data: academicYears } = academicYearsQuery;
+    const currentAcademicYearId = academicYears?.find((year) => year.is_current)?.id;
 
-    // Get IDs of students already enrolled
+    // Only an active row in the current year blocks enrollment. The backend's
+    // activity/student/year transaction revives inactive rows and creates a new
+    // row for a new academic year, so historical participation stays eligible.
     const enrolledStudentIds = useMemo(() => {
-        return new Set(existingParticipation?.map((p) => p.student_id) || []);
-    }, [existingParticipation]);
+        if (!currentAcademicYearId) return new Set<string>();
+        return new Set(
+            existingParticipation
+                ?.filter((p) =>
+                    p.status === 'active' &&
+                    (p as typeof p & { academic_year_id?: string }).academic_year_id === currentAcademicYearId
+                )
+                .map((p) => p.student_id) || []
+        );
+    }, [currentAcademicYearId, existingParticipation]);
 
     // Filter students based on search and exclude already enrolled
     const filteredStudents = useMemo(() => {
@@ -130,134 +147,148 @@ export function EnrollStudentDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent sx={{ maxWidth: { sm: 'lg' }, maxHeight: '90vh' }}>
-                <DialogHeader>
-                    <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <PeopleIcon sx={{ height: 20, width: 20 }} />
-                        Enroll Students
-                    </DialogTitle>
-                    <DialogDescription>
-                        Enroll students in <strong>{activityName}</strong>
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent maxWidth="sm">
+                <Box sx={{ maxHeight: '90vh', overflowY: 'auto' }}>
+                    <DialogHeader>
+                        <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <PeopleIcon sx={{ height: 20, width: 20 }} />
+                            Enroll Students
+                        </DialogTitle>
+                        <DialogDescription>
+                            Enroll students in <strong>{activityName}</strong>
+                        </DialogDescription>
+                    </DialogHeader>
 
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {/* Search */}
-                    <Box sx={{ position: 'relative' }}>
-                        <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
-                        <Input
-                            placeholder="Search by name or admission number..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            sx={{ pl: 4.5 }}
-                        />
-                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        {/* Search */}
+                        <Box sx={{ position: 'relative' }}>
+                            <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
+                            <Input
+                                placeholder="Search by name or admission number..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                sx={{ pl: 4.5 }}
+                            />
+                        </Box>
 
-                    {/* Student List */}
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <Label>Select Students</Label>
-                            {filteredStudents.length > 0 && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={handleSelectAll}
-                                >
-                                    {selectedStudents.length === filteredStudents.length
-                                        ? 'Deselect All'
-                                        : 'Select All'}
-                                </Button>
+                        {/* Student List */}
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <Label>Select Students</Label>
+                                {filteredStudents.length > 0 && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={handleSelectAll}
+                                    >
+                                        {selectedStudents.length === filteredStudents.length
+                                            ? 'Deselect All'
+                                            : 'Select All'}
+                                    </Button>
+                                )}
+                            </Box>
+
+                            <ScrollArea sx={{ height: '200px', border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
+                                {studentsLoading || participationQuery.isLoading || academicYearsQuery.isLoading ? (
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                                        <CircularProgress size={24} sx={{ color: 'text.secondary' }} />
+                                    </Box>
+                                ) : studentsQuery.error || participationQuery.error || academicYearsQuery.error || !currentAcademicYearId ? (
+                                    <ErrorState
+                                        error={studentsQuery.error || participationQuery.error || academicYearsQuery.error}
+                                        title="Enrollment eligibility unavailable"
+                                        message={!studentsQuery.error && !participationQuery.error && !academicYearsQuery.error && !currentAcademicYearId
+                                            ? "No current academic year is configured."
+                                            : undefined}
+                                        retry={() => void Promise.all([
+                                            studentsQuery.refetch(),
+                                            participationQuery.refetch(),
+                                            academicYearsQuery.refetch(),
+                                        ])}
+                                    />
+                                ) : filteredStudents.length === 0 ? (
+                                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'text.secondary' }}>
+                                        <PeopleIcon sx={{ height: 32, width: 32, mb: 1 }} />
+                                        <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                                            {searchQuery
+                                                ? 'No students found'
+                                                : 'All students are already enrolled'}
+                                        </Box>
+                                    </Box>
+                                ) : (
+                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                        {filteredStudents.map((student) => (
+                                            <Box
+                                                key={student.id}
+                                                sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: 1, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
+                                                onClick={() => handleToggleStudent(student.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleToggleStudent(student.id) })}>
+                                                <Checkbox
+                                                    checked={selectedStudents.includes(student.id)}
+                                                    onCheckedChange={() => handleToggleStudent(student.id)}
+                                                />
+                                                <Box sx={{ flex: 1, minWidth: 0 }}>
+                                                    <Box component="p" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                        {student.first_name} {student.last_name}
+                                                    </Box>
+                                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                                                        {student.admission_number}
+                                                    </Box>
+                                                </Box>
+                                            </Box>
+                                        ))}
+                                    </Box>
+                                )}
+                            </ScrollArea>
+
+                            {selectedStudents.length > 0 && (
+                                <Badge variant="secondary">
+                                    {selectedStudents.length} student(s) selected
+                                </Badge>
                             )}
                         </Box>
 
-                        <ScrollArea sx={{ height: '200px', border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
-                            {studentsLoading ? (
-                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                                    <CircularProgress size={24} sx={{ color: 'text.secondary' }} />
-                                </Box>
-                            ) : filteredStudents.length === 0 ? (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'text.secondary' }}>
-                                    <PeopleIcon sx={{ height: 32, width: 32, mb: 1 }} />
-                                    <Box component="p" sx={{ fontSize: '0.875rem' }}>
-                                        {searchQuery
-                                            ? 'No students found'
-                                            : 'All students are already enrolled'}
-                                    </Box>
-                                </Box>
-                            ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                    {filteredStudents.map((student) => (
-                                        <Box
-                                            key={student.id}
-                                            sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: 1, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
-                                            onClick={() => handleToggleStudent(student.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleToggleStudent(student.id) })}>
-                                            <Checkbox
-                                                checked={selectedStudents.includes(student.id)}
-                                                onCheckedChange={() => handleToggleStudent(student.id)}
-                                            />
-                                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                                                <Box component="p" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                    {student.first_name} {student.last_name}
-                                                </Box>
-                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                                                    {student.admission_number}
-                                                </Box>
-                                            </Box>
-                                        </Box>
-                                    ))}
-                                </Box>
+                        {/* Role (optional) */}
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Label htmlFor="role">Role (Optional)</Label>
+                            <Select value={role} onValueChange={setRole}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a role" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="">No specific role</SelectItem>
+                                    <SelectItem value="member">Member</SelectItem>
+                                    <SelectItem value="leader">Leader</SelectItem>
+                                    <SelectItem value="captain">Captain</SelectItem>
+                                    <SelectItem value="vice_captain">Vice Captain</SelectItem>
+                                    <SelectItem value="secretary">Secretary</SelectItem>
+                                    <SelectItem value="treasurer">Treasurer</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </Box>
+                    </Box>
+
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={handleClose}
+                            disabled={enrollMutation.isPending}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleEnroll}
+                            disabled={enrollMutation.isPending || selectedStudents.length === 0 || !currentAcademicYearId}
+                        >
+                            {enrollMutation.isPending && (
+                                <CircularProgress size={16} sx={{ mr: 1 }} />
                             )}
-                        </ScrollArea>
-
-                        {selectedStudents.length > 0 && (
-                            <Badge variant="secondary">
-                                {selectedStudents.length} student(s) selected
-                            </Badge>
-                        )}
-                    </Box>
-
-                    {/* Role (optional) */}
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        <Label htmlFor="role">Role (Optional)</Label>
-                        <Select value={role} onValueChange={setRole}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a role" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="">No specific role</SelectItem>
-                                <SelectItem value="member">Member</SelectItem>
-                                <SelectItem value="leader">Leader</SelectItem>
-                                <SelectItem value="captain">Captain</SelectItem>
-                                <SelectItem value="vice_captain">Vice Captain</SelectItem>
-                                <SelectItem value="secretary">Secretary</SelectItem>
-                                <SelectItem value="treasurer">Treasurer</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </Box>
+                            Enroll {selectedStudents.length > 0 ? `(${selectedStudents.length})` : ''}
+                        </Button>
+                    </DialogFooter>
                 </Box>
-
-                <DialogFooter>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleClose}
-                        disabled={enrollMutation.isPending}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={handleEnroll}
-                        disabled={enrollMutation.isPending || selectedStudents.length === 0}
-                    >
-                        {enrollMutation.isPending && (
-                            <CircularProgress size={16} sx={{ mr: 1 }} />
-                        )}
-                        Enroll {selectedStudents.length > 0 ? `(${selectedStudents.length})` : ''}
-                    </Button>
-                </DialogFooter>
             </DialogContent>
         </Dialog>
     );
 }
-

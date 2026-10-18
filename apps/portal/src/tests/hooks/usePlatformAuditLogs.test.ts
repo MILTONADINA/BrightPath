@@ -208,6 +208,35 @@ describe('usePlatformAuditLogs', () => {
     expect(toast.success).toHaveBeenCalledWith('Audit logs exported successfully');
   });
 
+  // R120-21 — INV-TRUTH-001: the hook dropped the query's rejection on the floor,
+  // so PlatformAuditLogs could not tell "the platform has no audit trail" from
+  // "the audit-trail request failed". Both surfaces are now exposed.
+  it('exposes isLogsError / logsError / refetchLogs when the fetch rejects', async () => {
+    mockFetchPlatformAuditLogsFiltered.mockRejectedValue(new Error('Request failed with status code 503'));
+
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLogsError).toBe(true));
+    expect(result.current.logs).toBeUndefined();
+    expect((result.current.logsError as Error).message).toContain('503');
+    expect(typeof result.current.refetchLogs).toBe('function');
+  });
+
+  it('refuses to export a header-only CSV when the logs never loaded', async () => {
+    mockFetchPlatformAuditLogsFiltered.mockRejectedValue(new Error('503'));
+
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+    await waitFor(() => expect(result.current.isLogsError).toBe(true));
+
+    await act(async () => {
+      await result.current.handleExport();
+    });
+
+    expect(mockDownloadBlob).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('Audit logs are not loaded \u2014 nothing to export');
+  });
+
   it('handleExport shows error toast when export fails', async () => {
     mockDownloadBlob.mockImplementationOnce(() => {
       throw new Error('Blob error');

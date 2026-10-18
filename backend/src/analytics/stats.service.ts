@@ -10,6 +10,8 @@ import {
   OnboardingCaller,
   OnboardingEvent,
 } from './onboarding-event-write.helper';
+import { NetworkAnalyticsCaller } from './network-analytics-scope.helper';
+import { AnalyticsAccessContext } from './analytics-access-scope.helper';
 
 @Injectable()
 export class StatsService {
@@ -27,20 +29,40 @@ export class StatsService {
     return this.dashboardService.getTenantId(userId);
   }
 
-  getDashboardStats(userId: string, roles: string[] = []) {
-    return this.dashboardService.getDashboardStats(userId, roles);
+  getDashboardStats(
+    userId: string,
+    roles: string[] = [],
+    context?: AnalyticsAccessContext,
+  ) {
+    return this.dashboardService.getDashboardStats(userId, roles, context);
   }
 
-  getAttendanceTrends(userId: string, days?: number) {
-    return this.trendsService.getAttendanceTrends(userId, days);
+  getAttendanceTrends(
+    userId: string,
+    days?: number,
+    context?: AnalyticsAccessContext,
+  ) {
+    return this.trendsService.getAttendanceTrends(userId, days, context);
   }
 
-  getFinancialTrends(userId: string, months?: number) {
-    return this.trendsService.getFinancialTrends(userId, months);
+  getFinancialTrends(
+    userId: string,
+    months?: number,
+    context?: AnalyticsAccessContext,
+  ) {
+    return this.trendsService.getFinancialTrends(userId, months, context);
   }
 
-  getAcademicPerformance(userId: string, termId?: string) {
-    return this.dashboardService.getAcademicPerformance(userId, termId);
+  getAcademicPerformance(
+    userId: string,
+    termId?: string,
+    context?: AnalyticsAccessContext,
+  ) {
+    return this.dashboardService.getAcademicPerformance(
+      userId,
+      termId,
+      context,
+    );
   }
 
   getOnboardingStats(userId: string) {
@@ -84,28 +106,45 @@ export class StatsService {
     return this.metricsService.fetchLatestUsageSnapshot();
   }
 
-  getNetworkAnalytics() {
-    return this.metricsService.getNetworkAnalytics();
+  getNetworkAnalytics(
+    userId: string,
+    organizationId: string,
+    caller?: NetworkAnalyticsCaller,
+  ) {
+    return this.metricsService.getNetworkAnalytics(
+      userId,
+      organizationId,
+      caller,
+    );
   }
 
-  getAttendanceByClass(tenantId: string) {
-    return this.tenantAnalyticsService.getAttendanceByClass(tenantId);
+  getAttendanceByClass(tenantId: string, context?: AnalyticsAccessContext) {
+    return this.tenantAnalyticsService.getAttendanceByClass(tenantId, context);
   }
 
-  getRevenueByPaymentMethod(tenantId: string) {
-    return this.tenantAnalyticsService.getRevenueByPaymentMethod(tenantId);
+  getRevenueByPaymentMethod(
+    tenantId: string,
+    context?: AnalyticsAccessContext,
+  ) {
+    return this.tenantAnalyticsService.getRevenueByPaymentMethod(
+      tenantId,
+      context,
+    );
   }
 
-  getTopPerformers(tenantId: string) {
-    return this.tenantAnalyticsService.getTopPerformers(tenantId);
+  getTopPerformers(tenantId: string, context?: AnalyticsAccessContext) {
+    return this.tenantAnalyticsService.getTopPerformers(tenantId, context);
   }
 
   fetchEngagementMetrics(tenantId: string) {
     return this.metricsService.fetchEngagementMetrics(tenantId);
   }
 
-  getStudentEnrollmentStats(tenantId: string) {
-    return this.metricsService.getStudentEnrollmentStats(tenantId);
+  getStudentEnrollmentStats(
+    tenantId: string,
+    context?: AnalyticsAccessContext,
+  ) {
+    return this.metricsService.getStudentEnrollmentStats(tenantId, context);
   }
 
   getOnboardingFunnelData(tenantId: string) {
@@ -117,7 +156,7 @@ export class StatsService {
   }
 
   // ── Class comparisons ────────────────────────────────────────────────
-  getClassComparisons(userId: string) {
-    return this.classService.getClassComparisons(userId);
+  getClassComparisons(userId: string, context?: AnalyticsAccessContext) {
+    return this.classService.getClassComparisons(userId, context);
   }
 }

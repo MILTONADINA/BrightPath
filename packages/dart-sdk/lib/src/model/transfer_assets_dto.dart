@@ -13,25 +13,29 @@ part 'transfer_assets_dto.g.dart';
 /// TransferAssetsDto
 ///
 /// Properties:
-/// * [transfers] - Array of transfer items
+/// * [transfers] - Array of transfer items (1..100)
 @BuiltValue()
-abstract class TransferAssetsDto implements Built<TransferAssetsDto, TransferAssetsDtoBuilder> {
-  /// Array of transfer items
+abstract class TransferAssetsDto
+    implements Built<TransferAssetsDto, TransferAssetsDtoBuilder> {
+  /// Array of transfer items (1..100)
   @BuiltValueField(wireName: r'transfers')
   BuiltList<AssetTransferItemDto> get transfers;
 
   TransferAssetsDto._();
 
-  factory TransferAssetsDto([void updates(TransferAssetsDtoBuilder b)]) = _$TransferAssetsDto;
+  factory TransferAssetsDto([void updates(TransferAssetsDtoBuilder b)]) =
+      _$TransferAssetsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransferAssetsDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<TransferAssetsDto> get serializer => _$TransferAssetsDtoSerializer();
+  static Serializer<TransferAssetsDto> get serializer =>
+      _$TransferAssetsDtoSerializer();
 }
 
-class _$TransferAssetsDtoSerializer implements PrimitiveSerializer<TransferAssetsDto> {
+class _$TransferAssetsDtoSerializer
+    implements PrimitiveSerializer<TransferAssetsDto> {
   @override
   final Iterable<Type> types = const [TransferAssetsDto, _$TransferAssetsDto];
 
@@ -46,7 +50,9 @@ class _$TransferAssetsDtoSerializer implements PrimitiveSerializer<TransferAsset
     yield r'transfers';
     yield serializers.serialize(
       object.transfers,
-      specifiedType: const FullType(BuiltList, [FullType(AssetTransferItemDto)]),
+      specifiedType: const FullType(BuiltList, [
+        FullType(AssetTransferItemDto),
+      ]),
     );
   }
 
@@ -56,7 +62,11 @@ class _$TransferAssetsDtoSerializer implements PrimitiveSerializer<TransferAsset
     TransferAssetsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -74,7 +84,9 @@ class _$TransferAssetsDtoSerializer implements PrimitiveSerializer<TransferAsset
         case r'transfers':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(AssetTransferItemDto)]),
+            specifiedType: const FullType(BuiltList, [
+              FullType(AssetTransferItemDto),
+            ]),
           ) as BuiltList<AssetTransferItemDto>;
           result.transfers.replace(valueDes);
           break;
@@ -106,4 +118,3 @@ class _$TransferAssetsDtoSerializer implements PrimitiveSerializer<TransferAsset
     return result.build();
   }
 }
-

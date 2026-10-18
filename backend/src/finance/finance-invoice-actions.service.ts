@@ -5,14 +5,19 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
 import { VoidInvoiceDto } from './dto/void-invoice.dto';
 import { VerifyReceiptStatusDto } from './dto/verify-receipt-status.dto';
-import { creditInvoice } from './credit-invoice';
 import { writeNonMoneyReceiptStatus } from './receipt-status-write';
 import { emitReceiptAudit } from './receipt-audit.util';
-import { deliverInvoiceReminder } from './finance-reminder-delivery.helper';
+import { sendResolvedInvoiceReminder } from './finance-reminder-delivery.helper';
 import { applyInvoiceCancel } from './invoice-cancel-guard';
+import { completeReceipt } from './receipt-completion.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from './finance-organization-scope.helper';
+import { voidInvoiceWithAudit } from './invoice-void.helper';
+import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 
 /**
  * Per-invoice / per-receipt lifecycle actions that the portal hits as discrete
@@ -25,6 +30,7 @@ export class FinanceInvoiceActionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly supabase: SupabaseService,
   ) {}
 
   private async tenant(userId: string): Promise<string | null> {
@@ -36,38 +42,46 @@ export class FinanceInvoiceActionsService {
   }
 
   /** Set an invoice to cancelled (used by the subscription-cancel flow). */
-  async cancelInvoice(userId: string, invoiceId: string) {
+  async cancelInvoice(
+    userId: string,
+    invoiceId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     // Guard: only a cancellable, unpaid invoice may be cancelled (409 else).
-    await applyInvoiceCancel(this.prisma, t, invoiceId, {
-      status: 'cancelled',
-      updated_at: new Date(),
-    });
+    await this.prisma.$transaction((tx) =>
+      applyInvoiceCancel(
+        tx,
+        t,
+        invoiceId,
+        {
+          status: 'cancelled',
+          updated_at: new Date(),
+        },
+        actorScope,
+      ),
+    );
     return { success: true, id: invoiceId, status: 'cancelled' };
   }
 
-  /**
-   * Void / write off an invoice. The void reason (metadata) is folded into the
-   * notes column because invoices has no JSON metadata field.
-   */
-  async voidInvoice(userId: string, invoiceId: string, dto: VoidInvoiceDto) {
+  /** Void an invoice and persist its authoritative audit atomically. */
+  async voidInvoice(
+    userId: string,
+    invoiceId: string,
+    dto: VoidInvoiceDto,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const reason =
-      dto.metadata && typeof dto.metadata.voided_reason === 'string'
-        ? dto.metadata.voided_reason
-        : undefined;
-    // Void's ONLY coherent outcome is 'cancelled' — never client-supplied, so a
-    // void can't forge a money-bearing status (paid/partial) on an unpaid invoice.
-    const data: { status: string; updated_at: Date; notes?: string } = {
-      status: 'cancelled',
-      updated_at: new Date(),
-    };
-    if (reason) data.notes = `Voided: ${reason}`;
-    // Guard: a paid/terminal invoice cannot be voided (409); missing → 404.
-    await applyInvoiceCancel(this.prisma, t, invoiceId, data);
-    return { success: true, id: invoiceId, status: data.status };
+    return voidInvoiceWithAudit(
+      this.prisma,
+      t,
+      userId,
+      invoiceId,
+      dto,
+      actorScope,
+    );
   }
 
   /**
@@ -78,59 +92,29 @@ export class FinanceInvoiceActionsService {
    * fabricated success that lied to the bursar's toast and inflated the reminder
    * delivery-rate dashboard (FinanceFeeRemindersService.stats counts 'sent').
    *
-   * Now we (1) write the log as 'queued' first, (2) actually attempt delivery via
-   * deliverInvoiceReminder (email sent over SMTP here; sms/whatsapp/in_app stay
-   * 'queued' because this backend is not their provider), then (3) flip the log
-   * to the real outcome ('sent' only on a real provider success, else 'failed').
-   * The response surfaces real failures (success:false) so non-delivery is not
-   * hidden. Mirrors the process-fee-reminders / notification-delivery pattern.
+   * Now we (1) write the log as 'queued' first, (2) resolve contacts only from
+   * tenant-scoped server data, (3) attempt email locally or phone delivery via
+   * the service-role-only relay, then (4) flip the log to the real outcome.
+   * 'sent' requires provider acceptance; failures stay visible to the caller.
    */
   async sendReminder(
     userId: string,
     invoiceId: string,
     dto: SendInvoiceReminderDto,
+    requestIdempotencyKey?: string,
+    actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const invoice = await this.prisma.invoices.findFirst({
-      where: { id: invoiceId, tenant_id: t, deleted_at: null },
-      select: { id: true, student_id: true },
-    });
-    if (!invoice) throw new NotFoundException('Invoice not found');
-    const channel = dto.channel ?? 'email';
-    // Phase 1: record the attempt as queued BEFORE the provider call — never
-    // pre-stamp 'sent'.
-    const log = await this.prisma.fee_reminder_logs.create({
-      data: {
-        tenant_id: t,
-        invoice_id: invoiceId,
-        student_id: invoice.student_id,
-        channel,
-        status: 'queued',
-        sent_at: null,
-      },
-    });
-    // Phase 2: perform the real delivery and flip the log to the true outcome.
-    const outcome = await deliverInvoiceReminder({
-      channel,
-      emails: dto.emails,
-      subject: dto.subject,
-      message: dto.message,
-    });
-    await this.prisma.fee_reminder_logs.update({
-      where: { id: log.id },
-      data: {
-        status: outcome.status,
-        sent_at: outcome.status === 'sent' ? new Date() : null,
-        updated_at: new Date(),
-      },
-    });
-    return {
-      success: outcome.status !== 'failed',
-      log_id: log.id,
-      status: outcome.status,
-      ...(outcome.message ? { message: outcome.message } : {}),
-    };
+    return sendResolvedInvoiceReminder(
+      this.prisma,
+      this.supabase.getClient(),
+      t,
+      invoiceId,
+      dto,
+      requestIdempotencyKey,
+      actorScope,
+    );
   }
 
   /**
@@ -144,42 +128,46 @@ export class FinanceInvoiceActionsService {
     userId: string,
     receiptId: string,
     dto: VerifyReceiptStatusDto,
+    actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     return this.prisma.$transaction(async (tx) => {
-      // Prior state drives exactly-once crediting on a →'completed' transition,
-      // re-credit avoidance on re-verify (R4-18), and the audit reversed flag.
-      const receipt = await tx.payments.findFirst({
-        where: { id: receiptId, tenant_id: t, deleted_at: null },
-        select: { invoice_id: true, status: true, amount: true },
-      });
-      if (!receipt) throw new NotFoundException('Receipt not found');
-
       const notesPatch = dto.notes !== undefined ? { notes: dto.notes } : {};
       const ax = { audit: this.audit, t, userId, receiptId };
-
       if (dto.status === 'completed') {
-        // R14-03: claim the →completed transition with a status-guarded
-        // updateMany (compare-and-set, tenant + soft-delete scoped) and credit
-        // ONLY on the winning claim — exactly-once, mirroring reconcile (R9-08).
-        const claimed = await tx.payments.updateMany({
-          where: {
-            id: receiptId,
-            tenant_id: t,
-            deleted_at: null,
-            status: { not: 'completed' },
-          },
-          data: { status: 'completed', ...notesPatch, updated_at: new Date() },
-        });
-        if (claimed.count > 0) {
-          if (receipt.invoice_id) {
-            await creditInvoice(tx, t, receipt.invoice_id, receipt.amount);
-          }
-          emitReceiptAudit(ax, receipt.status, 'completed');
+        const result = await completeReceipt(
+          tx,
+          t,
+          receiptId,
+          notesPatch,
+          actorScope,
+        );
+        if (result.changed) {
+          emitReceiptAudit(ax, result.previousStatus, 'completed');
         }
         return { success: true, id: receiptId, status: 'completed' };
       }
+
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId: t,
+        paymentId: receiptId,
+        context: 'Receipt status update',
+        actorScope,
+      });
+
+      // Prior state drives exactly-once crediting on a →'completed' transition,
+      // re-credit avoidance on re-verify (R4-18), and the audit reversed flag.
+      const receipt = await tx.payments.findFirst({
+        where: {
+          id: receiptId,
+          tenant_id: t,
+          deleted_at: null,
+          ...paymentOrganizationWhere(actorScope, t),
+        },
+        select: { invoice_id: true, status: true, amount: true },
+      });
+      if (!receipt) throw new NotFoundException('Receipt not found');
 
       // Non-money statuses never credit going IN, but a money-received receipt
       // can be downgraded here (chargeback / bounced cheque / fraud);

@@ -16,7 +16,7 @@ export function getUsagePercent(used: number, limit: number): number {
 }
 
 export function getUsageColor(percent: number): string {
-  if (percent >= 90) return "text-red-600";
-  if (percent >= 70) return "text-yellow-600";
-  return "text-green-600";
+  if (percent >= 90) return "error.main";
+  if (percent >= 70) return "warning.main";
+  return "success.main";
 }

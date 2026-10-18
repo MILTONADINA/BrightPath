@@ -6,7 +6,6 @@ import {
   IsUUID,
   IsOptional,
   IsBoolean,
-  IsNumber,
   IsInt,
   IsArray,
   IsDateString,
@@ -21,6 +20,7 @@ import {
 // HH:mm or HH:mm:ss — @db.Time(6) columns reject anything else at runtime.
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 import { Type } from 'class-transformer';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // ============ VEHICLES ============
 
@@ -151,6 +151,9 @@ export class UpdateVehicleDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: same transport_vehicles.capacity int4
+  // as CreateVehicleDto; PATCH must not admit an overflow create rejects.
+  @Max(100_000)
   capacity?: number;
 
   @ApiPropertyOptional({ description: 'Vehicle status' })
@@ -358,18 +361,20 @@ export class CreateRouteDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  // transport_routes.capacity is int4; keep both writers under the column.
+  @Max(100_000)
   capacity?: number;
 
   @ApiPropertyOptional({
     description: 'Monthly fee',
+    type: String,
+    example: '5000.00',
     minimum: 0,
     maximum: 10_000_000,
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  monthly_fee?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  monthly_fee?: string;
 }
 
 export class UpdateRouteDto {
@@ -419,18 +424,19 @@ export class UpdateRouteDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(100_000)
   capacity?: number;
 
   @ApiPropertyOptional({
     description: 'Monthly fee',
+    type: String,
+    example: '5000.00',
     minimum: 0,
     maximum: 10_000_000,
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  monthly_fee?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  monthly_fee?: string;
 }
 
 // ============ ROUTE STOPS ============
@@ -444,6 +450,11 @@ export class CreateRouteStopDto {
 
   @ApiProperty({ description: 'Stop order / sequence number', example: 1 })
   @IsInt()
+  // INV-CONTRACT-007 / INV-VERIFY-013: create ignores this legacy input and
+  // derives order server-side; keep its wire bound aligned with the real
+  // update/reorder writers without claiming it as a DTO-to-column path.
+  @Min(1)
+  @Max(10_000)
   stop_order!: number;
 
   @ApiPropertyOptional({ description: 'Pickup time (HH:mm or HH:mm:ss)' })
@@ -474,6 +485,8 @@ export class UpdateRouteStopDto {
   @ApiPropertyOptional({ description: 'Stop order' })
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(10_000)
   stop_order?: number;
 
   @ApiPropertyOptional({ description: 'Pickup time (HH:mm or HH:mm:ss)' })
@@ -501,6 +514,8 @@ export class StopOrderItemDto {
 
   @ApiProperty({ description: 'New order', example: 1 })
   @IsInt()
+  @Min(1)
+  @Max(10_000)
   order!: number;
 }
 

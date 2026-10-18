@@ -76,16 +76,10 @@ void main() {
       expect(assessment.subjectName, 'Mathematics');
     });
 
-    test('fromJson uses defaults for missing fields', () {
+    test('fromJson rejects missing required fields', () {
       final json = <String, dynamic>{};
 
-      final assessment = AssessmentInfo.fromJson(json);
-
-      expect(assessment.id, '');
-      expect(assessment.name, '');
-      expect(assessment.maxMarks, 100);
-      expect(assessment.type, isNull);
-      expect(assessment.subjectName, isNull);
+      expect(() => AssessmentInfo.fromJson(json), throwsFormatException);
     });
 
     test('toJson serializes correctly', () {

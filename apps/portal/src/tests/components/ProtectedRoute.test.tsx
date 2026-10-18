@@ -17,6 +17,13 @@ const state = vi.hoisted(() => ({
     isLoading: false,
     user: { id: 'u1' },
   },
+  onboarding: {
+    isLoading: false,
+    shouldRedirect: false,
+    redirectPath: null as string | null,
+    error: null as unknown,
+    refetch: vi.fn(),
+  },
 }));
 const fetchPasswordChangeStatus = vi.hoisted(() => vi.fn());
 
@@ -30,11 +37,7 @@ vi.mock('@/hooks/useCapabilities', () => ({
 }));
 
 vi.mock('@/hooks/useOnboardingStatus', () => ({
-  useOnboardingStatus: () => ({
-    isLoading: false,
-    shouldRedirect: false,
-    redirectPath: null,
-  }),
+  useOnboardingStatus: () => state.onboarding,
 }));
 
 vi.mock('@/lib/api/profile', () => ({
@@ -72,10 +75,10 @@ vi.mock('@/components/auth/ChangePasswordPrompt', () => ({
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ retry }: { retry?: () => void }) => (
-    <div data-testid="password-status-error">
-      Password status unavailable
-      {retry && <button onClick={retry}>Retry password status</button>}
+  ErrorState: ({ title, retry }: { title?: string; retry?: () => void }) => (
+    <div data-testid={title === 'Unable to verify account setup' ? 'onboarding-status-error' : 'password-status-error'}>
+      {title}
+      {retry && <button onClick={retry}>{title === 'Unable to verify account setup' ? 'Retry account setup' : 'Retry password status'}</button>}
     </div>
   ),
 }));
@@ -110,6 +113,11 @@ describe('ProtectedRoute', () => {
     state.auth.hasRole.mockImplementation((role: string) => role === 'admin');
     state.auth.hasAnyRole.mockReturnValue(true);
     state.auth.canAccessRoute.mockReturnValue(true);
+    state.onboarding.isLoading = false;
+    state.onboarding.shouldRedirect = false;
+    state.onboarding.redirectPath = null;
+    state.onboarding.error = null;
+    state.onboarding.refetch.mockReset();
   });
 
   it('renders an authorized tenant route', async () => {
@@ -169,6 +177,17 @@ describe('ProtectedRoute', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry password status' }));
 
     expect(await screen.findByTestId('protected-content')).toBeTruthy();
+  });
+
+  it('INV-TRUTH-001: renders an onboarding read error before protected content or setup redirects', async () => {
+    state.onboarding.error = new Error('profile unavailable');
+    renderRoute('/dashboard');
+
+    expect(await screen.findByTestId('onboarding-status-error')).toHaveTextContent('Unable to verify account setup');
+    expect(screen.queryByTestId('protected-content')).toBeNull();
+    expect(screen.queryByTestId('setup-required')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry account setup' }));
+    expect(state.onboarding.refetch).toHaveBeenCalledTimes(1);
   });
 
   it('opens the password prompt when an ordinary API call is force-blocked', async () => {

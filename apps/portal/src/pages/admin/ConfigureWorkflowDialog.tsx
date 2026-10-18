@@ -25,19 +25,22 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import Box from "@mui/material/Box";
+import type { AutomationWorkflow } from "@/hooks/useAutomationWorkflows";
+
+type WorkflowTriggerType = AutomationWorkflow["trigger_type"];
 
 export interface ConfigurableWorkflow {
   id: string;
   name: string;
   description?: string;
-  trigger_type: string;
+  trigger_type: WorkflowTriggerType;
 }
 
 interface ConfigureWorkflowDialogProps {
   workflow: ConfigurableWorkflow | null;
-  triggerTypes: { value: string; label: string }[];
+  triggerTypes: { value: WorkflowTriggerType; label: string }[];
   onClose: () => void;
-  onSave: (input: { id: string; name: string; description: string; trigger_type: string }) => void;
+  onSave: (input: { id: string; name: string; description: string; trigger_type: WorkflowTriggerType }) => void;
 }
 
 export function ConfigureWorkflowDialog({
@@ -46,7 +49,11 @@ export function ConfigureWorkflowDialog({
   onClose,
   onSave,
 }: ConfigureWorkflowDialogProps) {
-  const [form, setForm] = useState({ name: "", description: "", trigger_type: "schedule" });
+  const [form, setForm] = useState<{
+    name: string;
+    description: string;
+    trigger_type: WorkflowTriggerType;
+  }>({ name: "", description: "", trigger_type: "schedule" });
 
   useEffect(() => {
     if (workflow) {
@@ -98,7 +105,10 @@ export function ConfigureWorkflowDialog({
             <Label htmlFor="config-trigger">Trigger Type</Label>
             <Select
               value={form.trigger_type}
-              onValueChange={(value) => setForm({ ...form, trigger_type: value })}
+              onValueChange={(value) => {
+                const trigger = triggerTypes.find((type) => type.value === value);
+                if (trigger) setForm({ ...form, trigger_type: trigger.value });
+              }}
             >
               <SelectTrigger>
                 <SelectValue />

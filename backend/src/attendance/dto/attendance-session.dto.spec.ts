@@ -9,6 +9,12 @@ const uuid = (n: number) =>
 describe('CreateAttendanceSessionDto date bounds', () => {
   const base = { class_section_id: uuid(1) };
 
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-08-15T12:00:00Z'));
+  });
+
+  afterEach(() => jest.useRealTimers());
+
   it('accepts a past date within 2 years', async () => {
     const dto = plainToInstance(CreateAttendanceSessionDto, {
       ...base,
@@ -30,5 +36,24 @@ describe('CreateAttendanceSessionDto date bounds', () => {
     const errors = await validate(dto);
     const err = errors.find((e) => e.property === 'date');
     expect(err?.constraints).toHaveProperty('isReasonableDate');
+  });
+
+  it('rejects a next-day positive-offset instant instead of persisting its lexical future day', async () => {
+    const dto = plainToInstance(CreateAttendanceSessionDto, {
+      ...base,
+      date: '2026-08-16T00:00:00+14:00',
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'date')?.constraints).toEqual(
+      expect.objectContaining({ isReasonableDate: expect.any(String) }),
+    );
+  });
+
+  it('accepts today as one strict UTC calendar date', async () => {
+    const dto = plainToInstance(CreateAttendanceSessionDto, {
+      ...base,
+      date: '2026-08-15',
+    });
+    expect(await validate(dto)).toHaveLength(0);
   });
 });

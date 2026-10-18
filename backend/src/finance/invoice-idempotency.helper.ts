@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 /**
  * R72-13: idempotency lookup for POST /finance/invoices (CreateInvoiceWithItemsDto).
@@ -15,11 +16,8 @@ import { PrismaService } from '../prisma/prisma.service';
  *      by its PK — create() stamps `id` with that key, so a replay collides on the PK.
  *   2. Otherwise fall back to the natural key — an existing OUTSTANDING invoice for
  *      the same student + total + due date — so a keyless double-submit still dedupes.
- *      RESIDUAL RACE: two truly-concurrent keyless submits can both pass this read
- *      before either insert commits; the keyed path closes that window, and the
- *      proposed partial @@unique([tenant_id, student_id, due_date, total_amount])
- *      WHERE deleted_at IS NULL index would make even the keyless path durable. We
- *      do NOT add that index here (read-only on schema — migration proposed).
+ *      The caller holds the same transaction-scoped canonical-obligation lock
+ *      used by /financial, so truly-concurrent keyless submits cannot both miss.
  *
  * Mirrors financial/invoice-create.helper.ts:findExistingInvoice (R71-03).
  */
@@ -33,18 +31,28 @@ export async function findExistingFinanceInvoice(
   args: {
     clientRequestId?: string;
     studentId: string;
-    totalAmount: number;
+    totalAmount: string;
     dueDate: Date;
   },
 ): Promise<{ id: string } | null> {
   if (args.clientRequestId) {
     return prisma.invoices.findFirst({
       where: { id: args.clientRequestId, tenant_id: tenantId },
-      include: { invoiceItems: true },
+      include: { invoiceItems: { where: { tenant_id: tenantId } } },
     });
   }
 
-  if (!Number.isFinite(args.totalAmount) || args.totalAmount <= 0) return null;
+  try {
+    // `Prisma.Decimal` accepts NaN/Infinity (decimal.js semantics) and EVERY
+    // comparison against NaN answers false, so `lessThanOrEqualTo(0)` alone
+    // lets a garbage total fall through to the natural-key lookup — where
+    // Prisma would match on an unusable filter. Require a finite, positive
+    // total explicitly: only a real amount can identify a replay.
+    const total = new Prisma.Decimal(args.totalAmount);
+    if (!total.isFinite() || !total.greaterThan(0)) return null;
+  } catch {
+    return null;
+  }
 
   return prisma.invoices.findFirst({
     where: {
@@ -62,7 +70,7 @@ export async function findExistingFinanceInvoice(
       // silently dropped (under-billing).
       created_at: { gte: new Date(Date.now() - INVOICE_DEDUP_WINDOW_MS) },
     },
-    include: { invoiceItems: true },
+    include: { invoiceItems: { where: { tenant_id: tenantId } } },
     orderBy: { created_at: 'desc' },
   });
 }
@@ -81,6 +89,7 @@ export async function assertInvoiceFksInTenant(
   academicYearId: string,
   termId?: string,
   items?: Array<{ fee_profile_id?: string }>,
+  studentOrganizationId?: string | null,
 ): Promise<void> {
   const academicYear = await prisma.academic_years.findFirst({
     where: { id: academicYearId, tenant_id: tenantId },
@@ -91,7 +100,11 @@ export async function assertInvoiceFksInTenant(
   }
   if (termId) {
     const term = await prisma.terms.findFirst({
-      where: { id: termId, tenant_id: tenantId },
+      where: {
+        id: termId,
+        tenant_id: tenantId,
+        academic_year_id: academicYearId,
+      },
       select: { id: true },
     });
     if (!term) {
@@ -115,10 +128,22 @@ export async function assertInvoiceFksInTenant(
         is_active: true,
         deleted_at: null,
       },
-      select: { id: true },
+      select: {
+        id: true,
+        academic_year_id: true,
+        organization_id: true,
+      },
       take: feeIds.length,
     });
-    if (fees.length !== feeIds.length) {
+    if (
+      fees.length !== feeIds.length ||
+      fees.some(
+        (fee) =>
+          fee.academic_year_id !== academicYearId ||
+          (fee.organization_id !== null &&
+            fee.organization_id !== studentOrganizationId),
+      )
+    ) {
       throw new NotFoundException('Fee structure not found');
     }
   }

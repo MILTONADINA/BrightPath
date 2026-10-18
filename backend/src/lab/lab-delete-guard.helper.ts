@@ -40,7 +40,7 @@ import { PrismaService } from '../prisma/prisma.service';
  *     the row we are trying to protect be deleted.
  */
 export async function assertEquipmentSafeToDelete(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'lab_maintenance'>,
   equipmentId: string,
 ): Promise<void> {
   const historyCount = await prisma.lab_maintenance.count({

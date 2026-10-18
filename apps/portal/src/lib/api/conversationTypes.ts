@@ -44,6 +44,7 @@ export interface ParentTeacherConversation {
   created_at: string;
   parent?: { id: string; first_name: string; last_name: string };
   teacher?: { id: string; first_name: string; last_name: string };
+  counterpart?: { id: string; display_name: string };
   student?: { id: string; first_name: string; last_name: string };
   subject?: { id: string; name: string };
   unread_count?: number;

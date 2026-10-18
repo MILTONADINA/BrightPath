@@ -12,29 +12,67 @@ export class ParentsService {
   ) {}
 
   // Children
-  getParentChildren(tenantId: string, parentId: string) {
-    return this.children.getParentChildren(tenantId, parentId);
+  getParentChildren(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
+    return this.children.getParentChildren(tenantId, parentId, organizationIds);
   }
-  getParentLinkedStudents(tenantId: string, parentId: string) {
-    return this.children.getParentLinkedStudents(tenantId, parentId);
+  getParentLinkedStudents(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
+    return this.children.getParentLinkedStudents(
+      tenantId,
+      parentId,
+      organizationIds,
+    );
   }
-  getParentChildrenActive(tenantId: string, parentId: string) {
-    return this.children.getParentChildrenActive(tenantId, parentId);
+  getParentChildrenActive(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
+    return this.children.getParentChildrenActive(
+      tenantId,
+      parentId,
+      organizationIds,
+    );
   }
 
   // Consents
-  getParentalConsents(tenantId: string, parentId: string) {
-    return this.consents.getParentalConsents(tenantId, parentId);
+  getParentalConsents(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
+    return this.consents.getParentalConsents(
+      tenantId,
+      parentId,
+      organizationIds,
+    );
   }
   respondToConsent(
     tenantId: string,
     consentId: string,
     response: 'approved' | 'denied',
+    organizationIds?: string[],
   ) {
-    return this.consents.respondToConsent(tenantId, consentId, response);
+    return this.consents.respondToConsent(
+      tenantId,
+      consentId,
+      response,
+      organizationIds,
+    );
   }
-  getConsentRecords(tenantId: string, parentId: string) {
-    return this.consents.getConsentRecords(tenantId, parentId);
+  getConsentRecords(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
+    return this.consents.getConsentRecords(tenantId, parentId, organizationIds);
   }
   grantConsent(
     tenantId: string,
@@ -42,6 +80,7 @@ export class ParentsService {
     studentId: string,
     consentType: string,
     granted: boolean,
+    organizationIds?: string[],
   ) {
     return this.consents.grantConsent(
       tenantId,
@@ -49,6 +88,7 @@ export class ParentsService {
       studentId,
       consentType,
       granted,
+      organizationIds,
     );
   }
 

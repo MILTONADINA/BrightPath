@@ -19,6 +19,7 @@ describe('AssetInventoryService', () => {
     profiles: { findUnique: jest.fn() },
     inventory_items: {
       findMany: jest.fn(),
+      count: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -75,14 +76,22 @@ describe('AssetInventoryService', () => {
       mockPrismaService.inventory_items.findMany.mockResolvedValue([
         { id: 'inv-1', item_name: 'Paper' },
       ]);
+      mockPrismaService.inventory_items.count.mockResolvedValue(101);
 
       const result = await service.list(userId);
 
-      expect(result).toHaveLength(1);
+      expect(result).toEqual({
+        data: [{ id: 'inv-1', item_name: 'Paper' }],
+        meta: { page: 1, limit: 50, total: 101, hasMore: true },
+      });
       expect(mockPrismaService.inventory_items.findMany).toHaveBeenCalledWith({
         where: { tenant_id: tenantId },
-        orderBy: { created_at: 'desc' },
-        take: 500,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        skip: 0,
+        take: 50,
+      });
+      expect(mockPrismaService.inventory_items.count).toHaveBeenCalledWith({
+        where: { tenant_id: tenantId },
       });
     });
 
@@ -91,10 +100,52 @@ describe('AssetInventoryService', () => {
         profileWithTenant,
       );
       mockPrismaService.inventory_items.findMany.mockResolvedValue([]);
+      mockPrismaService.inventory_items.count.mockResolvedValue(0);
 
       const result = await service.list(userId);
 
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: { page: 1, limit: 50, total: 0, hasMore: false },
+      });
+    });
+
+    it('keeps older stock reachable through a stable searched page', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findMany.mockResolvedValue([
+        { id: 'older-low-stock', item_name: 'Old projector', quantity: 0 },
+      ]);
+      mockPrismaService.inventory_items.count.mockResolvedValue(101);
+
+      const result = await service.list(userId, {
+        page: 2,
+        limit: 100,
+        search: ' projector ',
+      });
+
+      expect(result.meta).toEqual({
+        page: 2,
+        limit: 100,
+        total: 101,
+        hasMore: false,
+      });
+      expect(result.data[0]?.id).toBe('older-low-stock');
+      expect(mockPrismaService.inventory_items.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: tenantId,
+          OR: [
+            { item_name: { contains: 'projector', mode: 'insensitive' } },
+            { item_code: { contains: 'projector', mode: 'insensitive' } },
+            { category: { contains: 'projector', mode: 'insensitive' } },
+            { location: { contains: 'projector', mode: 'insensitive' } },
+          ],
+        },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        skip: 100,
+        take: 100,
+      });
     });
   });
 

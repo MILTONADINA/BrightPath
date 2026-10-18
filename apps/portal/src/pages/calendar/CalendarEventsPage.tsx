@@ -15,13 +15,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCalendarEvents, useDeleteCalendarEvent } from "@/hooks/useCalendarEvents";
-import { format, isToday, isFuture, isPast } from "date-fns";
-
 import Box from "@mui/material/Box";
+import { dbDateLabel, formatDbDate } from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 interface CalendarEventItem { id: string; title: string; description?: string; start_date: string; end_date?: string; event_type?: string; is_all_day?: boolean; location?: string }
 
 export default function CalendarEventsPage() {
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
   const { data: events, isLoading, error, } = useCalendarEvents();
   const deleteEvent = useDeleteCalendarEvent();
 
@@ -41,9 +44,9 @@ export default function CalendarEventsPage() {
     );
   }
   const typedEvents = (events || []) as CalendarEventItem[];
-  const todayEvents = typedEvents.filter(e => isToday(new Date(e.start_date)));
-  const upcomingEvents = typedEvents.filter(e => isFuture(new Date(e.start_date)));
-  const pastEvents = typedEvents.filter(e => isPast(new Date(e.start_date)));
+  const todayEvents = typedEvents.filter((event) => dbDateLabel(event.start_date) === today);
+  const upcomingEvents = typedEvents.filter((event) => (dbDateLabel(event.start_date) ?? "") > today);
+  const pastEvents = typedEvents.filter((event) => (dbDateLabel(event.start_date) ?? today) < today);
 
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { holiday: "destructive", exam: "secondary", meeting: "secondary", event: "success", deadline: "warning", other: "outline" };
 
@@ -91,7 +94,7 @@ export default function CalendarEventsPage() {
               <TableBody>
                 {typedEvents.slice(0, 20).map((e) => (
                   <TableRow key={e.id}>
-                    <TableCell>{format(new Date(e.start_date), "MMM d, yyyy")} {!e.is_all_day && format(new Date(e.start_date), "h:mm a")}</TableCell>
+                    <TableCell>{formatDbDate(e.start_date, "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{e.title}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.description || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={typeColors[e.event_type || "other"] || "outline"}>{e.event_type || "event"}</Badge></TableCell>

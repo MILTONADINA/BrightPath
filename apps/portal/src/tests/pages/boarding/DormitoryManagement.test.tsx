@@ -9,17 +9,18 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const mockDorms = vi.fn(() => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }));
 const mockRooms = vi.fn(() => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }));
+let boardingStatsError: Error | null = null;
 
 vi.mock('@/hooks/useBoarding', () => ({
   useDormitories: () => mockDorms(),
   useDormitoryRooms: () => mockRooms(),
-  useBoardingStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useBoardingStats: () => ({ data: [], isLoading: false, error: boardingStatsError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -70,6 +71,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DormitoryManagement', () => {
+  it('INV-TRUTH-001: distinguishes a boarding stats outage from zero rooms', () => { boardingStatsError = new Error('offline'); const { getByTestId, queryByText } = wrap(<DormitoryManagement />); expect(getByTestId('errorstate')).toBeTruthy(); expect(queryByText('Total Rooms')).toBeNull(); boardingStatsError = null; });
   it('renders without crashing', () => {
     const { container } = wrap(<DormitoryManagement />);
     expect(container).toBeTruthy();

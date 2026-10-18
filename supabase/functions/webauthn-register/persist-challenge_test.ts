@@ -55,7 +55,7 @@ Deno.test("registration handler awaits checked persistence before returning opti
     new URL("./index.ts", import.meta.url),
   );
   const persistAt = source.indexOf(
-    "await persistRegistrationChallenge(supabase, {",
+    "await persistRegistrationChallenge(serviceClient, {",
   );
   const responseAt = source.indexOf(
     "return new Response(JSON.stringify({ options:",
@@ -69,7 +69,7 @@ Deno.test("registration handler awaits checked persistence before returning opti
   );
   assert(
     persistAt >= 0,
-    "handler must await checked registration-challenge persistence",
+    "handler must await checked registration-challenge persistence with the clean service client",
   );
   assert(
     responseAt > persistAt,

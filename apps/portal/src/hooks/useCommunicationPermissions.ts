@@ -54,7 +54,7 @@ export function useUpdateCommunicationPermission() {
 
 export function useAllowedRecipients() {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["allowed_recipients", profile?.id], queryFn: async () => { if (!profile?.id || !profile?.tenant_id) return []; return communicationApi.fetchAllowedRecipients(profile.id, profile.tenant_id); }, enabled: !!profile?.id && !!profile?.tenant_id });
+  return useQuery({ queryKey: ["allowed_recipients", profile?.id], queryFn: async () => { if (!profile?.id || !profile?.tenant_id) return []; return communicationApi.fetchAllowedRecipients(); }, enabled: !!profile?.id && !!profile?.tenant_id });
 }
 
 export function useMessageApprovals() {
@@ -65,7 +65,7 @@ export function useMessageApprovals() {
       if (!profile?.tenant_id) return [];
       const data = await communicationApi.fetchMessageApprovals(profile.tenant_id);
       interface ApprovalItem { communication?: { body?: string | null; recipients?: Array<{ count: number }> }; [key: string]: unknown }
-      return (data || []).map((item: ApprovalItem): MessageApprovalWithDetails => ({ ...(item as unknown as Omit<MessageApprovalWithDetails, 'message_preview' | 'recipient_count'>), message_preview: item.communication?.body || "", recipient_count: item.communication?.recipients?.[0]?.count || 0 }));
+      return (data || []).map((item: ApprovalItem): MessageApprovalWithDetails => ({ ...(item as unknown as Omit<MessageApprovalWithDetails, 'message_preview' | 'recipient_count'>), message_preview: item.communication?.body || "", recipient_count: null }));
     },
     enabled: !!profile?.tenant_id,
   });

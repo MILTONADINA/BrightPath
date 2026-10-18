@@ -22,6 +22,22 @@ export const INVOICE_STATUS = {
 export type InvoiceStatus =
   (typeof INVOICE_STATUS)[keyof typeof INVOICE_STATUS];
 
+/**
+ * Invoice statuses that are NOT a debt.
+ *
+ * A draft is not yet an obligation; a cancelled or refunded invoice keeps its
+ * total_amount with amount_paid 0, so counting either inflates what a family
+ * owes. The backend excludes exactly these from every "outstanding" aggregate
+ * (backend/src/finance/invoice-status.ts OUTSTANDING_INVOICE_STATUSES), but
+ * list endpoints return them, so any client that reduces over a raw invoice
+ * feed must filter first.
+ */
+export const NON_OWING_INVOICE_STATUSES = new Set<string>([
+  INVOICE_STATUS.DRAFT,
+  INVOICE_STATUS.CANCELLED,
+  "refunded",
+]);
+
 export const INVOICE_STATUSES = [
   {
     value: INVOICE_STATUS.DRAFT,

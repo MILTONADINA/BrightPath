@@ -4,13 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/offline/sync_conflict_refresh.dart';
+import '../../../core/offline/sync_operation.dart';
+import '../../../core/offline/sync_service.dart';
+import '../../../core/time/tenant_clock_provider.dart';
+import '../../../l10n/l10n_context.dart';
 import '../data/attendance_roster_loader.dart';
+import 'attendance_base_version.dart';
 import 'attendance_filter.dart';
 import 'attendance_header.dart';
 import 'attendance_models.dart';
 import 'attendance_save_bar.dart';
 import 'attendance_save_service.dart';
 import 'attendance_student_row.dart';
+
+part 'attendance_marking_conflict_refresh.dart';
+part 'attendance_marking_loader.dart';
 
 /// Shared stateful body containing all attendance-marking UI.
 ///
@@ -45,16 +54,28 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   String? _loadError;
   String _searchQuery = '';
   List<AttendanceStudent> _students = [];
+  String? _loadedCalendarDay;
+  late final SyncConflictRefreshRegistry _conflictRefreshRegistry;
 
-  /// F-023: server `updated_at` of today's existing attendance record (if one
-  /// exists), captured at load so an offline edit can carry a base version for
-  /// 409 stale-write detection. Null when no record exists yet.
+  /// Server version of today's record, used for stale-write detection.
   String? _baseUpdatedAt;
 
   @override
   void initState() {
     super.initState();
+    _conflictRefreshRegistry = ref.read(syncConflictRefreshRegistryProvider)
+      ..register(
+        owner: this,
+        tables: const {'attendance_records'},
+        callback: _refreshAcceptedConflict,
+      );
     _loadStudents();
+  }
+
+  @override
+  void dispose() {
+    _conflictRefreshRegistry.unregister(this);
+    super.dispose();
   }
 
   int get _presentCount =>
@@ -64,40 +85,18 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   List<AttendanceStudent> get _filteredStudents =>
       filterAttendanceStudents(_students, _searchQuery);
 
-  Future<void> _loadStudents() async {
-    try {
-      final result = await loadAttendanceRoster(
-        api: ref.read(apiClientProvider),
-        dao: ref.read(studentsDaoProvider),
-        attendanceDao: ref.read(attendanceDaoProvider),
-        tenantId: ref.read(authProvider).tenantId,
-        classId: widget.classId,
-      );
-      if (!mounted) return;
-      setState(() {
-        _students = result.students;
-        _attendance = {
-          for (final student in _students)
-            student.id: result.studentStatuses[student.id] ?? 'present',
-        };
-        _baseUpdatedAt = result.baseUpdatedAt;
-        _isLoadingStudents = false;
-      });
-    } catch (e) {
-      debugPrint('[Attendance] Failed to load students: $e');
-      if (mounted) {
-        setState(() {
-          _isLoadingStudents = false;
-          _loadError = e.toString();
-        });
-      }
-    }
-  }
-
   Future<void> _save() async {
+    final loadedCalendarDay = _loadedCalendarDay;
+    if (loadedCalendarDay == null) return;
     setState(() => _isSaving = true);
     try {
-      final service = AttendanceSaveService(ref);
+      // Bind the saver to the day whose snapshot populated this editor. A
+      // fresh clock read here can cross midnight and write day D's roster to
+      // D+1, so absence of a loaded day refuses the save (INV-TIME-003).
+      final service = AttendanceSaveService(
+        ref,
+        loadedCalendarDay: loadedCalendarDay,
+      );
       final result = await service.save(
         classId: widget.classId,
         students: _students,
@@ -135,6 +134,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
           presentCount: _presentCount,
           absentCount: _absentCount,
           useAllPresentLabel: widget.useAllPresentLabel,
+          date: DateTime.parse(_loadedCalendarDay!),
         ),
         AttendanceSearchBar(
           onChanged: (v) => setState(() => _searchQuery = v),
@@ -175,7 +175,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
         children: [
           const Icon(Icons.error_outline, size: 48, color: Colors.red),
           const SizedBox(height: 16),
-          const Text('Failed to load students'),
+          Text(context.l10n.failedLoadStudents),
           const SizedBox(height: 8),
           FilledButton(
             onPressed: () {
@@ -185,7 +185,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
               });
               _loadStudents();
             },
-            child: const Text('Retry'),
+            child: Text(context.l10n.retry),
           ),
         ],
       ),

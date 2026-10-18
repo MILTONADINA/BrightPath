@@ -7,10 +7,27 @@ import { PaymentsTab } from "@/components/fees/PaymentsTab";
 import { StudentFeesView } from "@/components/fees/StudentFeesView";
 import { StudentFeeSearch } from "@/components/fees/StudentFeeSearch";
 import { FeatureGate } from "@/components/ui/FeatureGate";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 
 const Fees = () => {
-  const { data: stats } = useFeeStats();
+  const { data: stats, error: statsError, refetch: refetchStats } = useFeeStats();
+  // INV-MONEY-001: /finance/stats names the aggregate unit; never stamp its values with KES.
+  const feeCurrency = resolveNamedFeeCurrency(stats?.currency);
+
+  // INV-TRUTH-001: a failed ledger read is not three zero-valued totals and a
+  // zero invoice count. Stop before any financial facts or success tabs render.
+  if (statsError) {
+    return (
+      <ErrorState
+        error={statsError}
+        title="Failed to load fee statistics"
+        message="Fee totals are unavailable. Please try again."
+        retry={() => void refetchStats()}
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -30,7 +47,7 @@ const Fees = () => {
             </CardHeader>
             <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
               <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>
-                KES {(stats?.totalInvoiced || 0).toLocaleString()}
+                {formatFeeAggregate(stats?.totalInvoiced ?? 0, feeCurrency)}
               </Box>
             </CardContent>
           </Card>
@@ -40,7 +57,7 @@ const Fees = () => {
             </CardHeader>
             <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
               <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, color: 'success.main' }}>
-                KES {(stats?.totalCollected || 0).toLocaleString()}
+                {formatFeeAggregate(stats?.totalCollected ?? 0, feeCurrency)}
               </Box>
             </CardContent>
           </Card>
@@ -50,7 +67,7 @@ const Fees = () => {
             </CardHeader>
             <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
               <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, color: 'error.main' }}>
-                KES {(stats?.totalPending || 0).toLocaleString()}
+                {formatFeeAggregate(stats?.totalOutstanding ?? 0, feeCurrency)}
               </Box>
             </CardContent>
           </Card>
@@ -60,10 +77,10 @@ const Fees = () => {
             </CardHeader>
             <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
               <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>
-                {stats?.totalInvoices || 0}
+                {stats?.invoiceCount ?? 0}
               </Box>
               <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
-                {stats?.paidCount || 0} paid, {stats?.pendingCount || 0} pending
+                {stats?.paidInvoices ?? 0} paid, {stats?.pendingInvoices ?? 0} pending
               </Box>
             </CardContent>
           </Card>

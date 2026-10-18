@@ -1,9 +1,19 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  hasHodDepartmentRole,
   isHodDeptBound,
   assertHodOwnsSubject,
 } from '../grades/hod-department-guard';
+import {
+  resolveActorRoleRows,
+  rolesEffectiveInOrganization,
+} from '../common/organization-scope.helper';
+import { normalizeRole } from '../auth/app-roles';
+import {
+  assignmentMatchesTarget,
+  loadEffectiveTeachingAssignments,
+} from '../teacher/teacher-effective-assignment.helper';
 
 /**
  * Object-level authorization for assessment writes (edit/delete).
@@ -29,6 +39,8 @@ const PRIVILEGED_ASSESSMENT_ROLES = [
   'hod',
   'hod_tvet',
   'exam_officer',
+  'deputy_academics',
+  'director_of_studies',
 ];
 
 // KEEP hod/hod_tvet: this predicate gates who may REACH verified/released at all
@@ -63,9 +75,9 @@ export function assertCallerCanMutateAssessment(
   assessment: { class_section_id: string | null; subject_id: string | null },
   tenantId: string,
   caller?: AssessmentCaller,
-): Promise<void> {
-  if (!caller) return Promise.resolve();
-  return assertCanMutateAssessment(
+): Promise<string[]> {
+  if (!caller) return Promise.resolve([]);
+  return resolveAssessmentMutationRoles(
     prisma,
     assessment,
     tenantId,
@@ -79,7 +91,7 @@ export function assertCallerCanMutateAssessment(
  * plain teacher must be assigned to the assessment's class_section + subject.
  * The assessment row is already confirmed tenant-owned by the caller.
  */
-export async function assertCanMutateAssessment(
+async function resolveAssessmentMutationRoles(
   prisma: PrismaService,
   assessment: {
     class_section_id: string | null;
@@ -88,18 +100,53 @@ export async function assertCanMutateAssessment(
   tenantId: string,
   userId?: string,
   roles?: string[],
-): Promise<void> {
-  if (!userId || isTenantWideAssessmentRole(roles)) return;
+): Promise<string[]> {
+  if (!userId) {
+    throw new ForbiddenException('Missing caller identity');
+  }
+  let organizationId: string | null = null;
+  if (assessment.class_section_id) {
+    const klass = await prisma.classes.findFirst({
+      where: { id: assessment.class_section_id, tenant_id: tenantId },
+      select: { organization_id: true },
+    });
+    if (!klass) {
+      throw new ForbiddenException(
+        'Assessment class is not in the caller tenant',
+      );
+    }
+    organizationId = klass.organization_id;
+  }
+  const requested = new Set(
+    (roles ?? [])
+      .map((role) => normalizeRole(role))
+      .filter((role): role is NonNullable<typeof role> => role !== null),
+  );
+  const effectiveRoles = rolesEffectiveInOrganization(
+    await resolveActorRoleRows(prisma, tenantId, userId),
+    organizationId,
+  )
+    .map((role) => normalizeRole(role))
+    .filter(
+      (role): role is NonNullable<typeof role> =>
+        role !== null && requested.has(role),
+    );
+  if (!effectiveRoles.length) {
+    throw new ForbiddenException(
+      'No role row authorizes this assessment in its school',
+    );
+  }
+  if (isTenantWideAssessmentRole(effectiveRoles)) return effectiveRoles;
   // R76: a plain HOD editing/deleting an assessment is bound to their own
   // department's subjects (parity with the verify/release binding + grades).
-  if (isHodDeptBound(roles)) {
+  if (isHodDeptBound(effectiveRoles)) {
     await assertHodOwnsSubject(prisma, {
       userId,
       tenantId,
       subjectId: assessment.subject_id,
-      roles,
+      roles: effectiveRoles,
     });
-    return;
+    return effectiveRoles;
   }
   // Without a class/subject we cannot evaluate the teaching assignment, so a
   // plain teacher is denied (fail closed) rather than silently allowed.
@@ -114,18 +161,60 @@ export async function assertCanMutateAssessment(
   // class_sections relation and filter class_sections.class_id === the
   // assessment's parent class. A teacher assigned to ANY section of that
   // class+subject is authorized at the granularity assessments are stored.
-  const assigned = await prisma.class_subjects.findFirst({
-    where: {
-      tenant_id: tenantId,
-      subject_id: assessment.subject_id,
-      teacher_id: userId,
-      class_sections: { class_id: assessment.class_section_id },
+  const assignments = await loadEffectiveTeachingAssignments(
+    prisma,
+    tenantId,
+    userId,
+    {
+      tenantWide: false,
+      organizationIds: organizationId ? [organizationId] : [],
     },
-    select: { id: true },
-  });
-  if (!assigned) {
-    throw new ForbiddenException(
-      'You can only modify an assessment for a class/subject you teach',
-    );
+  );
+  if (
+    assignments.some((assignment) =>
+      assignmentMatchesTarget(
+        assignment,
+        {
+          classSectionId: null,
+          parentClassId: assessment.class_section_id,
+          organizationId,
+        },
+        assessment.subject_id ?? undefined,
+      ),
+    )
+  ) {
+    return effectiveRoles;
   }
+  if (hasHodDepartmentRole(effectiveRoles)) {
+    await assertHodOwnsSubject(prisma, {
+      userId,
+      tenantId,
+      subjectId: assessment.subject_id,
+      roles: effectiveRoles,
+    });
+    return effectiveRoles;
+  }
+  throw new ForbiddenException(
+    'You can only modify an assessment for a class/subject you teach',
+  );
+}
+
+/** Public assertion preserves the historical void contract for direct callers. */
+export async function assertCanMutateAssessment(
+  prisma: PrismaService,
+  assessment: {
+    class_section_id: string | null;
+    subject_id: string | null;
+  },
+  tenantId: string,
+  userId?: string,
+  roles?: string[],
+): Promise<void> {
+  await resolveAssessmentMutationRoles(
+    prisma,
+    assessment,
+    tenantId,
+    userId,
+    roles,
+  );
 }

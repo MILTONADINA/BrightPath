@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import {
-  ActivitiesHousesService,
-  HouseCreateInput,
-} from './activities-houses.service';
+import { ActivitiesHousesService } from './activities-houses.service';
+import type { HouseCreateInput } from './activities-houses-write.helper';
 import { ActivitiesHousePointsService } from './activities-house-points.service';
 import { ActivitiesSportsService } from './activities-sports.service';
 
@@ -16,8 +14,12 @@ export class ActivitiesSportsFacadeService {
   ) {}
 
   // ── Houses ───────────────────────────────────────────────────────────
-  findHouses(tenantId: string) {
-    return this.housesService.findHouses(tenantId);
+  findHouses(
+    tenantId: string,
+    organizationId: string | undefined,
+    actorUserId: string,
+  ) {
+    return this.housesService.findHouses(tenantId, organizationId, actorUserId);
   }
 
   createHouse(data: HouseCreateInput) {
@@ -28,8 +30,9 @@ export class ActivitiesSportsFacadeService {
     id: string,
     tenantId: string,
     data: Prisma.housesUncheckedUpdateInput,
+    actorUserId: string,
   ) {
-    return this.housesService.updateHouse(id, tenantId, data);
+    return this.housesService.updateHouse(id, tenantId, data, actorUserId);
   }
 
   assignStudentToHouse(data: {
@@ -37,6 +40,7 @@ export class ActivitiesSportsFacadeService {
     houseId: string;
     academicYearId: string;
     tenantId: string;
+    actorUserId: string;
   }) {
     return this.housesService.assignStudentToHouse(data);
   }
@@ -49,15 +53,28 @@ export class ActivitiesSportsFacadeService {
     return this.housePointsService.deductHousePoints(data);
   }
 
-  getHousePointsLeaderboard(tenantId: string, academicYearId?: string) {
+  getHousePointsLeaderboard(
+    tenantId: string,
+    actorUserId: string,
+    academicYearId?: string,
+  ) {
     return this.housePointsService.getHousePointsLeaderboard(
       tenantId,
+      actorUserId,
       academicYearId,
     );
   }
 
-  getHousePointsHistory(houseId: string, tenantId: string) {
-    return this.housePointsService.getHousePointsHistory(houseId, tenantId);
+  getHousePointsHistory(
+    houseId: string,
+    tenantId: string,
+    actorUserId: string,
+  ) {
+    return this.housePointsService.getHousePointsHistory(
+      houseId,
+      tenantId,
+      actorUserId,
+    );
   }
 
   // ── Sports ───────────────────────────────────────────────────────────

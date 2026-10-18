@@ -8,6 +8,7 @@ import HealthAndSafetyIcon from "@mui/icons-material/HealthAndSafety";
 import HistoryIcon from "@mui/icons-material/History";
 
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -21,8 +22,8 @@ interface ImportRecord { id: string; import_type?: string; file_name?: string; r
 interface HealthCheck { id: string; check_name?: string; status?: string; message?: string; severity?: string }
 
 export default function DataToolsPage() {
-  const { data: history } = useImportHistory();
-  const { data: checks } = useDataHealthChecks();
+  const { data: history, error: historyError, refetch: refetchHistory } = useImportHistory();
+  const { data: checks, error: checksError, refetch: refetchChecks } = useDataHealthChecks();
   const typedHistory: ImportRecord[] = (history as ImportRecord[] | undefined) ?? [];
   const typedChecks: HealthCheck[] = (checks as HealthCheck[] | undefined) ?? [];
 
@@ -30,6 +31,12 @@ export default function DataToolsPage() {
   const passedChecks = typedChecks.filter(c => c.status === "passed" || c.status === "ok");
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { passed: "success", ok: "success", warning: "warning", failed: "destructive", error: "destructive" };
+
+  // INV-TRUTH-001: a rejected health-check read cannot become zero checks,
+  // zero passed checks, zero issues, or a genuine "No health checks" state.
+  if (checksError) {
+    return <ErrorState error={checksError} title="Failed to load health checks" retry={() => void refetchChecks()} />;
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -41,7 +48,7 @@ export default function DataToolsPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Imports</CardTitle>
             <CloudUploadIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedHistory.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{historyError ? 'Unavailable' : typedHistory.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -87,9 +94,16 @@ export default function DataToolsPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Import History</CardTitle><CardDescription>{typedHistory.length} imports</CardDescription></CardHeader>
+        <CardHeader>
+          <CardTitle>Import History</CardTitle>
+          {/* INV-TRUTH-001: a rejected read cannot be summarized as zero imports. */}
+          <CardDescription>{historyError ? 'Import history unavailable' : `${typedHistory.length} imports`}</CardDescription>
+        </CardHeader>
         <CardContent>
-          {typedHistory.length > 0 ? (
+          {/* INV-TRUTH-001: a rejected history read must precede honest-empty. */}
+          {historyError ? (
+            <ErrorState error={historyError} title="Failed to load import history" retry={() => void refetchHistory()} />
+          ) : typedHistory.length > 0 ? (
             <Table>
               <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Type</TableHead><TableHead>File</TableHead><TableHead sx={{ textAlign: 'right' }}>Records</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>

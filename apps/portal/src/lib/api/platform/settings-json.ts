@@ -43,12 +43,11 @@ export async function updatePlatformSettingsArray<T extends { id: string }>(
   existingItems: T[],
   item: T,
 ): Promise<void> {
-  const idx = existingItems.findIndex((i) => i.id === item.id);
-  const next =
-    idx === -1
-      ? [...existingItems, item]
-      : existingItems.map((i) => (i.id === item.id ? item : i));
-  await savePlatformSettingsValue(key, next);
+  void existingItems;
+  await backendApi.put(
+    `/platform/settings/${encodeURIComponent(key)}/items/${encodeURIComponent(item.id)}`,
+    { item },
+  );
 }
 
 /** Remove an item (by id) from a stored array setting and persist the result. */
@@ -57,8 +56,10 @@ export async function deletePlatformSettingsArrayItem<T extends { id: string }>(
   existingItems: T[],
   itemId: string,
 ): Promise<void> {
-  const next = existingItems.filter((i) => i.id !== itemId);
-  await savePlatformSettingsValue(key, next);
+  void existingItems;
+  await backendApi.delete(
+    `/platform/settings/${encodeURIComponent(key)}/items/${encodeURIComponent(itemId)}`,
+  );
 }
 
 /** Real outcome of a server-side webhook delivery probe. */

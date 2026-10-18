@@ -25,6 +25,9 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchTenantInstitutionLevel } from "@/lib/api/communication";
 import { Box } from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 interface CommunicationSettingsDialogProps {
   open: boolean;
@@ -35,35 +38,29 @@ export function CommunicationSettingsDialog({
   open,
   onOpenChange,
 }: CommunicationSettingsDialogProps) {
-  const { data: settings } = useCommunicationSettings();
-  const { data: permissions } = useCommunicationPermissions();
+  const settingsQuery = useCommunicationSettings();
+  const permissionsQuery = useCommunicationPermissions();
+  const { data: settings } = settingsQuery;
+  const { data: permissions } = permissionsQuery;
   const updateSettings = useUpdateCommunicationSettings();
   const updatePermission = useUpdateCommunicationPermission();
   const { profile } = useAuth();
 
-  const [institutionLevel, setInstitutionLevel] = useState<string>("");
-
-  useEffect(() => {
-    const loadInstitutionLevel = async () => {
-      if (!profile?.tenant_id) return;
-
-      try {
-        const level = await fetchTenantInstitutionLevel();
-        if (level) {
-          setInstitutionLevel(level);
-        }
-      } catch {
-        // Silently handle - will use default empty string
-      }
-    };
-
-    loadInstitutionLevel();
-  }, [profile?.tenant_id]);
+  const institutionQuery = useQuery({
+    queryKey: ["communication-institution-level", profile?.tenant_id],
+    enabled: open && !!profile?.tenant_id,
+    queryFn: async () => {
+      const level = await fetchTenantInstitutionLevel();
+      if (!level) throw new Error("Institution level is unavailable");
+      return level;
+    },
+  });
+  const institutionLevel = institutionQuery.data;
 
   const hasParents = ["primary", "secondary", "high_school"].includes(
-    institutionLevel
+    institutionLevel ?? ""
   );
-  const isUniversity = ["university", "college"].includes(institutionLevel);
+  const isUniversity = ["university", "college"].includes(institutionLevel ?? "");
 
   const [globalSettings, setGlobalSettings] = useState({
     require_approval: false,
@@ -118,20 +115,17 @@ export function CommunicationSettingsDialog({
       requires_approval?: boolean | null;
     }
     
-    return (
-      permissions?.find(
-        (p: PermissionRecord) => p.role === role && p.channel === "email"
-      ) || {
-        role,
-        channel: "email",
-        can_send: false,
-        can_broadcast: false,
-        requires_approval: false,
-      }
+    return permissions?.find(
+      (p: PermissionRecord) => p.role === role && p.channel === "email"
     );
   };
 
   const roles = getRelevantRoles();
+  const readError = settingsQuery.error ?? permissionsQuery.error ?? institutionQuery.error;
+  const isReadLoading = settingsQuery.isLoading || permissionsQuery.isLoading || institutionQuery.isLoading;
+  const retryReads = () => void Promise.all([
+    settingsQuery.refetch(), permissionsQuery.refetch(), institutionQuery.refetch(),
+  ]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -143,6 +137,11 @@ export function CommunicationSettingsDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {isReadLoading ? (
+          <LoadingSpinner text="Loading communication settings..." />
+        ) : readError ? (
+          <ErrorState error={readError} title="Communication settings unavailable" retry={retryReads} />
+        ) : (
         <Tabs defaultValue="general" sx={{ width: '100%' }}>
           <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
             <TabsTrigger value="general">
@@ -220,6 +219,11 @@ export function CommunicationSettingsDialog({
                             {roleLabels[role] || role}
                           </Box>
                         </Box>
+                        {!perm ? (
+                          <Box sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
+                            Not configured — system defaults apply
+                          </Box>
+                        ) : (
                         <Box sx={{ display: 'flex', gap: 2 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <Label sx={{ fontSize: '0.75rem' }}>Can Send</Label>
@@ -250,6 +254,7 @@ export function CommunicationSettingsDialog({
                             />
                           </Box>
                         </Box>
+                        )}
                       </Box>
                     </Box>
                   );
@@ -258,6 +263,7 @@ export function CommunicationSettingsDialog({
             </ScrollArea>
           </TabsContent>
         </Tabs>
+        )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -265,7 +271,7 @@ export function CommunicationSettingsDialog({
           </Button>
           <Button
             onClick={handleSaveGlobal}
-            disabled={updateSettings.isPending}
+            disabled={updateSettings.isPending || isReadLoading || !!readError || !settings}
           >
             {updateSettings.isPending && (
               <CircularProgress size={16} sx={{ mr: 1 }} />

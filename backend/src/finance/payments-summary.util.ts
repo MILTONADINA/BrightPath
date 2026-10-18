@@ -1,5 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { sumNetCompletedPayments } from './net-payment-analytics.helper';
+import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 
 /**
  * Unbounded sum of a student's COMPLETED (settled) payments, tenant-scoped.
@@ -14,15 +15,19 @@ export async function sumCompletedPaymentsForStudent(
   prisma: PrismaService,
   userId: string,
   studentId: string,
-): Promise<number> {
+): Promise<string> {
   const user = await prisma.profiles.findUnique({
     where: { id: userId },
     select: { tenant_id: true },
   });
-  if (!user?.tenant_id) return 0;
+  if (!user?.tenant_id) return '0.00';
+  const currency = await resolveTenantCurrency(prisma, user.tenant_id);
 
   return sumNetCompletedPayments(prisma, {
     tenantId: user.tenant_id,
+    // INV-MONEY-003: a scalar student total must be one denomination; the old
+    // omission summed every historical payment currency into one number.
+    currency,
     studentId,
   });
 }

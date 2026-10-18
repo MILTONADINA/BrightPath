@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/time/tenant_clock_provider.dart';
+import '../domain/dashboard_clock.dart';
 import '../providers/dashboard_profile_provider.dart';
 import '../widgets/dashboard_states.dart';
 import '../widgets/parent_dashboard_widgets.dart';
@@ -21,7 +23,9 @@ class ParentHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final profileAsync = ref.watch(dashboardProfileProvider);
-    final greeting = greetingFor(DateTime.now());
+    final greeting = greetingFor(
+      dashboardSchoolNow(ref.watch(tenantClockProvider)),
+    );
     final name = profileAsync.maybeWhen(
       data: (p) => p.greetingName,
       orElse: () => '',

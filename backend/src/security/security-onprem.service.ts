@@ -5,6 +5,12 @@ import {
   resolveTenantTimezone,
   tenantDayStartUtc,
 } from '../common/tenant-timezone.util';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { listGatePassesInScope } from './security-gate-pass-scope.helper';
+import {
+  countActiveIncidentsInScope,
+  listRecentIncidentsInScope,
+} from '../security-ops/security-record-scope.helper';
 
 /**
  * SecurityOnpremService — read-side data for the portal's on-prem security
@@ -27,7 +33,7 @@ export class SecurityOnpremService {
   }
 
   /** Aggregate stats for the dashboard header cards. */
-  async getStats(userId: string) {
+  async getStats(userId: string, scope?: ActorOrganizationScope) {
     const empty = {
       todayCheckIns: 0,
       onSite: 0,
@@ -53,16 +59,7 @@ export class SecurityOnpremService {
         this.prisma.gate_passes.count({
           where: { tenant_id: tenantId, status: 'pending' },
         }),
-        this.prisma.security_incidents.count({
-          where: {
-            // Count active incidents. The writer creates them with status
-            // 'open', so a whitelist of ['reported','investigating'] never
-            // matched — exclude terminal states instead to catch every active
-            // status (open/reported/investigating).
-            tenant_id: tenantId,
-            status: { notIn: ['resolved', 'closed'] },
-          },
-        }),
+        countActiveIncidentsInScope(this.prisma, tenantId, scope),
       ],
     );
     return { todayCheckIns, onSite, pendingPasses, incidents };
@@ -97,27 +94,25 @@ export class SecurityOnpremService {
   }
 
   /** Gate passes for the tenant, optionally status-filtered. */
-  async listGatePasses(userId: string, status?: string) {
+  async listGatePasses(
+    userId: string,
+    status?: string,
+    scope?: ActorOrganizationScope,
+  ) {
     const tenantId = await this.tenantOf(userId);
     if (!tenantId) return [];
-    const where: Prisma.gate_passesWhereInput = { tenant_id: tenantId };
-    if (status) where.status = status;
-    return this.prisma.gate_passes.findMany({
-      where,
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    return listGatePassesInScope(this.prisma, tenantId, scope, status);
   }
 
   /** Recent security incidents for the tenant. */
-  async listIncidents(userId: string, limit = 30) {
+  async listIncidents(
+    userId: string,
+    limit = 30,
+    scope?: ActorOrganizationScope,
+  ) {
     const tenantId = await this.tenantOf(userId);
     if (!tenantId) return [];
-    return this.prisma.security_incidents.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: limit,
-    });
+    return listRecentIncidentsInScope(this.prisma, tenantId, scope, limit);
   }
 
   /** Map a visitor_logs row to the portal VisitorLog shape. */

@@ -16,7 +16,7 @@
 |---------|-------------|
 | `pnpm run lint` | Run ESLint on all files |
 | `pnpm run lint:fix` | Auto-fix lint issues |
-| `pnpm run typecheck` | TypeScript type checking |
+| `bash scripts/portal-typecheck-ratchet.sh` | Real portal + E2E TypeScript ratchet |
 | `pnpm run format` | Format code with Prettier |
 
 ---
@@ -78,10 +78,10 @@
 
 ```bash
 # Full dev workflow
-pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build
+pnpm run lint && bash scripts/portal-typecheck-ratchet.sh && pnpm test && pnpm run build
 
 # Quick check
-pnpm run lint && pnpm run typecheck
+pnpm run lint && bash scripts/portal-typecheck-ratchet.sh
 
 # Fresh start
 pnpm run clean && pnpm install && pnpm run dev

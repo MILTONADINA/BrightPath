@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { WelfareRecordsController } from './welfare-records.controller';
 import { WelfareRecordsService } from './welfare-records.service';
 import { AuditService } from '../audit/audit.service';
@@ -12,8 +12,13 @@ import {
   WelfareStatus,
 } from './dto/create-welfare-record.dto';
 
+const SCHOOL_A = { tenantWide: false, organizationIds: ['school-a'] };
 const req = (over: Record<string, unknown> = {}) =>
-  ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
+  ({
+    user: { tenant_id: 't-1', sub: 'u-1' },
+    organizationScope: SCHOOL_A,
+    ...over,
+  }) as unknown as RoleScopedRequest;
 
 describe('WelfareRecordsController', () => {
   let controller: WelfareRecordsController;
@@ -46,8 +51,9 @@ describe('WelfareRecordsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('findAll delegates with optional studentId + audits', async () => {
-    await controller.findAll(req(), 'stu-1');
-    expect(service.findAll).toHaveBeenCalledWith('t-1', 'stu-1');
+    const query = { studentId: 'stu-1', limit: 25 };
+    await controller.findAll(req(), query);
+    expect(service.findAll).toHaveBeenCalledWith('t-1', SCHOOL_A, query);
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceType: 'WelfareRecord',
@@ -63,7 +69,7 @@ describe('WelfareRecordsController', () => {
       severity: WelfareSeverity.LOW,
     };
     await controller.create(dto, req());
-    expect(service.create).toHaveBeenCalledWith('t-1', dto);
+    expect(service.create).toHaveBeenCalledWith('t-1', SCHOOL_A, dto);
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'CREATE',

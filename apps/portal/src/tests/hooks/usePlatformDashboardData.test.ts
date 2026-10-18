@@ -9,11 +9,15 @@ import React from 'react';
 const mockFetchPlatformDashboardMetrics = vi.fn();
 const mockFetchPlatformDashboardTenants = vi.fn();
 const mockFetchPlatformPaymentIssues = vi.fn();
+const mockFetchQuotaBreaches = vi.fn();
+const mockFetchSystemHealth = vi.fn();
 
 vi.mock('@/lib/api/platform', () => ({
   fetchPlatformDashboardMetrics: (...args: unknown[]) => mockFetchPlatformDashboardMetrics(...args),
   fetchPlatformDashboardTenants: (...args: unknown[]) => mockFetchPlatformDashboardTenants(...args),
   fetchPlatformPaymentIssues: (...args: unknown[]) => mockFetchPlatformPaymentIssues(...args),
+  fetchQuotaBreaches: (...args: unknown[]) => mockFetchQuotaBreaches(...args),
+  fetchSystemHealth: (...args: unknown[]) => mockFetchSystemHealth(...args),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -23,10 +27,15 @@ vi.mock('@/lib/production-logger', () => ({
 import { usePlatformDashboardData } from '@/hooks/usePlatformDashboardData';
 
 const sampleMetrics = {
-  total_tenants: 200,
-  active_tenants: 185,
-  mrr: 120000,
-  new_signups_this_month: 12,
+  totalTenants: 200,
+  activeSubscriptions: 185,
+  totalActiveUsers: 300,
+  totalStudentsManaged: 4_000,
+  revenueThisMonth: '120000.00',
+  revenueCurrency: 'KES',
+  revenueByCurrency: [{ currency: 'KES', revenue: '120000.00' }],
+  revenueMixedCurrency: false,
+  revenueUnconvertedCurrencies: [],
 };
 
 const sampleTenantsRaw = [
@@ -50,9 +59,20 @@ const sampleTenantsRaw = [
   },
 ];
 
-const samplePaymentIssues = [
-  { id: 'pi-1', tenant_id: 't-3', type: 'overdue', amount: 8000 },
-];
+const samplePaymentIssues = {
+  count: 1,
+  tenants: [{ tenant_id: 't-3', status: 'past_due', current_period_end: '2026-08-01' }],
+};
+
+const sampleQuotaBreaches = [{
+  tenant_id: 'quota-tenant-91', tenant_name: 'Quota School', counter_key: 'students',
+  current_value: 731, limit_value: 700,
+}];
+
+const sampleSystemHealth = {
+  database: 'healthy', storage: 'healthy', functions: 'healthy',
+  lastChecked: '2026-08-14T12:34:56.000Z',
+};
 
 describe('usePlatformDashboardData', () => {
   let queryClient: QueryClient;
@@ -68,6 +88,8 @@ describe('usePlatformDashboardData', () => {
     mockFetchPlatformDashboardMetrics.mockResolvedValue(sampleMetrics);
     mockFetchPlatformDashboardTenants.mockResolvedValue(sampleTenantsRaw);
     mockFetchPlatformPaymentIssues.mockResolvedValue(samplePaymentIssues);
+    mockFetchQuotaBreaches.mockResolvedValue(sampleQuotaBreaches);
+    mockFetchSystemHealth.mockResolvedValue(sampleSystemHealth);
   });
 
   it('returns searchQuery and setSearchQuery', () => {
@@ -110,12 +132,34 @@ describe('usePlatformDashboardData', () => {
     expect(result.current.paymentIssues).toEqual(samplePaymentIssues);
   });
 
-  it('quotaBreaches defaults to empty array', async () => {
+  it('fetches real quota breaches instead of manufacturing an empty array', async () => {
     const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => expect(result.current.quotaBreachesLoading).toBe(false));
 
-    expect(result.current.quotaBreaches).toEqual([]);
+    expect(mockFetchQuotaBreaches).toHaveBeenCalledTimes(1);
+    expect(result.current.quotaBreaches).toEqual(sampleQuotaBreaches);
+  });
+
+  it('fetches measured system health', async () => {
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.systemHealthLoading).toBe(false));
+
+    expect(result.current.systemHealth).toEqual(sampleSystemHealth);
+  });
+
+  it('exposes payment and quota query failures to their panels', async () => {
+    mockFetchPlatformPaymentIssues.mockRejectedValue(new Error('payments unavailable'));
+    mockFetchQuotaBreaches.mockRejectedValue(new Error('quotas unavailable'));
+
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.paymentIssuesError).toBeTruthy());
+    await waitFor(() => expect(result.current.quotaBreachesError).toBeTruthy());
+
+    expect(result.current.paymentIssues).toBeUndefined();
+    expect(result.current.quotaBreaches).toBeUndefined();
   });
 
   it('isLoading is true while any query is in flight', () => {

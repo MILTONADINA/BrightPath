@@ -25,8 +25,8 @@ export function useProgramsWithDetails() {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["programs", profile?.tenant_id],
-    queryFn: () => fetchProgramsWithDetails(profile!.tenant_id!),
-    enabled: !!profile?.tenant_id,
+    queryFn: () => fetchProgramsWithDetails(profile!.school_id!),
+    enabled: !!profile?.school_id,
     staleTime: 5 * 60 * 1000,
   });
 }

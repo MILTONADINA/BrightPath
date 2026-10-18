@@ -59,10 +59,12 @@ export class MaintenanceFacilitiesService {
   }
 
   async update(userId: string, id: string, dto: UpdateFacilityDto) {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) throw new NotFoundException('Facility not found');
     // Re-assert tenant ownership before mutating.
     await this.findOne(userId, id);
     return this.prisma.facilities.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         ...(dto.name !== undefined && { name: dto.name }),
         ...(dto.type !== undefined && { type: dto.type }),

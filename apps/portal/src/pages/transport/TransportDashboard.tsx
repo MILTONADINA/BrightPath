@@ -14,8 +14,12 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { useTransportRoutes } from "@/hooks/useTransport";
+import { useTransportRoutes, useTransportStats } from "@/hooks/useTransport";
 import type { TransportRoute as ApiTransportRoute } from "@/lib/api/transport";
+import {
+  formatFeeAggregate,
+  resolveNamedFeeCurrency,
+} from "@/lib/fee-currency";
 
 import Box from "@mui/material/Box";
 
@@ -30,17 +34,22 @@ type TransportRoute = ApiTransportRoute & {
 
 export default function TransportDashboard() {
   const { data: routes, isLoading, error, } = useTransportRoutes();
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    error: statsError,
+  } = useTransportStats();
 
-  if (isLoading) {
+  if (isLoading || statsLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
   // Error state
-  if (error) {
+  if (error || statsError) {
     return (
       <ErrorState
-        error={error}
+        error={error ?? statsError}
         title="Failed to load"
         message="Please try again or contact support."
       />
@@ -51,6 +60,7 @@ export default function TransportDashboard() {
   const totalCapacity = typedRoutes.reduce((s, r) => s + (r.capacity || 0), 0);
   const totalPassengers = typedRoutes.reduce((s, r) => s + (r._count?.transport_assignments || 0), 0);
   const totalStops = typedRoutes.reduce((s, r) => s + (r.route_stops?.length || 0), 0);
+  const moneyCurrency = resolveNamedFeeCurrency(stats?.currency);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -100,7 +110,7 @@ export default function TransportDashboard() {
                     <TableCell>{r.vehicle_registration || "-"}</TableCell>
                     <TableCell>{r.driver_name || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{r._count?.transport_assignments || 0}/{r.capacity ?? 0}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{r.monthly_fee != null ? Number(r.monthly_fee).toLocaleString() : "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{r.monthly_fee != null ? formatFeeAggregate(r.monthly_fee, moneyCurrency) : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge className={r.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{r.is_active ? "Yes" : "No"}</Badge></TableCell>
                   </TableRow>
                 ))}

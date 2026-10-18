@@ -23,13 +23,13 @@ const __dirname = path.dirname(__filename);
 const MIGRATIONS_DIR = path.join(__dirname, '../supabase/migrations');
 const API_DIR = path.join(__dirname, '../apps/portal/src/lib/api');
 const TYPES_FILE = path.join(__dirname, '../apps/portal/src/integrations/supabase/types.ts');
+const MIN_API_FILES = 250;
 
 // Tables that are known to be handled specially or exist without matching the regex
 const IGNORED_TABLES = new Set([
   'users', // auth.users is Supabase managed
   'buckets', // storage.buckets is Supabase managed
   'objects', // storage.objects is Supabase managed
-  'user_roles', // exists in initial_schema.sql but has unusual formatting
 ]);
 
 interface ValidationResult {
@@ -88,13 +88,27 @@ function extractTablesFromMigrations(): Set<string> {
   return tables;
 }
 
+function walkTypeScriptFiles(directory: string): string[] {
+  const files: string[] = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const candidate = path.join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...walkTypeScriptFiles(candidate));
+    else if (entry.isFile() && entry.name.endsWith('.ts')) files.push(candidate);
+  }
+  return files;
+}
+
 function extractTablesFromCode(): Set<string> {
   const tables = new Set<string>();
-  const apiFiles = fs.readdirSync(API_DIR)
-    .filter(f => f.endsWith('.ts'));
+  const apiFiles = walkTypeScriptFiles(API_DIR);
+  if (apiFiles.length < MIN_API_FILES) {
+    throw new Error(
+      `API scan reached only ${apiFiles.length} TypeScript files; expected at least ${MIN_API_FILES}`,
+    );
+  }
 
   for (const file of apiFiles) {
-    const content = fs.readFileSync(path.join(API_DIR, file), 'utf-8');
+    const content = fs.readFileSync(file, 'utf-8');
     
     // Match .from('table_name') calls
     const fromMatches = content.matchAll(/\.from\(['"](\w+)['"]\)/g);
@@ -152,6 +166,20 @@ function validate(): ValidationResult {
   };
 }
 
+function selftest() {
+  const files = walkTypeScriptFiles(API_DIR);
+  if (files.length < MIN_API_FILES) {
+    throw new Error(`recursive API corpus floor failed: ${files.length}`);
+  }
+  if (!files.some(file => path.dirname(file) !== API_DIR)) {
+    throw new Error('recursive API scan did not reach a subdirectory');
+  }
+  if (IGNORED_TABLES.has('user_roles')) {
+    throw new Error('user_roles must not be excluded from schema validation');
+  }
+  console.log(`PASS: schema validator recursively scans ${files.length} API files and includes user_roles`);
+}
+
 function main() {
   console.log('🔍 Validating database schema consistency...\n');
 
@@ -200,4 +228,5 @@ function main() {
   }
 }
 
-main();
+if (process.argv.includes('--selftest')) selftest();
+else main();

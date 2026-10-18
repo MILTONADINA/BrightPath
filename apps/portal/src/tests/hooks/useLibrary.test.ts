@@ -24,7 +24,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -151,23 +151,33 @@ describe('useReturnBook', () => {
   // undefined and `data.fineAmount > 0` threw a TypeError.
   it('succeeds (no onSuccess crash) when backend returns a fine amount', async () => {
     (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: { id: 'borrow1', fineAmount: 250 },
+      data: { id: 'borrow1', fineAmount: '250.00' },
     });
     const { result } = renderHook(() => useReturnBook(), { wrapper });
     await result.current.mutateAsync('borrow1');
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.isError).toBe(false);
-    expect(result.current.data).toEqual({ id: 'borrow1', fineAmount: 250 });
+    expect(result.current.data).toEqual({ id: 'borrow1', fineAmount: '250.00' });
   });
 
   it('succeeds when backend returns no fine (fineAmount falsy)', async () => {
     (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: { id: 'borrow2' },
+      data: { id: 'borrow2', fineAmount: '0.00' },
     });
     const { result } = renderHook(() => useReturnBook(), { wrapper });
     await result.current.mutateAsync('borrow2');
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.isError).toBe(false);
+  });
+
+  it('fails closed when the backend returns a numeric fine', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'borrow3', fineAmount: 50 },
+    });
+    const { result } = renderHook(() => useReturnBook(), { wrapper });
+    await expect(result.current.mutateAsync('borrow3')).rejects.toThrow(
+      /Invalid library return fine amount/,
+    );
   });
 });
 

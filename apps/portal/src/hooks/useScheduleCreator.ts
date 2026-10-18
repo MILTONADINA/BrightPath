@@ -9,7 +9,6 @@ import {
   fetchActiveTimetable,
   fetchScheduleCreatorClasses,
   fetchScheduleCreatorSubjects,
-  fetchScheduleCreatorTeachers,
   fetchTimetableEntries,
   createScheduleEntry,
   type Timetable,
@@ -19,6 +18,7 @@ import {
   type TimetableEntry,
   type CreateScheduleEntryInput,
 } from "@/lib/api/scheduling";
+import { fetchTimetableOptionTeachers } from "@/lib/api/scheduling/schedule-options";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 
@@ -73,11 +73,12 @@ export function useScheduleSubjects() {
 /**
  * Hook to fetch teachers for schedule creator
  */
-export function useScheduleTeachers() {
+export function useScheduleTeachers(search = "") {
   const { profile } = useAuth();
+  const normalizedSearch = search.trim();
   return useQuery({
-    queryKey: ["staff-teachers", profile?.tenant_id],
-    queryFn: () => fetchScheduleCreatorTeachers(),
+    queryKey: ["timetable-teacher-options", profile?.tenant_id, normalizedSearch],
+    queryFn: () => fetchTimetableOptionTeachers(normalizedSearch),
     enabled: !!profile?.tenant_id,
     staleTime: 10 * 60 * 1000,
   });

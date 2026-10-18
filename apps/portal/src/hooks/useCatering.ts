@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { backendApi } from "@/lib/api/backendApi";
 
 export type { MealPlan, KitchenInventory, FoodOrder, CateringStats, CreateMealPlanInput, DietaryRequirement } from "@/lib/api/catering";
 
@@ -19,9 +20,11 @@ export function useCateringStats() {
     queryKey: ["catering-stats", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return cateringApi.fetchCateringStats(profile.tenant_id);
+      const { data } = await backendApi.get<cateringApi.CateringStats>('/boarding/catering/stats');
+      return data;
     },
     enabled: !!profile?.tenant_id,
+    throwOnError: true,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
@@ -32,9 +35,13 @@ export function useMealPlans(limit?: number) {
     queryKey: ["meal-plans", profile?.tenant_id, limit],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return cateringApi.fetchMealPlans(profile.tenant_id, limit);
+      const { data } = await backendApi.get<cateringApi.MealPlan[]>('/boarding/catering/meal-plans', {
+        params: { limit: String(limit ?? 14) },
+      });
+      return data;
     },
     enabled: !!profile?.tenant_id,
+    throwOnError: true,
     staleTime: 10 * 60 * 1000, // 10 minutes
   });
 }
@@ -72,9 +79,11 @@ export function useKitchenInventory() {
     queryKey: ["kitchen-inventory", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return cateringApi.fetchKitchenInventory(profile.tenant_id);
+      const { data } = await backendApi.get<cateringApi.KitchenInventory[]>('/boarding/catering/inventory');
+      return data;
     },
     enabled: !!profile?.tenant_id,
+    throwOnError: true,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
@@ -85,9 +94,11 @@ export function useDietaryRequirements() {
     queryKey: ["dietary-requirements", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return cateringApi.fetchDietaryRequirements(profile.tenant_id);
+      const { data } = await backendApi.get<cateringApi.DietaryRequirement[]>('/boarding/catering/dietary-requirements');
+      return data;
     },
     enabled: !!profile?.tenant_id,
+    throwOnError: true,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }

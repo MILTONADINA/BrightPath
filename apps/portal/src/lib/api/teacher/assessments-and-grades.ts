@@ -257,15 +257,13 @@ export interface ExamSlot {
 // @db.Time cols serialize as ISO ("1970-01-01T09:00:00.000Z"); slice to HH:mm for <input type="time"> + ExamSlotsTable ":"-split display.
 const toHhMm = (v?: string | null): string => (v ? (v.includes('T') ? v.slice(11, 16) : v.slice(0, 5)) : '');
 export async function fetchExamSlots(termId: string): Promise<ExamSlot[]> {
-  try {
-    const { data } = await backendApi.get<ExamSlot[] | { data: ExamSlot[] }>('/exams/timetable/slots', {
-      params: { term_id: termId },
-    });
-    const slots = Array.isArray(data) ? data : (data?.data ?? []);
-    return slots.map((s) => ({ ...s, start_time: toHhMm(s.start_time), end_time: toHhMm(s.end_time) }));
-  } catch {
-    return [];
-  }
+  // A database/API failure is not an empty exam timetable; keep the rejection
+  // observable to the routed page (INV-TRUTH-001).
+  const { data } = await backendApi.get<ExamSlot[] | { data: ExamSlot[] }>('/exams/timetable/slots', {
+    params: { term_id: termId },
+  });
+  const slots = Array.isArray(data) ? data : (data?.data ?? []);
+  return slots.map((s) => ({ ...s, start_time: toHhMm(s.start_time), end_time: toHhMm(s.end_time) }));
 }
 
 export async function saveExamSlot(

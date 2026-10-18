@@ -4,7 +4,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertCanGrantRole } from './invitation-role-ceiling';
+import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import {
+  assertCanGrantRole,
+  resolveInviterRoles,
+} from './invitation-role-ceiling';
 import {
   InvitationAcceptanceGuardError,
   validateInvitationOrganization,
@@ -38,6 +42,7 @@ export async function extendPendingInvitationForResend(
   }
   const invitation = await prisma.user_invitations_v2.findFirst({
     where: { id, tenant_id: tenantId },
+    omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
   });
   if (!invitation) throw new NotFoundException('Invitation not found');
   if (invitation.status !== 'pending') {
@@ -47,15 +52,15 @@ export async function extendPendingInvitationForResend(
     throw new ConflictException('Invitation has no email address');
   }
 
-  const roles = await prisma.user_roles.findMany({
-    where: { user_id: actorUserId, tenant_id: tenantId },
-    select: { role: true },
-    take: 100,
-  });
-  assertCanGrantRole(
-    roles.map(({ role }) => role),
-    invitation.role,
+  // INV-TRUTH-004: role-ceiling authorization needs the complete distinct role
+  // set; the shared resolver cannot hide a stronger grant behind a row cap.
+  const roles = await resolveInviterRoles(
+    prisma,
+    tenantId,
+    actorUserId,
+    invitation.organization_id ?? null,
   );
+  assertCanGrantRole(roles, invitation.role);
   if (!isCustomInvitationRoleSupported(invitation.role)) {
     throw new ConflictException(DOMAIN_ONBOARDING_REQUIRED);
   }
@@ -105,20 +110,21 @@ export async function cancelPendingInvitation(
   }
   const invitation = await prisma.user_invitations_v2.findFirst({
     where: { id, tenant_id: tenantId },
+    omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
   });
   if (!invitation) throw new NotFoundException('Invitation not found');
   if (invitation.status !== 'pending') {
     throw new ConflictException('Only pending invitations can be cancelled');
   }
-  const roles = await prisma.user_roles.findMany({
-    where: { user_id: actorUserId, tenant_id: tenantId },
-    select: { role: true },
-    take: 100,
-  });
-  assertCanGrantRole(
-    roles.map(({ role }) => role),
-    invitation.role,
+  // INV-TRUTH-004: cancellation uses the same exhaustive role-ceiling check as
+  // resend; a duplicate-school prefix must not hide the actor's strongest role.
+  const roles = await resolveInviterRoles(
+    prisma,
+    tenantId,
+    actorUserId,
+    invitation.organization_id ?? null,
   );
+  assertCanGrantRole(roles, invitation.role);
   const cancelled = await prisma.user_invitations_v2.updateMany({
     where: {
       id: invitation.id,

@@ -10,6 +10,7 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Dormitory, DormitoryRoom } from './types';
 import { mapDormitory, mapDormitoryRoom } from './mappers';
+import { fetchAllRows } from '@/lib/api/pagination';
 
 /**
  * The dialog form names the gender field `gender`, but CreateDormitoryDto /
@@ -35,12 +36,15 @@ export function useDormitories(filters?: { type?: string; status?: string }) {
       const params = new URLSearchParams();
       if (filters?.type) params.append("type", filters.type);
       if (filters?.status) params.append("status", filters.status);
-      const { data } = await backendApi.get(`/boarding/dormitories?${params}`);
+      const rows = await fetchAllRows<Record<string, unknown>>((after) => {
+        const pageParams = new URLSearchParams(params);
+        if (after) pageParams.set('after', after);
+        return backendApi.get(`/boarding/dormitories?${pageParams}`);
+      });
       // backendApi already unwraps the {success,data} envelope, so `data` is
       // the array (or a paginated {data,meta}); tolerate both shapes. Map the
       // backend columns (is_active/gender_restriction/building_number) into the
       // status/dormitory_type/location fields the pages read.
-      const rows = (Array.isArray(data) ? data : (data?.data ?? [])) as Record<string, unknown>[];
       return rows.map(mapDormitory) as Dormitory[];
     },
   });
@@ -142,9 +146,12 @@ export function useDormitoryRooms(dormitoryId?: string) {
     queryFn: async () => {
       const params = new URLSearchParams();
       if (dormitoryId) params.append("dormitoryId", dormitoryId);
-      const { data } = await backendApi.get(`/boarding/rooms?${params}`);
+      const rows = await fetchAllRows<Record<string, unknown>>((after) => {
+        const pageParams = new URLSearchParams(params);
+        if (after) pageParams.set('after', after);
+        return backendApi.get(`/boarding/rooms?${pageParams}`);
+      });
       // Map backend `floor_number` → `floor` so the rooms tab renders the floor.
-      const rows = (Array.isArray(data) ? data : (data?.data ?? [])) as Record<string, unknown>[];
       return rows.map(mapDormitoryRoom) as DormitoryRoom[];
     },
   });

@@ -35,7 +35,14 @@ describe('GdprController', () => {
       requestDataErasure: jest.fn().mockResolvedValue({ requestId: 'r2' }),
     };
 
-    const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+    const organizationScope = {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    };
+    const req = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      organizationScope,
+    } as any;
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
@@ -80,6 +87,7 @@ describe('GdprController', () => {
         'u2',
         'csv',
         't1',
+        { actorUserId: 'u1', organizationScope },
       );
     });
 
@@ -89,6 +97,7 @@ describe('GdprController', () => {
         'u2',
         'json',
         't1',
+        { actorUserId: 'u1', organizationScope },
       );
     });
 
@@ -101,6 +110,7 @@ describe('GdprController', () => {
         'u2',
         'GDPR request',
         't1',
+        { actorUserId: 'u1', organizationScope },
       );
     });
 
@@ -110,6 +120,7 @@ describe('GdprController', () => {
         'u2',
         null,
         't1',
+        { actorUserId: 'u1', organizationScope },
       );
     });
   });

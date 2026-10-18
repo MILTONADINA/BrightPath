@@ -1,5 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+
+const onboardingFx = vi.hoisted(() => ({ fetchUserProfile: vi.fn() }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -19,11 +21,7 @@ vi.mock('@/lib/api/analytics', () => ({
 }));
 
 vi.mock('@/lib/api/auth', () => ({
-  fetchUserProfile: vi.fn().mockResolvedValue({
-    id: 'u1',
-    tenant_id: 't1',
-    school_id: 's1',
-  }),
+  fetchUserProfile: onboardingFx.fetchUserProfile,
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -38,6 +36,11 @@ vi.mock('@/lib/production-logger', () => ({
 import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
 
 describe('useOnboardingStatus', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    onboardingFx.fetchUserProfile.mockResolvedValue({ id: 'u1', tenant_id: 't1', school_id: 's1' });
+  });
+
   it('returns expected shape', () => {
     const { result } = renderHook(() => useOnboardingStatus());
     expect(result.current).toHaveProperty('isLoading');
@@ -45,6 +48,7 @@ describe('useOnboardingStatus', () => {
     expect(result.current).toHaveProperty('persona');
     expect(result.current).toHaveProperty('shouldRedirect');
     expect(result.current).toHaveProperty('redirectPath');
+    expect(result.current).toHaveProperty('refetch');
   });
 
   it('starts in loading state', () => {
@@ -82,6 +86,37 @@ describe('useOnboardingStatus', () => {
       expect(result.current.isLoading).toBe(false);
     }, { timeout: 5000 });
     expect(result.current.shouldRedirect).toBe(false);
+  });
+
+  it('INV-TRUTH-001: exposes a profile outage instead of redirecting to onboarding', async () => {
+    onboardingFx.fetchUserProfile.mockRejectedValue(new Error('profile service unavailable'));
+    const { result } = renderHook(() => useOnboardingStatus());
+
+    await vi.waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toEqual(expect.objectContaining({ message: 'profile service unavailable' }));
+    expect(result.current.shouldRedirect).toBe(false);
+    expect(result.current.redirectPath).toBeNull();
+
+    onboardingFx.fetchUserProfile.mockResolvedValue({ id: 'u1', tenant_id: 't1', school_id: 's1' });
+    act(() => result.current.refetch());
+    await vi.waitFor(() => expect(result.current.isComplete).toBe(true));
+    expect(result.current.error).toBeUndefined();
+  });
+
+  it('INV-TRUTH-001: reports a verification timeout instead of assuming onboarding complete', async () => {
+    vi.useFakeTimers();
+    try {
+      onboardingFx.fetchUserProfile.mockReturnValueOnce(new Promise(() => undefined));
+      const { result } = renderHook(() => useOnboardingStatus());
+
+      act(() => { vi.advanceTimersByTime(10_000); });
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.isComplete).toBe(false);
+      expect(result.current.error).toEqual(expect.objectContaining({ message: expect.stringMatching(/timed out/i) }));
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
   });
 });
 

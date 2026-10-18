@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
@@ -12,6 +12,9 @@ import { useAcademicYears, useClassSections } from "@/hooks/useAcademicData";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ClassSectionWithDetails } from "@/types/database";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { BulkPartialResultAlert } from "@/components/shared/BulkPartialResultAlert";
 
 interface EnrollmentItem {
   id: string;
@@ -34,12 +37,24 @@ export function PromoteStudentsDialog({
 }: PromoteStudentsDialogProps) {
   const [newClassSectionId, setNewClassSectionId] = useState("");
   const [newAcademicYearId, setNewAcademicYearId] = useState("");
+  const [selectedEnrollmentIds, setSelectedEnrollmentIds] = useState<string[]>([]);
 
   const { data: classSections } = useClassSections();
   const { data: academicYears } = useAcademicYears();
   const promoteMutation = useBulkPromoteStudents();
+  const { locale } = useTenantConfig();
+  const enrollmentIdsKey = enrollments.map((enrollment) => enrollment.id).join("|");
 
-  const nextYear = academicYears?.find((year) => !year.is_current && new Date(year.start_date) > new Date());
+  useEffect(() => {
+    if (open) {
+      setSelectedEnrollmentIds(enrollmentIdsKey ? enrollmentIdsKey.split("|") : []);
+    }
+  }, [open, enrollmentIdsKey]);
+
+  // R121-35 / INV-TIME-001: academic-year start_date is a tenant calendar day;
+  // select the next day lexically against the tenant's day, never this device.
+  const today = tenantToday(locale?.timezone);
+  const nextYear = academicYears?.find((year) => !year.is_current && year.start_date.slice(0, 10) > today);
 
   // toGradeLevelId is REQUIRED by the batch-promote endpoint — derive it from
   // the selected destination class section (each class row carries grade_level_id).
@@ -49,13 +64,23 @@ export function PromoteStudentsDialog({
   const handlePromote = async () => {
     if (!newClassSectionId || !newAcademicYearId || !newGradeLevelId) return;
 
-    await promoteMutation.mutateAsync({
-      enrollmentIds: enrollments.map((e) => e.id),
+    const result = await promoteMutation.mutateAsync({
+      enrollmentIds: selectedEnrollmentIds,
       newClassSectionId,
       newGradeLevelId,
       newAcademicYearId,
     });
 
+    if (result.failed > 0) {
+      setSelectedEnrollmentIds(
+        result.outcomes
+          .filter((outcome) => outcome.status === "failed")
+          .map((outcome) => outcome.requestedId),
+      );
+      return;
+    }
+
+    promoteMutation.reset?.();
     onOpenChange(false);
     setNewClassSectionId("");
     setNewAcademicYearId("");
@@ -70,7 +95,7 @@ export function PromoteStudentsDialog({
             Promote Students
           </DialogTitle>
           <DialogDescription>
-            Promote {enrollments.length} students from <strong>{currentClassSection?.name}</strong> to a new class
+            Promote {selectedEnrollmentIds.length} students from <strong>{currentClassSection?.name}</strong> to a new class
           </DialogDescription>
         </DialogHeader>
 
@@ -94,7 +119,7 @@ export function PromoteStudentsDialog({
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Students to Promote:</Box>
-              <Badge>{enrollments.length}</Badge>
+              <Badge>{selectedEnrollmentIds.length}</Badge>
             </Box>
           </Box>
 
@@ -138,13 +163,14 @@ export function PromoteStudentsDialog({
             <Box sx={{ border: 1, borderColor: 'primary.main', borderRadius: 2, p: 2, bgcolor: 'primary.light', opacity: 0.85 }}>
               <Box component="p" sx={{ fontWeight: 600, fontSize: '0.875rem', mb: 1 }}>Promotion Summary:</Box>
               <Box component="p" sx={{ fontSize: '0.875rem' }}>
-                <strong>{enrollments.length} students</strong> will be promoted from{" "}
+                <strong>{selectedEnrollmentIds.length} students</strong> will be promoted from{" "}
                 <strong>{currentClassSection?.name}</strong> to{" "}
                 <strong>{classSections?.find((c) => c.id === newClassSectionId)?.name}</strong> for{" "}
                 <strong>{academicYears?.find((y) => y.id === newAcademicYearId)?.name}</strong>
               </Box>
             </Box>
           )}
+          <BulkPartialResultAlert outcomes={promoteMutation.data?.outcomes} />
         </Box>
 
         <DialogFooter>
@@ -153,7 +179,7 @@ export function PromoteStudentsDialog({
           </Button>
           <Button
             onClick={handlePromote}
-            disabled={!newClassSectionId || !newGradeLevelId || !newAcademicYearId || promoteMutation.isPending}
+            disabled={selectedEnrollmentIds.length === 0 || !newClassSectionId || !newGradeLevelId || !newAcademicYearId || promoteMutation.isPending}
           >
             {promoteMutation.isPending ? (
               <>
@@ -161,7 +187,7 @@ export function PromoteStudentsDialog({
                 Promoting...
               </>
             ) : (
-              `Promote ${enrollments.length} Students`
+              `Promote ${selectedEnrollmentIds.length} Students`
             )}
           </Button>
         </DialogFooter>

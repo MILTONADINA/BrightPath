@@ -21,20 +21,21 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 export default function SystemNotificationsDashboard() {
-  const { notifications, isLoading, markAsRead, unreadCount, error } = useSystemNotifications();
+  const { notifications, isLoading, markAsRead, unreadCount, error, refetch } = useSystemNotifications();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-
-  // Error state
   if (error) {
+    // INV-TRUTH-001: the backend rejection leaves every notification count
+    // unknown; keep the error distinct from the dashboard's genuine zero state.
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => void refetch()}
       />
     );
   }

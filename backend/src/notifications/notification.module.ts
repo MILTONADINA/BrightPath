@@ -16,9 +16,11 @@ import { NotificationTemplatesService } from './notification-templates.service';
 import { NotificationsSystemController } from './notifications-system.controller';
 import { NotificationsSystemService } from './notifications-system.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { NotificationTestEntitlementGuard } from './notification-test-entitlement.guard';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, EntitlementsModule],
   providers: [
     NotificationService,
     NotificationPushService,
@@ -30,6 +32,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     NotificationsSentService,
     NotificationTemplatesService,
     NotificationsSystemService,
+    NotificationTestEntitlementGuard,
   ],
   controllers: [
     // NotificationBroadcastController owns the literal DELETE/POST

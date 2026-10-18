@@ -19,7 +19,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { ListEnrollmentsQueryDto } from './dto/list-enrollments-query.dto';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -37,20 +37,14 @@ export class EnrollmentsController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  async findAll(
-    @Req() req: Request,
-    @Query() pagination: PaginationQueryDto,
-    @Query('classSectionId') classSectionId?: string,
-    @Query('academicYearId') academicYearId?: string,
-    @Query('status') status?: string,
-  ) {
+  async findAll(@Req() req: Request, @Query() query: ListEnrollmentsQueryDto) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.findAll(tenantId, {
-      classSectionId,
-      academicYearId,
-      status,
-      page: pagination.page ?? 1,
-      limit: pagination.limit ?? 25,
+      classSectionId: query.classSectionId,
+      academicYearId: query.academicYearId,
+      status: query.status,
+      page: query.page ?? 1,
+      limit: query.limit ?? 25,
     });
   }
 

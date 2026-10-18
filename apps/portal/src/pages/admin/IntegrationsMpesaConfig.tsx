@@ -26,6 +26,13 @@ interface MpesaConfigCardProps {
   configRef: React.RefObject<HTMLDivElement | null>;
   mpesaForm: MpesaFormState;
   onFormChange: (form: MpesaFormState) => void;
+  /**
+   * True when the backend already holds this tenant's credentials. Secrets are
+   * write-only (never returned), so the secret inputs are ALWAYS blank for a
+   * configured tenant — gating controls on them locked live tenants out of
+   * their own enable switch and connection test.
+   */
+  isConfigured?: boolean;
   isLoading: boolean;
   isTestingConnection: boolean;
   isSaving: boolean;
@@ -37,12 +44,21 @@ export function MpesaConfigCard({
   configRef,
   mpesaForm,
   onFormChange,
+  isConfigured = false,
   isLoading,
   isTestingConnection,
   isSaving,
   onTestConnection,
   onSaveConfiguration,
 }: MpesaConfigCardProps) {
+  // Credentials the backend can actually charge with: either already stored
+  // server-side, or fully typed in right now (first-time setup).
+  const hasChargeableCredentials =
+    isConfigured ||
+    !!(mpesaForm.shortcode && mpesaForm.consumer_key && mpesaForm.consumer_secret && mpesaForm.passkey);
+  const canTestConnection =
+    isConfigured || !!(mpesaForm.shortcode && mpesaForm.consumer_key && mpesaForm.consumer_secret);
+
   return (
     <Card ref={configRef}>
       <CardHeader>
@@ -120,11 +136,11 @@ export function MpesaConfigCard({
               <Switch
                 checked={mpesaForm.is_enabled}
                 onCheckedChange={(checked) => onFormChange({ ...mpesaForm, is_enabled: checked })}
-                disabled={!mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret || !mpesaForm.passkey}
+                disabled={!hasChargeableCredentials}
               />
             </Box>
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button onClick={onTestConnection} disabled={isTestingConnection || !mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret}>
+              <Button onClick={onTestConnection} disabled={isTestingConnection || !canTestConnection}>
                 {isTestingConnection ? "Testing..." : "Test Connection"}
               </Button>
               <Button

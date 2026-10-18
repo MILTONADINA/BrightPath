@@ -60,17 +60,19 @@ export function RequestTranscriptDialog({
               <Label>Transcript Type</Label>
               <Select
                 value={formData.transcript_type}
-                onValueChange={(value: "official" | "unofficial" | "sealed") =>
-                  setFormData({ ...formData, transcript_type: value })
-                }
+                onValueChange={(value) => {
+                  if (value === "official" || value === "unofficial" || value === "sealed") {
+                    setFormData({ ...formData, transcript_type: value });
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="official">Official (KES 500)</SelectItem>
-                  <SelectItem value="unofficial">Unofficial (KES 200)</SelectItem>
-                  <SelectItem value="sealed">Sealed (KES 500)</SelectItem>
+                  <SelectItem value="official">Official</SelectItem>
+                  <SelectItem value="unofficial">Unofficial</SelectItem>
+                  <SelectItem value="sealed">Sealed</SelectItem>
                 </SelectContent>
               </Select>
             </Box>
@@ -99,9 +101,11 @@ export function RequestTranscriptDialog({
             <Label>Delivery Method</Label>
             <Select
               value={formData.delivery_method}
-              onValueChange={(value: "email" | "mail" | "pickup") =>
-                setFormData({ ...formData, delivery_method: value })
-              }
+              onValueChange={(value) => {
+                if (value === "email" || value === "mail" || value === "pickup") {
+                  setFormData({ ...formData, delivery_method: value });
+                }
+              }}
             >
               <SelectTrigger>
                 <SelectValue />

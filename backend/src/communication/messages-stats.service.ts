@@ -42,6 +42,7 @@ export class MessagesStatsService {
       // mailbox, matching messages.service.ts findAll.
       deleted_at: null,
       messages: { tenant_id: tenantId },
+      users: { tenant_id: tenantId },
     };
 
     const [sent, received, unread] = await Promise.all([

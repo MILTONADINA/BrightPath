@@ -138,6 +138,7 @@ describe('EmailService', () => {
           to: ['test@example.com'],
           subject: 'Real Send',
         }),
+        expect.objectContaining({ idempotencyKey: expect.any(String) }),
       );
     });
 
@@ -158,7 +159,7 @@ describe('EmailService', () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Invalid API key');
+      expect(result.error).toBe('EMAIL_DELIVERY_FAILED');
     });
 
     it('should return failure when Resend throws an exception', async () => {
@@ -177,7 +178,7 @@ describe('EmailService', () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Network timeout');
+      expect(result.error).toBe('EMAIL_DELIVERY_FAILED');
     });
 
     it('should handle non-Error exceptions gracefully', async () => {
@@ -194,7 +195,7 @@ describe('EmailService', () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Unknown error');
+      expect(result.error).toBe('EMAIL_DELIVERY_FAILED');
     });
 
     it('should handle attachments with Buffer content', async () => {
@@ -223,6 +224,7 @@ describe('EmailService', () => {
             expect.objectContaining({ filename: 'report.pdf' }),
           ]),
         }),
+        expect.objectContaining({ idempotencyKey: expect.any(String) }),
       );
     });
 
@@ -737,6 +739,7 @@ describe('EmailService', () => {
           html: undefined,
           text: '',
         }),
+        expect.objectContaining({ idempotencyKey: expect.any(String) }),
       );
     });
 

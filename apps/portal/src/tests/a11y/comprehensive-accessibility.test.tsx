@@ -223,8 +223,8 @@ describe('Comprehensive Accessibility Tests', () => {
       const { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle } = await import('@/components/ui/dialog');
       const { Button } = await import('@/components/ui/button');
 
-      const { container } = renderWithTheme(
-        <Dialog>
+      const { baseElement } = renderWithTheme(
+        <Dialog open>
           <DialogTrigger asChild>
             <Button>Open Dialog</Button>
           </DialogTrigger>
@@ -236,8 +236,9 @@ describe('Comprehensive Accessibility Tests', () => {
           </DialogContent>
         </Dialog>
       );
+      expect(baseElement.querySelector('[role="dialog"]')).not.toBeNull();
 
-      const results = await axe(container, {
+      const results = await axe(baseElement, {
         rules: {
           'aria-required-attr': { enabled: true },
           'aria-valid-attr': { enabled: true },
@@ -421,4 +422,3 @@ describe('Comprehensive Accessibility Tests', () => {
     });
   });
 });
-

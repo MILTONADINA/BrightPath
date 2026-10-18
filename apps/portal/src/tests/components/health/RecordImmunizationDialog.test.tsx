@@ -24,18 +24,26 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const recordImmunizationMock = vi.fn().mockResolvedValue({});
+const immunizationStudents = vi.hoisted(() => ({
+  data: [
+    { id: 'stu-1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM001' },
+    { id: 'stu-2', first_name: 'Ben', last_name: 'Kim', admission_number: 'ADM002' },
+  ] as any[],
+  isLoading: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
 vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
   useRecordClinicVisit: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
   useRecordImmunization: () => ({ mutateAsync: recordImmunizationMock, isPending: false }),
 }));
 
 vi.mock('@/hooks/queries/useStudents', () => ({
-  useStudents: () => ({
-    data: [
-      { id: 'stu-1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM001' },
-      { id: 'stu-2', first_name: 'Ben', last_name: 'Kim', admission_number: 'ADM002' },
-    ],
-  }),
+  useStudents: () => immunizationStudents,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div>{title}<button onClick={retry}>Retry</button></div>,
 }));
 
 vi.mock('@/components/ui/select', () => ({
@@ -94,7 +102,34 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe('RecordImmunizationDialog', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    immunizationStudents.data = [
+      { id: 'stu-1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM001' },
+      { id: 'stu-2', first_name: 'Ben', last_name: 'Kim', admission_number: 'ADM002' },
+    ];
+    immunizationStudents.isLoading = false;
+    immunizationStudents.error = null;
+    immunizationStudents.refetch = vi.fn();
+  });
+
+  it('preserves Nairobi local calendar day after midnight', async () => {
+    const previousTimezone = process.env.TZ;
+    process.env.TZ = 'Africa/Nairobi';
+    try {
+      const { localCalendarDate } = await import('@/components/health/local-calendar-date');
+      const afterMidnight = new Date(2026, 7, 18, 1, 15, 0);
+      expect(afterMidnight.toISOString().slice(0, 10)).toBe('2026-08-17');
+      expect(localCalendarDate(afterMidnight)).toBe('2026-08-18');
+    } finally {
+      process.env.TZ = previousTimezone;
+    }
+  });
+
+  it('keeps an ordinary local daytime date unchanged', async () => {
+    const { localCalendarDate } = await import('@/components/health/local-calendar-date');
+    expect(localCalendarDate(new Date(2026, 7, 18, 12, 0, 0))).toBe('2026-08-18');
+  });
 
   it('renders nothing when open=false', async () => {
     const { RecordImmunizationDialog } = await import('@/components/health/RecordImmunizationDialog');
@@ -251,5 +286,17 @@ describe('RecordImmunizationDialog', () => {
       </Wrapper>
     );
     expect(screen.getByText(/document a student's vaccination/i)).toBeDefined();
+  });
+
+  it('blocks submission and retries when the student directory fails', async () => {
+    immunizationStudents.data = [];
+    immunizationStudents.error = new Error('directory unavailable');
+    const { RecordImmunizationDialog } = await import('@/components/health/RecordImmunizationDialog');
+    render(<Wrapper><RecordImmunizationDialog open onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('Student directory unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No students found')).toBeNull();
+    expect(screen.getByText('Record Immunization')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(immunizationStudents.refetch).toHaveBeenCalledTimes(1);
   });
 });

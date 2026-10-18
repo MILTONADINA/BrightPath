@@ -15,6 +15,7 @@ import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../../entitlements/feature-entitlement.guard';
+import { createSmsDispatchContext } from './sms-dispatch-governance.helper';
 
 @ApiTags('SMS')
 @ApiBearerAuth('supabase-jwt')
@@ -39,12 +40,28 @@ export class SmsController {
   @ApiOperation({ summary: 'Send an SMS message' })
   async sendSms(@Body() dto: SendSmsDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.smsService.sendSms(
-      dto.recipients,
-      dto.message,
-      dto.senderId,
-      tenantId,
-    );
+    const context =
+      process.env.NODE_ENV === 'production' && tenantId && req.user?.sub
+        ? createSmsDispatchContext({
+            actorId: req.user.sub,
+            actorKind: 'route',
+            audience: dto.recipients.length > 1 ? 'broadcast' : 'send',
+          })
+        : undefined;
+    return context
+      ? this.smsService.sendSms(
+          dto.recipients,
+          dto.message,
+          dto.senderId,
+          tenantId,
+          context,
+        )
+      : this.smsService.sendSms(
+          dto.recipients,
+          dto.message,
+          dto.senderId,
+          tenantId,
+        );
   }
 
   @Post('send-bulk')
@@ -55,12 +72,29 @@ export class SmsController {
   @ApiOperation({ summary: 'Send bulk SMS messages' })
   async sendBulkSms(@Body() dto: SendBulkSmsDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.smsService.sendBulkSms(
-      dto.recipientType,
-      dto.message,
-      tenantId,
-      dto.filterIds,
-      dto.intent ?? 'routine',
-    );
+    const context =
+      process.env.NODE_ENV === 'production' && tenantId && req.user?.sub
+        ? createSmsDispatchContext({
+            actorId: req.user.sub,
+            actorKind: 'route',
+            audience: 'broadcast',
+          })
+        : undefined;
+    return context
+      ? this.smsService.sendBulkSms(
+          dto.recipientType,
+          dto.message,
+          tenantId,
+          dto.filterIds,
+          dto.intent ?? 'routine',
+          context,
+        )
+      : this.smsService.sendBulkSms(
+          dto.recipientType,
+          dto.message,
+          tenantId,
+          dto.filterIds,
+          dto.intent ?? 'routine',
+        );
   }
 }

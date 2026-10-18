@@ -2,6 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import {
+  AnalyticsAccessContext,
+  analyticsOrganizationSql,
+  analyticsOrganizationWhere,
+} from './analytics-access-scope.helper';
 
 export interface GradeLevelOverviewRow {
   gradeLevelId: string;
@@ -25,16 +30,25 @@ export class StatsGradeLevelsService {
    */
   async getGradeLevelOverview(
     userId: string,
+    context?: AnalyticsAccessContext,
   ): Promise<GradeLevelOverviewRow[]> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    const tenantId = profile?.tenant_id;
+    const profile = context
+      ? null
+      : await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        });
+    const tenantId = context?.tenantId ?? profile?.tenant_id;
     if (!tenantId) return [];
 
     const gradeLevels = await this.prisma.grade_levels.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        ...(context
+          ? analyticsOrganizationWhere(context.organizationScope, true)
+          : {}),
+      },
       select: { id: true, name: true, level: true },
       orderBy: { level: 'asc' },
       take: 100,
@@ -51,6 +65,11 @@ export class StatsGradeLevelsService {
           grade_level_id: { in: gradeIds },
           status: { in: ENROLLED_STATUSES },
           deleted_at: null,
+          ...(context
+            ? {
+                students: analyticsOrganizationWhere(context.organizationScope),
+              }
+            : {}),
         },
         _count: { student_id: true },
       }),
@@ -60,10 +79,13 @@ export class StatsGradeLevelsService {
           tenant_id: tenantId,
           grade_level_id: { in: gradeIds },
           is_active: true,
+          ...(context
+            ? analyticsOrganizationWhere(context.organizationScope)
+            : {}),
         },
         _count: { _all: true },
       }),
-      this.computeAttendanceByGrade(tenantId, gradeIds),
+      this.computeAttendanceByGrade(tenantId, gradeIds, context),
     ]);
 
     const studentCountByGrade = new Map<string, number>();
@@ -100,12 +122,16 @@ export class StatsGradeLevelsService {
   private async computeAttendanceByGrade(
     tenantId: string,
     gradeIds: string[],
+    context?: AnalyticsAccessContext,
   ): Promise<Map<string, number>> {
     const result = new Map<string, number>();
     if (gradeIds.length === 0) return result;
 
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const organizationFilter = context
+      ? analyticsOrganizationSql(context.organizationScope, 's.organization_id')
+      : Prisma.empty;
 
     const rows = await this.prisma.$queryRaw<
       Array<{ grade_level_id: string; present: number; total: number }>
@@ -115,10 +141,12 @@ export class StatsGradeLevelsService {
                se.student_id,
                se.grade_level_id
         FROM student_enrollments se
+        JOIN students s ON s.id = se.student_id AND s.tenant_id = se.tenant_id
         WHERE se.tenant_id = ${tenantId}
           AND se.grade_level_id IN (${Prisma.join(gradeIds)})
           AND se.status IN (${Prisma.join(ENROLLED_STATUSES)})
           AND se.deleted_at IS NULL
+          ${organizationFilter}
         ORDER BY se.student_id, se.created_at DESC
       )
       SELECT sg.grade_level_id AS grade_level_id,

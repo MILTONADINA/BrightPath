@@ -28,7 +28,6 @@ import Box from "@mui/material/Box";
 export default function SMSMessagingCenter() {
   const { profile } = useAuth();
   const [phone, setPhone] = useState("");
-  const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [bulkMessage, setBulkMessage] = useState("");
   const [recipientType, setRecipientType] = useState<RecipientGroup>("all_parents");
@@ -130,10 +129,6 @@ export default function SMSMessagingCenter() {
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Phone Number</Label>
                   <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+254..." />
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Name (Optional)</Label>
-                  <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Recipient name..." />
                 </Box>
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

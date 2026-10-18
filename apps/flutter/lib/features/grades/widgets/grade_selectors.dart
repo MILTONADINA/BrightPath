@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../l10n/l10n_context.dart';
 import '../providers/grade_entry_provider.dart';
 
 /// Class and assessment dropdown selectors shown at the top of the grade
@@ -32,23 +33,26 @@ class GradeSelectors extends StatelessWidget {
           // Class dropdown
           classesAsync.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('Failed to load classes'),
+            error: (_, __) => Text(context.l10n.failedLoadClasses),
             data: (classes) => DropdownButtonFormField<String>(
               initialValue: selectedClassId,
-              decoration: const InputDecoration(
-                labelText: 'Select Class',
+              decoration: InputDecoration(
+                labelText: context.l10n.selectClass,
                 isDense: true,
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
               items: classes.map((c) {
                 final id = c['id'] as String? ?? '';
-                final name = c['name'] as String? ?? 'Class';
+                final name = c['name'] as String? ?? context.l10n.classFallback;
                 return DropdownMenuItem(value: id, child: Text(name));
               }).toList(),
               onChanged: (id) {
                 if (id == null) return;
                 final cls = classes.firstWhere((c) => c['id'] == id);
-                onClassSelected(id, cls['name'] as String? ?? 'Class');
+                onClassSelected(
+                  id,
+                  cls['name'] as String? ?? context.l10n.classFallback,
+                );
               },
             ),
           ),
@@ -60,10 +64,10 @@ class GradeSelectors extends StatelessWidget {
           else if (gradeState.assessments.isNotEmpty)
             DropdownButtonFormField<String>(
               initialValue: gradeState.selectedAssessmentId,
-              decoration: const InputDecoration(
-                labelText: 'Select Assessment',
+              decoration: InputDecoration(
+                labelText: context.l10n.selectAssessmentLabel,
                 isDense: true,
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
               items: gradeState.assessments.map((a) {
                 final subject =
@@ -71,7 +75,12 @@ class GradeSelectors extends StatelessWidget {
                 return DropdownMenuItem(
                   value: a.id,
                   child: Text(
-                      '${a.name} (${subject}max: ${a.maxMarks.toInt()})',),
+                    context.l10n.assessmentOption(
+                      a.name,
+                      subject,
+                      a.maxMarks.toInt(),
+                    ),
+                  ),
                 );
               }).toList(),
               onChanged: (id) {
@@ -80,7 +89,7 @@ class GradeSelectors extends StatelessWidget {
             )
           else if (selectedClassId != null && !gradeState.isLoadingAssessments)
             Text(
-              'No assessments found for this class',
+              context.l10n.noAssessmentsForClass,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

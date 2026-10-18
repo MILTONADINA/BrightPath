@@ -15,7 +15,8 @@ part 'generate_pdf_report_dto.g.dart';
 /// * [classId] - Class ID (optional filter)
 /// * [courseId] - Course/subject ID (optional filter)
 @BuiltValue()
-abstract class GeneratePdfReportDto implements Built<GeneratePdfReportDto, GeneratePdfReportDtoBuilder> {
+abstract class GeneratePdfReportDto
+    implements Built<GeneratePdfReportDto, GeneratePdfReportDtoBuilder> {
   /// Term ID
   @BuiltValueField(wireName: r'term_id')
   String get termId;
@@ -30,18 +31,24 @@ abstract class GeneratePdfReportDto implements Built<GeneratePdfReportDto, Gener
 
   GeneratePdfReportDto._();
 
-  factory GeneratePdfReportDto([void updates(GeneratePdfReportDtoBuilder b)]) = _$GeneratePdfReportDto;
+  factory GeneratePdfReportDto([void updates(GeneratePdfReportDtoBuilder b)]) =
+      _$GeneratePdfReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GeneratePdfReportDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<GeneratePdfReportDto> get serializer => _$GeneratePdfReportDtoSerializer();
+  static Serializer<GeneratePdfReportDto> get serializer =>
+      _$GeneratePdfReportDtoSerializer();
 }
 
-class _$GeneratePdfReportDtoSerializer implements PrimitiveSerializer<GeneratePdfReportDto> {
+class _$GeneratePdfReportDtoSerializer
+    implements PrimitiveSerializer<GeneratePdfReportDto> {
   @override
-  final Iterable<Type> types = const [GeneratePdfReportDto, _$GeneratePdfReportDto];
+  final Iterable<Type> types = const [
+    GeneratePdfReportDto,
+    _$GeneratePdfReportDto,
+  ];
 
   @override
   final String wireName = r'GeneratePdfReportDto';
@@ -78,7 +85,11 @@ class _$GeneratePdfReportDtoSerializer implements PrimitiveSerializer<GeneratePd
     GeneratePdfReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -142,4 +153,3 @@ class _$GeneratePdfReportDtoSerializer implements PrimitiveSerializer<GeneratePd
     return result.build();
   }
 }
-

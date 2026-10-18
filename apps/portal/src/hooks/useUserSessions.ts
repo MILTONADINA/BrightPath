@@ -14,7 +14,7 @@ export function useUserSessions() {
   const queryClient = useQueryClient();
   const { user, profile } = useAuth();
 
-  const { data: sessions, isLoading } = useQuery({
+  const { data: sessions, isLoading, error } = useQuery({
     queryKey: ["user-sessions"],
     queryFn: async () => {
       return sessionsApi.fetchActiveUserSessions();
@@ -74,5 +74,5 @@ export function useUserSessions() {
     },
   });
 
-  return { sessions, isLoading, revokeSession: revokeSession.mutate, revokeAllSessions: revokeAllSessions.mutate };
+  return { sessions, isLoading, error, revokeSession: revokeSession.mutate, revokeAllSessions: revokeAllSessions.mutate };
 }

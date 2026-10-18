@@ -42,9 +42,9 @@ export default function AlumniManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newAlumni, setNewAlumni] = useState(emptyForm);
 
-  const { data: alumni, isLoading, error } = useAlumni();
-  const { data: stats, error: statsError } = useAlumniStats();
-  const { data: students = [] } = useQuery({
+  const { data: alumni, isLoading, error, refetch: refetchAlumni } = useAlumni();
+  const { data: stats, error: statsError, refetch: refetchStats } = useAlumniStats();
+  const { data: students = [], error: studentsError, refetch: refetchStudents } = useQuery({
     queryKey: ["students-basic-list"],
     queryFn: fetchStudentsBasicList,
   });
@@ -69,13 +69,16 @@ export default function AlumniManagement() {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-  // Error state
-  if (error || statsError) {
+  // INV-TRUTH-001: an alumni, KPI, or student-directory outage is not an
+  // empty alumni register and must not present an empty registration selector.
+  const readError = error ?? statsError ?? studentsError;
+  if (readError) {
     return (
       <ErrorState
-        error={error || statsError}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchAlumni(), refetchStats(), refetchStudents()]); }}
       />
     );
   }

@@ -12,7 +12,7 @@ export const USER_ROLES = [
   { value: "platform_admin", label: "Platform Administrator", description: "Full platform access across all tenants" },
   
   // School Governance
-  { value: "school_owner", label: "School Owner", description: "School owner with full tenant access" },
+  { value: "owner", label: "School Owner", description: "School owner with full tenant access" },
   
   // ============================================
   // SECONDARY SCHOOL ROLES
@@ -126,7 +126,7 @@ export type RoleValue = UserRole;
 // Role categories for UI grouping
 export const ROLE_CATEGORIES = {
   PLATFORM: ["platform_admin"],
-  GOVERNANCE: ["school_owner"],
+  GOVERNANCE: ["owner"],
   
   // Secondary School
   SECONDARY_LEADERSHIP: ["principal", "deputy_principal", "deputy_academics", "director_of_studies", "senior_master"],
@@ -156,6 +156,7 @@ export const ROLE_CATEGORIES = {
 const NON_STAFF_ROLE_VALUES: ReadonlySet<string> = new Set([
   "vendor",
   "owner",
+  "school_owner",
   "org_admin",
   ...ROLE_CATEGORIES.PLATFORM,
   ...ROLE_CATEGORIES.GOVERNANCE,

@@ -1,5 +1,16 @@
 # BrightPath — Developer Handover Document
 
+> **HISTORICAL — do not use as current deployment or verification guidance.**
+> This 2026-03-26 handover predates the accepted move from Render to Vercel
+> serverless. Use
+> [`ADR-002-BACKEND-HOSTING-VERCEL.md`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md),
+> [`ADR-003-DURABLE-REALTIME-ON-VERCEL.md`](architecture/ADR/ADR-003-DURABLE-REALTIME-ON-VERCEL.md),
+> [`ADR-005-WEB-SESSION-BFF.md`](architecture/ADR/ADR-005-WEB-SESSION-BFF.md),
+> [`DEPLOYMENT_GUIDE.md`](deployment/DEPLOYMENT_GUIDE.md), and
+> [`VERIFICATION.md`](audit/VERIFICATION.md) for current authority.
+> Direct client Auth/Realtime/Storage exceptions described below are historical
+> and do not override `INV-CONTRACT-012`.
+
 **Last updated:** 2026-03-26
 **Author:** Milton Adina (Founder/CTO)
 **Repo:** github.com/MILTONADINA/BrightPath

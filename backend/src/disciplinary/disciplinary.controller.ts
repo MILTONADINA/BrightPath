@@ -25,7 +25,12 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
+  DISCIPLINE_MANAGE_ROLES,
+  DISCIPLINE_READ_ROLES,
+} from './disciplinary-access';
+import {
   DisciplinaryCreateIncidentDto,
+  DisciplinaryIncidentsQueryDto,
   UpdateIncidentDto,
 } from './dto/disciplinary.dto';
 import { toValidDate } from '../common/date-query.helper';
@@ -39,7 +44,7 @@ export class DisciplinaryController {
 
   // ========== INCIDENTS ==========
   @Post('incidents')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'Create a behavior incident' })
   @ApiResponse({ status: 201, description: 'Incident created' })
   createIncident(
@@ -57,33 +62,28 @@ export class DisciplinaryController {
   }
 
   @Get('incidents')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'List all incidents' })
   @ApiResponse({ status: 200, description: 'List of incidents' })
   findAllIncidents(
     @Req() req: Request,
-    // uuid filter column — 400 a malformed value instead of 500ing in Prisma.
-    @Query('studentId', new ParseUUIDPipe({ optional: true }))
-    studentId?: string,
-    @Query('severity') severity?: string,
-    @Query('status') status?: string,
-    @Query('incidentType') incidentType?: string,
-    @Query('fromDate') fromDate?: string,
-    @Query('toDate') toDate?: string,
+    @Query() query: DisciplinaryIncidentsQueryDto = {},
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.disciplinaryService.findAllIncidents(tenantId, {
-      studentId,
-      severity,
-      status,
-      incidentType,
-      fromDate: toValidDate(fromDate, 'fromDate'),
-      toDate: toValidDate(toDate, 'toDate'),
+      studentId: query.studentId,
+      severity: query.severity,
+      status: query.status,
+      incidentType: query.incidentType,
+      fromDate: toValidDate(query.fromDate, 'fromDate'),
+      toDate: toValidDate(query.toDate, 'toDate'),
+      ...(query.page !== undefined ? { page: query.page } : {}),
+      ...(query.limit !== undefined ? { limit: query.limit } : {}),
     });
   }
 
   @Get('incidents/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'Get incident by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Incident details' })
@@ -93,7 +93,7 @@ export class DisciplinaryController {
   }
 
   @Patch('incidents/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Update an incident' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Incident updated' })

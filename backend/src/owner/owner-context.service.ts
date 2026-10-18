@@ -2,6 +2,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -36,7 +37,8 @@ export class OwnerContextService {
       tenant_id: null,
       school_id: null,
     };
-    if (!userId) return empty;
+    if (!userId)
+      throw new UnauthorizedException('Authenticated actor required');
 
     const profile = await this.prisma.profiles.findFirst({
       where: {

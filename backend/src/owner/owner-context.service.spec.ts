@@ -1,4 +1,8 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { OwnerContextService } from './owner-context.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -33,13 +37,10 @@ describe('OwnerContextService', () => {
     prisma.schools.findFirst.mockResolvedValue(null);
   });
 
-  it('returns all-null defaults without a user and makes no query', async () => {
-    await expect(service.getOwnerContext('', tenantId)).resolves.toEqual({
-      organization_id: null,
-      organization_name: null,
-      tenant_id: null,
-      school_id: null,
-    });
+  it('refuses with 401 without a user and makes no query', async () => {
+    await expect(service.getOwnerContext('', tenantId)).rejects.toThrow(
+      UnauthorizedException,
+    );
     expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
   });
 

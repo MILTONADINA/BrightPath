@@ -10,6 +10,7 @@ describe('transport-delete-guard.helper', () => {
   const prisma = {
     fuel_logs: { count: jest.fn() },
     transport_trips: { count: jest.fn() },
+    transport_vehicle_evidence: { count: jest.fn().mockResolvedValue(0) },
     transport_assignments: { count: jest.fn() },
     // student_transport has no Prisma model — the guard reaches it with a raw,
     // tenant-scoped COUNT, so the mock must answer one.
@@ -42,6 +43,18 @@ describe('transport-delete-guard.helper', () => {
       await expect(assertVehicleHasNoHistory(db, 'v1', 't1')).rejects.toThrow(
         ConflictException,
       );
+    });
+
+    it('blocks on safety evidence alone and reports its count', async () => {
+      prisma.fuel_logs.count.mockResolvedValue(0);
+      prisma.transport_trips.count.mockResolvedValue(0);
+      prisma.transport_vehicle_evidence.count.mockResolvedValueOnce(3);
+      await expect(assertVehicleHasNoHistory(db, 'v1', 't1')).rejects.toThrow(
+        /3 safety evidence record\(s\)/,
+      );
+      expect(prisma.transport_vehicle_evidence.count).toHaveBeenCalledWith({
+        where: { vehicle_id: 'v1', tenant_id: 't1' },
+      });
     });
 
     it('names the retire-instead route in the message', async () => {

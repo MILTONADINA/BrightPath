@@ -27,6 +27,23 @@ const migration = await readFile(
   ),
   'utf8',
 );
+const followUpMigrations = await Promise.all(
+  [
+    '20261017120000_transport_assignment_intent_consent.sql',
+    '20261018120000_transport_vehicle_evidence_no_cascade.sql',
+  ].map((file) =>
+    readFile(resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'), file), 'utf8'),
+  ),
+);
+// The exact statement loadAuthoritiesLocked sends (pinned by the backend unit
+// spec transport-authority-lock.spec.ts), with the recipient clause.
+const authorityLock = (
+  await readFile(join(here, 'fixtures', 'bpa_transport_authority_lock.sql'), 'utf8')
+).trim();
+const authorityLockAllRecipients = authorityLock.replace(
+  ' AND recipient_ref = $4',
+  '',
+);
 const baseSchema = await readFile(
   join(here, 'fixtures', 'bpa_transport_base_schema.sql'),
   'utf8',
@@ -100,6 +117,7 @@ async function initialize() {
   await ensureRoles(admin);
   await admin.query(baseSchema);
   await admin.query(migration);
+  for (const followUp of followUpMigrations) await admin.query(followUp);
   await admin.query(`
     INSERT INTO public.tenants (id) VALUES ('${ids.tenant}');
     INSERT INTO public.organizations (id, tenant_id)
@@ -343,5 +361,150 @@ test('a hundred simultaneous mixed captures never produce two custody changes', 
     }
   } finally {
     await Promise.all(sessions.map((session) => session.end()));
+  }
+});
+
+const authorityRow = {
+  student: learner(300),
+  guardian: 'guardian-lock-1',
+  other: 'guardian-lock-2',
+};
+
+async function seedAuthorities() {
+  await admin.query(
+    `INSERT INTO public.students (id, tenant_id, organization_id)
+     VALUES ($1, $2, $3)`,
+    [authorityRow.student, ids.tenant, ids.school],
+  );
+  for (const ref of [authorityRow.guardian, authorityRow.other]) {
+    await admin.query(
+      `INSERT INTO public.transport_handover_authorities
+         (tenant_id, organization_id, student_id, recipient_ref, valid_from,
+          created_by)
+       VALUES ($1, $2, $3, $4, now() - interval '1 day', $5)`,
+      [ids.tenant, ids.school, authorityRow.student, ref, ids.officer],
+    );
+  }
+}
+
+const revoke = (connection, ref) =>
+  connection.query(
+    `UPDATE public.transport_handover_authorities SET revoked_at = now()
+     WHERE tenant_id = $1 AND student_id = $2 AND recipient_ref = $3`,
+    [ids.tenant, authorityRow.student, ref],
+  );
+
+const lockValues = [ids.tenant, ids.school, authorityRow.student];
+
+test('the authority FOR SHARE lock makes a concurrent revoker wait for the custody write', async () => {
+  await seedAuthorities();
+  const custody = await writer();
+  const revoker = await writer();
+  const revokerPid = (await revoker.query('SELECT pg_backend_pid() AS pid'))
+    .rows[0].pid;
+  try {
+    await custody.query('BEGIN');
+    const locked = await custody.query(authorityLock, [
+      ...lockValues,
+      authorityRow.guardian,
+    ]);
+    assert.equal(locked.rowCount, 1, 'only the named recipient row is locked');
+    await revoker.query('BEGIN');
+    const pending = revoke(revoker, authorityRow.guardian).then(
+      () => ({ ok: true }),
+      (error) => ({ ok: false, message: error.message }),
+    );
+    assert.equal(
+      await waitUntilBlocked(revokerPid),
+      true,
+      'the revoker must wait for the lock holder',
+    );
+    // While blocked, the release still reads the authority as unrevoked.
+    const during = await custody.query(
+      `SELECT revoked_at FROM public.transport_handover_authorities
+       WHERE tenant_id = $1 AND student_id = $2 AND recipient_ref = $3`,
+      [ids.tenant, authorityRow.student, authorityRow.guardian],
+    );
+    assert.equal(during.rows[0].revoked_at, null);
+    await custody.query('COMMIT');
+    assert.deepEqual(await pending, { ok: true });
+    await revoker.query('COMMIT');
+  } finally {
+    await custody.query('ROLLBACK').catch(() => undefined);
+    await revoker.query('ROLLBACK').catch(() => undefined);
+    await custody.end();
+    await revoker.end();
+  }
+});
+
+test('a revocation that commits first is visible to the re-read under the lock', async () => {
+  await admin.query(
+    `UPDATE public.transport_handover_authorities SET revoked_at = NULL
+     WHERE tenant_id = $1 AND student_id = $2`,
+    [ids.tenant, authorityRow.student],
+  );
+  const revoker = await writer();
+  const custody = await writer();
+  const custodyPid = (await custody.query('SELECT pg_backend_pid() AS pid'))
+    .rows[0].pid;
+  try {
+    await revoker.query('BEGIN');
+    await revoke(revoker, authorityRow.guardian);
+    await custody.query('BEGIN');
+    const pending = custody.query(authorityLock, [
+      ...lockValues,
+      authorityRow.guardian,
+    ]);
+    assert.equal(await waitUntilBlocked(custodyPid), true);
+    await revoker.query('COMMIT');
+    await pending;
+    const reread = await custody.query(
+      `SELECT revoked_at FROM public.transport_handover_authorities
+       WHERE tenant_id = $1 AND student_id = $2 AND recipient_ref = $3`,
+      [ids.tenant, authorityRow.student, authorityRow.guardian],
+    );
+    assert.notEqual(reread.rows[0].revoked_at, null, 'READ COMMITTED sees the revocation');
+    await custody.query('COMMIT');
+  } finally {
+    await revoker.query('ROLLBACK').catch(() => undefined);
+    await custody.query('ROLLBACK').catch(() => undefined);
+    await revoker.end();
+    await custody.end();
+  }
+});
+
+test('the recipient clause narrows the lock; the boarding form locks every authority of the learner', async () => {
+  await admin.query(
+    `UPDATE public.transport_handover_authorities SET revoked_at = NULL
+     WHERE tenant_id = $1 AND student_id = $2`,
+    [ids.tenant, authorityRow.student],
+  );
+  const holder = await writer();
+  const other = await writer();
+  const otherPid = (await other.query('SELECT pg_backend_pid() AS pid')).rows[0]
+    .pid;
+  try {
+    await holder.query('BEGIN');
+    await holder.query(authorityLock, [...lockValues, authorityRow.guardian]);
+    await other.query('BEGIN');
+    // A different recipient's row is not locked: this revocation does not wait.
+    await revoke(other, authorityRow.other);
+    await other.query('COMMIT');
+    await holder.query('COMMIT');
+
+    await holder.query('BEGIN');
+    const all = await holder.query(authorityLockAllRecipients, lockValues);
+    assert.equal(all.rowCount, 2);
+    await other.query('BEGIN');
+    const pending = revoke(other, authorityRow.other).then(() => ({ ok: true }));
+    assert.equal(await waitUntilBlocked(otherPid), true);
+    await holder.query('COMMIT');
+    assert.deepEqual(await pending, { ok: true });
+    await other.query('COMMIT');
+  } finally {
+    await holder.query('ROLLBACK').catch(() => undefined);
+    await other.query('ROLLBACK').catch(() => undefined);
+    await holder.end();
+    await other.end();
   }
 });

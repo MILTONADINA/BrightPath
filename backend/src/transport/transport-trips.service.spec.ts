@@ -1319,6 +1319,66 @@ describe('BPA-TRANSPORT D3', () => {
       expect(lockSql(db).text).toContain('FOR SHARE');
     });
 
+    it('locks the named recipient only on a release, and every authority row of the learner on a boarding', async () => {
+      const release = makeDb();
+      aboard(release);
+      await serviceFor(release).recordAlighting(
+        'u-officer',
+        TRIP_ID,
+        dto({
+          outcome: 'confirmed',
+          recipient_ref: 'guardian-1',
+          verification_ref: 'id-1',
+        }),
+      );
+      const released = release.$queryRaw.mock.calls[0][0];
+      expect(released.text.replace(/\s+/g, ' ')).toBe(
+        'SELECT id FROM public.transport_handover_authorities WHERE tenant_id = $1::uuid AND organization_id = $2::uuid AND student_id = $3::uuid AND recipient_ref = $4 FOR SHARE',
+      );
+      expect(released.values).toEqual([
+        'tenant-1',
+        'org-1',
+        STUDENT,
+        'guardian-1',
+      ]);
+
+      const boarding = makeDb();
+      await serviceFor(boarding).recordBoarding('u-officer', TRIP_ID, dto());
+      const boarded = boarding.$queryRaw.mock.calls[0][0];
+      expect(boarded.text).not.toContain('recipient_ref');
+      expect(boarded.values).toEqual(['tenant-1', 'org-1', STUDENT]);
+    });
+
+    it('a recipient_phone never stands in for the authority: a revocation after the outer read still refuses the release', async () => {
+      const db = makeDb();
+      const service = serviceFor(db);
+      aboard(db);
+      revokeOnLock(db);
+      const refused: any = await service
+        .recordAlighting(
+          'u-officer',
+          TRIP_ID,
+          dto({
+            outcome: 'confirmed',
+            recipient_ref: 'guardian-1',
+            verification_ref: 'id-1',
+            recipient_phone: '+254****0001',
+          }),
+        )
+        .catch((e) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(refused.getResponse()).toMatchObject({
+        code: 'TRANSPORT.AUTHORITY.STALE',
+      });
+      expect(db.transport_custody_events.create).not.toHaveBeenCalled();
+      expect(lockSql(db).values).toEqual([
+        'tenant-1',
+        'org-1',
+        STUDENT,
+        'guardian-1',
+      ]);
+    });
+
     it('does not lock authority for an uncertain report, which asserts none', async () => {
       const db = makeDb();
       const service = serviceFor(db);

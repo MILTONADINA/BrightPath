@@ -28566,7 +28566,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Route page"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportRoutePageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
@@ -79046,6 +79075,7 @@
           },
           "evidence": {
             "description": "Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.",
+            "maxItems": 20,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VehicleEvidenceDto"
@@ -79410,6 +79440,7 @@
           },
           "evidence": {
             "description": "Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.",
+            "maxItems": 20,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VehicleEvidenceDto"
@@ -79610,6 +79641,148 @@
           "created_at",
           "updated_at",
           "tenant_id"
+        ]
+      },
+      "TransportRouteListCountDto": {
+        "type": "object",
+        "properties": {
+          "transport_assignments": {
+            "type": "number",
+            "description": "Active enrolments of non-deleted students"
+          }
+        },
+        "required": [
+          "transport_assignments"
+        ]
+      },
+      "TransportRouteListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_name": {
+            "type": "string"
+          },
+          "route_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "vehicle_registration": {
+            "type": "string",
+            "nullable": true
+          },
+          "driver_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "driver_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true
+          },
+          "monthly_fee": {
+            "type": "string",
+            "nullable": true,
+            "description": "Exact decimal; never a JSON number"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "route_stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportRouteStopRowDto"
+            }
+          },
+          "_count": {
+            "$ref": "#/components/schemas/TransportRouteListCountDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "route_name",
+          "route_code",
+          "description",
+          "vehicle_registration",
+          "driver_name",
+          "driver_phone",
+          "capacity",
+          "monthly_fee",
+          "is_active",
+          "created_at",
+          "updated_at",
+          "route_stops",
+          "_count"
+        ]
+      },
+      "TransportRoutePageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page; null on the last page"
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "TransportRoutePageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportRouteListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/TransportRoutePageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "AssignedStudentIdentityDto": {

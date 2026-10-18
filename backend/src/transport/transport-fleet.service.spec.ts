@@ -51,6 +51,7 @@ describe('TransportFleetService (vehicle delete guard)', () => {
     },
     fuel_logs: { count: jest.fn() },
     transport_trips: { count: jest.fn() },
+    transport_vehicle_evidence: { count: jest.fn().mockResolvedValue(0) },
   };
 
   beforeEach(async () => {
@@ -121,6 +122,23 @@ describe('TransportFleetService (vehicle delete guard)', () => {
 
     await expect(service.deleteVehicle('v1', 'tenant-1')).rejects.toThrow(
       /7 trip record\(s\)/,
+    );
+    expect(
+      mockPrismaService.transport_vehicles.deleteMany,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('409s instead of destroying vehicle safety evidence', async () => {
+    mockPrismaService.transport_vehicles.findFirst.mockResolvedValue({
+      id: 'v1',
+      tenant_id: 'tenant-1',
+    });
+    mockPrismaService.fuel_logs.count.mockResolvedValue(0);
+    mockPrismaService.transport_trips.count.mockResolvedValue(0);
+    mockPrismaService.transport_vehicle_evidence.count.mockResolvedValueOnce(2);
+
+    await expect(service.deleteVehicle('v1', 'tenant-1')).rejects.toThrow(
+      /2 safety evidence record\(s\)/,
     );
     expect(
       mockPrismaService.transport_vehicles.deleteMany,

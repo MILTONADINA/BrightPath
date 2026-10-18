@@ -152,3 +152,35 @@ export class TransportAssignmentListItemDto extends TransportRosterAssignmentDto
   @ApiProperty({ type: () => TransportRouteStopRowDto, nullable: true })
   route_stops!: TransportRouteStopRowDto | null;
 }
+
+export class TransportRouteListCountDto {
+  @ApiProperty({ description: 'Active enrolments of non-deleted students' })
+  transport_assignments!: number;
+}
+
+/** One listed route: the row, its ordered stops and the active rider count. */
+export class TransportRouteListItemDto extends TransportRouteRowDto {
+  @ApiProperty({ type: () => [TransportRouteStopRowDto] })
+  route_stops!: TransportRouteStopRowDto[];
+  @ApiProperty({ type: () => TransportRouteListCountDto })
+  _count!: TransportRouteListCountDto;
+}
+
+export class TransportRoutePageMetaDto {
+  @ApiProperty() total!: number;
+  @ApiProperty() limit!: number;
+  @ApiProperty() hasMore!: boolean;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Opaque cursor for the next page; null on the last page',
+  })
+  nextCursor!: string | null;
+}
+
+export class TransportRoutePageResponseDto {
+  @ApiProperty({ type: () => [TransportRouteListItemDto] })
+  data!: TransportRouteListItemDto[];
+  @ApiProperty({ type: () => TransportRoutePageMetaDto })
+  meta!: TransportRoutePageMetaDto;
+}

@@ -15,6 +15,7 @@ import {
 } from './transport-conflict-response.swagger';
 import {
   TransportRouteDetailResponseDto,
+  TransportRoutePageResponseDto,
   TransportRouteRowDto,
   TransportVehicleWithRecordsResponseDto,
 } from './dto/transport-read-response.dto';
@@ -51,7 +52,7 @@ export function TransportVehicleUpdateResponse(): MethodDecorator {
 /** Query-DTO list read: the 200 page plus the 400 a failed query validation returns. */
 export function TransportRouteListResponse(): MethodDecorator {
   return applyDecorators(
-    ApiOkResponse({ description: 'Route page' }),
+    ApiOkResponse({ type: TransportRoutePageResponseDto }),
     TransportValidationResponse(),
   );
 }

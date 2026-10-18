@@ -65,14 +65,26 @@ export async function loadAuthoritiesLocked(
   recipientRef: string | null,
   now: Date,
 ): Promise<HandoverAuthority[]> {
+  await tx.$queryRaw(authorityLockSql(scope, studentId, recipientRef));
+  return loadAuthorities(tx, scope, studentId, recipientRef, now);
+}
+
+/**
+ * The exact lock statement. Exported so the unit spec pins its text and values
+ * and the real-PostgreSQL proof (supabase/migrations/tests/
+ * bpa_transport.postgres.test.mjs) runs the same statement from
+ * supabase/migrations/tests/fixtures/bpa_transport_authority_lock.sql.
+ */
+export function authorityLockSql(
+  scope: { tenant_id: string; organization_id: string },
+  studentId: string,
+  recipientRef: string | null,
+): Prisma.Sql {
   const recipient =
     recipientRef === null
       ? Prisma.empty
       : Prisma.sql`AND recipient_ref = ${recipientRef}`;
-  await tx.$queryRaw(
-    Prisma.sql`SELECT id FROM public.transport_handover_authorities WHERE tenant_id = ${scope.tenant_id}::uuid AND organization_id = ${scope.organization_id}::uuid AND student_id = ${studentId}::uuid ${recipient} FOR SHARE`,
-  );
-  return loadAuthorities(tx, scope, studentId, recipientRef, now);
+  return Prisma.sql`SELECT id FROM public.transport_handover_authorities WHERE tenant_id = ${scope.tenant_id}::uuid AND organization_id = ${scope.organization_id}::uuid AND student_id = ${studentId}::uuid ${recipient} FOR SHARE`;
 }
 
 export const toAuthorities = (

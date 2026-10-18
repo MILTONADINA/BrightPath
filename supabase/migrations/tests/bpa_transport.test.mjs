@@ -25,6 +25,14 @@ const migration = await readFile(
   ),
   'utf8',
 );
+const followUpMigrations = await Promise.all(
+  [
+    '20261017120000_transport_assignment_intent_consent.sql',
+    '20261018120000_transport_vehicle_evidence_no_cascade.sql',
+  ].map((file) =>
+    readFile(resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'), file), 'utf8'),
+  ),
+);
 const baseSchema = await readFile(
   join(here, 'fixtures', 'bpa_transport_base_schema.sql'),
   'utf8',
@@ -100,6 +108,7 @@ before(async () => {
   await db.exec(baseSchema);
   await seedLegacyTrip();
   await db.exec(migration);
+  for (const followUp of followUpMigrations) await db.exec(followUp);
   await db.exec(`
     INSERT INTO public.transport_trips (id, tenant_id, vehicle_id, trip_date)
       VALUES ('${ids.tripB}', '${ids.tenantB}', '${ids.vehicleB}', '2026-10-12');
@@ -641,4 +650,55 @@ test('no address, coordinate, trail, photo, phone, e-mail or outbound column exi
       .map((row) => `${row.table_name}.${row.column_name}`),
     [],
   );
+});
+
+test('an intent receipt may be NULL (legacy) and consent_ref is exactly 100 wide', async () => {
+  const student = await seat();
+  const seatRow = await db.query(
+    `SELECT id FROM public.transport_trip_assignments WHERE student_id = $1`,
+    [student],
+  );
+  const insertIntent = (consent) =>
+    db.query(
+      `INSERT INTO public.transport_trip_assignment_intents
+         (tenant_id, organization_id, assignment_id, intent_id, consent_ref)
+       VALUES ($1, $2, $3, gen_random_uuid(), $4)`,
+      [ids.tenantA, ids.schoolA1, seatRow.rows[0].id, consent],
+    );
+  const column = await db.query(
+    `SELECT is_nullable, character_maximum_length FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'transport_trip_assignment_intents'
+       AND column_name = 'consent_ref'`,
+  );
+  assert.deepEqual(column.rows, [
+    { is_nullable: 'YES', character_maximum_length: 100 },
+  ]);
+  assert.equal(await code(insertIntent(null)), 'OK', 'legacy NULL receipt');
+  assert.equal(await code(insertIntent('c'.repeat(100))), 'OK');
+  assert.equal(await code(insertIntent('c'.repeat(101))), '22001');
+});
+
+test('a vehicle with safety evidence cannot be deleted (evidence FK is NO ACTION)', async () => {
+  const fk = await db.query(
+    `SELECT confdeltype FROM pg_constraint
+     WHERE conname = 'transport_vehicle_evidence_vehicle_fkey'`,
+  );
+  assert.deepEqual(fk.rows, [{ confdeltype: 'a' }]);
+  await db.query(
+    `INSERT INTO public.transport_vehicle_evidence
+       (tenant_id, organization_id, vehicle_id, kind, reference, recorded_by)
+     VALUES ($1, $2, $3, 'insurance', 'policy-1', $4)`,
+    [ids.tenantA, ids.schoolA2, ids.vehicleA2, ids.officer],
+  );
+  assert.equal(
+    await code(
+      db.query(`DELETE FROM public.transport_vehicles WHERE id = $1`, [ids.vehicleA2]),
+    ),
+    '23503',
+  );
+  const kept = await db.query(
+    `SELECT count(*)::int AS n FROM public.transport_vehicle_evidence WHERE vehicle_id = $1`,
+    [ids.vehicleA2],
+  );
+  assert.equal(kept.rows[0].n, 1);
 });

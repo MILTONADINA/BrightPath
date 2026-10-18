@@ -58,10 +58,14 @@ export class VehicleEvidenceDto {
   reference!: string;
 }
 
+/** Single source for the validator cap and the published `maxItems`. */
+const VEHICLE_EVIDENCE_MAX_ITEMS = 20;
+
 const EVIDENCE_PROPERTY_DOC = {
   description:
     'Safety evidence to record with the vehicle. The response reports records_complete / records_incomplete, computed against the school policy; the product never claims a vehicle is safe or fit.',
   type: () => [VehicleEvidenceDto],
+  maxItems: VEHICLE_EVIDENCE_MAX_ITEMS,
 };
 
 export class CreateVehicleDto {
@@ -153,7 +157,7 @@ export class CreateVehicleDto {
   @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(VEHICLE_EVIDENCE_MAX_ITEMS)
   @ValidateNested({ each: true })
   @Type(() => VehicleEvidenceDto)
   evidence?: VehicleEvidenceDto[];
@@ -235,7 +239,7 @@ export class UpdateVehicleDto {
   @ApiPropertyOptional(EVIDENCE_PROPERTY_DOC)
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(VEHICLE_EVIDENCE_MAX_ITEMS)
   @ValidateNested({ each: true })
   @Type(() => VehicleEvidenceDto)
   evidence?: VehicleEvidenceDto[];

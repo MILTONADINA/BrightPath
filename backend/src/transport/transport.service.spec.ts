@@ -69,6 +69,7 @@ describe('TransportService', () => {
     // BPA-TRANSPORT: vehicle writes report computed records (evidence + school
     // policy) and route reads need to know whether a version is published.
     transport_vehicle_evidence: {
+      count: jest.fn().mockResolvedValue(0),
       findMany: jest.fn().mockResolvedValue([]),
       upsert: jest.fn(),
     },

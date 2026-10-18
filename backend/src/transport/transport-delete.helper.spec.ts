@@ -20,6 +20,7 @@ describe('locked transport delete callbacks', () => {
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'vehicle-a' }]),
       fuel_logs: { count: jest.fn().mockResolvedValue(0) },
       transport_trips: { count: jest.fn().mockResolvedValue(0) },
+      transport_vehicle_evidence: { count: jest.fn().mockResolvedValue(0) },
       transport_vehicles: {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -30,6 +31,9 @@ describe('locked transport delete callbacks', () => {
       deleteVehicleLocked(prisma as never, 'vehicle-a', 'tenant-a'),
     ).resolves.toEqual({ count: 1 });
     expect(tx.fuel_logs.count).toHaveBeenCalledWith({
+      where: { vehicle_id: 'vehicle-a', tenant_id: 'tenant-a' },
+    });
+    expect(tx.transport_vehicle_evidence.count).toHaveBeenCalledWith({
       where: { vehicle_id: 'vehicle-a', tenant_id: 'tenant-a' },
     });
     expect(tx.transport_vehicles.deleteMany).toHaveBeenCalledWith({

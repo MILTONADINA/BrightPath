@@ -571,7 +571,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         id: uid(50),
       });
     }
-    // A twin that lost the race and left no row in this school is a conflict.
+    // An id held by another school of the tenant is not found, not a conflict.
     db.transport_incidents.create.mockRejectedValueOnce(
       new Prisma.PrismaClientKnownRequestError('unique', {
         code: 'P2002',
@@ -595,7 +595,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         kind: 'delay',
         captured_at: at,
       }),
-    ).rejects.toBeInstanceOf(ConflictException);
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('checks the named learner belongs to the trip school and refuses a reused escalation intent', async () => {
@@ -728,7 +728,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     expect(refused).toBeInstanceOf(NotFoundException);
   });
 
-  it('answers a report whose id was taken by a request we cannot find as an intent conflict, never a TypeError', async () => {
+  it('answers a report whose id was taken by a row outside this school as not found, never a TypeError', async () => {
     const db = makeDb();
     const service = serviceFor(db);
     db.transport_incidents.create.mockRejectedValueOnce(unique());
@@ -740,10 +740,8 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         captured_at: at,
       })
       .catch((e) => e);
-    expect(refused).toBeInstanceOf(ConflictException);
-    expect(refused.getResponse()).toMatchObject({
-      code: 'TRANSPORT.INTENT.CONFLICT',
-    });
+    expect(refused).toBeInstanceOf(NotFoundException);
+    expect(refused.getResponse()).toMatchObject({ message: 'Not found' });
   });
 
   it("a lost race for a report id that another trip already used is an intent conflict, not that trip's report", async () => {

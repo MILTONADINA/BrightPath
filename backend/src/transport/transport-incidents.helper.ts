@@ -26,7 +26,7 @@ import {
   TRANSPORT_SCHEMA,
   intentConflict,
   isUniqueViolation,
-  orConflict,
+  foreignIntent,
 } from './transport-core.helper';
 import { runTransportOperation } from './transport-custody-events.helper';
 
@@ -158,7 +158,9 @@ export function recordIncident(
         const winner = await prisma.transport_incidents.findFirst({
           where: { ...scope, id: dto.id },
         });
-        return incidentReplay(orConflict(winner), access, expected);
+        // No winner in this school: the id is held by another school.
+        if (!winner) throw foreignIntent();
+        return incidentReplay(winner, access, expected);
       }
     }),
   );

@@ -68,7 +68,7 @@ const CASES: Array<[Ctor, Array<[string, Need]>]> = [
     [
       ['getAuditLogs', 'tenant'],
       ['getSecurityEvents', 'tenant'],
-      ['logEvent', 'tenant'],
+      ['logEvent', 'both'],
     ],
   ],
   [SecurityIncidentsController, [['update', 'actor']]],

@@ -388,7 +388,9 @@ describe('SecurityController', () => {
         event_type: 'login_failure',
         description: 'forged',
       };
-      const req = { user: { tenant_id: 'real-tenant' } } as any;
+      const req = {
+        user: { sub: 'real-user', tenant_id: 'real-tenant' },
+      } as any;
       await controller.logEvent(dto as any, req);
       expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 'real-tenant' }),

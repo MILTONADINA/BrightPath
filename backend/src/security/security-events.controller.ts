@@ -21,6 +21,7 @@ import { LogSecurityEventDto } from './dto/security.dto';
 import { clamp } from './clamp.util';
 import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Security audit events + audit logs. Split out of SecurityController to keep
@@ -59,7 +60,7 @@ export class SecurityEventsController {
     const caller = req.user as { sub?: string; tenant_id?: string };
     return this.securityService.logSecurityEvent({
       tenant_id: requireTenantId(caller?.tenant_id),
-      user_id: caller?.sub,
+      user_id: requireActorId(caller?.sub),
       event_type: dto.event_type,
       severity: dto.severity ?? 'medium',
       description: dto.description,

@@ -95,8 +95,35 @@ impersonate a required context. Bootstrap reachability for the required
 `Enforcement machinery` and `OpenAPI spec freshness` jobs MUST be parsed from a
 real YAML AST; quoted job IDs, comments, and flow mappings MUST NOT evade it.
 Those two jobs MUST reject job or step conditionals and `continue-on-error`
-masks. Full semantic allowlisting of every required job is still needed before final governance
+masks. Those two jobs MUST run on the declared runner variable, exactly
+`${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}`, which defaults to
+GitHub-hosted `ubuntu-latest` when `BP_LINUX_RUNNER` is unset; a hard-coded
+label or any other expression MUST be rejected. No secret-bearing or privileged
+job may run on the shared self-hosted runner: a job that declares `environment:`,
+lives in a `pull_request_target`, `workflow_run` or `issue_comment` workflow,
+lives in a `deploy-*`, `backup-database`, `branch-protection-check` or
+`pr-spec-contract` workflow, reads `needs.<id>.outputs` of a job whose
+`outputs:` expose a secret, uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any spelling
+(`secrets.X`, `secrets['X']`, `toJSON(secrets)`, a bare `secrets`, a `secrets:`
+block or `secrets: inherit`), or requests `id-token: write` or `write-all`
+permissions MUST declare `runs-on` as exactly
+`ubuntu-latest` (GitHub-hosted `macos-latest` is also admitted); a reusable
+workflow call that is privileged by any rule other than the workflow name makes
+every job of the callee, transitively, privileged, and a remote callee is
+rejected; the source check
+rejects every other value, including `BP_LINUX_RUNNER` and matrix or expression
+values. Full semantic allowlisting of every required job is still needed before final governance
 admission.
+
+The local runner supervisor `scripts/ops/local-actions-runner.sh` that serves
+`BP_LINUX_RUNNER` MUST keep these invariants, proven by the
+`Runner supervisor spec` job: the registration token MUST reach the runner
+container only through its environment and MUST NOT appear in argv, logs or on
+host disk; each job workdir MUST be removed after the job; a failing token mint
+MUST back off (doubling, capped at 300 seconds) and leave no workdir behind;
+`stop` MUST deregister stale offline `bp-local-*` runners; and the runner VM
+MUST NOT expose any host share and MUST be refused when its mount table is
+unreadable.
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
@@ -271,7 +298,12 @@ cycle impossible because the first promotion discarded shared commit identity.
 `scripts/check-pr-spec-contract.test.mjs` and
 `scripts/branch-governance-maintenance.test.mjs`;
 `scripts/test-branch-graph-recurrence.py` for the actual verifier's two-cycle
-graph behavior; and the unfiltered,
+graph behavior; the runner-placement rule in `scripts/privileged-runner-rule.mjs`,
+applied by `scripts/check-governance-bootstrap-source.mjs` and proven by
+`scripts/check-governance-bootstrap-source.test.mjs`; the runner supervisor
+invariants in `scripts/ops/local-actions-runner.sh`, proven by
+`scripts/local-actions-runner.test.mjs` through the `Runner supervisor spec` job
+in `.github/workflows/code-quality-gates.yml`; and the unfiltered,
 mutation-proven bootstrap job in `.github/workflows/gate-integrity.yml`.
 The live branch verifier is deliberately fail-closed until its owner-controlled
 App, secret, ruleset, and branch transitions are configured and observed.

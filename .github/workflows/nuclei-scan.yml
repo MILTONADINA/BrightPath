@@ -14,7 +14,7 @@ on:
 jobs:
   nuclei-scan:
     name: Nuclei Vulnerability Scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -62,6 +62,13 @@ jobs:
           echo "skip=false" >> "$GITHUB_OUTPUT"
           echo "url=$TARGET" >> "$GITHUB_OUTPUT"
           echo "Scanning target: $TARGET"
+
+      # The self-hosted runner image ships no Go toolchain (hosted images do).
+      - name: Set up Go
+        if: steps.target.outputs.skip != 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
 
       - name: Install Nuclei
         if: steps.target.outputs.skip != 'true'

@@ -18,9 +18,16 @@ on:
 env:
   NODE_ENV: test
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   e2e-backend:
     name: Backend E2E Tests
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
     runs-on: ubuntu-latest
 
     services:

@@ -5010,6 +5010,7 @@
 "backend/src/transport/transport-assignments.controller.ts",
 "backend/src/transport/transport-assignments.service.ts",
 "backend/src/transport/transport-authorities.helper.ts",
+"backend/src/transport/transport-client-error-response.swagger.ts",
 "backend/src/transport/transport-conflict-response.swagger.ts",
 "backend/src/transport/transport-core.helper.ts",
 "backend/src/transport/transport-creation.controller.ts",

@@ -7,6 +7,7 @@ import { TransportAssignmentsController } from './transport-assignments.controll
 import { TransportFuelController } from './transport-fuel.controller';
 import { TransportOfficerStatsController } from './transport-officer-stats.controller';
 import { TransportTripsController } from './transport-trips.controller';
+import { ListLimitQueryDto } from './dto/transport-trips.dto';
 
 const API_RESPONSE = 'swagger/apiResponse';
 const API_OPERATION = 'swagger/apiOperation';
@@ -40,6 +41,34 @@ describe('transport contract: 401, operation summaries, reorder schema', () => {
     const op = Reflect.getMetadata(API_OPERATION, handler(proto, name)) as
       { summary?: string } | undefined;
     expect(op?.summary).toEqual(expect.any(String));
+  });
+
+  it('documents a typed 200, 403 and 404 on officer-stats', () => {
+    const meta = Reflect.getMetadata(
+      API_RESPONSE,
+      handler(TransportOfficerStatsController.prototype, 'officerStats'),
+    ) as Record<string, { type?: unknown }>;
+    expect(meta['200'].type).toBeDefined();
+    expect(Object.keys(meta)).toEqual(expect.arrayContaining(['403', '404']));
+  });
+
+  it('keeps the fuel list handler default equal to the documented default', () => {
+    const list = jest.fn();
+    const controller = new TransportFuelController({ list } as never);
+    controller.list({ user: { sub: 'u' } } as never, {});
+    const documented = (
+      Reflect.getMetadata(
+        'swagger/apiModelPropertiesArray',
+        ListLimitQueryDto.prototype,
+      ) as string[]
+    ).includes(':limit');
+    expect(documented).toBe(true);
+    const meta = Reflect.getMetadata(
+      'swagger/apiModelProperties',
+      ListLimitQueryDto.prototype,
+      'limit',
+    ) as { default?: number };
+    expect(list).toHaveBeenCalledWith('u', meta.default);
   });
 
   it('documents a schema on the stop-reorder 200', () => {

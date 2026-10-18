@@ -59,7 +59,7 @@ export class TransportFuelService {
     };
   }
 
-  async list(userId: string, limit = 15): Promise<FuelLogView[]> {
+  async list(userId: string, limit = 20): Promise<FuelLogView[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
     const vehicleIds = await authorizedTransportVehicleIds(

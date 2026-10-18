@@ -37,7 +37,7 @@ export class TransportFuelController {
   )
   @TransportFuelListResponse()
   list(@Req() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
-    return this.service.list(req.user.sub, query.limit ?? 15);
+    return this.service.list(req.user.sub, query.limit ?? 20);
   }
 
   @Post()

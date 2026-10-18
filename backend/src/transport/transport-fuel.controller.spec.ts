@@ -29,10 +29,10 @@ describe('TransportFuelController', () => {
 
   it('is defined', () => expect(controller).toBeDefined());
 
-  it('list → service.list(sub, 15) by default', () => {
+  it('list → service.list(sub, 20) by default, the documented default', () => {
     svc.list.mockReturnValue('l');
     expect(controller.list(req('a'), {})).toBe('l');
-    expect(svc.list).toHaveBeenCalledWith('a', 15);
+    expect(svc.list).toHaveBeenCalledWith('a', 20);
   });
 
   it('list → explicit limit', () => {

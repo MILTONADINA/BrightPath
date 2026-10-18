@@ -1,5 +1,12 @@
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiOkResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
+import { TransportOfficerStatsResponseDto } from './dto/transport-officer-stats-response.dto';
+import { TransportNotFoundResponse } from './transport-client-error-response.swagger';
 import { TransportBearerAuth } from './transport-tenant-controller.swagger';
 import { TransportOfficerStatsService } from './transport-officer-stats.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -23,6 +30,11 @@ export class TransportOfficerStatsController {
     UserRole.TRANSPORT_OFFICER,
   )
   @ApiOperation({ summary: 'Transport-officer dashboard headline counters' })
+  @ApiOkResponse({ type: TransportOfficerStatsResponseDto })
+  @ApiForbiddenResponse({
+    description: 'The caller lacks a role allowed to read transport stats',
+  })
+  @TransportNotFoundResponse('Caller tenant')
   officerStats(@Req() req: AuthenticatedRequest) {
     return this.service.officerStats(req.user.sub);
   }

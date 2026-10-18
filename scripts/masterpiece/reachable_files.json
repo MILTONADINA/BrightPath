@@ -1524,6 +1524,7 @@
 "apps/portal/src/lib/api/timetable/teachers.ts",
 "apps/portal/src/lib/api/transport-assignment-pages.ts",
 "apps/portal/src/lib/api/transport-route-pages.ts",
+"apps/portal/src/lib/api/transport-vehicle-pages.ts",
 "apps/portal/src/lib/api/transport/index.ts",
 "apps/portal/src/lib/api/transport/route-row-mapper.ts",
 "apps/portal/src/lib/api/transport/routes.ts",

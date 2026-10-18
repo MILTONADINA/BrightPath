@@ -33,7 +33,7 @@ const ANDROID_CONFIG =
 const ANDROID_MANIFEST =
   "apps/flutter/android/app/src/main/AndroidManifest.xml";
 const IOS_INFO = "apps/flutter/ios/Runner/Info.plist";
-const MINIMUM_DART_FILES = 380;
+export const MINIMUM_DART_FILES = 380;
 
 const forbiddenDart = [
   ["certificate acceptance callback", /\bbadCertificateCallback\b/],
@@ -331,13 +331,36 @@ export function selftest() {
   );
 }
 
-function diskFiles() {
+// Floors on the gate's own filtered file sets: walk() returns [] for a missing
+// directory, so a renamed android/ios tree must fail here, not pass empty.
+export const MINIMUM_ANDROID_FILES = 10;
+export const MINIMUM_IOS_FILES = 8;
+export const TREE_FLOORS = [
+  [FLUTTER_LIB, MINIMUM_DART_FILES],
+  ["apps/flutter/android", MINIMUM_ANDROID_FILES],
+  ["apps/flutter/ios", MINIMUM_IOS_FILES],
+];
+
+export function treeFloorProblems(files, floors = TREE_FLOORS) {
+  const problems = [];
+  for (const [directory, minimum] of floors) {
+    const count = [...files.keys()].filter((pathname) =>
+      pathname.startsWith(`${directory}/`),
+    ).length;
+    if (count < minimum) {
+      problems.push(`${directory}: walked ${count} files; floor is ${minimum}`);
+    }
+  }
+  return problems;
+}
+
+export function diskFiles(root = REPOSITORY_ROOT) {
   const selected = [
-    ...walk(FLUTTER_LIB).filter((pathname) => pathname.endsWith(".dart")),
-    ...walk("apps/flutter/android").filter((pathname) =>
+    ...walk(FLUTTER_LIB, [], root).filter((pathname) => pathname.endsWith(".dart")),
+    ...walk("apps/flutter/android", [], root).filter((pathname) =>
       /\.(?:xml|java|kt|kts|gradle)$/.test(pathname),
     ),
-    ...walk("apps/flutter/ios").filter(
+    ...walk("apps/flutter/ios", [], root).filter(
       (pathname) =>
         !pathname.includes("/Pods/") &&
         (/\.(?:plist|swift|m|mm|h)$/.test(pathname) ||
@@ -346,7 +369,7 @@ function diskFiles() {
   ];
   const files = new Map();
   for (const pathname of [...new Set(selected)].sort()) {
-    files.set(pathname, readFileSync(path.join(REPOSITORY_ROOT, pathname), "utf8"));
+    files.set(pathname, readFileSync(path.join(root, pathname), "utf8"));
   }
   return files;
 }
@@ -358,9 +381,12 @@ function main() {
     return;
   }
   const files = diskFiles();
-  const problems = transportTrustProblems(files, {
-    minimumDartFiles: MINIMUM_DART_FILES,
-  });
+  const problems = [
+    ...treeFloorProblems(files),
+    ...transportTrustProblems(files, {
+      minimumDartFiles: MINIMUM_DART_FILES,
+    }),
+  ];
   if (problems.length > 0) {
     console.error("FAIL: Flutter transport trust is not fail-closed:");
     for (const problem of problems) console.error(`  - ${problem}`);

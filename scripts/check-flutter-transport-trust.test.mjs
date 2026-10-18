@@ -12,7 +12,12 @@ import path from "node:path";
 import { test } from "node:test";
 
 import {
+  MINIMUM_ANDROID_FILES,
+  MINIMUM_DART_FILES,
+  MINIMUM_IOS_FILES,
+  diskFiles,
   selftest,
+  treeFloorProblems,
   transportTrustProblems,
   walk,
 } from "./check-flutter-transport-trust.mjs";
@@ -135,9 +140,9 @@ function symlinkTree(ignoreRule) {
 test("a git-ignored generated symbolic link is skipped, not followed", () => {
   const root = symlinkTree("apps/flutter/ios/Flutter/ephemeral/\n");
   try {
-    assert.deepEqual(walk("apps/flutter/ios", [], root), [
-      "apps/flutter/ios/Runner.swift",
-    ]);
+    const walked = walk("apps/flutter/ios", [], root);
+    assert.ok(walked.length >= 1, "fixture walk must scan at least one file");
+    assert.deepEqual(walked, ["apps/flutter/ios/Runner.swift"]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -155,41 +160,18 @@ test("a symbolic link git does not ignore is still refused", () => {
   }
 });
 
-// Floors for the real source trees: walk() returns [] for a missing directory,
-// so a renamed tree must fail here instead of passing on an empty corpus.
-const MIN_FLUTTER_LIB_FILES = 380;
-const MIN_FLUTTER_ANDROID_FILES = 20;
-const MIN_FLUTTER_IOS_FILES = 40;
-
-function floorProblems(floors, root) {
-  const problems = [];
-  for (const [directory, minimum] of floors) {
-    const files = walk(directory, [], root);
-    if (files.length < minimum) {
-      problems.push(`${directory}: walked ${files.length} files; floor is ${minimum}`);
-    }
-  }
-  return problems;
-}
-
-const FLUTTER_FLOORS = [
-  ["apps/flutter/lib", MIN_FLUTTER_LIB_FILES],
-  ["apps/flutter/android", MIN_FLUTTER_ANDROID_FILES],
-  ["apps/flutter/ios", MIN_FLUTTER_IOS_FILES],
-];
-
-test("the real Flutter trees walk a non-empty corpus", () => {
-  assert.deepEqual(floorProblems(FLUTTER_FLOORS, undefined), []);
+test("the real Flutter trees meet the gate floors", () => {
+  assert.deepEqual(treeFloorProblems(diskFiles()), []);
 });
 
-test("the floor check reports an empty or missing tree with the floor message", () => {
+test("the gate floor check reports an empty or missing tree", () => {
   const root = mkdtempSync(path.join(tmpdir(), "bp-flutter-floor-"));
   try {
     mkdirSync(path.join(root, "apps/flutter/lib"), { recursive: true });
-    assert.deepEqual(floorProblems(FLUTTER_FLOORS, root), [
-      `apps/flutter/lib: walked 0 files; floor is ${MIN_FLUTTER_LIB_FILES}`,
-      `apps/flutter/android: walked 0 files; floor is ${MIN_FLUTTER_ANDROID_FILES}`,
-      `apps/flutter/ios: walked 0 files; floor is ${MIN_FLUTTER_IOS_FILES}`,
+    assert.deepEqual(treeFloorProblems(diskFiles(root)), [
+      `apps/flutter/lib: walked 0 files; floor is ${MINIMUM_DART_FILES}`,
+      `apps/flutter/android: walked 0 files; floor is ${MINIMUM_ANDROID_FILES}`,
+      `apps/flutter/ios: walked 0 files; floor is ${MINIMUM_IOS_FILES}`,
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });

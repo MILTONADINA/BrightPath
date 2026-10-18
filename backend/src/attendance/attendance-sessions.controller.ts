@@ -35,7 +35,8 @@ import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
  * per class+date). Backs the AttendanceSessionsList directory, the
  * AttendanceSessionDetail page, the CreateSessionDialog and the
  * AttendanceSummaryCards. Split from AttendanceController to stay under the
- * 150-line controller limit. Every handler derives tenant from req.user.sub.
+ * 150-line controller limit. Every handler derives tenant and
+ * actor from req.user via requestTenantId / requestActorId.
  */
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')

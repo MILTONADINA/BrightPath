@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
@@ -406,7 +407,9 @@ describe('AttendanceController', () => {
 
   describe('upsertEntry (lines 68-69)', () => {
     it('should call service.upsertEntry', async () => {
-      const req = { user: { tenant_id: 'tenant-1', sub: 'u1' } } as any;
+      const req = authenticatedRequestFixture({
+        user: { tenant_id: 'tenant-1', sub: 'u1' },
+      });
       mockAttendanceService.upsertEntry = jest
         .fn()
         .mockResolvedValue({ id: 'e1' });
@@ -417,7 +420,9 @@ describe('AttendanceController', () => {
 
   describe('bulkUpsertEntries (lines 78-79)', () => {
     it('should call service.bulkUpsertEntries', async () => {
-      const req = { user: { tenant_id: 'tenant-1', sub: 'u1' } } as any;
+      const req = authenticatedRequestFixture({
+        user: { tenant_id: 'tenant-1', sub: 'u1' },
+      });
       mockAttendanceService.bulkUpsertEntries = jest.fn().mockResolvedValue([]);
       const result = await controller.bulkUpsertEntries([], req);
       expect(result).toBeDefined();

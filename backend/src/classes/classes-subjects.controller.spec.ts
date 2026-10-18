@@ -52,7 +52,7 @@ describe('ClassesSubjectsController', () => {
     expect(result).toBe(rows);
   });
 
-  it('falls back to empty tenant when JWT carries no tenant_id', async () => {
+  it('refuses with 403 when JWT carries no tenant_id', async () => {
     mockClassesService.getSubjects.mockResolvedValue([]);
     const req = { user: { sub: 'user-1' } } as unknown as Request;
     await expect(

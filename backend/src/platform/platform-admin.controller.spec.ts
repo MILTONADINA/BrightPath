@@ -149,7 +149,7 @@ describe('PlatformAdminController', () => {
       );
     });
 
-    it('reviewTransferRequest falls back to empty reviewerId when user.sub missing', async () => {
+    it('reviewTransferRequest refuses with 401 when user.sub missing', async () => {
       const req = { user: undefined } as any;
       await expect(async () =>
         controller.reviewTransferRequest(
@@ -161,7 +161,7 @@ describe('PlatformAdminController', () => {
       expect(platform.reviewTransferRequest).not.toHaveBeenCalled();
     });
 
-    it('reviewTransferRequest falls back to empty reviewerId when user is missing entirely', async () => {
+    it('reviewTransferRequest refuses with 401 when user is missing entirely', async () => {
       const req = {} as any;
       await expect(async () =>
         controller.reviewTransferRequest(

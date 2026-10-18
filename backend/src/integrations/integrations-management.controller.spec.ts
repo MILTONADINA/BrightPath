@@ -57,7 +57,7 @@ describe('IntegrationsManagementController', () => {
       expect(result).toEqual([{ id: 'i1' }]);
     });
 
-    it('falls back to empty tenant when user absent', async () => {
+    it('refuses with 403 when the tenant is absent', async () => {
       prisma.integration_settings.findMany.mockResolvedValue([]);
       await expect(async () =>
         controller.list(authenticatedRequestFixture({})),
@@ -167,10 +167,10 @@ describe('IntegrationsManagementController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — req.user absent on every handler (?. tenant_id ?? '')
+  // Branch coverage — req.user absent on every handler (refused with 403)
   // =========================================================================
-  describe('tenant fallback when req.user is undefined', () => {
-    it('getByProvider falls back to empty tenant', async () => {
+  describe('tenant refusal when req.user is undefined', () => {
+    it('getByProvider refuses with 403 when the tenant is absent', async () => {
       prisma.integration_settings.findFirst.mockResolvedValue(null);
       await expect(async () =>
         controller.getByProvider(
@@ -181,15 +181,19 @@ describe('IntegrationsManagementController', () => {
       expect(prisma.integration_settings.findFirst).not.toHaveBeenCalled();
     });
 
-    it('update falls back to empty tenant (and 404s outside it)', async () => {
+    it('update refuses with 403 when the tenant is absent', async () => {
       prisma.integration_settings.findFirst.mockResolvedValue(null);
       await expect(async () =>
-        controller.update('i1', { is_active: true }, {} as any),
+        controller.update(
+          'i1',
+          { is_active: true },
+          authenticatedRequestFixture({}),
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.integration_settings.findFirst).not.toHaveBeenCalled();
     });
 
-    it('syncGoogleClassroom falls back to empty tenant', async () => {
+    it('syncGoogleClassroom refuses with 403 when the tenant is absent', async () => {
       prisma.integration_settings.findFirst.mockResolvedValue(null);
       prisma.integration_settings.create.mockResolvedValue({});
       await expect(async () =>

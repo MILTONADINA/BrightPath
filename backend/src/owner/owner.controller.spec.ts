@@ -127,7 +127,7 @@ describe('OwnerController', () => {
       expect(result.name).toBe('New Name');
     });
 
-    it('should fall back to empty tenant string when missing', async () => {
+    it('should refuse with 403 when the tenant is missing', async () => {
       getMockOrgService().updateOrganization = jest.fn().mockResolvedValue({});
 
       await expect(async () =>
@@ -774,7 +774,7 @@ describe('OwnerController', () => {
   // for every OwnerSchoolsController method that uses it (closes ~30 binary
   // expression branches in this file).
   // ===========================================================================
-  describe('OwnerSchoolsController — empty tenant fallback (?? "")', () => {
+  describe('OwnerSchoolsController — missing tenant is refused', () => {
     const noTenantReq = { user: {} } as any;
     const noUserReq = {} as any;
 

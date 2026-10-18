@@ -89,6 +89,43 @@ describe('assessment delete precondition (soft-delete read boundary)', () => {
     expect(db.updateMany).toHaveBeenCalledTimes(1);
   });
 
+  it('locks only the live tenant-scoped row and tombstones only live rows', async () => {
+    const db = dbWith(0);
+    const tx = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { id: ASSESSMENT, class_section_id: null, subject_id: null },
+        ]),
+      grades: { count: db.count },
+      assessments: { updateMany: db.updateMany },
+    };
+    const prisma = {
+      $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    };
+
+    await deleteAssessmentWithoutGrades(
+      prisma as never,
+      ASSESSMENT,
+      TENANT,
+      () => new Error('not found'),
+    );
+
+    const lock = tx.$queryRaw.mock.calls[0][0] as {
+      sql: string;
+      values: unknown[];
+    };
+    const sql = lock.sql.replace(/\s+/g, ' ');
+    expect(sql).toContain('tenant_id =');
+    expect(sql).toContain('AND deleted_at IS NULL');
+    expect(sql).toContain('FOR UPDATE');
+    expect(lock.values).toEqual([ASSESSMENT, TENANT]);
+    expect(db.updateMany).toHaveBeenCalledWith({
+      where: { id: ASSESSMENT, tenant_id: TENANT, deleted_at: null },
+      data: { deleted_at: expect.any(Date) },
+    });
+  });
+
   it('fails closed with a 503 naming the migration when deleted_at is not applied', async () => {
     const db = dbWith(0);
     const tx = {

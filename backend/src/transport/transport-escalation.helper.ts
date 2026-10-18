@@ -26,18 +26,27 @@ import { EscalationInput } from './transport-incidents.helper';
 export function findEscalation(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string,
   incidentId: string,
   intentId: string,
 ) {
   return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
     const byIntent = await prisma.transport_incident_escalations.findFirst({
-      where: { tenant_id: tenantId, intent_id: intentId },
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        intent_id: intentId,
+      },
     });
     if (byIntent && byIntent.incident_id !== incidentId) throw intentConflict();
     return (
       byIntent ??
       prisma.transport_incident_escalations.findFirst({
-        where: { tenant_id: tenantId, incident_id: incidentId },
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          incident_id: incidentId,
+        },
       })
     );
   });
@@ -79,6 +88,7 @@ export function escalateIncident(
       const first = await findEscalation(
         prisma,
         ctx.tenantId,
+        access.organizationId,
         incident.id,
         dto.intent_id,
       );
@@ -149,6 +159,7 @@ export function escalateIncident(
         const winner = await findEscalation(
           prisma,
           ctx.tenantId,
+          access.organizationId,
           incident.id,
           dto.intent_id,
         );

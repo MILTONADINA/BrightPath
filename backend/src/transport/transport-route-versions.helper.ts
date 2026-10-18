@@ -27,6 +27,7 @@ import {
 import {
   resolveTransportOrganizationScope,
   transportOrganizationWhere,
+  type TransportOrganizationWhere,
 } from './transport-read-organization-scope.helper';
 import { auditTransport } from './transport-access.helper';
 import {
@@ -228,15 +229,21 @@ export async function listRouteVersions(
   });
 }
 
-/** Latest published version of a route, or null while it is only a draft. */
+/**
+ * Latest published version of a route, or null while it is only a draft.
+ * `school` narrows to the actor's schools where the caller has them; callers
+ * without one (trip create compares the version's school to the vehicle's;
+ * the legacy route assignment is tenant-scoped) pass none.
+ */
 export function latestPublishedVersion(
   db: Db,
   tenantId: string,
   routeId: string,
+  school: TransportOrganizationWhere = {},
 ) {
   return requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
     db.transport_route_versions.findFirst({
-      where: { tenant_id: tenantId, route_id: routeId },
+      where: { tenant_id: tenantId, route_id: routeId, ...school },
       orderBy: { version: 'desc' },
       select: { id: true, version: true, organization_id: true },
     }),

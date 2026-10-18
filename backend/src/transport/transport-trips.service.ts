@@ -154,9 +154,8 @@ export class TransportTripsService extends TransportCustodyOperations {
     assertTripStatusChangeAllowed(existing.status, dto.status);
     // A repointed route/driver must belong to the caller's tenant too, and a
     // trip scheduled on a route version keeps its route (FR-012).
-    if (dto.route_id) {
+    if (dto.route_id)
       await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
-    }
     // Presence, not truthiness: a null that slipped past validation must hit
     // this typed 409, never the database trigger's raw 23514.
     if (dto.route_id !== undefined && dto.route_id !== existing.route_id) {
@@ -165,7 +164,12 @@ export class TransportTripsService extends TransportCustodyOperations {
     if (dto.driver_id)
       await assertDriverInTenant(this.prisma, dto.driver_id, tenantId);
     const changed = await this.prisma.transport_trips.updateMany({
-      where: { id, tenant_id: tenantId, status: existing.status },
+      where: {
+        id,
+        tenant_id: tenantId,
+        vehicle_id: existing.vehicle_id,
+        status: existing.status,
+      },
       data: {
         ...(dto.status !== undefined && { status: dto.status }),
         ...(dto.route_id !== undefined && { route_id: dto.route_id }),

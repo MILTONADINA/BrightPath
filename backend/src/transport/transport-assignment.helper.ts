@@ -21,6 +21,7 @@ import {
 import { resolveTransportOrganizationScope } from './transport-read-organization-scope.helper';
 import {
   auditTransport,
+  loadTripAndVehicle,
   schoolScope,
   scopeCovers,
   withDenialAudit,
@@ -154,19 +155,27 @@ export async function assignLearnerToTrip(
     // A concurrent writer with the same learner/intent won: return its row. A
     // collision on the intent alone (another learner) has no such row - that is
     // a request id reused for a different request.
+    // The winner is read inside the trip's school, derived as the decision does.
     const [winner, claimed] = await requireAppliedSchema(
       ...TRANSPORT_SCHEMA,
-      () =>
-        Promise.all([
+      async () => {
+        const { vehicle } = await loadTripAndVehicle(
+          prisma,
+          ctx.tenantId,
+          input.tripId,
+        );
+        return Promise.all([
           prisma.transport_trip_assignments.findFirst({
             where: {
               tenant_id: ctx.tenantId,
+              organization_id: vehicle.organization_id,
               trip_id: input.tripId,
               student_id: input.studentId,
             },
           }),
           readAssignmentIntent(prisma, ctx.tenantId, input.intentId),
-        ]),
+        ]);
+      },
     );
     const seat = orConflict(winner);
     assertAssignmentIntent(claimed, seat.id, input.consentRef);

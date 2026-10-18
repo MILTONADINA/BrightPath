@@ -492,6 +492,7 @@ describe('TransportTripsService', () => {
       withTenant();
       prisma.transport_trips.findFirst.mockResolvedValue({
         id: 'trip-race-tag',
+        vehicle_id: 'v1',
         status: 'scheduled',
       });
       prisma.transport_trips.updateMany.mockResolvedValueOnce({ count: 0 });
@@ -504,6 +505,7 @@ describe('TransportTripsService', () => {
           where: {
             id: 'trip-race-tag',
             tenant_id: 'tenant-1',
+            vehicle_id: 'v1',
             status: 'scheduled',
           },
         }),

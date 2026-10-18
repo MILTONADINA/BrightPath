@@ -37,7 +37,12 @@ export async function findTransportRouteForActor(
   );
   // FR-011: a draft (never published) route reveals no learner and enrolls no
   // rider, so the roster is only ever attached once a version is published.
-  const published = await latestPublishedVersion(prisma, tenantId, id);
+  const published = await latestPublishedVersion(
+    prisma,
+    tenantId,
+    id,
+    transportOrganizationWhere(scope),
+  );
   const route = await prisma.transport_routes.findFirst({
     where: { id, tenant_id: tenantId, ...transportOrganizationWhere(scope) },
     include: {

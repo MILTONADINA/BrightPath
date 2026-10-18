@@ -1922,6 +1922,16 @@ describe('BPA-TRANSPORT D3', () => {
       replayed: true,
       assignment: { id: 'twin', studentId: uid(1201) },
     });
+    // The winner is read inside the trip's school, not by tenant alone.
+    // (the first lookup is the race winner's: the failed attempt read nothing.)
+    expect(
+      db.transport_trip_assignments.findFirst.mock.calls[0][0].where,
+    ).toEqual({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      trip_id: TRIP,
+      student_id: uid(1201),
+    });
   });
 
   it('re-enters the serializable decision so the losing intent is recorded on the winner seat', async () => {

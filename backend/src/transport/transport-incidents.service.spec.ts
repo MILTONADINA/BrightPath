@@ -465,6 +465,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         db.escalations.push({
           id: 'esc-twin',
           tenant_id: TENANT,
+          organization_id: ORG,
           incident_id: uid(30),
           authority_class: 'school_leadership',
           reason: 'r',
@@ -483,6 +484,14 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       duplicate: true,
       escalation: { id: 'esc-twin' },
     });
+    // Every escalation lookup carries the incident's school, not the tenant alone.
+    for (const [arg] of db.transport_incident_escalations.findFirst.mock
+      .calls) {
+      expect(arg.where).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: ORG,
+      });
+    }
     db.transport_incident_escalations.create.mockRejectedValueOnce(
       new TypeError('bug'),
     );
@@ -662,8 +671,8 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       ),
     ).toEqual(
       expect.arrayContaining([
-        { tenant_id: TENANT, intent_id: uid(91) },
-        { tenant_id: TENANT, incident_id: uid(33) },
+        { tenant_id: TENANT, organization_id: ORG, intent_id: uid(91) },
+        { tenant_id: TENANT, organization_id: ORG, incident_id: uid(33) },
       ]),
     );
   });
@@ -762,6 +771,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         db.escalations.push({
           id: 'esc-twin',
           tenant_id: TENANT,
+          organization_id: ORG,
           incident_id: uid(36),
           authority_class: 'emergency_services',
           reason: 'Bus stuck at the gate',

@@ -107,7 +107,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
       steps[0]?.uses !== "actions/checkout@v4" ||
       steps[1]?.uses !== "pnpm/action-setup@v6" ||
       steps[2]?.uses !== "actions/setup-node@v7" ||
-      String(steps[2]?.with?.['node-version']) !== '24' ||
+      String(steps[2]?.with?.['node-version']) !== '24.21.0' ||
       steps[3]?.run !== "pnpm install --frozen-lockfile" ||
       steps[4]?.run !== "node scripts/scan-edge-unchecked-writes.mjs" ||
       steps[5]?.run !== "node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs" ||

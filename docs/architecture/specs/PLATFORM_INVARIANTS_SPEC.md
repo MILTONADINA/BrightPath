@@ -908,8 +908,7 @@ that the country list mirrors the portal's. Its Playwright case "public pages
 make no claim the draft release profile does not support"
 (apps/marketing/e2e/marketing.spec.ts) applies the closed vocabulary in
 apps/marketing/src/lib/public-claims.ts to every App Router page, including the
-two legal placeholder pages, to the not-found page and to the contact form's
-validation, failure and success text. It reads the title, the visible text,
+two legal placeholder pages and the not-found page. It reads the title, the visible text,
 every DOM text node, every meta content value, JSON-LD, and the alt,
 aria-label, title and placeholder attributes. The gate's floors (26 contract
 and 20 browser tests) and its exact-title check fail when a case is skipped,

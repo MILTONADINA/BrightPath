@@ -39,10 +39,21 @@ export function setupNodeSteps(src) {
     }
     let end = i + 1;
     while (end < lines.length && !(/^\s*-\s/.test(lines[end]) && indentOf(lines[end]) <= dashIndent)) end++;
+    // Only the step's `with:` input reaches setup-node; a `node-version` under `env:` or any
+    // other key does not, so read the inline `with: { ... }` map or the block under `with:`.
     let value = null;
-    for (const l of lines.slice(start, end)) {
-      const v = l.match(/\{\s*node-version:\s*(.*?)\s*\}\s*$/) ?? l.match(/node-version:\s*(.*?)\s*$/);
-      if (v && !l.trim().startsWith('#')) { value = v[1].replace(/^(['"])(.*)\1$/, '$2'); break; }
+    const step = lines.slice(start, end);
+    const w = step.findIndex((l) => /^\s*(-\s+)?with:/.test(l) && !l.trim().startsWith('#'));
+    if (w !== -1) {
+      const inline = step[w].match(/with:\s*\{.*?\bnode-version:\s*([^,}]*?)\s*[,}]/);
+      const withIndent = step[w].match(/^(\s*)(-\s+)?/)[0].length;
+      const block = [];
+      for (const l of step.slice(w + 1)) {
+        if (l.trim() && indentOf(l) <= withIndent) break;
+        block.push(l);
+      }
+      const v = inline ?? block.filter((l) => !l.trim().startsWith('#')).map((l) => l.match(/^\s*node-version:\s*(.*?)\s*$/)).find(Boolean);
+      if (v) value = v[1].replace(/^(['"])(.*)\1$/, '$2');
     }
     out.push({ line: i + 1, value });
   });
@@ -72,6 +83,12 @@ test('fixture: 24.21.0 is accepted (bare, quoted, inline flow map)', () => {
 });
 test('fixture: a setup-node step without node-version is rejected', () => {
   assert.equal(violations('x.yml', '    steps:\n      - uses: actions/setup-node@v7\n      - run: true\n').length, 1);
+});
+test('fixture: a node-version outside the with map does not count', () => {
+  const envOnly = '    steps:\n      - uses: actions/setup-node@v7\n        env:\n          node-version: 24.21.0\n';
+  assert.equal(violations('x.yml', envOnly).length, 1);
+  const envAndFloatingWith = '    steps:\n      - uses: actions/setup-node@v7\n        env: { node-version: 24.21.0 }\n        with:\n          node-version: 24\n';
+  assert.equal(violations('x.yml', envAndFloatingWith).length, 1);
 });
 test('fixture: allow-list is per file and exact value', () => {
   assert.equal(violations('other.yml', step('${{ matrix.node-version }}')).length, 1);

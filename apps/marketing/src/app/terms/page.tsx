@@ -6,6 +6,8 @@ import { Container, Typography } from '@mui/material';
 // docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md.
 
 export const metadata = {
+  // Placeholder until counsel writes the text (LB-08): keep it out of search results.
+  robots: { index: false, follow: false },
   title: 'Terms of Service — BrightPath',
   description: 'The BrightPath terms of service is being prepared and is not yet published.',
 };

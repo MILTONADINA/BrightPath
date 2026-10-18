@@ -1482,11 +1482,130 @@ def scan_trigger_errors(workflow: str) -> list[str]:
     return errors
 
 
+def gitleaks_job_integrity_errors(workflow: str) -> list[str]:
+    """Gitleaks is the compensating secrets control (G-06): its job must stay
+    unconditional, independent, blocking and actually invoke the action."""
+    try:
+        parsed = parse_workflow_yaml(workflow)
+    except (ValueError, json.JSONDecodeError) as error:
+        return [f"invalid YAML: {error}"]
+    jobs = parsed.get("jobs")
+    job = jobs.get("gitleaks") if isinstance(jobs, dict) else None
+    if not isinstance(job, dict):
+        return ["gitleaks job is missing"]
+    errors: list[str] = []
+    for key in ("if", "needs", "continue-on-error", "strategy", "environment"):
+        if key in job:
+            errors.append(f"gitleaks job must not set {key}")
+    if job.get("name") != "Scan for secrets":
+        errors.append("gitleaks job name must be Scan for secrets")
+    steps = job.get("steps")
+    run_steps = [
+        step
+        for step in (steps if isinstance(steps, list) else [])
+        if isinstance(step, dict)
+        and str(step.get("uses", "")).startswith("gitleaks/gitleaks-action@")
+    ]
+    if len(run_steps) != 1:
+        errors.append("gitleaks job must run gitleaks/gitleaks-action exactly once")
+    for step in run_steps:
+        for key in ("if", "continue-on-error"):
+            if key in step:
+                errors.append(f"gitleaks action step must not set {key}")
+    return errors
+
+
+MARKETING_CLAIMS_SPEC = "apps/marketing/e2e/marketing.spec.ts"
+MARKETING_CONTRACT_FLOOR = 26
+MARKETING_E2E_FLOOR = 20
+
+
+def marketing_claims_gate_errors(gates: str, spec: str) -> list[str]:
+    """INV-TRUTH-028: the gate's exact title must name a live Playwright case."""
+    errors: list[str] = []
+    titles = re.findall(r"^\s*MARKETING_PUBLIC_CLAIMS_TITLE='([^']+)'$", gates, re.MULTILINE)
+    if len(titles) != 1:
+        return ["ci-local-gates.sh must define MARKETING_PUBLIC_CLAIMS_TITLE exactly once"]
+    title = titles[0]
+    live = re.findall(r"^\s*test\('" + re.escape(title) + r"',", spec, re.MULTILINE)
+    if len(live) != 1:
+        errors.append(
+            f"{MARKETING_CLAIMS_SPEC} must declare exactly one live test titled {title!r}; "
+            f"found {len(live)}"
+        )
+    if re.search(r"test\.(?:skip|fixme|only)\('" + re.escape(title), spec):
+        errors.append(f"the {title!r} case must not be skipped, fixme'd or focused")
+    for name, floor in (
+        ("MARKETING_CONTRACT_MIN_TESTS", MARKETING_CONTRACT_FLOOR),
+        ("MARKETING_E2E_MIN_TESTS", MARKETING_E2E_FLOOR),
+    ):
+        match = re.search(rf"^\s*{name}=(\d+)$", gates, re.MULTILINE)
+        if not match or int(match.group(1)) < floor:
+            errors.append(f"{name} must be at least {floor}")
+    return errors
+
+
+def check_marketing_claims_gate() -> None:
+    gates = read("scripts/ci-local-gates.sh")
+    spec = read(MARKETING_CLAIMS_SPEC)
+    for error in marketing_claims_gate_errors(gates, spec):
+        failures.append(f"marketing public-claims gate: {error}")
+    title = re.search(r"MARKETING_PUBLIC_CLAIMS_TITLE='([^']+)'", gates)
+    if not title:
+        return
+    quoted = f"test('{title.group(1)}',"
+    for label, (mutated_gates, mutated_spec) in {
+        "renamed case": (gates, spec.replace(quoted, "test('renamed case',", 1)),
+        "skipped case": (gates, spec.replace(quoted, f"test.skip('{title.group(1)}',", 1)),
+        "renamed gate title": (
+            gates.replace(title.group(1), "another title", 1),
+            spec,
+        ),
+        "lowered contract floor": (
+            gates.replace(
+                f"MARKETING_CONTRACT_MIN_TESTS={MARKETING_CONTRACT_FLOOR}",
+                "MARKETING_CONTRACT_MIN_TESTS=1",
+                1,
+            ),
+            spec,
+        ),
+    }.items():
+        if (mutated_gates, mutated_spec) == (gates, spec) or not marketing_claims_gate_errors(
+            mutated_gates, mutated_spec
+        ):
+            failures.append(f"marketing public-claims gate: hostile {label} mutation passed")
+
+
 def check_scan_workflow_triggers() -> None:
     for name in SCAN_WORKFLOWS:
         for error in scan_trigger_errors(read(f".github/workflows/{name}")):
             failures.append(f"{name}: {error}")
     fixture = read(".github/workflows/gitleaks.yml")
+    for error in gitleaks_job_integrity_errors(fixture):
+        failures.append(f"gitleaks.yml: {error}")
+    for label, mutation in {
+        "job if": fixture.replace(
+            "  gitleaks:\n", "  gitleaks:\n    if: github.actor == 'owner'\n", 1
+        ),
+        "job needs": fixture.replace(
+            "  gitleaks:\n", "  gitleaks:\n    needs: optional-setup\n", 1
+        ),
+        "job continue-on-error": fixture.replace(
+            "  gitleaks:\n", "  gitleaks:\n    continue-on-error: true\n", 1
+        ),
+        "step if": fixture.replace(
+            "      - name: Run gitleaks\n",
+            "      - name: Run gitleaks\n        if: github.actor == 'owner'\n",
+            1,
+        ),
+        "step continue-on-error": fixture.replace(
+            "      - name: Run gitleaks\n",
+            "      - name: Run gitleaks\n        continue-on-error: true\n",
+            1,
+        ),
+    }.items():
+        if mutation == fixture or not gitleaks_job_integrity_errors(mutation):
+            failures.append(f"gitleaks.yml: hostile job {label} mutation passed")
     for label, mutation in {
         "pull_request": fixture.replace("  push:\n", "  pull_request:\n  push:\n", 1),
         "schedule": fixture.replace(
@@ -3498,6 +3617,7 @@ def main() -> int:
     check_portal_web_vitals_command()
     check_trigger_contracts()
     check_scan_workflow_triggers()
+    check_marketing_claims_gate()
     check_bundle_workflow()
     check_ci_comprehensive_fail_closed()
     check_zap_workflow()

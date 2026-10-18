@@ -863,8 +863,9 @@ a date, price, geography or provider (`BP-TRUTH-AC-001`, `BP-PLATFORM-AC-001`).
 While no profile is approved, the draft profile in
 `docs/product/release-profiles/` is the ceiling for every such claim. The
 privacy and terms pages are legal texts that MUST be reconciled by the
-qualified legal owner (`OWNER-LEGAL-001`); until that decision they are a named
-exclusion from the mechanical check, which is not an approval of their content.
+qualified legal owner (`OWNER-LEGAL-001`); until that decision they are neutral
+placeholders that MUST be `noindex` and absent from the sitemap. The mechanical
+check reads them, which is not an approval of their content.
 
 **Falsified by:** while no approved profile enables the claim, gate `[21]`
 detects on any checked page or in its metadata: a named payment or
@@ -877,7 +878,14 @@ credit card" or any trial; any of the 54 African states or Western Sahara (the
 portal's country list), or a listed alias or demonym; a listed curriculum or
 examination body (KCSE, WAEC, IGCSE, Cambridge, CBC and others); a response,
 turnaround or uptime promise ("within 24 hours", "24/7", "99.9% uptime", "SLA");
-or a dated teaser ("coming soon", "Q1 2027"). Only review detects a provider,
+a dated teaser ("coming soon", "Q1 2027"); a country or market count
+("across 54 countries", "pan-African"); a certification or compliance claim
+("ISO 27001", "GDPR", "certified", "compliant"); an AI or machine-learning
+feature; an outcome promise ("improves results by 40%", "guaranteed"); an
+offline-capability claim ("works fully offline", "offline-first"); or an adoption
+claim ("trusted by", "500 schools", "testimonials"). Look-alike hyphens, no-break
+spaces, full-width forms and invisible characters are folded before matching.
+Only review detects a provider,
 examination body or country outside that vocabulary, a non-African country, a
 capability or institution type presented as available, a claim inside an image,
 and wording that avoids the vocabulary; `BP-TRUTH-AC-001` governs those at the
@@ -899,11 +907,12 @@ each detected class above is caught, that today's approved copy is not, and
 that the country list mirrors the portal's. Its Playwright case "public pages
 make no claim the draft release profile does not support"
 (apps/marketing/e2e/marketing.spec.ts) applies the closed vocabulary in
-apps/marketing/src/lib/public-claims.ts to every App Router page except the two
-legal pages, and to the not-found page. It reads the title, the visible text,
+apps/marketing/src/lib/public-claims.ts to every App Router page, including the
+two legal placeholder pages, to the not-found page and to the contact form's
+validation, failure and success text. It reads the title, the visible text,
 every DOM text node, every meta content value, JSON-LD, and the alt,
-aria-label, title and placeholder attributes. The gate's floors (19 contract
-and 19 browser tests) and its exact-title check fail when a case is skipped,
+aria-label, title and placeholder attributes. The gate's floors (26 contract
+and 20 browser tests) and its exact-title check fail when a case is skipped,
 renamed or deleted. Wording outside the vocabulary passes this gate.
 
 ---

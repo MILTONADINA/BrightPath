@@ -7,6 +7,7 @@ import {
   findUnsupportedClaims,
   type ClaimClass,
 } from './public-claims';
+import sitemap from '../app/sitemap';
 
 // INV-TRUTH-028: each falsifier class must be detected (positive controls),
 // and today's approved copy must not be (negative controls). These are the
@@ -105,6 +106,21 @@ describe('INV-TRUTH-028 public-claim vocabulary', () => {
     ]);
   });
 
+  it('detects coverage counts, certifications, AI, outcomes, offline and adoption claims', () => {
+    assertDetects('coverage-count', ['Available across 54 countries.', 'Serving 12 countries today.', 'A pan-African platform.']);
+    assertDetects('certification-or-compliance', ['ISO 27001 certified.', 'GDPR compliant hosting.', 'SOC 2 audited.', 'The release must pass an independent security assessment.', 'Penetration tested.']);
+    assertDetects('ai', ['AI-powered insights.', 'Machine learning for every class.', 'Ask our chatbot.']);
+    assertDetects('outcome', ['Improves results by 40%.', '30% faster report cards.', 'Better outcomes for learners.', 'Guaranteed results.']);
+    assertDetects('offline', ['Works fully offline.', 'An offline-first app.', 'No internet needed.', 'Runs without an internet connection.']);
+    assertDetects('adoption', ['Trusted by hundreds of schools.', 'Used by 2,000 teachers.', '500+ schools.', 'Read our testimonials.']);
+  });
+
+  it('sees through look-alike hyphens and invisible characters', () => {
+    assertDetects('provider', ['Pay with M\u2011Pesa.', 'Pay with M\u2013Pesa.', 'Pay with M\u00ADPesa.', 'Pay with M\u200BPesa.']);
+    assertDetects('ai', ['\uFF21\uFF29-powered insights.']);
+    assertDetects('time-promise', ['Replies within\u00A024 hours.', '99.9\uFF05 uptime.']);
+  });
+
   it('accepts the approved early-access copy without a finding', () => {
     for (const approved of [
       'Lighting the path for school management',
@@ -146,11 +162,28 @@ describe('INV-TRUTH-028 public-claim vocabulary', () => {
 describe('INV-TRUTH-028 legal pages (LB-08)', () => {
   // Counsel has not rewritten the privacy and terms text, so the pages must be a
   // neutral placeholder: no legal assertion and nothing the draft profile lacks.
+  it('keeps both placeholders out of the sitemap', () => {
+    const urls = sitemap().map((entry) => entry.url);
+    assert.ok(urls.length > 0);
+    for (const url of urls) assert.doesNotMatch(url, /\/(?:privacy|terms)$/, url);
+  });
+
+  // State-dependent copy that page.goto never renders: the contact form's
+  // success and error text and the route error boundary.
+  for (const file of ['src/app/contact/page.tsx', 'src/app/error.tsx']) {
+    it(`${file} states no unsupported claim`, () => {
+      const source = readFileSync(resolve(process.cwd(), file), 'utf8')
+        .replace(/^'use client';\s*/, '');
+      assert.deepEqual(findUnsupportedClaims(source), [], file);
+    });
+  }
+
   for (const page of ['privacy', 'terms']) {
     it(`${page} page is a placeholder that makes no unsupported claim`, () => {
       const source = readFileSync(resolve(process.cwd(), `src/app/${page}/page.tsx`), 'utf8');
       assert.deepEqual(findUnsupportedClaims(source), [], `${page} page source`);
       assert.match(source, /awaiting review by qualified legal counsel/);
+      assert.match(source, /robots:\s*\{\s*index:\s*false/, `${page} placeholder must be noindex`);
       assert.ok(source.split('\n').length < 80, `${page} page must not carry the old legal body`);
     });
   }

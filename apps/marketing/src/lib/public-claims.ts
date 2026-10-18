@@ -14,6 +14,8 @@
  * detected, and is reviewed against BP-TRUTH-AC-001 instead.
  */
 
+import { CAPABILITY_RULES } from './public-claims-capabilities';
+
 export type ClaimClass =
   | 'provider'
   | 'price'
@@ -21,7 +23,13 @@ export type ClaimClass =
   | 'country'
   | 'curriculum-or-exam-body'
   | 'time-promise'
-  | 'dated-availability';
+  | 'dated-availability'
+  | 'coverage-count'
+  | 'certification-or-compliance'
+  | 'ai'
+  | 'outcome'
+  | 'offline'
+  | 'adoption';
 
 export interface ClaimMatch {
   claimClass: ClaimClass;
@@ -151,6 +159,7 @@ const countryAlternatives = [
 ];
 
 const RULES: ReadonlyArray<{ claimClass: ClaimClass; pattern: RegExp }> = [
+  ...CAPABILITY_RULES,
   {
     claimClass: 'provider',
     pattern: new RegExp(`\\b(?:${PROVIDERS.join('|')})\\b`, 'giu'),
@@ -257,10 +266,23 @@ const RULES: ReadonlyArray<{ claimClass: ClaimClass; pattern: RegExp }> = [
 ];
 
 /**
+ * Fold look-alike characters so a claim cannot hide behind them: compatibility
+ * forms (full-width letters, ligatures), every Unicode hyphen or minus (U+2011
+ * in "M\u2011Pesa") and invisible characters (soft hyphen, zero-width).
+ */
+export function normalizeForClaims(text: string): string {
+  return text
+    .normalize('NFKC')
+    .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+}
+
+/**
  * Every unsupported public claim in `text`, once per class and matched text.
  * An empty result means only that nothing in the closed vocabulary matched.
  */
-export function findUnsupportedClaims(text: string): ClaimMatch[] {
+export function findUnsupportedClaims(rawText: string): ClaimMatch[] {
+  const text = normalizeForClaims(rawText);
   const seen = new Set<string>();
   const found: ClaimMatch[] = [];
   for (const { claimClass, pattern } of RULES) {

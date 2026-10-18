@@ -1109,8 +1109,8 @@ else
   # INV-TRUTH-028: the floors count the public-claims vocabulary controls and
   # the Playwright public-claims case, and the title check fails the gate when
   # that case is skipped, renamed or deleted.
-  MARKETING_CONTRACT_MIN_TESTS=19
-  MARKETING_E2E_MIN_TESTS=19
+  MARKETING_CONTRACT_MIN_TESTS=26
+  MARKETING_E2E_MIN_TESTS=20
   MARKETING_PUBLIC_CLAIMS_TITLE='public pages make no claim the draft release profile does not support'
   MARKETING_TEST_OUT=$(env \
     CI=true \

@@ -416,6 +416,49 @@ test.describe('Marketing Site — E2E', () => {
     }
   });
 
+  // INV-TRUTH-028: page.goto renders only the initial state, so the contact
+  // form's validation, failure and success text is rendered and read here.
+  test('contact form state text makes no claim the draft release profile does not support', async ({ page }) => {
+    const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL);
+    let attempts = 0;
+    await page.route(`${apiBaseUrl}/contact`, async (route) => {
+      attempts += 1;
+      if (attempts === 1) {
+        await route.abort('connectionreset');
+        return;
+      }
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
+      });
+    });
+    await page.goto('/contact');
+    await page.waitForLoadState('networkidle');
+    const scan = async (state: string) => {
+      for (const [surface, text] of await publicCopy(page)) {
+        const claims = findUnsupportedClaims(text).map(
+          ({ claimClass, match }) => `${claimClass}: ${match}`,
+        );
+        expect.soft(claims, `contact ${state} ${surface}`).toEqual([]);
+      }
+    };
+    await page.locator('form').evaluate((form) => {
+      form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+    });
+    await expect(page.getByText('Please enter a valid email address.')).toBeVisible();
+    await scan('validation');
+    await page.locator('input[name="name"]').fill('State Test');
+    await page.locator('input[name="email"]').fill('state@example.test');
+    await page.locator('textarea[name="message"]').fill('Please read every state of this form.');
+    await page.getByRole('button', { name: 'Send Message' }).click();
+    await expect(page.getByText(/Something went wrong/)).toBeVisible();
+    await scan('failure');
+    await page.getByRole('button', { name: 'Send Message' }).click();
+    await expect(page.getByText(/Thank you!/)).toBeVisible();
+    await scan('success');
+  });
+
   test('header navigation works', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');

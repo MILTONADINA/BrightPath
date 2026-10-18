@@ -1545,6 +1545,11 @@ def gitleaks_job_integrity_errors(workflow: str) -> list[str]:
         for key in ("if", "continue-on-error"):
             if key in step:
                 errors.append(f"gitleaks action step must not set {key}")
+    for step in steps if isinstance(steps, list) else []:
+        uses = str(step.get("uses", "")) if isinstance(step, dict) else ""
+        if not uses.startswith(("actions/checkout@", "gitleaks/gitleaks-action@")):
+            errors.append("gitleaks job must contain only checkout and the gitleaks action")
+            break
     return errors
 
 
@@ -1636,9 +1641,62 @@ def check_scan_workflow_triggers() -> None:
             "      - name: Run gitleaks\n        continue-on-error: true\n",
             1,
         ),
+        "job strategy": fixture.replace(
+            "  gitleaks:\n",
+            "  gitleaks:\n    strategy:\n      matrix:\n        os: [ubuntu-latest]\n",
+            1,
+        ),
+        "job environment": fixture.replace(
+            "  gitleaks:\n", "  gitleaks:\n    environment: production\n", 1
+        ),
+        "renamed job (duplicate-gitleaks)": fixture.replace(
+            "  gitleaks:\n", "  duplicate-gitleaks:\n", 1
+        ),
+        "dynamic job name": fixture.replace(
+            "    name: Scan for secrets\n", "    name: ${{ github.event_name }}\n", 1
+        ),
+        "folded job name": fixture.replace(
+            "    name: Scan for secrets\n", "    name: >\n      Scan for secrets\n", 1
+        ),
+        "flow-style job": (
+            "name: hostile\n"
+            "on: {pull_request: null}\n"
+            'jobs: {"gitleaks": {name: "Scan for secrets", runs-on: ubuntu-latest, '
+            'if: false, steps: [{uses: "gitleaks/gitleaks-action@v2", '
+            "continue-on-error: true}]}}\n"
+        ),
+        "duplicated action step": fixture.replace(
+            "      - name: Run gitleaks\n",
+            "      - uses: gitleaks/gitleaks-action@v2\n      - name: Run gitleaks\n",
+            1,
+        ),
+        "action step removed": fixture.replace(
+            "        uses: gitleaks/gitleaks-action@v2\n", "        run: echo skipped\n", 1
+        ),
+        "injected shell step": fixture.replace(
+            "      - name: Run gitleaks\n",
+            "      - name: Hostile\n        run: echo ignored\n      - name: Run gitleaks\n",
+            1,
+        ),
     }.items():
         if mutation == fixture or not gitleaks_job_integrity_errors(mutation):
             failures.append(f"gitleaks.yml: hostile job {label} mutation passed")
+    # Syntax that must still be understood as the same unconditional job.
+    for label, benign in {
+        "quoted job key": fixture.replace("  gitleaks:\n", '  \"gitleaks\":\n', 1),
+        "commented job name": fixture.replace(
+            "    name: Scan for secrets\n",
+            "    name: Scan for secrets # display-name comment\n",
+            1,
+        ),
+    }.items():
+        if benign == fixture or gitleaks_job_integrity_errors(benign):
+            failures.append(f"gitleaks.yml: benign {label} was rejected or not applied")
+    duplicate = fixture.replace("  gitleaks:\n", "  duplicate-gitleaks:\n", 1)
+    if not global_job_name_errors(
+        {".github/workflows/a.yml": fixture, ".github/workflows/b.yml": duplicate}
+    ):
+        failures.append("gitleaks.yml: duplicate global job-name mutation passed")
     scan_fixtures = {
         name: read(f".github/workflows/{name}") for name in SCAN_PR_TRIGGER_EXCEPTIONS
     }

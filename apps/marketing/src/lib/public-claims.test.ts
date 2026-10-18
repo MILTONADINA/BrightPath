@@ -178,6 +178,16 @@ describe('INV-TRUTH-028 legal pages (LB-08)', () => {
     });
   }
 
+  // LB-08 interim Option A / BP-LEAD-CAPTURE-001: the contact form is removed
+  // from the release build, so the marketing app has no outbound request.
+  it('contact page is static: no form, fetch or API base', () => {
+    const source = readFileSync(resolve(process.cwd(), 'src/app/contact/page.tsx'), 'utf8');
+    assert.doesNotMatch(source, /'use client'/);
+    assert.doesNotMatch(source, /\bfetch\s*\(/);
+    assert.doesNotMatch(source, /API_BASE_URL/);
+    assert.doesNotMatch(source, /component=["']form["']|<form[\s>]|<TextField\b/);
+  });
+
   for (const page of ['privacy', 'terms']) {
     it(`${page} page is a placeholder that makes no unsupported claim`, () => {
       const source = readFileSync(resolve(process.cwd(), `src/app/${page}/page.tsx`), 'utf8');

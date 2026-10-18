@@ -561,8 +561,8 @@ class TransportApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> transportControllerFindAllVehicles({
-    JsonObject? page,
-    JsonObject? limit,
+    num? page = 1,
+    num? limit = 100,
     String? status,
     String? search,
     bool? serviceDue,
@@ -588,16 +588,12 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (page != null)
-        r'page': encodeQueryParameter(
-          _serializers,
-          page,
-          const FullType(JsonObject),
-        ),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(JsonObject),
+          const FullType(num),
         ),
       if (status != null)
         r'status': encodeQueryParameter(
@@ -1178,8 +1174,8 @@ class TransportApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> transportDriversControllerFindAllDrivers({
-    JsonObject? page,
-    JsonObject? limit,
+    num? page = 1,
+    num? limit = 50,
     String? status,
     String? search,
     CancelToken? cancelToken,
@@ -1204,16 +1200,12 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (page != null)
-        r'page': encodeQueryParameter(
-          _serializers,
-          page,
-          const FullType(JsonObject),
-        ),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(JsonObject),
+          const FullType(num),
         ),
       if (status != null)
         r'status': encodeQueryParameter(

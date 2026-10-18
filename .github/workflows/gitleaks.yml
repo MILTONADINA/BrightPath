@@ -41,6 +41,8 @@ jobs:
           # on the local bp-local runner it lives on the VM disk
           # (/var/lib/bp-runner), so the upload crashed AFTER "no leaks found"
           # (run 39110722863). Findings still fail the job and print in the log.
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+          # Disabled ONLY when BP_LINUX_RUNNER routes the job to the local
+          # runner; GitHub-hosted runs keep the SARIF artifact.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: ${{ vars.BP_LINUX_RUNNER && 'false' || 'true' }}
           # GITLEAKS_LICENSE only required for GitHub Organizations; this repo is
           # under a personal account, where the action is free.

@@ -68,6 +68,15 @@ test('a removed index is forward drift', () => {
   assert.ok(found.some((k) => k.startsWith('missing_index public.kids @@index')), found.join('\n'));
 });
 
+test('an index access method change (Gin vs btree) is forward drift', () => {
+  const idx = '  @@index([tenant_id], map: "idx_kids_tenant")\n';
+  const gin = mutate(idx, '  @@index([tenant_id], map: "idx_kids_tenant", type: Gin)\n');
+  const toBtree = kinds(gin, BASE);
+  assert.ok(toBtree.some((k) => k.startsWith('missing_index public.kids @@index')), toBtree.join('\n'));
+  assert.deepEqual(diff(gin, gin).forward, []);
+  assert.deepEqual(diff(BASE, mutate(idx, '  @@index([tenant_id], map: "idx_kids_tenant", type: BTree)\n')).forward, []);
+});
+
 test('a removed enum value is forward drift', () => {
   assert.ok(kinds(BASE, mutate('  open\n  closed\n', '  open\n')).includes('enum_mismatch Status'));
 });

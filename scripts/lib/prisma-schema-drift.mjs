@@ -136,9 +136,13 @@ function facts(side) {
     }
     for (const i of m.idx) {
       if (/^@@(map|schema|ignore)/.test(i)) continue;
-      // drop sort/ops/type args so only the column list identifies the index
-      const k = stripMap(i).replace(/\(\s*\[([^\]]*)\].*\)/, (_, cols) =>
-        `([${cols.replace(/\(([^)]*)\)/g, '').replace(/\s/g, '')}])`);
+      // drop sort/ops args; keep the column list and the access method (type: Gin etc.,
+      // BTree is the default and is omitted by Prisma) so a btree-for-gin swap is drift
+      const k = stripMap(i).replace(/\(\s*\[([^\]]*)\](.*)\)/, (_, cols, rest) => {
+        const am = rest.match(/type:\s*(\w+)/)?.[1];
+        const type = am && am.toLowerCase() !== 'btree' ? `, type: ${am}` : '';
+        return `([${cols.replace(/\(([^)]*)\)/g, '').replace(/\s/g, '')}]${type})`;
+      });
       out.idx.add(`${t} ${k}`);
     }
   }

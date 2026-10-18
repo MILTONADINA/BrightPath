@@ -300,7 +300,8 @@ the replayed database that schema.prisma lacks are NOT checked (reverse drift is
 
 **Falsified by:** A fresh local Supabase start whose migration or seed replay errors;
 or a table, column, enum, foreign key, or index in `backend/prisma/schema.prisma`
-absent from the replayed database and not listed in the known-divergence file; or the
+absent from the replayed database (an index counts as absent when its columns match but
+its access method, e.g. `type: Gin`, differs) and not listed in the known-divergence file; or the
 check passing after a table is dropped from the replayed database.
 
 **Why:** A local E2E run on 2026-10-17 could not build the database from the repo: the

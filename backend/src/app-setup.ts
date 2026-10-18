@@ -173,7 +173,11 @@ function maybeSetupSwagger(
     .setDescription(
       'Multi-surface school management platform API. ' +
         'Serves web portal (React/MUI), native apps (Flutter), and PWA. ' +
-        'All business data access goes through this API — no direct database calls from clients.',
+        'All business data access goes through this API — no direct database calls from clients. ' +
+        'A tenant without an active subscription is denied business operations with HTTP 402 ' +
+        'and error.code "SUBSCRIPTION.INACTIVE" (SubscriptionGuard); other 402s carry their own ' +
+        'domain code (e.g. "PAYMENT.INSUFFICIENT_FUNDS"). Operations marked ' +
+        '`x-subscription-guard-exempt` never return the subscription 402.',
     )
     .setVersion('1.0')
     .addBearerAuth(

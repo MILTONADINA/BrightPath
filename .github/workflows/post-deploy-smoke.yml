@@ -22,7 +22,7 @@ permissions:
 jobs:
   smoke:
     name: Verify deployed portal
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 5
     env:
       # Keep dispatch input out of the shell program: repository writers may

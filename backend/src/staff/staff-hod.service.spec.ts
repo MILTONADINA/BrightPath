@@ -331,22 +331,35 @@ describe('StaffHodService', () => {
     expect(mockPrisma.staff.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          AND: [
-            {
-              OR: [
-                { organization_id: { in: ['school-a'] } },
-                { organization_id: null },
-              ],
-            },
-          ],
+          AND: [{ organization_id: { in: ['school-a'] } }],
         }),
       }),
     );
     expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
-          AND: expect.any(Array),
-        }),
+        // `organizations` has no organization_id column; the school is the row.
+        where: { tenant_id: 't-1', id: { in: ['school-a'] } },
+      }),
+    );
+  });
+
+  it('does not narrow the institution lookup for a tenant-wide caller', async () => {
+    mockPrisma.organizations.findFirst.mockResolvedValue(null);
+    await service.institutionLevel('t-1', tenantWideScope);
+    expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenant_id: 't-1' } }),
+    );
+  });
+
+  it('matches no school for an empty school scope', async () => {
+    mockPrisma.organizations.findFirst.mockResolvedValue(null);
+    await service.institutionLevel('t-1', {
+      tenantWide: false,
+      organizationIds: [],
+    });
+    expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: 't-1', id: { in: [] } },
       }),
     );
   });

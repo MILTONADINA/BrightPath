@@ -8,7 +8,7 @@ import {
 } from './students-list-select';
 import {
   type ActorOrganizationScope,
-  organizationRecordScopeWhere,
+  requiredOrganizationRecordScopeWhere,
 } from '../common/organization-scope.helper';
 
 export interface StudentsListFilters {
@@ -44,7 +44,7 @@ export async function listStudentsPage(
   const where: Prisma.studentsWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
-    ...organizationRecordScopeWhere(organizationScope),
+    ...requiredOrganizationRecordScopeWhere(organizationScope),
   };
   if (search) {
     where.OR = [

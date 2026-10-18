@@ -6367,8 +6367,13 @@ in `@brightpath/shared/api`, the portal backend client, the in-memory web
 session store, auth state, the browser Supabase client and the same-origin API
 rewrite
 
-**Normative:** When the portal's web-session mode is selected (only the exact
-build value `VITE_ENABLE_BFF_WEB_SESSION=true`), every backend request MUST use
+**Normative:** A production portal build (`import.meta.env.PROD`) MUST select
+web-session mode unconditionally, whatever `VITE_ENABLE_BFF_WEB_SESSION` holds or
+omits, so the legacy browser-persisted provider session (`persistSession: true`)
+is unreachable in a production bundle; outside production, which keeps the legacy
+path only until it is deleted, only the exact build value
+`VITE_ENABLE_BFF_WEB_SESSION=true` selects it. When the portal's web-session
+mode is selected, every backend request MUST use
 the same-origin `/api` path with the browser-managed HttpOnly cookie, MUST NOT
 carry an `Authorization` header even when a caller supplies one, and every
 unsafe method MUST carry the in-memory session-bound CSRF value. Every
@@ -6426,9 +6431,12 @@ attempted request, and the backend's `WEB_SESSION_CEREMONY_UNAVAILABLE`
 refusal MUST surface as one typed error with fixed copy. Every outcome the
 person sees MUST be fixed copy that names no token, account or provider, and a
 refused link MUST read the same whatever made it unusable. With the mode
-unselected the legacy transport is unchanged.
+unselected outside production the legacy transport is unchanged.
 
-**Falsified by:** a web-session request carrying `Authorization` or an unsafe
+**Falsified by:** a production build that, with the flag absent, `false` or
+misspelled, creates the portal Supabase client with `persistSession: true`,
+`autoRefreshToken: true` or without `detectSessionInUrl: false`; a web-session
+request carrying `Authorization` or an unsafe
 request without `X-BP-CSRF`; a base URL that is absolute or cross-origin; a
 sign-in from the `/auth` screen that calls the browser provider client or never
 reaches the login route (as `loginWithUsernameOrEmail` did until this clause was
@@ -6464,6 +6472,9 @@ token into state, and an offline sign-out able to leave a shared device signed
 in behind an HttpOnly cookie that JavaScript cannot clear.
 
 **Enforced by:** `apps/portal/src/tests/lib/auth/web-session/web-session-transport.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-production-fail-closed.test.ts`
+(production fails closed to the BFF transport with the flag absent, false, empty or
+misspelled),
 `apps/portal/src/tests/lib/auth/web-session/web-session-store.test.ts`,
 `apps/portal/src/tests/lib/auth/web-session/web-session-supabase-guard.test.ts`,
 `apps/portal/src/tests/lib/auth/web-session/web-session-backend-client.test.ts`,

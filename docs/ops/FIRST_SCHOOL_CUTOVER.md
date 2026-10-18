@@ -333,9 +333,10 @@ backend uses (`STORAGE_BUCKET`).
 3. Portal: build from the **same commit**. Record its deployment id. Which
    mechanism deploys the portal (Git integration or the manual
    `deploy-production.yml` dispatch with the commit as `version`) comes from the
-   4.2 inventory. The portal build carries `VITE_ENABLE_BFF_WEB_SESSION=true`
-   only together with the backend's `BFF_WEB_SESSION_ENABLED=true` (otherwise
-   sign-in reports unavailable and, by design, never falls back).
+   4.2 inventory. A production portal build always uses the BFF web session
+   (INV-SEC-028), with or without `VITE_ENABLE_BFF_WEB_SESSION`; it signs in
+   only once the backend's `BFF_WEB_SESSION_ENABLED=true` (otherwise sign-in
+   reports unavailable and, by design, never falls back).
 4. Domain: the portal's `/api/:path*` rewrite must precede the SPA fallback and
    point at the exact approved backend origin (ADR-002, ADR-005). The two
    divergent portal configurations (`vercel.json`, `apps/portal/vercel.json`) are

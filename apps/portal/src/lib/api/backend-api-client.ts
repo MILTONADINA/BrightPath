@@ -1,9 +1,9 @@
 /**
  * Backend API Client
  *
- * Legacy mode (default): Supabase JWT Bearer tokens, the documented ADR-005
- * non-conformance. Web-session mode (INV-SEC-028, VITE_ENABLE_BFF_WEB_SESSION
- * exactly `true`): the same-origin `/api/v1` path, the HttpOnly session cookie
+ * Legacy mode (non-production dev/test only): Supabase JWT Bearer tokens, the
+ * documented ADR-005 non-conformance. Web-session mode (INV-SEC-028; always in a
+ * production build, otherwise VITE_ENABLE_BFF_WEB_SESSION exactly `true`): the same-origin `/api/v1` path, the HttpOnly session cookie
  * and the in-memory session-bound CSRF header; no Authorization header and no
  * provider token ever exist in the browser.
  */

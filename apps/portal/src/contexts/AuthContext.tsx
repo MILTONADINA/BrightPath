@@ -13,7 +13,8 @@
  * 7. Profile + roles are set in React state, isLoading becomes false
  * 8. ProtectedRoute renders the dashboard
  *
- * Web-session mode (INV-SEC-028, VITE_ENABLE_BFF_WEB_SESSION=true): steps 2-3
+ * Web-session mode (INV-SEC-028; always in a production build, otherwise
+ * VITE_ENABLE_BFF_WEB_SESSION=true): steps 2-3
  * and 6 go through /api/v1/auth/web-session/* with the HttpOnly cookie, and no
  * Supabase session or provider token ever exists in the browser.
  */

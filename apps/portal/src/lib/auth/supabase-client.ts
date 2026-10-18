@@ -14,7 +14,8 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // INV-SEC-028: in web-session mode the portal holds no provider session at
 // all. The legacy persisted session below is the documented ADR-005
-// non-conformance and remains only while web-session mode is disabled.
+// non-conformance: production builds never reach it (isBffWebSessionMode() is
+// always true there) and it remains only for non-production dev/test.
 const webSessionMode = isBffWebSessionMode();
 
 if (!supabaseUrl || !supabasePublishableKey) {

@@ -207,7 +207,12 @@ because this release claims no outcome.
   every other module is absent and its deep links are denied by the server
   (census LB-12).
 - **Session.** ADR-005 BFF cookie only; no provider token in browser
-  JavaScript. The transitional browser Supabase session is a release blocker.
+  JavaScript. A production portal build selects the BFF web session
+  unconditionally (`import.meta.env.PROD`), so a build that omits
+  `VITE_ENABLE_BFF_WEB_SESSION` cannot ship the legacy browser-persisted
+  provider session (INV-SEC-028; proof:
+  `apps/portal/src/tests/lib/auth/web-session/web-session-production-fail-closed.test.ts`).
+  The legacy path remains only for non-production dev/test until it is deleted.
 - **MFA guard.** `MfaPolicyGuard` denies tenants with `require_mfa` unless a BFF
   MFA path exists. The tenant's setting follows
   [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md): either the BFF

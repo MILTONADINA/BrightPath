@@ -8845,6 +8845,50 @@ two-axis review instructions tested in `scripts/masterpiece/test_loop_learning.p
 truth of the reachability evidence requires semantic review under
 `docs/architecture/MASTERPIECE_WORKFLOW.md`.
 
+### INV-VERIFY-062 — Every repository script test MUST be executed by a registered gate
+
+**Applies to:** every `scripts/**/*.test.mjs` file (excluding `node_modules`) and the
+gates that execute them
+
+**Normative:** A script test that no gate executes proves nothing and rots unseen.
+Every `scripts/**/*.test.mjs` file MUST be executed by a registered gate: a
+`run_proof scripts/<file> <floor>` line in a workflow, a
+`node_test_floor '<label>' scripts/<file> <floor>` line in
+`scripts/ci-local-gates.sh`, or an explicit `node --test` command there or in a
+workflow. A mention in a comment, an `echo`, a `paths:` trigger or a text assertion
+in another test is not execution. A registration MUST name a file that exists. A
+floor MUST equal the file's real passing test count, so deleting a test cannot pass
+under a looser floor. The only files exempt are those listed in the guard's
+`UNREGISTERED_DEBT`, which may shrink and never grow; a listed file that gains a
+registration or disappears MUST be removed from it.
+
+**Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a registration
+naming a file that does not exist; a registered floor below the file's real test
+count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
+
+**Why:** Five script tests ran nowhere, and one of them had been failing against
+`docs/OWNER_PENDING_MIGRATIONS.md` without anyone seeing it.
+
+**Enforced by:** `scripts/script-tests-registered.test.mjs` (orphan and stale-entry
+fixtures, workflow-guard-tests), and the former orphans it now registers with
+exact floors in `.github/workflows/workflow-guard-tests.yml`:
+`scripts/branch-governance-maintenance.test.mjs`,
+`scripts/check-governance-bootstrap-source.test.mjs`,
+`scripts/check-portal-coverage-surface.test.mjs`,
+`scripts/verify-vercel-deployment.test.mjs`,
+`scripts/owner-pending-migrations-runbook.test.mjs`, plus the graph-executed
+`scripts/masterpiece/dashboard/server.test.mjs`,
+`scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs` and
+`scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs`, which run without an
+installed workspace.
+
+**Limits:** The guard enforces floor equality for itself and positivity for the other
+registered floors; each other file's exact count is held by its own registration.
+`UNREGISTERED_DEBT` names two graph-executed tests that need the installed workspace
+or Chromium: `scripts/masterpiece/dashboard/browser.test.mjs` (Playwright Chromium) and
+`scripts/masterpiece/vitest-proof-reporter.test.mjs` (11 of its 49 tests need the
+installed Vitest workspace).
+
 ### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)
 
 **Applies to:** `supabase/migrations/`, `supabase/seed.sql`, `backend/prisma/schema.prisma`,

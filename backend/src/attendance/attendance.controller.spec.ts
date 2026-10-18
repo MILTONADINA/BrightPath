@@ -6,6 +6,7 @@ import { validate as classValidate } from 'class-validator';
 import {
   AttendanceTrendsQueryDto,
   AttendanceStudentRecordsQueryDto,
+  AttendanceRecordsQueryDto,
 } from './dto';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceWriteController } from './attendance-write.controller';
@@ -216,18 +217,22 @@ describe('AttendanceController', () => {
   describe('actor refusal (401, not a TypeError/500)', () => {
     it('findAllRecords refuses a request with no user', () => {
       mockAttendanceService.findAllRecords = jest.fn();
-      const noUser = { ...req, user: undefined } as any;
+      const noUser = authenticatedRequestFixture({});
       expect(() =>
-        controller.findAllRecords(noUser, {} as any, {} as any),
+        controller.findAllRecords(noUser, new AttendanceRecordsQueryDto()),
       ).toThrow(UnauthorizedException);
       expect(mockAttendanceService.findAllRecords).not.toHaveBeenCalled();
     });
 
     it('findStudentRecords refuses a request with no user', () => {
       mockAttendanceService.findStudentRecords = jest.fn();
-      const noUser = { ...req, user: undefined } as any;
+      const noUser = authenticatedRequestFixture({});
       expect(() =>
-        controller.findStudentRecords(noUser, 's1', {} as any),
+        controller.findStudentRecords(
+          noUser,
+          's1',
+          new AttendanceStudentRecordsQueryDto(),
+        ),
       ).toThrow(UnauthorizedException);
       expect(mockAttendanceService.findStudentRecords).not.toHaveBeenCalled();
     });

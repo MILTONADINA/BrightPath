@@ -14,6 +14,7 @@ import 'package:brightpath_api/src/model/bulk_grade_entry_dto.dart';
 import 'package:brightpath_api/src/model/calculate_gpa_dto.dart';
 import 'package:brightpath_api/src/model/create_grade_dto.dart';
 import 'package:brightpath_api/src/model/grade_scale_band_dto.dart';
+import 'package:brightpath_api/src/model/grades_controller_get_student_detailed200_response.dart';
 import 'package:brightpath_api/src/model/grades_create_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/grades_update_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/publish_assessments_dto.dart';
@@ -840,9 +841,10 @@ class GradesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [GradesControllerGetStudentDetailed200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> gradesControllerGetStudentDetailed({
+  Future<Response<GradesControllerGetStudentDetailed200Response>>
+  gradesControllerGetStudentDetailed({
     required String studentId,
     JsonObject? limit,
     JsonObject? page,
@@ -913,7 +915,38 @@ class GradesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    GradesControllerGetStudentDetailed200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                GradesControllerGetStudentDetailed200Response,
+              ),
+            ) as GradesControllerGetStudentDetailed200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<GradesControllerGetStudentDetailed200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Delete a grade entry

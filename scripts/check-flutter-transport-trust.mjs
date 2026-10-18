@@ -8,6 +8,7 @@
  * utilities may remain inert for future design work.
  */
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   lstatSync,
@@ -93,8 +94,28 @@ function matches(pathname, source, rules, problems) {
   }
 }
 
-function walk(directory, output = []) {
-  const absolute = path.join(REPOSITORY_ROOT, directory);
+/**
+ * Gate steps write git-ignored, tool-generated symlinks into the tree (Flutter
+ * `ios/Flutter/ephemeral/Packages/.packages/*` point into the pub cache). They
+ * are not source, are never followed, and cannot be a committed trust path, so
+ * they do not trip the refusal. A symbolic link git does NOT ignore is still
+ * refused, and an unanswerable ignore query fails closed.
+ */
+function isGitIgnored(relative, root) {
+  const result = spawnSync(
+    "git",
+    ["-C", root, "check-ignore", "-q", "--", relative],
+    { stdio: "ignore" },
+  );
+  if (result.status === 0) return true;
+  if (result.status === 1) return false;
+  throw new Error(
+    `transport-trust scan cannot determine whether symbolic link is ignored: ${relative}`,
+  );
+}
+
+export function walk(directory, output = [], root = REPOSITORY_ROOT) {
+  const absolute = path.join(root, directory);
   if (!existsSync(absolute)) return output;
   for (const entry of readdirSync(absolute, { withFileTypes: true })) {
     if (
@@ -104,11 +125,12 @@ function walk(directory, output = []) {
       continue;
     }
     const relative = path.posix.join(directory, entry.name);
-    const candidate = path.join(REPOSITORY_ROOT, relative);
+    const candidate = path.join(root, relative);
     if (entry.isSymbolicLink() || lstatSync(candidate).isSymbolicLink()) {
+      if (isGitIgnored(relative, root)) continue;
       throw new Error(`transport-trust scan refuses symbolic link: ${relative}`);
     }
-    if (entry.isDirectory()) walk(relative, output);
+    if (entry.isDirectory()) walk(relative, output, root);
     else if (entry.isFile()) output.push(relative);
   }
   return output;

@@ -15,7 +15,7 @@ Deliberately conservative — it over-approximates reachability (a file pulled i
 by any reachable importer counts) so a real file is never dropped from the audit
 just because the resolver was imperfect.
 """
-import json, os, re, sys
+import json, os, re, subprocess, sys
 
 # Resolve from this script, not the caller's cwd or one developer's checkout.
 # Every worktree therefore reads and writes its own audit denominator.
@@ -71,11 +71,42 @@ def resolve_dart(spec, importer):
     return base if os.path.isfile(os.path.join(ROOT, base)) else None
 
 
-def walk(entries):
+def source_inventory():
+    """Paths git treats as source: tracked or untracked-but-not-ignored.
+
+    Gate steps (Flutter build_runner, Xcode package resolution) write ignored
+    generated files such as `*.g.dart` into the tree mid-run. Counting them made
+    the denominator depend on whether a prior step had run, so the manifest
+    could never match both a clean checkout and a post-build tree. Ignored
+    files are not source and are never audited. Returns None only for a tree
+    with no git metadata at all; a repository whose git state cannot be read
+    fails closed instead of silently widening the denominator.
+    """
+    if not os.path.exists(os.path.join(ROOT, ".git")):
+        return None
+    result = subprocess.run(
+        ["git", "-C", ROOT, "ls-files", "-z", "--cached", "--others",
+         "--exclude-standard"],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            "cannot read the git source inventory: "
+            + result.stderr.decode("utf-8", "replace").strip()
+        )
+    return {
+        path.decode("utf-8", "surrogateescape")
+        for path in result.stdout.split(b"\0") if path
+    }
+
+
+def walk(entries, inventory=None):
     seen, stack = set(), list(entries)
     while stack:
         cur = stack.pop()
         if cur in seen:
+            continue
+        if inventory is not None and cur not in inventory:
             continue
         full = os.path.join(ROOT, cur)
         if not os.path.isfile(full):
@@ -127,7 +158,7 @@ def production_entries():
 
 def compute_reachable():
     entries = production_entries()
-    reach = walk(entries)
+    reach = walk(entries, source_inventory())
     if len(reach) < MIN_REACHABLE_FILES:
         raise RuntimeError(
             f"reachable source corpus shrank to {len(reach)} files "

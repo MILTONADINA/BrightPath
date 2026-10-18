@@ -24658,7 +24658,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentGradesDetailedResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -75686,6 +75715,337 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "StudentGradeSubjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "name",
+          "code",
+          "is_active",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "StudentGradeTermDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "is_current": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "academic_year_id",
+          "name",
+          "number",
+          "start_date",
+          "end_date",
+          "is_current",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "StudentGradeAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal(5,2) serialized as a JSON string."
+          },
+          "max_marks": {
+            "type": "number"
+          },
+          "due_date": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "workflow_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "terms": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StudentGradeTermDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "name",
+          "type",
+          "max_marks",
+          "is_published",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "StudentGradeDetailedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "marks_obtained": {
+            "type": "string",
+            "description": "Decimal(6,2) serialized as a JSON string."
+          },
+          "max_marks": {
+            "type": "number"
+          },
+          "percentage": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal(5,2) serialized as a JSON string."
+          },
+          "letter_grade": {
+            "type": "string",
+            "nullable": true
+          },
+          "points": {
+            "type": "number",
+            "nullable": true
+          },
+          "remarks": {
+            "type": "string",
+            "nullable": true
+          },
+          "entered_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verified_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "verified_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subjects": {
+            "$ref": "#/components/schemas/StudentGradeSubjectDto"
+          },
+          "assessments": {
+            "$ref": "#/components/schemas/StudentGradeAssessmentDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "subject_id",
+          "assessment_id",
+          "class_section_id",
+          "term_id",
+          "marks_obtained",
+          "max_marks",
+          "entered_by",
+          "entered_at",
+          "created_at",
+          "updated_at",
+          "subjects",
+          "assessments"
+        ]
+      },
+      "StudentGradesDetailedMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "page": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Offset pagination only."
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Keyset pagination only; null on the last page."
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore"
+        ]
+      },
+      "StudentGradesDetailedResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentGradeDetailedDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/StudentGradesDetailedMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "CreateGradeDto": {

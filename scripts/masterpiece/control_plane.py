@@ -24608,6 +24608,7 @@ def write_reconciliation_transition(
     origin_reconciliation_capture: RetainedFileCapture | None = None
     origin_correction_capture: RetainedFileCapture | None = None
     working: Path | None = None
+    working_container: Path | None = None
     publication_staging: Path | None = None
     try:
         # INV-VERIFY-047/048: reject every malformed/stale caller pin before
@@ -24788,7 +24789,14 @@ def write_reconciliation_transition(
             }
         )
 
-        working = Path(tempfile.mkdtemp(prefix="masterpiece-transition-work-"))
+        # A private container keeps the staging root's parent out of the shared
+        # temp directory, whose metadata changes whenever anything else there
+        # is created or removed (that falsely trips the parent-identity check).
+        working_container = Path(
+            tempfile.mkdtemp(prefix="masterpiece-transition-work-")
+        )
+        working = working_container / "evidence"
+        working.mkdir()
         atomic_bytes(working / "finding-inventory.json", finding_capture.bytes)
         atomic_bytes(working / "verification-plan.json", plan_capture.bytes)
         with ExclusiveLock(lock_dir) as lock_receipt:
@@ -24981,8 +24989,8 @@ def write_reconciliation_transition(
     finally:
         if publication_staging is not None and publication_staging.exists():
             shutil.rmtree(publication_staging, ignore_errors=True)
-        if working is not None and working.exists():
-            shutil.rmtree(working, ignore_errors=True)
+        if working_container is not None and working_container.exists():
+            shutil.rmtree(working_container, ignore_errors=True)
         for captured in (
             origin_correction_capture,
             origin_reconciliation_capture,

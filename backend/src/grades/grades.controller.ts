@@ -14,6 +14,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiOkResponse,
   ApiParam,
   ApiBearerAuth,
   ApiQuery,
@@ -27,6 +28,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { GRADE_UPSERT_ROLES, GRADE_WRITE_ROLES } from './grades-access';
 import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
+import { StudentGradesDetailedResponseDto } from './dto/student-grades-detailed-response.dto';
 import { getDetailedStudentGrades } from './grades-detailed-query.helper';
 
 @ApiTags('Grades')
@@ -42,6 +44,7 @@ export class GradesController {
   @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Get detailed grades for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiOkResponse({ type: StudentGradesDetailedResponseDto })
   @ApiQuery({ name: 'termId', required: false, format: 'uuid' })
   @ApiQuery({ name: 'learnerOnly', required: false })
   @ApiQuery({ name: 'page', required: false })

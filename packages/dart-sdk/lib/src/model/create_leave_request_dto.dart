@@ -12,8 +12,6 @@ part 'create_leave_request_dto.g.dart';
 /// CreateLeaveRequestDto
 ///
 /// Properties:
-/// * [tenantId] - Tenant UUID — server-authoritative. The controller stamps this from the verified caller identity AFTER validation, so the client never sends it. @IsOptional() lets the body validate without it; the type stays definite because the controller guarantees it is set before the service runs.
-/// * [staffId] - Staff member UUID — server-authoritative. The create endpoint is self-service (@SkipRoles), so the controller resolves the caller's own staff PK from the verified JWT subject and stamps this AFTER validation; the client never sends it. @IsOptional() lets the body validate without it while the type stays definite because the controller guarantees it is set before the service runs.
 /// * [leaveType] - Leave type code. The employer policy in force defines the valid codes; the legacy codes remain accepted for balances carried over from before.
 /// * [startDate] - Start date of leave (ISO 8601)
 /// * [endDate] - End date of leave (ISO 8601)
@@ -27,14 +25,6 @@ part 'create_leave_request_dto.g.dart';
 @BuiltValue()
 abstract class CreateLeaveRequestDto
     implements Built<CreateLeaveRequestDto, CreateLeaveRequestDtoBuilder> {
-  /// Tenant UUID — server-authoritative. The controller stamps this from the verified caller identity AFTER validation, so the client never sends it. @IsOptional() lets the body validate without it; the type stays definite because the controller guarantees it is set before the service runs.
-  @BuiltValueField(wireName: r'tenant_id')
-  String? get tenantId;
-
-  /// Staff member UUID — server-authoritative. The create endpoint is self-service (@SkipRoles), so the controller resolves the caller's own staff PK from the verified JWT subject and stamps this AFTER validation; the client never sends it. @IsOptional() lets the body validate without it while the type stays definite because the controller guarantees it is set before the service runs.
-  @BuiltValueField(wireName: r'staff_id')
-  String? get staffId;
-
   /// Leave type code. The employer policy in force defines the valid codes; the legacy codes remain accepted for balances carried over from before.
   @BuiltValueField(wireName: r'leave_type')
   String get leaveType;
@@ -105,20 +95,6 @@ class _$CreateLeaveRequestDtoSerializer
     CreateLeaveRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.tenantId != null) {
-      yield r'tenant_id';
-      yield serializers.serialize(
-        object.tenantId,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.staffId != null) {
-      yield r'staff_id';
-      yield serializers.serialize(
-        object.staffId,
-        specifiedType: const FullType(String),
-      );
-    }
     yield r'leave_type';
     yield serializers.serialize(
       object.leaveType,
@@ -204,20 +180,6 @@ class _$CreateLeaveRequestDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.tenantId = valueDes;
-          break;
-        case r'staff_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.staffId = valueDes;
-          break;
         case r'leave_type':
           final valueDes = serializers.deserialize(
             value,

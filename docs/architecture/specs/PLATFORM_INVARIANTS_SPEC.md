@@ -277,3 +277,38 @@ The live branch verifier is deliberately fail-closed until its owner-controlled
 App, secret, ruleset, and branch transitions are configured and observed.
 Source checks and this bootstrap profile do not grant that approval or establish
 production readiness.
+
+### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and match the Prisma schema
+
+**Applies to:** `supabase/migrations/`, `supabase/seed.sql`, `backend/prisma/schema.prisma`,
+and every change that adds or alters a database object
+
+**Normative:** Applying every committed migration and then `seed.sql` to an empty
+local Supabase database MUST succeed with no error and no object created outside
+`supabase/migrations/`. After that replay, introspecting the database MUST show no
+table, column, enum, foreign key, or index declared by `backend/prisma/schema.prisma`
+that the database lacks, and no divergent column or foreign-key definition other than
+the entries enumerated in `scripts/migration-replay-known-divergence.txt`. That list
+MUST NOT gain entries to make a change pass, and an entry that no longer diverges MUST
+be removed. A migration MUST NOT reference a Prisma model name as a SQL table name
+(`public_users` is the Prisma model for `public.users`). An unreachable Docker daemon
+MUST fail the check, never pass it.
+
+**Falsified by:** A fresh local Supabase start whose migration or seed replay errors;
+or a table, column, enum, foreign key, or index in `backend/prisma/schema.prisma`
+absent from the replayed database and not listed in the known-divergence file; or the
+check passing after a table is dropped from the replayed database.
+
+**Why:** A local E2E run on 2026-10-17 could not build the database from the repo: the
+R122 migration required `public.public_users`, which is only a Prisma model name, and
+no environment (new production project, disaster recovery, CI, local E2E) could be
+rebuilt. A replay-versus-Prisma diff also found three indexes present in the hosted
+schema and in no migration, plus 80 definitions whose true hosted state cannot be
+determined from the repository.
+
+**Enforced by:** `scripts/check-migration-replay.sh` (replay from an empty database,
+Prisma introspection, and the structural diff in `scripts/lib/prisma-schema-drift.mjs`
+against `scripts/migration-replay-known-divergence.txt`), its `--selftest` that
+drops a table from the replayed database and requires the diff to report it, wired as
+gate [70] of `scripts/ci-local-gates.sh`; rationale and the hosted-deploy procedure in
+`docs/architecture/ADR/ADR-008-MIGRATION-REPLAY-PARITY.md`.

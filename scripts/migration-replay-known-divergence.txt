@@ -1,0 +1,95 @@
+# UNKNOWN-NEEDS-HOSTED-DUMP: forward drift the gate tolerates (RATCHET: may only shrink).
+#
+# Each line is "<kind> <object>" as printed by scripts/lib/prisma-schema-drift.mjs.
+# These are columns / FKs that exist in BOTH the migration-built schema and
+# backend/prisma/schema.prisma but with a different nullability, default, type
+# or ON DELETE action. Two causes are indistinguishable from the repo alone:
+#   (a) schema.prisma is stale (introspected 2026-07-14, migrations run to
+#       2026-08-03 - e.g. conversation_messages.client_message_id was widened to
+#       255 by 20260731202700), or
+#   (b) the hosted DB diverged from the migrations (tables created before
+#       migrations existed, so CREATE TABLE IF NOT EXISTS was a no-op there).
+# Resolving each needs `pg_dump --schema-only` of the HOSTED db - not available
+# to the replay work. Do NOT add lines here to make the gate pass; the gate also
+# fails when a line here no longer drifts (delete it). See
+# docs/architecture/ADR/ADR-008-MIGRATION-REPLAY-PARITY.md.
+column_mismatch public.alumni_event_registrations.updated_at
+column_mismatch public.attachment_logbooks.hours_worked
+column_mismatch public.audit_logs.tenant_id
+column_mismatch public.conversation_messages.client_message_id
+column_mismatch public.dormitory_rooms.tenant_id
+column_mismatch public.hostel_rooms.tenant_id
+column_mismatch public.inventory_items.item_name
+column_mismatch public.inventory_items.item_code
+column_mismatch public.inventory_items.category
+column_mismatch public.inventory_items.unit_of_measure
+column_mismatch public.inventory_items.current_stock
+column_mismatch public.inventory_items.unit_cost
+column_mismatch public.inventory_items.reorder_level
+column_mismatch public.inventory_items.supplier
+column_mismatch public.invoices.balance
+column_mismatch public.jss_practical_scores.updated_at
+column_mismatch public.student_pathway_selections.selection_date
+column_mismatch public.user_sessions.updated_at
+column_mismatch public.visitor_logs.check_in_time
+column_mismatch public.visitor_logs.status
+column_mismatch public.visitor_logs.created_at
+column_mismatch public.visitor_logs.updated_at
+column_mismatch public.gate_passes.status
+column_mismatch public.gate_passes.created_at
+column_mismatch public.gate_passes.updated_at
+column_mismatch public.security_incidents.severity
+column_mismatch public.security_incidents.status
+column_mismatch public.security_incidents.attachments
+column_mismatch public.security_incidents.created_at
+column_mismatch public.security_incidents.updated_at
+column_mismatch public.api_keys.scopes
+column_mismatch public.api_keys.rate_limit_per_hour
+column_mismatch public.tenant_security_settings.session_timeout_minutes
+column_mismatch public.tenant_security_settings.lockout_duration_minutes
+column_mismatch public.user_security_preferences.created_at
+column_mismatch public.user_security_preferences.updated_at
+column_mismatch public.credit_note_applications.updated_at
+column_mismatch public.communications.priority
+column_mismatch public.communications.status
+column_mismatch public.subscription_invoices.amount
+column_mismatch public.subscription_invoices.tax_amount
+column_mismatch public.subscription_invoices.total_amount
+column_mismatch public.subscription_payments.amount
+column_mismatch public.subscription_addons.price_monthly
+column_mismatch public.purchase_requisitions.title
+column_mismatch public.purchase_requisitions.category
+column_mismatch public.purchase_requisitions.estimated_cost
+column_mismatch public.purchase_requisitions.priority
+column_mismatch public.purchase_requisitions.status
+column_mismatch public.purchase_requisitions.created_at
+column_mismatch public.purchase_requisitions.updated_at
+column_mismatch public.purchase_orders.po_number
+column_mismatch public.purchase_orders.order_date
+column_mismatch public.purchase_orders.total_amount
+column_mismatch public.purchase_orders.status
+column_mismatch public.purchase_orders.payment_status
+column_mismatch public.purchase_orders.created_at
+column_mismatch public.purchase_orders.updated_at
+column_mismatch public.suppliers.name
+column_mismatch public.suppliers.category
+column_mismatch public.suppliers.contact_person
+column_mismatch public.suppliers.contact_email
+column_mismatch public.suppliers.contact_phone
+column_mismatch public.suppliers.tax_id
+column_mismatch public.suppliers.payment_terms
+column_mismatch public.suppliers.created_at
+column_mismatch public.suppliers.updated_at
+fk_mismatch public.assets(asset_category_id)->public.asset_categories(id)
+fk_mismatch public.audit_logs(user_id)->public.users(id)
+fk_mismatch public.class_subjects(teacher_id)->public.users(id)
+fk_mismatch public.classes(grade_level_id)->public.grade_levels(id)
+fk_mismatch public.credit_notes(created_by)->auth.users(id)
+fk_mismatch public.exeat_requests(approved_by)->public.users(id)
+fk_mismatch public.exeat_requests(sign_in_by)->public.users(id)
+fk_mismatch public.exeat_requests(sign_out_by)->public.users(id)
+fk_mismatch public.guardians(user_id)->public.users(id)
+fk_mismatch public.refunds(approved_by)->auth.users(id)
+fk_mismatch public.refunds(requested_by)->auth.users(id)
+fk_mismatch public.student_enrollments(grade_level_id)->public.grade_levels(id)
+fk_mismatch public.security_audit_events(user_id)->auth.users(id)

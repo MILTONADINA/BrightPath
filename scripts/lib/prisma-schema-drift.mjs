@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+// Structural diff of two Prisma schemas: models, columns, enums, FKs, indexes.
+//
+//   node scripts/lib/prisma-schema-drift.mjs <expected.prisma> <actual.prisma> [--allow <file>] [--json]
+//
+// expected = backend/prisma/schema.prisma (introspected from hosted DB)
+// actual   = `prisma db pull` of a database rebuilt from supabase/migrations
+//
+// FORWARD drift  = expected has it, actual lacks it or differs  -> gate failure
+// REVERSE drift  = actual has it, expected lacks it             -> report only
+// --allow file: one "<kind> <object>" per line (# comments) naming documented
+// UNKNOWN-NEEDS-HOSTED-DUMP forward items that must not fail the gate.
+import { readFileSync } from 'node:fs';
+
+const FIELD = /^(\w+)\s+(Unsupported\("[^"]*"\)|[\w.]+)(\[\]|\?)?\s*(.*)$/;
+const norm = (s) => s.replace(/\s+/g, ' ').trim();
+
+// Strip map:"name" so constraint/index naming differences do not count.
+const stripMap = (s) => s.replace(/,?\s*map:\s*"[^"]*"/g, '').replace(/\(\s*,/, '(');
+
+export function parse(text) {
+  const models = new Map();
+  const enums = new Map();
+  let cur = null;
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/\/\/.*$/, '').trim();
+    if (!line) continue;
+    let m;
+    if ((m = line.match(/^(model|enum)\s+(\w+)\s*\{$/))) {
+      cur = { kind: m[1], name: m[2], fields: new Map(), idx: [], values: [] };
+      continue;
+    }
+    if (line === '}') {
+      if (cur) (cur.kind === 'model' ? models : enums).set(cur.name, cur);
+      cur = null;
+      continue;
+    }
+    if (!cur) continue;
+    if (cur.kind === 'enum') {
+      cur.values.push(line.split(/\s+/)[0]);
+      continue;
+    }
+    if (line.startsWith('@@')) {
+      cur.idx.push(norm(line));
+      continue;
+    }
+    if ((m = line.match(FIELD))) {
+      cur.fields.set(m[1], { type: m[2], mod: m[3] || '', attrs: norm(m[4]) });
+    }
+  }
+  return { models, enums };
+}
+
+// Identify a model by "<schema>.<table>" (auth.users and public.users coexist).
+const tableName = (model) => {
+  const mm = model.idx.map((i) => i.match(/^@@map\("([^"]+)"\)/)).find(Boolean);
+  const sc = model.idx.map((i) => i.match(/^@@schema\("([^"]+)"\)/)).find(Boolean);
+  return `${sc ? sc[1] : 'public'}.${mm ? mm[1] : model.name}`;
+};
+
+// Remove every `@name(...)` (balanced parens, quote-aware) from an attribute string.
+function stripAttr(s, name) {
+  let out = '';
+  for (let i = 0; i < s.length; ) {
+    const m = s.slice(i).match(new RegExp(`^@${name}\\b`));
+    if (!m) { out += s[i++]; continue; }
+    i += m[0].length;
+    if (s[i] === '(') {
+      let depth = 0, q = false;
+      for (; i < s.length; i++) {
+        const c = s[i];
+        if (c === '"' && s[i - 1] !== '\\') q = !q;
+        else if (!q && c === '(') depth++;
+        else if (!q && c === ')' && --depth === 0) { i++; break; }
+      }
+    }
+  }
+  return out;
+}
+
+function fkKey(model, f, side) {
+  const r = f.attrs.match(/@relation\((.*)\)/);
+  if (!r || !/fields:/.test(r[1])) return null;
+  const fields = r[1].match(/fields:\s*\[([^\]]*)\]/)?.[1].replace(/\s/g, '');
+  const refs = r[1].match(/references:\s*\[([^\]]*)\]/)?.[1].replace(/\s/g, '');
+  // Prisma omits onDelete when it equals the default (SetNull if optional, else
+  // Restrict); NoAction and Restrict both block the delete, so fold them.
+  let del = r[1].match(/onDelete:\s*(\w+)/)?.[1] ?? (f.mod === '?' ? 'SetNull' : 'Restrict');
+  if (del === 'NoAction') del = 'Restrict';
+  const upd = r[1].match(/onUpdate:\s*(\w+)/)?.[1] ?? 'default';
+  const target = side.models.has(f.type) ? tableName(side.models.get(f.type)) : f.type;
+  return { key: `${tableName(model)}(${fields})->${target}(${refs})`, act: `del=${del} upd=${upd}` };
+}
+
+function facts(side) {
+  const out = { models: new Set(), cols: new Map(), fks: new Map(), idx: new Set(), enums: new Map() };
+  for (const [n, m] of side.models) {
+    const t = tableName(m);
+    out.models.add(t);
+    for (const [fn, f] of m.fields) {
+      const fk = fkKey(m, f, side);
+      if (fk) {
+        out.fks.set(fk.key, fk.act);
+        continue;
+      }
+      if (side.models.has(f.type)) continue; // back-relation field, not a column
+      const attrs = ['relation', 'unique', 'id', 'ignore'].reduce((a, n) => stripAttr(a, n), f.attrs);
+      out.cols.set(`${t}.${fn}`, norm(`${f.type}${f.mod} ${stripMap(attrs)}`));
+      const pk = /@id\b/.test(f.attrs) ? 'pk' : null;
+      if (pk) out.idx.add(`${t} @@id([${fn}])`);
+      if (/@unique\b/.test(f.attrs)) out.idx.add(`${t} @@unique([${fn}])`);
+    }
+    for (const i of m.idx) {
+      if (/^@@(map|schema|ignore)/.test(i)) continue;
+      // drop sort/ops/type args so only the column list identifies the index
+      const k = stripMap(i).replace(/\(\s*\[([^\]]*)\].*\)/, (_, cols) =>
+        `([${cols.replace(/\(([^)]*)\)/g, '').replace(/\s/g, '')}])`);
+      out.idx.add(`${t} ${k}`);
+    }
+  }
+  for (const [n, e] of side.enums) out.enums.set(n, [...e.values].sort().join(','));
+  return out;
+}
+
+export function diff(expectedText, actualText) {
+  const E = facts(parse(expectedText));
+  const A = facts(parse(actualText));
+  const fwd = [];
+  const rev = [];
+  const cmp = (kind, eMap, aMap, eqFn = (a, b) => a === b) => {
+    for (const [k, v] of eMap) {
+      if (!aMap.has(k)) fwd.push({ kind: `missing_${kind}`, object: k });
+      else if (!eqFn(v, aMap.get(k))) fwd.push({ kind: `${kind}_mismatch`, object: k, expected: v, actual: aMap.get(k) });
+    }
+    for (const k of aMap.keys()) if (!eMap.has(k)) rev.push({ kind: `extra_${kind}`, object: k });
+  };
+  const asMap = (set) => new Map([...set].map((x) => [x, x]));
+  cmp('table', asMap(E.models), asMap(A.models));
+  cmp('column', E.cols, A.cols);
+  cmp('enum', E.enums, A.enums);
+  cmp('fk', E.fks, A.fks);
+  cmp('index', asMap(E.idx), asMap(A.idx));
+  return { forward: fwd, reverse: rev };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const flag = (f) => args.includes(f);
+  const allowIdx = args.indexOf('--allow');
+  const allow = new Set();
+  if (allowIdx >= 0) {
+    for (const l of readFileSync(args[allowIdx + 1], 'utf8').split('\n')) {
+      const t = l.replace(/#.*$/, '').trim();
+      if (t) allow.add(norm(t));
+    }
+  }
+  const pos = args.filter((a, i) => !a.startsWith('--') && !(allowIdx >= 0 && i === allowIdx + 1));
+  const { forward, reverse } = diff(readFileSync(pos[0], 'utf8'), readFileSync(pos[1], 'utf8'));
+  const blocking = forward.filter((d) => !allow.has(`${d.kind} ${d.object}`));
+  if (flag('--json')) console.log(JSON.stringify({ forward, reverse, blocking }, null, 1));
+  else {
+    for (const d of forward) console.log(`FORWARD ${d.kind} ${d.object}${d.expected ? `  expected=[${d.expected}] actual=[${d.actual}]` : ''}${allow.has(`${d.kind} ${d.object}`) ? '  (allowed)' : ''}`);
+    for (const d of reverse) console.log(`REVERSE ${d.kind} ${d.object}`);
+  }
+  // Ratchet: an allowlist entry that no longer drifts must be deleted.
+  const live = new Set(forward.map((d) => `${d.kind} ${d.object}`));
+  const stale = [...allow].filter((a) => !live.has(a));
+  for (const s of stale) console.log(`STALE-ALLOW ${s}  (no longer drifts: remove it from the allow file)`);
+  console.log(`drift: forward=${forward.length} blocking=${blocking.length} reverse=${reverse.length} stale_allow=${stale.length}`);
+  process.exit(blocking.length || stale.length ? 1 : 0);
+}

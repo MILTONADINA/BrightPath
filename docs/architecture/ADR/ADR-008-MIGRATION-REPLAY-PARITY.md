@@ -1,0 +1,89 @@
+# ADR-008 — Migrations must rebuild the database from empty
+
+Status: proposed (2026-10-18). Clause: INV-DATA-001 in `specs/PLATFORM_INVARIANTS_SPEC.md`.
+Gate: `scripts/check-migration-replay.sh`.
+
+## Context
+
+The local E2E harness (2026-10-17) failed a fresh `supabase db reset --local` on the r124
+stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
+`R122 organization preflight: missing public.public_users`. The suspicion was that
+`public.public_users` was created outside migrations (CLAUDE.md rule 5).
+
+## Findings (measured 2026-10-18, branch from origin/dev 50fc8b123)
+
+1. **`public.public_users` is not a drifted table.** In `backend/prisma/schema.prisma`
+   `model public_users` carries `@@map("users")`: it is the Prisma *model* name for
+   `public.users` (needed because `auth.users` is also `users`). No table named
+   `public_users` exists in the introspected hosted schema or in any replay. R122 uses the
+   Prisma model name as a SQL table name (`'public_users'` in its preflight array and
+   `REFERENCES public.public_users(id)` for `grade_release_notification_claims.recipient_id`).
+   The migration is wrong, not the database. Dev's own references (`20260403000001`,
+   `20260404000002`) are guarded/skipped (`-- public_users may not exist ...`).
+2. **dev replays from empty today.** `supabase start` on a fresh volume applied all 166
+   dev migrations plus `seed.sql` with no error. The failure exists only in the r124 stack,
+   whose first migration newer than dev that breaks is R122.
+3. **Real forward drift after a clean dev replay** (prisma db pull vs schema.prisma):
+   0 missing tables, 0 missing columns, 0 enums; 3 missing indexes; 80 divergent
+   definitions (67 columns, 13 FK ON DELETE actions).
+
+## Decision
+
+- **Do not create a `public_users` table or view.** A phantom table would let the R122
+  FK pass while pointing at an empty table (no recipient would validate), and a view cannot
+  be an FK target. The correct fix is at the source: in the (not yet merged to dev) R122
+  migration replace `'public_users'` with `'users'` and `public.public_users(id)` with
+  `public.users(id)`. Verified in a temp copy: with exactly that edit every one of the 214
+  r124-stack migrations applies. This ADR does not edit R122 (outside this branch; rule 5
+  forbids editing migrations already applied anywhere, and the owner must confirm R122 was
+  never applied to hosted — it cannot have succeeded there if `public.public_users` does not
+  exist).
+- **Close the 3 real gaps** with `supabase/migrations/20261018010000_restore_prisma_introspected_indexes.sql`:
+  `CREATE INDEX IF NOT EXISTS` for `idx_tenant_admin_settings_tenant_key`,
+  `communication_settings_tenant_id_idx`, `payment_gateway_settings_tenant_id_idx`.
+  Idempotent, no tables (so no RLS/policy decisions), no-op on hosted. It is dated just
+  after dev's last migration (`20260803081500`) rather than back-dated, because nothing
+  uses these indexes earlier.
+- **Do not guess the 80 divergent definitions.** schema.prisma was introspected 2026-07-14;
+  migrations run to 2026-08-03, so some are stale-schema (e.g. `client_message_id` widened
+  by `20260731202700`); others are hosted-vs-migration divergence (tables that pre-date
+  migrations, where `CREATE TABLE IF NOT EXISTS` was a no-op). Which side is right needs a
+  hosted `pg_dump --schema-only`. They are listed in
+  `scripts/migration-replay-known-divergence.txt` as UNKNOWN-NEEDS-HOSTED-DUMP. The gate
+  tolerates exactly those lines, fails on any new divergence, and fails when a listed line
+  stops drifting (ratchet: the list only shrinks).
+- **Gate** (`scripts/check-migration-replay.sh`, wired as gate [70] in
+  `scripts/ci-local-gates.sh`): `supabase stop --no-backup` + `supabase start` (a brand-new
+  database, all migrations + seed), `prisma db pull` against 127.0.0.1 into a temp file, and
+  `scripts/lib/prisma-schema-drift.mjs` diff. Docker unreachable is exit 2, never a pass.
+  `--selftest` drops `public.visitor_logs` from the rebuilt DB and requires the diff to
+  report it. Replay uses stop+start instead of `db reset` because the worker sandbox that
+  produced this ADR blocks `db reset`; both start from an empty database.
+
+## Not derivable from schema.prisma (UNKNOWN-NEEDS-HOSTED-DUMP)
+
+Prisma does not model functions, triggers, RLS policies, grants, views, extensions,
+check constraints, or column comments. Parity of these between hosted and replay is
+unverified; a `pg_dump --schema-only` comparison of hosted vs replay is the follow-up.
+Reverse drift (replay has, schema.prisma lacks) is large and report-only:
+18 auth + 166 public tables, 2109 columns, 601 FKs, 1126 indexes — schema.prisma is stale
+relative to migrations; re-introspecting it is the cure and is owner-controlled.
+
+## Hosted deployment (OWNER step — not run here)
+
+`20261018010000` sorts after every migration already in the repo and on hosted, so it
+applies in order through the normal deploy path; no out-of-order handling and no
+history-repair step is needed. The statements are `IF NOT EXISTS`, so it is a no-op for
+indexes hosted already has. (It was first dated 20260803090000, which sorts before
+already-applied hosted versions; it was renamed to avoid that.)
+
+Run against the hosted project only by the owner, after review. Before applying R122 on any
+database, fix its `public_users` references as above.
+
+## Open item found while proving the r124 stack
+
+After the one-token R122 fix, all 214 migrations apply, but `supabase/seed.sql` (identical
+in dev and e2e-local) then fails: `non-group organization must have exactly one school
+profile` (`public.assert_organization_school_pair()`, from
+`20260904210000_school_authorization_scope.sql`). The seed needs updating for that
+constraint; `supabase/seed.sql` is outside this task's editable paths.

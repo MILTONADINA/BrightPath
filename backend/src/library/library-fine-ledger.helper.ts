@@ -127,8 +127,8 @@ export class LibraryLedgerTimeoutException extends ServiceUnavailableException {
 export type LibraryLedgerBinding = Record<string, string | number>;
 
 const EFFECT_RESOURCE = 'library_ledger_effect';
-/** Journal rows read per intent / per source; one row is written per attempt. */
-const JOURNAL_READ_BOUND = 1000;
+/** Journal rows per page; every matching row is read, page by page, never a prefix. */
+const JOURNAL_PAGE_SIZE = 1000;
 
 function journalLedgerEffect(
   prisma: PrismaService,
@@ -159,51 +159,86 @@ function journalLedgerEffect(
 }
 
 interface EffectFact {
+  id?: string;
   action: string;
   changes: unknown;
 }
 
-/** Per binding digest: attempts sent minus attempts the ledger refused. */
-function openAttempts(facts: EffectFact[], effect?: string) {
-  const open = new Map<string, { intentId: string; sent: number }>();
-  for (const fact of facts) {
-    const c = fact.changes as Record<string, unknown> | null;
-    if (!c || (effect !== undefined && c.effect !== effect)) continue;
-    const digest = String(c.binding_digest);
-    const entry = open.get(digest) ?? {
-      intentId: String(c.intent_id),
-      sent: 0,
-    };
-    entry.sent += fact.action === 'library.ledger.pending' ? 1 : -1;
-    open.set(digest, entry);
+/**
+ * Every journal fact matching `where`, read page by page on a stable id cursor.
+ * A silent prefix would drop pending effects past it from the reserved
+ * headroom, so the read never stops short of the last matching row.
+ */
+async function readJournal(
+  prisma: PrismaService | Prisma.TransactionClient,
+  where: Prisma.audit_logsWhereInput,
+): Promise<EffectFact[]> {
+  const facts: EffectFact[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const page: Required<EffectFact>[] = await prisma.audit_logs.findMany({
+      where,
+      select: { id: true, action: true, changes: true },
+      orderBy: { id: 'asc' },
+      take: JOURNAL_PAGE_SIZE,
+      ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }),
+    });
+    facts.push(...page);
+    if (page.length < JOURNAL_PAGE_SIZE) return facts;
+    cursor = page[page.length - 1].id;
   }
-  return new Map([...open].filter(([, entry]) => entry.sent > 0));
+}
+
+interface OpenAttempt {
+  intentId: string;
+  sent: number;
+  changes: Record<string, unknown>;
 }
 
 /**
- * An earlier attempt of THIS intent sent a different payload and never learned
- * the outcome: the ledger may hold that payload, so this one is refused.
+ * Per (intent, binding digest): attempts sent minus attempts the ledger
+ * refused. Intents never merge: two intents with equal payloads are two
+ * separate effects, each resolved on its own.
+ */
+function openAttempts(facts: EffectFact[], effect?: string) {
+  const open = new Map<string, OpenAttempt>();
+  for (const fact of facts) {
+    const c = fact.changes as Record<string, unknown> | null;
+    if (!c || (effect !== undefined && c.effect !== effect)) continue;
+    const key = `${String(c.intent_id)}:${String(c.binding_digest)}`;
+    const entry = open.get(key) ?? {
+      intentId: String(c.intent_id),
+      sent: 0,
+      changes: c,
+    };
+    entry.sent += fact.action === 'library.ledger.pending' ? 1 : -1;
+    open.set(key, entry);
+  }
+  return [...open.values()].filter((entry) => entry.sent > 0);
+}
+
+/**
+ * An earlier attempt of THIS intent asked the ledger for something else (a
+ * different payload, or a different effect such as a reversal) and never
+ * learned the outcome: the ledger may hold it, so a contradictory retry is
+ * refused until that attempt is reconciled.
  */
 async function assertNoDivergentEffect(
   prisma: PrismaService,
   ctx: LibraryCtx,
-  effect: LibraryLedgerEffect,
   bindingDigest: string,
 ): Promise<void> {
-  const facts = await prisma.audit_logs.findMany({
-    where: {
-      tenant_id: ctx.actor.tenantId,
-      resource_type: EFFECT_RESOURCE,
-      resource_id: ctx.intentId,
-      // Intent ids repeat across schools of a tenant: read only this school's journal.
-      changes: { path: ['organization_id'], equals: ctx.organizationId },
-    },
-    select: { action: true, changes: true },
-    take: JOURNAL_READ_BOUND,
+  const facts = await readJournal(prisma, {
+    tenant_id: ctx.actor.tenantId,
+    resource_type: EFFECT_RESOURCE,
+    resource_id: ctx.intentId,
+    // Intent ids repeat across schools of a tenant: read only this school's journal.
+    changes: { path: ['organization_id'], equals: ctx.organizationId },
   });
-  const unresolved = openAttempts(facts, effect);
-  unresolved.delete(bindingDigest);
-  if (unresolved.size > 0) {
+  const divergent = openAttempts(facts).filter(
+    (entry) => entry.changes.binding_digest !== bindingDigest,
+  );
+  if (divergent.length > 0) {
     throw libraryConflict(
       'LIBRARY.INTENT.REUSED',
       'This intent already has an unresolved finance-ledger effect for different content.',
@@ -228,35 +263,26 @@ export async function unresolvedLedgerMinor(
     exceptIntentId: string;
   },
 ): Promise<number> {
-  const facts = await prisma.audit_logs.findMany({
-    where: {
-      tenant_id: scope.tenantId,
-      resource_type: EFFECT_RESOURCE,
-      AND: [
-        { changes: { path: ['effect'], equals: 'POST_OBLIGATION' } },
-        { changes: { path: ['source_id'], equals: scope.sourceId } },
-        { changes: { path: ['source_kind'], equals: scope.sourceKind } },
-        {
-          changes: { path: ['organization_id'], equals: scope.organizationId },
-        },
-      ],
-    },
-    select: { action: true, changes: true },
-    take: JOURNAL_READ_BOUND,
+  const facts = await readJournal(prisma, {
+    tenant_id: scope.tenantId,
+    resource_type: EFFECT_RESOURCE,
+    AND: [
+      { changes: { path: ['effect'], equals: 'POST_OBLIGATION' } },
+      { changes: { path: ['source_id'], equals: scope.sourceId } },
+      { changes: { path: ['source_kind'], equals: scope.sourceKind } },
+      { changes: { path: ['organization_id'], equals: scope.organizationId } },
+    ],
   });
+  // One unresolved amount per intent: its retries repeat the same effect.
   const byIntent = new Map<string, number>();
-  const intentOf = (digest: string) =>
-    facts.find(
-      (f) => (f.changes as Record<string, unknown>)?.binding_digest === digest,
-    );
-  for (const [digest, entry] of openAttempts(facts)) {
+  for (const entry of openAttempts(facts)) {
     if (entry.intentId === scope.exceptIntentId) continue;
-    const amount = Number(
-      (intentOf(digest)?.changes as Record<string, unknown>).amount_minor,
-    );
     byIntent.set(
       entry.intentId,
-      Math.max(byIntent.get(entry.intentId) ?? 0, amount),
+      Math.max(
+        byIntent.get(entry.intentId) ?? 0,
+        Number(entry.changes.amount_minor),
+      ),
     );
   }
   if (byIntent.size === 0) return 0;
@@ -284,7 +310,7 @@ export async function callLedger<T>(
     effect,
     binding,
   });
-  await assertNoDivergentEffect(prisma, ctx, effect, bindingDigest);
+  await assertNoDivergentEffect(prisma, ctx, bindingDigest);
   try {
     await journalLedgerEffect(
       prisma,

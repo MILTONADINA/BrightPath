@@ -9,7 +9,7 @@ type FindMany = (args: {
   take: number;
   skip?: number;
   cursor?: { id: string };
-}) => Promise<{ id: string }[]>;
+}) => Promise<{ id: string; organization_id: string }[]>;
 
 /** A table that serves keyset pages over `ids`, in id order, like Prisma. */
 function table(ids: string[]) {
@@ -17,7 +17,9 @@ function table(ids: string[]) {
     async ({ take, skip, cursor }) => {
       const sorted = [...ids].sort();
       const start = cursor ? sorted.indexOf(cursor.id) + (skip ?? 0) : 0;
-      return sorted.slice(start, start + take).map((id) => ({ id }));
+      return sorted
+        .slice(start, start + take)
+        .map((id) => ({ id, organization_id: 'org-1' }));
     },
   );
   return { findMany };

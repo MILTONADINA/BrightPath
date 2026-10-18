@@ -422,10 +422,10 @@ describe('LibraryResourcesService', () => {
 
       expect(prisma.shared_resources.findFirst).toHaveBeenCalledWith({
         where: { id: 'res1', tenant_id: 't1', deleted_at: null },
-        select: { id: true, created_by: true },
+        select: { id: true, created_by: true, organization_id: true },
       });
       expect(prisma.shared_resources.update).toHaveBeenCalledWith({
-        where: { id: 'res1' },
+        where: { id: 'res1', tenant_id: 't1', organization_id: null },
         data: expect.objectContaining({
           is_published: true,
           published_at: expect.any(Date),
@@ -534,7 +534,7 @@ describe('LibraryResourcesService', () => {
         },
       });
       expect(prisma.resource_permissions.update).toHaveBeenCalledWith({
-        where: { id: 'perm1' },
+        where: { id: 'perm1', tenant_id: 't1' },
         data: { expires_at: expect.any(Date) },
       });
       expect(prisma.resource_permissions.create).not.toHaveBeenCalled();

@@ -4,6 +4,7 @@ import { assertOrganizationInTenant } from '../common/organization-tenant-guard'
 import {
   assertResourceManageable,
   assertResourceReadable,
+  resolveManageableResource,
   buildResourceListWhere,
 } from './library-resource-access.helper';
 import { libraryPageArgs, toLibraryPage } from './library-page.helper';
@@ -103,14 +104,19 @@ export class LibraryResourcesService {
     const tenantId = await this.resolveTenantId(userId);
     // Publishing makes a draft readable by the whole tenant, so tenancy alone
     // is not authorization — only the creator or a library manager may do it.
-    await assertResourceManageable(this.prisma, {
+    const resource = await resolveManageableResource(this.prisma, {
       resourceId,
       tenantId,
       userId,
     });
 
+    // The write repeats the tenant and school the authorization just proved.
     return this.prisma.shared_resources.update({
-      where: { id: resourceId },
+      where: {
+        id: resourceId,
+        tenant_id: tenantId,
+        organization_id: resource.organization_id,
+      },
       data: {
         is_published: true,
         published_at: new Date(),
@@ -147,7 +153,7 @@ export class LibraryResourcesService {
     });
     if (existing) {
       return this.prisma.resource_permissions.update({
-        where: { id: existing.id },
+        where: { id: existing.id, tenant_id: tenantId },
         data: { expires_at: expiresAt },
       });
     }

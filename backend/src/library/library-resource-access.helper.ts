@@ -337,6 +337,18 @@ export async function assertResourceManageable(
   prisma: PrismaService,
   params: { resourceId: string; tenantId: string; userId: string },
 ): Promise<void> {
+  await resolveManageableResource(prisma, params);
+}
+
+/**
+ * The same authorization as assertResourceManageable, returning the resource's
+ * school so a following write can repeat the tenant and school it was authorized
+ * against instead of updating by bare id.
+ */
+export async function resolveManageableResource(
+  prisma: PrismaService,
+  params: { resourceId: string; tenantId: string; userId: string },
+): Promise<{ id: string; organization_id: string | null }> {
   const rows = await resolveActorRoleRows(
     prisma,
     params.tenantId,
@@ -355,14 +367,21 @@ export async function assertResourceManageable(
         ),
       ),
     },
-    select: { id: true, created_by: true },
+    select: { id: true, created_by: true, organization_id: true },
   });
   if (!resource) throw new NotFoundException('Shared resource not found');
+  // The school the caller was just authorized against; writes re-assert it.
+  const authorized = {
+    id: resource.id,
+    organization_id: resource.organization_id ?? null,
+  };
 
-  if (resource.created_by && resource.created_by === params.userId) return;
+  if (resource.created_by && resource.created_by === params.userId) {
+    return authorized;
+  }
 
   const manager = libraryManagerScope(rows);
-  if (manager.tenantWide) return;
+  if (manager.tenantWide) return authorized;
   if (
     await resourceIsInManagedSchool(
       prisma,
@@ -371,7 +390,7 @@ export async function assertResourceManageable(
       manager.organizationIds,
     )
   ) {
-    return;
+    return authorized;
   }
 
   throw new NotFoundException('Shared resource not found');

@@ -490,7 +490,7 @@ describe('LibraryService', () => {
       // One shape satisfies the parent-row lock (id) and the legacy-loan count
       // query (n); production receives these from two separate SELECTs.
       mockPrismaService.$queryRaw.mockResolvedValue([
-        { id: 'b-1', n: BigInt(0) },
+        { id: 'b-1', organization_id: 'org-1', n: BigInt(0) },
       ]);
     });
 
@@ -509,7 +509,12 @@ describe('LibraryService', () => {
 
       expect(result).toEqual({ count: 1 });
       expect(mockPrismaService.library_borrowings.count).toHaveBeenCalledWith({
-        where: { book_id: 'b-1', tenant_id: 'tenant-1', returned_date: null },
+        where: {
+          book_id: 'b-1',
+          tenant_id: 'tenant-1',
+          returned_date: null,
+          library_books: { organization_id: 'org-1' },
+        },
       });
     });
 
@@ -548,7 +553,10 @@ describe('LibraryService', () => {
         where: {
           tenant_id: 'tenant-1',
           status: 'pending',
-          library_borrowings: { book_id: 'b-1' },
+          library_borrowings: {
+            book_id: 'b-1',
+            library_books: { organization_id: 'org-1' },
+          },
         },
       });
       expect(mockPrismaService.library_books.deleteMany).not.toHaveBeenCalled();

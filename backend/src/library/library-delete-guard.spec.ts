@@ -60,6 +60,7 @@ function makePrisma(counts: {
 describe('assertNoActiveLibraryDependents', () => {
   const BOOK = 'book-1';
   const TENANT = 'tenant-1';
+  const SCHOOL = 'org-1';
 
   it('allows the hard delete for a book that was never lent and has no fines', async () => {
     const { prisma } = makePrisma({
@@ -69,7 +70,7 @@ describe('assertNoActiveLibraryDependents', () => {
       fineHistory: 0,
     });
     await expect(
-      assertNoActiveLibraryDependents(prisma, BOOK, TENANT),
+      assertNoActiveLibraryDependents(prisma, BOOK, TENANT, SCHOOL),
     ).resolves.toBeUndefined();
   });
 
@@ -81,7 +82,7 @@ describe('assertNoActiveLibraryDependents', () => {
       fineHistory: 0,
     });
     await expect(
-      assertNoActiveLibraryDependents(prisma, BOOK, TENANT),
+      assertNoActiveLibraryDependents(prisma, BOOK, TENANT, SCHOOL),
     ).rejects.toThrow(/1 active loan\(s\)/);
   });
 
@@ -93,7 +94,7 @@ describe('assertNoActiveLibraryDependents', () => {
       fineHistory: 2,
     });
     await expect(
-      assertNoActiveLibraryDependents(prisma, BOOK, TENANT),
+      assertNoActiveLibraryDependents(prisma, BOOK, TENANT, SCHOOL),
     ).rejects.toThrow(/2 pending fine\(s\)/);
   });
 
@@ -109,10 +110,20 @@ describe('assertNoActiveLibraryDependents', () => {
     };
     // Fresh prisma per assertion: makePrisma() drains its queued counts.
     await expect(
-      assertNoActiveLibraryDependents(makePrisma(settled).prisma, BOOK, TENANT),
+      assertNoActiveLibraryDependents(
+        makePrisma(settled).prisma,
+        BOOK,
+        TENANT,
+        SCHOOL,
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
     await expect(
-      assertNoActiveLibraryDependents(makePrisma(settled).prisma, BOOK, TENANT),
+      assertNoActiveLibraryDependents(
+        makePrisma(settled).prisma,
+        BOOK,
+        TENANT,
+        SCHOOL,
+      ),
     ).rejects.toThrow(/3 fine record\(s\)/);
   });
 
@@ -124,7 +135,7 @@ describe('assertNoActiveLibraryDependents', () => {
       fineHistory: 0,
     });
     await expect(
-      assertNoActiveLibraryDependents(prisma, BOOK, TENANT),
+      assertNoActiveLibraryDependents(prisma, BOOK, TENANT, SCHOOL),
     ).rejects.toThrow(/6 borrowing record\(s\)/);
   });
 
@@ -136,7 +147,7 @@ describe('assertNoActiveLibraryDependents', () => {
       fineHistory: 1,
     });
     await expect(
-      assertNoActiveLibraryDependents(prisma, BOOK, TENANT),
+      assertNoActiveLibraryDependents(prisma, BOOK, TENANT, SCHOOL),
     ).rejects.toThrow(/is_active/);
   });
 
@@ -147,27 +158,45 @@ describe('assertNoActiveLibraryDependents', () => {
       loanHistory: 0,
       fineHistory: 0,
     });
-    await assertNoActiveLibraryDependents(prisma, BOOK, TENANT);
+    await assertNoActiveLibraryDependents(prisma, BOOK, TENANT, SCHOOL);
 
     // Open-obligation probes (unchanged contract).
     expect(borrowingCalls[0]).toEqual({
-      where: { book_id: BOOK, tenant_id: TENANT, returned_date: null },
+      where: {
+        book_id: BOOK,
+        tenant_id: TENANT,
+        returned_date: null,
+        library_books: { organization_id: SCHOOL },
+      },
     });
     expect(fineCalls[0]).toEqual({
       where: {
         tenant_id: TENANT,
         status: 'pending',
-        library_borrowings: { book_id: BOOK },
+        library_borrowings: {
+          book_id: BOOK,
+          library_books: { organization_id: SCHOOL },
+        },
       },
     });
 
     // History probes: tenant-scoped (rule 4) and status-agnostic, so a paid,
     // waived or NULL-status fine still blocks.
     expect(borrowingCalls[1]).toEqual({
-      where: { book_id: BOOK, tenant_id: TENANT },
+      where: {
+        book_id: BOOK,
+        tenant_id: TENANT,
+        library_books: { organization_id: SCHOOL },
+      },
     });
     expect(fineCalls[1]).toEqual({
-      where: { tenant_id: TENANT, library_borrowings: { book_id: BOOK } },
+      where: {
+        tenant_id: TENANT,
+        library_borrowings: {
+          book_id: BOOK,
+          library_books: { organization_id: SCHOOL },
+        },
+      },
     });
     expect(fineCalls[1]).not.toHaveProperty('where.status');
   });
@@ -198,6 +227,7 @@ describe('assertNoActiveLibraryDependents — the invisible book_loans table', (
         prisma as unknown as PrismaService,
         'book-1',
         'tenant-1',
+        'org-1',
       ),
     ).rejects.toBeInstanceOf(ConflictException);
   });
@@ -216,6 +246,7 @@ describe('assertNoActiveLibraryDependents — the invisible book_loans table', (
         prisma as unknown as PrismaService,
         'book-1',
         'tenant-1',
+        'org-1',
       ),
     ).rejects.toThrow('5 borrowing record(s)');
   });
@@ -233,13 +264,18 @@ describe('assertNoActiveLibraryDependents — the invisible book_loans table', (
       prisma as unknown as PrismaService,
       'book-1',
       'tenant-1',
+      'org-1',
     );
 
     const call = (prisma as unknown as { $queryRaw: jest.Mock }).$queryRaw.mock
       .calls[0];
     expect(call).toBeDefined();
     // Tagged-template call: the values array carries the bound parameters.
-    expect(call.slice(1)).toEqual(['book-1', 'tenant-1']);
+    // The SQL text itself must bind the parent book's school.
+    expect((call[0] as string[]).join('?')).toMatch(
+      /b\.organization_id = \?::uuid/,
+    );
+    expect(call.slice(1)).toEqual(['book-1', 'tenant-1', 'tenant-1', 'org-1']);
   });
 });
 
@@ -268,6 +304,7 @@ describe('assertNoActiveLibraryDependents — reservations also cascade', () => 
         prisma as unknown as PrismaService,
         'book-1',
         'tenant-1',
+        'org-1',
       ),
     ).rejects.toThrow('2 reservation(s)');
   });
@@ -289,12 +326,17 @@ describe('assertNoActiveLibraryDependents — reservations also cascade', () => 
       prisma as unknown as PrismaService,
       'book-1',
       'tenant-1',
+      'org-1',
     );
 
     const call = (
       prisma as unknown as { library_reservations: { count: jest.Mock } }
     ).library_reservations.count.mock.calls[0][0];
-    expect(call.where).toEqual({ book_id: 'book-1', tenant_id: 'tenant-1' });
+    expect(call.where).toEqual({
+      book_id: 'book-1',
+      tenant_id: 'tenant-1',
+      library_books: { organization_id: 'org-1' },
+    });
     expect(call.where.status).toBeUndefined();
   });
 });

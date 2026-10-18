@@ -35,7 +35,12 @@ export async function deleteUnusedLibraryBook(
     if (locked.length === 0) throw new NotFoundException('Book not found');
     assertLibraryBookOrganization(scope, locked[0].organization_id);
 
-    await assertNoActiveLibraryDependents(tx, id, tenantId);
+    await assertNoActiveLibraryDependents(
+      tx,
+      id,
+      tenantId,
+      locked[0].organization_id,
+    );
     return tx.library_books.deleteMany({
       where: {
         id,

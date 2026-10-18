@@ -149,6 +149,7 @@ export async function allocateLibraryBookCopy(
       borrower_id: borrowerId,
       returned_date: null,
       tenant_id: tenantId,
+      library_books: { organization_id: organizationId },
     },
   });
   if (existingBorrowing) {

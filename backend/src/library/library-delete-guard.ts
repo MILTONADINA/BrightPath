@@ -51,7 +51,12 @@ export async function assertNoActiveLibraryDependents(
   prisma: Prisma.TransactionClient,
   bookId: string,
   tenantId: string,
+  organizationId: string,
 ): Promise<void> {
+  // Every dependent table below hangs off the book, and library_borrowings,
+  // library_fines and book_loans carry no organization_id of their own, so the
+  // school predicate is the parent book's school.
+  const bookSchool = { library_books: { organization_id: organizationId } };
   const [
     activeLoans,
     pendingFines,
@@ -62,20 +67,25 @@ export async function assertNoActiveLibraryDependents(
   ] = await Promise.all([
     // A copy is still physically out (loan not yet returned).
     prisma.library_borrowings.count({
-      where: { book_id: bookId, tenant_id: tenantId, returned_date: null },
+      where: {
+        book_id: bookId,
+        tenant_id: tenantId,
+        returned_date: null,
+        ...bookSchool,
+      },
     }),
     // Collectible overdue revenue: pending fines on any borrowing of this book.
     prisma.library_fines.count({
       where: {
         tenant_id: tenantId,
         status: 'pending',
-        library_borrowings: { book_id: bookId },
+        library_borrowings: { book_id: bookId, ...bookSchool },
       },
     }),
     // EVERY borrowing ever recorded for this book — returned ones included.
     // These are the audit trail of who held the book and when.
     prisma.library_borrowings.count({
-      where: { book_id: bookId, tenant_id: tenantId },
+      where: { book_id: bookId, tenant_id: tenantId, ...bookSchool },
     }),
     // EVERY fine ever raised against this book in ANY status. status is a
     // nullable VARCHAR(50) with no CHECK constraint (baseline.sql:3465) whose
@@ -83,7 +93,10 @@ export async function assertNoActiveLibraryDependents(
     // .service.ts:159, :179), so this deliberately filters on NOTHING but the
     // tenant and the book — a NULL or future status must still block.
     prisma.library_fines.count({
-      where: { tenant_id: tenantId, library_borrowings: { book_id: bookId } },
+      where: {
+        tenant_id: tenantId,
+        library_borrowings: { book_id: bookId, ...bookSchool },
+      },
     }),
     // `book_loans` is a SECOND loan table that exists in the database with
     //   book_id -> library_books.id ON DELETE CASCADE   (baseline.sql:11124)
@@ -98,6 +111,12 @@ export async function assertNoActiveLibraryDependents(
         SELECT COUNT(*)::bigint AS n
         FROM public.book_loans
         WHERE book_id = ${bookId}::uuid AND tenant_id = ${tenantId}::uuid
+          AND EXISTS (
+            SELECT 1 FROM public.library_books b
+            WHERE b.id = book_loans.book_id
+              AND b.tenant_id = ${tenantId}::uuid
+              AND b.organization_id = ${organizationId}::uuid
+          )
       `,
     // library_reservations ALSO cascades from library_books
     // (schema.prisma: onDelete: Cascade; baseline.sql:12306), and unlike
@@ -110,7 +129,7 @@ export async function assertNoActiveLibraryDependents(
     // constraint, so a NULL or future value must still block — the same
     // reasoning the fineHistory count already applies.
     prisma.library_reservations.count({
-      where: { book_id: bookId, tenant_id: tenantId },
+      where: { book_id: bookId, tenant_id: tenantId, ...bookSchool },
     }),
   ]);
 

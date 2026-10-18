@@ -625,14 +625,8 @@ describe('graph-work-and-leave D4 behaviour', () => {
       id: 'staff-9',
       tenant_id: 't-1',
       deleted_at: null,
-      AND: [
-        {
-          OR: [
-            { organization_id: { in: ['org-1'] } },
-            { organization_id: null },
-          ],
-        },
-      ],
+      // staff.organization_id is required: no NULL branch (dev #311 predicate).
+      AND: [{ organization_id: { in: ['org-1'] } }],
     });
     // When the schedule is changed for a later effective date
     const second = await w.wl.draft(

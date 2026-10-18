@@ -41,6 +41,7 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
   deputy_principal: {
     routes: [
       '/dashboard',
+      '/grading/verification',
       '/principal/dashboard',
       '/principal/approvals',
       '/admin/dashboard',

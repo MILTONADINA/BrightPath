@@ -14,6 +14,12 @@ export const ROLE_CAPABILITIES: Readonly<Record<string, RoleCapabilities>> = {
   ...EXTENDED_ROLES,
 };
 
+/**
+ * Routes every authenticated role may open (presentation-layer allowlist; the
+ * backend still authorizes each call). Not a per-role capability entry.
+ */
+export const UNIVERSAL_AUTHENTICATED_ROUTES: readonly string[] = ['/notifications'];
+
 /** Segment-aware route ownership: exact path or a child below an explicit root. */
 export function capabilityRouteOwnsPath(root: string, path: string): boolean {
   const normalizedPath = path.replace(/\/+$/, '') || '/';
@@ -27,4 +33,8 @@ export function capabilityOwnersForRoute(path: string): string[] {
       capability.routes.some((root) => capabilityRouteOwnsPath(root, path))
     )
     .map(([role]) => role);
+}
+
+export function isUniversalAuthenticatedRoute(path: string): boolean {
+  return UNIVERSAL_AUTHENTICATED_ROUTES.some((root) => capabilityRouteOwnsPath(root, path));
 }

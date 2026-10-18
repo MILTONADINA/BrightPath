@@ -536,6 +536,7 @@ HANDLERS['GRAPH-ADMISSION'][0].append(
     'test_graph_generated.GeneratedLifecycle.test_reboot_renumbered_origin_and_interrupted_attempt_recover_but_replaced_lock_refuses')
 
 HANDLERS['GRAPH-ADMISSION'][2].append('test_graph_product_execution.ProductIntegration.test_product_timeout_uses_owned_cleanup_and_cannot_complete')
+HANDLERS['GRAPH-ADMISSION'][2].append('test_graph_product_execution.OptimizationGuardTests.test_empty_migration_inventory_refuses_under_optimized_python')
 
 HARNESS_KIND = 'CANONICAL_HARNESS_COMPLETION_V1'
 AGENT_KIND = 'GRAPH_GE_AGENT_COMPLETION_V1'

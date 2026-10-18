@@ -11,14 +11,19 @@ import {
 } from 'class-validator';
 
 export class ListTransportVehiclesQueryDto {
-  @ApiPropertyOptional({ minimum: 1, maximum: 100000, default: 1 })
+  @ApiPropertyOptional({
+    type: Number,
+    minimum: 1,
+    maximum: 100000,
+    default: 1,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100000)
   page = 1;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 100 })
+  @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 100, default: 100 })
   @Type(() => Number)
   @IsInt()
   @Min(1)

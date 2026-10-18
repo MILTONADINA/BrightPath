@@ -28386,11 +28386,7 @@
               "minimum": 1,
               "maximum": 100000,
               "default": 1,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
+              "type": "number"
             }
           },
           {
@@ -28401,11 +28397,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 100,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
+              "type": "number"
             }
           },
           {
@@ -28991,11 +28983,7 @@
               "minimum": 1,
               "maximum": 100000,
               "default": 1,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
+              "type": "number"
             }
           },
           {
@@ -29006,11 +28994,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 50,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
+              "type": "number"
             }
           },
           {

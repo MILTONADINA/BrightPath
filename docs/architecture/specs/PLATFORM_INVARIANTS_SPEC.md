@@ -1811,7 +1811,12 @@ bulk-import discovery, admission, and per-row revalidation are covered by
 `backend/src/import/bulk-import-job.service.spec.ts` and
 `backend/src/import/bulk-import-processor.service.spec.ts`;
 gate `[17]` runs both, rejects skipped or shrunken PostgreSQL evidence, and
-destroys the runner-owned database container afterward.
+destroys the runner-owned database container afterward;
+transport custody-ledger writes on the vehicle's leaf `organization_id` scope
+are exercised against real PostgreSQL by the transport custody proof
+(bpa_transport.postgres.test.mjs under supabase/migrations/tests) that gate
+`[17]` runs through the same runner, floored by
+BPA_TRANSPORT_POSTGRES_TEST_FLOOR.
 
 ---
 
@@ -3562,6 +3567,10 @@ The provider-neutral subscription reservation uses the same tenant finance
 advisory lock and invoice row lock for Stripe and M-Pesa, with behavioral proof
 in `backend/src/finance/subscription-collection-reservation.helper.spec.ts`.
 Repository-wide check-then-act coverage remains detection-only.
+Transport custody, escalation and reassignment unique-key serialization is
+proven on real PostgreSQL by
+`supabase/migrations/tests/bpa_transport.postgres.test.mjs`, collected by the
+same gate `[17]` runner under `BPA_TRANSPORT_POSTGRES_TEST_FLOOR`.
 
 ### INV-CONC-002 — An idempotency marker MUST precede the effect it guards
 

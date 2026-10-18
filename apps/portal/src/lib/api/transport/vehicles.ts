@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllTransportVehicleRows } from '../transport-vehicle-pages';
 import type { TransportTrip, FuelLog, TransportOfficerStats } from './routes';
 import {
   mapVehicleRow,
@@ -38,17 +39,8 @@ export const TRANSPORT_FUEL_AVAILABLE = true;
 // transport_vehicles rows (vehicle_registration / vehicle_type /
 // next_service_due), which are NOT the names the portal's `Vehicle` interface
 // declares. See vehicle-row-mapper.ts for the symptoms this caused.
-const VEHICLE_PAGE_SIZE = 100;
-const VEHICLE_MAX_PAGES = 1000;
-/** Reads every page of GET /transport/vehicles (the backend pages at <=100) so a fleet over 100 is never silently truncated. */
 async function fetchAllVehiclePages(filters: Record<string, string> = {}): Promise<VehicleRow[]> {
-  const all: RawVehicleWireRow[] = [];
-  for (let page = 1; page <= VEHICLE_MAX_PAGES; page += 1) {
-    const { data } = await backendApi.get<RawVehicleWireRow[]>('/transport/vehicles', { params: { ...filters, page: String(page), limit: String(VEHICLE_PAGE_SIZE) } });
-    all.push(...data);
-    if (data.length < VEHICLE_PAGE_SIZE) return mapVehicleRows(all);
-  }
-  throw new Error('Vehicles exceeded the page bound');
+  return mapVehicleRows(await fetchAllTransportVehicleRows<RawVehicleWireRow>(filters));
 }
 export async function fetchVehicles(_tenantId?: string): Promise<VehicleRow[]> { return fetchAllVehiclePages(); }
 export async function fetchVehicle(vehicleId: string): Promise<VehicleRow> { const { data } = await backendApi.get<RawVehicleWireRow>(`/transport/vehicles/${vehicleId}`); return mapVehicleRow(data); }

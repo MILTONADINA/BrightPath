@@ -94,7 +94,7 @@ Compared:
 
 Deliberately NOT compared:
 - Index and FK constraint names (`map:`/`name:`): hosted and migration-built constraint names
-  differ for the same definition; the definition is what behaves. Index identity is the definition, but multiplicity IS compared: N indexes with one definition are N entries (`<key> (copy k)`), so a replay that builds one where hosted has two is `missing_index`.
+  differ for the same definition; the definition is what behaves. Index identity is the definition, but multiplicity IS compared: N indexes with one definition are N entries (`<key> (copy k)`), so a replay that builds one where hosted has two is `missing_index`. FKs follow the same rule: N FKs on the same fields and target are N entries (`<key> (copy k)`), their actions sorted per key so declaration order cannot change the result; a replay with fewer copies is `missing_fk`.
 - `@@unique`/`@@id` client `name:` and relation names (`@relation("X")`): Prisma-client-only.
 - Enum value ORDER: sorted before comparison (introspection order depends on ADD VALUE history).
 - Back-relation fields (not columns); `@@fulltext`/`type` composite blocks (not PostgreSQL).

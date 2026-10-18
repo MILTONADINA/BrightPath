@@ -102,7 +102,7 @@ function addIdx(out, key) {
 }
 
 function facts(side) {
-  const out = { ignored: new Map(), models: new Set(), cols: new Map(), fks: new Map(), idx: new Set(), idxCount: new Map(), enums: new Map() };
+  const out = { ignored: new Map(), models: new Set(), cols: new Map(), fks: new Map(), fkActs: new Map(), idx: new Set(), idxCount: new Map(), enums: new Map() };
   for (const [n, m] of side.models) {
     const t = tableName(m);
     out.models.add(t);
@@ -111,7 +111,7 @@ function facts(side) {
     for (const [fn, f] of m.fields) {
       const fk = fkKey(m, f, side);
       if (fk) {
-        out.fks.set(fk.key, fk.act);
+        (out.fkActs.get(fk.key) ?? out.fkActs.set(fk.key, []).get(fk.key)).push(fk.act);
         continue;
       }
       if (side.models.has(f.type)) continue; // back-relation field, not a column
@@ -136,6 +136,11 @@ function facts(side) {
     const mp = e.idx.map((i) => i.match(/^@@map\("([^"]+)"\)/)).find(Boolean);
     const sc = e.idx.map((i) => i.match(/^@@schema\("([^"]+)"\)/)).find(Boolean);
     out.enums.set(n, `${sc ? sc[1] : 'public'}.${mp ? mp[1] : n}: ${[...e.values].map(squash).sort().join(',')}`);
+  }
+  // FK multiplicity: N FKs with one definition are N entries (first keeps the plain key,
+  // copy k>=2 is `<key> (copy k)`). Actions are sorted per key so declaration order is irrelevant.
+  for (const [key, acts] of out.fkActs) {
+    acts.sort().forEach((act, i) => out.fks.set(i === 0 ? key : `${key} (copy ${i + 1})`, act));
   }
   return out;
 }

@@ -104,6 +104,18 @@ test('FK onDelete omitted equals Restrict for a required relation', () => same(s
 test('FK onDelete Cascade is not folded into Restrict', () => drifts(schema({ rel: 'onDelete: Cascade' }), schema({ rel: 'onDelete: NoAction' })));
 test('FK constraint name (map:) is deliberately not compared', () =>
   same(schema({ rel: 'onDelete: Cascade, map: "fk_a"' }), schema({ rel: 'onDelete: Cascade, map: "fk_b"' })));
+const dupFk = (rel2) => `  p2 p @relation(fields: [pid], references: [id], ${rel2})\n`;
+test('FK multiplicity: a missing duplicate FK copy is drift', () => {
+  const e = schema({ fields: dupFk('onDelete: Cascade') });
+  assert.deepEqual(fwd(e, schema()).filter((s) => s.startsWith('missing_fk')).length, 1);
+});
+test('FK duplicates with different actions are order-independent', () => {
+  const a = schema({ fields: dupFk('onDelete: SetNull') });
+  const b = schema({ rel: 'onDelete: SetNull', fields: '' }).replace('p  p @relation(fields: [pid], references: [id], onDelete: SetNull)', 'p2 p @relation(fields: [pid], references: [id], onDelete: Cascade)\n  p  p @relation(fields: [pid], references: [id], onDelete: SetNull)');
+  same(a, b);
+});
+test('FK duplicate whose action differs is drift', () =>
+  drifts(schema({ fields: dupFk('onDelete: SetNull') }), schema({ fields: dupFk('onDelete: Restrict') })));
 
 // ---- fields: type, native type + args, optionality, list, default, @updatedAt, @map, @ignore
 test('field type is drift', () => drifts(schema({ fields: '  z String\n' }), schema({ fields: '  z Int\n' })));

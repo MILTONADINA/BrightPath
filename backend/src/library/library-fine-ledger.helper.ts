@@ -19,6 +19,10 @@ import {
 // obligations, balances, payments and corrections; the library only asks it to
 // create one obligation, hold collection while a dispute is open, and append a
 // reversal. Every call carries an idempotency key so a retry is the same effect.
+// Intent ids are unique per (tenant, school), not per tenant, so the key is
+// school-scoped by contract: postObligation keys on (tenantId, organizationId,
+// idempotencyKey); hold/release/reverse key on (tenantId, ledgerRef,
+// idempotencyKey), and a ledgerRef names exactly one school's obligation.
 // ---------------------------------------------------------------------------
 export interface LibraryFineLedgerPort {
   postObligation(input: {
@@ -191,6 +195,8 @@ async function assertNoDivergentEffect(
       tenant_id: ctx.actor.tenantId,
       resource_type: EFFECT_RESOURCE,
       resource_id: ctx.intentId,
+      // Intent ids repeat across schools of a tenant: read only this school's journal.
+      changes: { path: ['organization_id'], equals: ctx.organizationId },
     },
     select: { action: true, changes: true },
     take: JOURNAL_READ_BOUND,

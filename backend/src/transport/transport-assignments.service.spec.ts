@@ -2101,6 +2101,49 @@ describe('BPA-TRANSPORT D3', () => {
     expect(await assign(service, uid(1302))).toMatchObject({ replayed: false });
   });
 
+  it.each(['boarded', 'uncertain'])(
+    'keeps the seat of a withdrawn learner who is still %s occupied until custody resolves',
+    async (kind) => {
+      const db = makeDb({ capacity: 1, seatsTaken: 0 });
+      const service = assigner(db);
+      await assign(service, uid(1401));
+      const seat = seatOf(db, uid(1401));
+      db.events.push(eventRow(uid(1401), 'boarded', 7001));
+      if (kind === 'uncertain') {
+        db.events.push(eventRow(uid(1401), 'uncertain', 7002));
+      }
+      // The withdrawal cascade ends the seat whatever the custody state is.
+      seat.status = 'ended';
+      const blocked: any = await assign(service, uid(1402)).catch((e) => e);
+      expect(blocked.getResponse()).toMatchObject({
+        code: 'TRANSPORT.CAPACITY.EXCEEDED',
+      });
+      expect(db.assignments).toHaveLength(1);
+      // Once custody resolves the place is free again.
+      db.events.push(
+        eventRow(
+          uid(1401),
+          kind === 'boarded' ? 'alighted' : 'uncertain_resolved',
+          7003,
+        ),
+      );
+      expect(await assign(service, uid(1402))).toMatchObject({
+        replayed: false,
+      });
+    },
+  );
+
+  it("does not count the requester's own ended seat twice when re-seating", async () => {
+    const db = makeDb({ capacity: 1, seatsTaken: 0 });
+    const service = assigner(db);
+    await assign(service, uid(1411));
+    seatOf(db, uid(1411)).status = 'ended';
+    db.events.push(eventRow(uid(1411), 'boarded', 7011));
+    expect(
+      await assign(service, uid(1411), { intentId: uid(7012) }),
+    ).toMatchObject({ replayed: false });
+  });
+
   it('refuses to end a seat while the learner is on board, and ends it once handed over', async () => {
     const db = makeDb({ capacity: 3, seatsTaken: 0 });
     const service = assigner(db);

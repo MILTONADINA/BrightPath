@@ -110,16 +110,15 @@ export function boardOnce(
         stopLabel: dto.stop_label,
       },
       async (tx) => {
-        const at = new Date();
+        const { authorities, at } = await loadAuthoritiesLocked(
+          tx,
+          schoolScope(ctx.tenantId, access.organizationId),
+          dto.student_id,
+          null,
+        );
         const locked = reconcileBoardingCapture({
           state: custody.state,
-          authorities: await loadAuthoritiesLocked(
-            tx,
-            schoolScope(ctx.tenantId, access.organizationId),
-            dto.student_id,
-            null,
-            at,
-          ),
+          authorities,
           now: at,
         });
         if (locked.outcome === 'refused') {
@@ -213,7 +212,12 @@ export function alightOnce(
       // Only a confirmed release rests on authority; re-judge it under lock.
       verdict.outcome === 'alight'
         ? async (tx) => {
-            const at = new Date();
+            const { authorities, at } = await loadAuthoritiesLocked(
+              tx,
+              schoolScope(ctx.tenantId, access.organizationId),
+              dto.student_id,
+              dto.recipient_ref ?? null,
+            );
             const locked = evaluateAlighting({
               state: custody.state,
               outcome: dto.outcome,
@@ -222,13 +226,7 @@ export function alightOnce(
                 verificationRef: dto.verification_ref ?? null,
                 phoneNumber: dto.recipient_phone ?? null,
               },
-              authorities: await loadAuthoritiesLocked(
-                tx,
-                schoolScope(ctx.tenantId, access.organizationId),
-                dto.student_id,
-                dto.recipient_ref ?? null,
-                at,
-              ),
+              authorities,
               now: at,
             });
             if (locked.outcome === 'refused') {

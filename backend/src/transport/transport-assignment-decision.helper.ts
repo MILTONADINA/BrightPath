@@ -8,7 +8,10 @@ import {
   roleRowsAuthorizingCapabilities,
   scopeFromRoleRowsForCapabilities,
 } from '../common/organization-scope.helper';
+import { custodyEventKind } from './transport-custody-kind.helper';
 import {
+  CustodyEventKind,
+  deriveCustodyState,
   evaluateAssignment,
   evaluateVehicleRecords,
   isAuthorityCurrent,
@@ -68,6 +71,56 @@ export async function guardianCustodyVerified(
     now,
   );
   return authorities.some((authority) => isAuthorityCurrent(authority, now));
+}
+
+/**
+ * Seats physically occupied on a trip: every 'assigned' seat PLUS every ended
+ * seat whose learner is still in custody (boarded or uncertain). A withdrawal
+ * ends the seat while the learner may still be aboard, and that seat cannot be
+ * given to another learner until custody resolves (the requester's own ended
+ * seat is excluded: a re-seat reuses it). Read inside the serializable
+ * allocation transaction, so a custody event committing concurrently conflicts
+ * with this write and is retried rather than counted stale.
+ */
+export async function countOccupiedSeats(
+  tx: Db,
+  scope: { tenant_id: string; organization_id: string; trip_id: string },
+  requesterId: string,
+): Promise<number> {
+  const assigned = await tx.transport_trip_assignments.count({
+    where: { ...scope, status: 'assigned' },
+  });
+  // The requester's own ended seat is the one a re-seat reuses, not a second.
+  const ended = await tx.transport_trip_assignments.findMany({
+    where: {
+      ...scope,
+      status: { not: 'assigned' },
+      student_id: { not: requesterId },
+    },
+    select: { student_id: true },
+  });
+  if (ended.length === 0) return assigned;
+  const events = await tx.transport_custody_events.findMany({
+    where: {
+      ...scope,
+      student_id: { in: ended.map((seat) => seat.student_id) },
+    },
+    select: { student_id: true, kind: true },
+  });
+  const kindsByStudent = new Map<string, Array<{ kind: CustodyEventKind }>>();
+  for (const event of events) {
+    const kinds = kindsByStudent.get(event.student_id) ?? [];
+    kinds.push({ kind: custodyEventKind(event.kind) });
+    kindsByStudent.set(event.student_id, kinds);
+  }
+  const holding = ended.filter((seat) => {
+    const state = deriveCustodyState({
+      assigned: false,
+      events: kindsByStudent.get(seat.student_id) ?? [],
+    });
+    return state === 'boarded' || state === 'uncertain';
+  });
+  return assigned + holding.length;
 }
 
 export type ActorRoleRows = Awaited<ReturnType<typeof resolveActorRoleRows>>;
@@ -168,9 +221,7 @@ export function decideAssignment(
       ctx.tenantId,
       input.intentId,
     );
-    const seatsInUse = await tx.transport_trip_assignments.count({
-      where: { ...scope, status: 'assigned' },
-    });
+    const seatsInUse = await countOccupiedSeats(tx, scope, student.id);
     const verdict = evaluateAssignment({
       actor,
       consentRef: input.consentRef,

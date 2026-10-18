@@ -413,6 +413,7 @@ describe('BPA-TRANSPORT D3', () => {
       $executeRaw: jest.fn(async () => 1),
       transport_trip_assignments: {
         findFirst: jest.fn(async () => null),
+        findMany: jest.fn(async () => []),
         count: jest.fn(async () => assignments.length),
         create: jest.fn(
           async ({ data }: Row) => (

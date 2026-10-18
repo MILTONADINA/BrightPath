@@ -63,10 +63,16 @@ export async function loadAuthoritiesLocked(
   scope: { tenant_id: string; organization_id: string },
   studentId: string,
   recipientRef: string | null,
-  now: Date,
-): Promise<HandoverAuthority[]> {
+): Promise<{ authorities: HandoverAuthority[]; at: Date }> {
   await tx.$queryRaw(authorityLockSql(scope, studentId, recipientRef));
-  return loadAuthorities(tx, scope, studentId, recipientRef, now);
+  // The instant is read only AFTER the lock is granted: a wait for a
+  // revoker's lock can cross an authority's `valid_to`, and a timestamp taken
+  // before the wait would still judge the expired authority current.
+  const at = new Date();
+  return {
+    authorities: await loadAuthorities(tx, scope, studentId, recipientRef, at),
+    at,
+  };
 }
 
 /**

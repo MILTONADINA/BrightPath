@@ -11,7 +11,7 @@ const PR_ONLY_CANCEL = "${{ github.event_name == 'pull_request' }}";
 // Documented exception (docs/ops/LOCAL_ACTIONS_RUNNER.md): deploys stay serialised per ref.
 const EXCEPTIONS = new Set(['backend-deploy.yml']);
 
-const files = readdirSync(dir).filter((f) => f.endsWith('.yml'));
+const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
 const onRunner = files.filter((f) => readFileSync(join(dir, f), 'utf8').includes('BP_LINUX_RUNNER'));
 
 test('some workflows use the variable runner', () => {

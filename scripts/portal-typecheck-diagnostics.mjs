@@ -225,7 +225,8 @@ function validateRun(output, baselineFile, expectedBaseline, expectedCurrent) {
 
 function main() {
   const [mode, ...args] = process.argv.slice(2);
-  const input = readFileSync(0, 'utf8');
+  // Buffer read, then decode: see scripts/stdin-read-encoding.test.mjs.
+  const input = readFileSync(0).toString('utf8');
 
   const pairUpdate = mode === 'update-pair';
   const [baselineFile, scalarBaselineFile, baselineText, currentText] = pairUpdate

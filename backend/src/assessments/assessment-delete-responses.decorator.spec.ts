@@ -199,3 +199,15 @@ describe('grades assessment edit routes keep their 200 response', () => {
     );
   });
 });
+
+describe('grade write routes document the assessment-maximum 409', () => {
+  it('GradesController documents 404, 409 and 503', () => {
+    const responses = Reflect.getMetadata(
+      'swagger/apiResponse',
+      GradesController,
+    );
+    expect(Object.keys(responses)).toEqual(
+      expect.arrayContaining(['404', '409', '503']),
+    );
+  });
+});

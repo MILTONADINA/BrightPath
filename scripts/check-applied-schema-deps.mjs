@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * INV-CONTRACT-008 — shipped code must not depend on an unapplied migration.
- * INV-CONTRACT-031 — soft-delete models are never written through upsert.
+ * INV-CONTRACT-031 — prisma.assessments (the only soft-delete model this gate
+ * covers) is never written through upsert.
  *
  * `supabase/migrations/` is a queue, not the production schema. Production is
  * represented by the Prisma baseline plus the vendored applied DDL. Gate [43]
@@ -1060,7 +1061,7 @@ function assessmentPrismaProxyIsGuarded(sources) {
     ) &&
     /scopedArgs\[0\]\s*=\s*nextArgs/.test(helper) &&
     /UNSUPPORTED_OPERATIONS\s*=\s*new Set\(\[\s*['"]upsert['"]\s*\]\)/.test(helper) &&
-    /UNSUPPORTED_OPERATIONS\.has\(operation\)\s*\)\s*\{\s*throw/.test(helper) &&
+    /UNSUPPORTED_OPERATIONS\.has\(operation\)\s*\)\s*\{\s*return\s+Promise\.reject\s*\(/.test(helper) &&
     /operation\s*===\s*['"]deleteMany['"]/.test(helper) &&
     /applyAssessmentSoftDelete\s*\(this\)/.test(service)
   );

@@ -58,8 +58,10 @@ export function applyAssessmentSoftDelete<T extends object>(client: T): T {
       return (...args: unknown[]): Promise<unknown> => {
         const operation = String(property);
         if (UNSUPPORTED_OPERATIONS.has(operation)) {
-          throw new TypeError(
-            `Prisma assessments.${operation} is not supported: it cannot honour soft-deleted rows`,
+          return Promise.reject(
+            new TypeError(
+              `Prisma assessments.${operation} is not supported: it cannot honour soft-deleted rows`,
+            ),
           );
         }
         const deleteOperation =
@@ -72,8 +74,8 @@ export function applyAssessmentSoftDelete<T extends object>(client: T): T {
               : operation;
         const method: unknown = Reflect.get(target, methodName, target);
         if (!isCallable(method)) {
-          throw new TypeError(
-            `Prisma assessments.${methodName} is unavailable`,
+          return Promise.reject(
+            new TypeError(`Prisma assessments.${methodName} is unavailable`),
           );
         }
 

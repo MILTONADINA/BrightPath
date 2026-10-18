@@ -20,6 +20,10 @@ export const ApiAssessmentUnavailable = () =>
 export const ASSESSMENT_NOT_FOUND_DESCRIPTION =
   'Assessment not found - deleted, or not in this tenant';
 
+/** The grade-write 409 when the assessment maximum changed under the write. */
+export const ASSESSMENT_MAX_CONFLICT_DESCRIPTION =
+  'Conflict - assessment maximum changed concurrently; retry the grade write';
+
 /**
  * Grade write routes lock their live assessment parents and answer 404 when a
  * parent is absent or tombstoned, plus the migration-gate 503.
@@ -27,6 +31,10 @@ export const ASSESSMENT_NOT_FOUND_DESCRIPTION =
 export const ApiGradeWriteErrors = () =>
   applyDecorators(
     ApiResponse({ status: 404, description: ASSESSMENT_NOT_FOUND_DESCRIPTION }),
+    ApiResponse({
+      status: 409,
+      description: ASSESSMENT_MAX_CONFLICT_DESCRIPTION,
+    }),
     ApiAssessmentUnavailable(),
   );
 

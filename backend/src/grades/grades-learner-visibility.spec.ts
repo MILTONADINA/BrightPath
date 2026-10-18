@@ -257,6 +257,12 @@ describe('learner grade visibility', () => {
       expect(sql).toContain('g.verified_at IS NOT NULL');
       expect(sql).toContain("a.status = 'released'");
     }
+    // The `false` (staff) variants carry no learner-visibility filter.
+    for (const [query] of queryRaw.mock.calls.slice(2)) {
+      const sql = (query as { strings: string[] }).strings.join(' ');
+      expect(sql).not.toContain('g.verified_at');
+      expect(sql).not.toContain("a.status = 'released'");
+    }
   });
 
   it('gates every student-stats aggregate and detail query', async () => {

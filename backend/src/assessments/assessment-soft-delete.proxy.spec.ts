@@ -111,17 +111,17 @@ describe('assessment soft-delete proxy (pending assessments.deleted_at column)',
     });
   });
 
-  it('refuses upsert loudly so a tombstoned id never reaches the create path', () => {
+  it('refuses upsert loudly so a tombstoned id never reaches the create path', async () => {
     const upsert = jest.fn();
     const scoped = applyAssessmentSoftDelete({ assessments: { upsert } });
 
-    expect(() =>
+    await expect(
       scoped.assessments.upsert({
         where: { id: 'tombstoned' },
         create: { id: 'tombstoned' },
         update: {},
       }),
-    ).toThrow(/assessments\.upsert is not supported/);
+    ).rejects.toThrow(/assessments\.upsert is not supported/);
     expect(upsert).not.toHaveBeenCalled();
   });
 
@@ -139,14 +139,14 @@ describe('assessment soft-delete proxy (pending assessments.deleted_at column)',
     expect(scoped.assessments.name).toBe('assessments');
   });
 
-  it('fails loudly when a delete cannot be rewritten to its tombstone update', () => {
+  it('fails loudly when a delete cannot be rewritten to its tombstone update', async () => {
     const scoped = applyAssessmentSoftDelete({
       assessments: { delete: jest.fn() },
     });
 
-    expect(() => scoped.assessments.delete({ where: { id: 'a1' } })).toThrow(
-      'Prisma assessments.update is unavailable',
-    );
+    await expect(
+      scoped.assessments.delete({ where: { id: 'a1' } }),
+    ).rejects.toThrow('Prisma assessments.update is unavailable');
   });
 
   it('passes a non-function $transaction and other client members through', () => {

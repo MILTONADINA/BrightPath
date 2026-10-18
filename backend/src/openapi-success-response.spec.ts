@@ -53,11 +53,16 @@ describe('read routes behind the assessment migration gate', () => {
 });
 
 describe('GradesController error documentation', () => {
-  it('keeps write-only 404/409 off the read route and the class', () => {
+  // The read route can 404: assertStudentGradeAccess throws NotFoundException for
+  // a student outside the tenant (grades-read-authorization.helper.ts). Only the
+  // write-only 409 must stay off it.
+  it('keeps the write-only 409 off the read route and the class', () => {
     expect(documented(GradesController)).toEqual([]);
-    expect(
-      documented(GradesController.prototype.getStudentDetailed as Handler),
-    ).toEqual([]);
+    const read = documented(
+      GradesController.prototype.getStudentDetailed as Handler,
+    );
+    expect(read).not.toContain('409');
+    expect(read).toEqual(expect.arrayContaining(['200', '403', '404']));
   });
 
   it.each(['create', 'createBulk', 'upsert', 'bulkUpsert', 'update'] as const)(
@@ -95,11 +100,11 @@ describe('committed openapi.json success responses', () => {
     expect(BASE_NO_2XX.filter((op) => !without2xx.includes(op))).toEqual([]);
   });
 
-  it('documents no write-only 404/409 on GET grade detail', () => {
+  it('documents the reachable 404 but no write-only 409 on GET grade detail', () => {
     const responses =
       document.paths['/api/v1/grades/student/{studentId}/detailed'].get
         ?.responses ?? {};
     expect(Object.keys(responses)).not.toContain('409');
-    expect(Object.keys(responses)).not.toContain('404');
+    expect(Object.keys(responses)).toContain('404');
   });
 });

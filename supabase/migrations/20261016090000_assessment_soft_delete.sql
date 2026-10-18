@@ -5,5 +5,8 @@
 ALTER TABLE public.assessments
   ADD COLUMN IF NOT EXISTS deleted_at timestamptz(6);
 
-CREATE INDEX IF NOT EXISTS idx_assessments_deleted_at
-  ON public.assessments (deleted_at);
+-- Partial index matching the live-row filter `tenant_id = $1 AND deleted_at IS NULL`.
+-- Prisma cannot express partial indexes, so schema.prisma intentionally omits it.
+CREATE INDEX IF NOT EXISTS idx_assessments_live_tenant
+  ON public.assessments (tenant_id)
+  WHERE deleted_at IS NULL;

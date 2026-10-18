@@ -950,6 +950,7 @@ export 'package:brightpath_api/src/model/transport_fuel_controller_create201_res
 export 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/transport_fuel_log_response_dto.dart';
 export 'package:brightpath_api/src/model/transport_publication_dto.dart';
+export 'package:brightpath_api/src/model/transport_reorder_result_dto.dart';
 export 'package:brightpath_api/src/model/transport_roster_assignment_dto.dart';
 export 'package:brightpath_api/src/model/transport_route_detail_response_dto.dart';
 export 'package:brightpath_api/src/model/transport_route_list_count_dto.dart';
@@ -961,6 +962,7 @@ export 'package:brightpath_api/src/model/transport_route_stop_row_dto.dart';
 export 'package:brightpath_api/src/model/transport_route_stops_controller_add_route_stop201_response.dart';
 export 'package:brightpath_api/src/model/transport_route_stops_controller_list_route_versions200_response.dart';
 export 'package:brightpath_api/src/model/transport_route_stops_controller_publish_route201_response.dart';
+export 'package:brightpath_api/src/model/transport_route_stops_controller_reorder_stops200_response.dart';
 export 'package:brightpath_api/src/model/transport_routes_controller_find_all_routes200_response.dart';
 export 'package:brightpath_api/src/model/transport_routes_controller_find_route200_response.dart';
 export 'package:brightpath_api/src/model/transport_stats_response_dto.dart';

@@ -54,7 +54,7 @@ Render dashboard → `brightpath-api` → Environment. Confirm all of:
 | `DATABASE_URL` | Supabase pooler URL for Prisma | Supabase dashboard → Database → Connection string (Pooler) |
 | `SUPABASE_URL` | Server-side Supabase client | Supabase project settings |
 | `SUPABASE_SERVICE_ROLE_KEY` | Privileged server ops (RLS bypass) | Supabase project settings — **rotate if ≥6 months old** |
-| `SUPABASE_JWT_SECRET` | JWT verification | Supabase project settings |
+| `SUPABASE_JWT_SECRET` | Optional legacy HS256 verification (ES256/RS256 use JWKS); if unset, set `EVENT_FEED_CURSOR_SECRET` | Supabase project settings |
 | `ENCRYPTION_KEY` | At-rest encryption of payment credentials | rotated 2026-03-25; in `1Password` |
 | `RESEND_API_KEY` | Email delivery | Resend dashboard |
 | `SENTRY_DSN` | Server error reporting | Sentry project `4510372980981760` |

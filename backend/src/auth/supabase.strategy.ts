@@ -1,6 +1,7 @@
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
-import { ExtractJwt, Strategy } from 'passport-jwt';
+import { ExtractJwt } from 'passport-jwt';
+import { HeaderOnlyBearerStrategy } from './header-only-bearer.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertTenantActive } from './tenant-active.guard';
 import {
@@ -13,6 +14,7 @@ import type { Request } from 'express';
 import {
   supabaseTokenSettings,
   verifyBffProviderToken,
+  verifyRequestBearer,
 } from './supabase-token-verification.helper';
 import {
   impersonationTokenFromRequest,
@@ -24,30 +26,28 @@ import {
  * JWT Authentication Strategy for Supabase
  *
  * Validates JWT tokens issued by Supabase Auth.
- * The JWT secret is found in your Supabase project settings:
- * Settings > API > JWT Secret
- *
- * Required environment variable:
- * - SUPABASE_JWT_SECRET: The JWT secret from Supabase project settings
+ * SUPABASE_URL fixes the issuer and JWKS source.
+ * SUPABASE_JWT_SECRET optionally enables legacy HS256 verification.
  */
 @Injectable()
-export class SupabaseStrategy extends PassportStrategy(Strategy) {
+export class SupabaseStrategy extends PassportStrategy(
+  HeaderOnlyBearerStrategy,
+  'jwt',
+) {
   private readonly logger = new Logger(SupabaseStrategy.name);
   readonly #tokenSettings: ReturnType<typeof supabaseTokenSettings>;
 
   constructor(private readonly prisma: PrismaService) {
     const settings = supabaseTokenSettings();
-    super({
-      ...settings,
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      passReqToCallback: true,
-    });
+    super();
     this.#tokenSettings = settings;
   }
 
   /** BFF credentials must be verified before reaching the shared live-account boundary. */
   async validateProviderAccessToken(token: string) {
-    return this.validate(verifyBffProviderToken(token, this.#tokenSettings));
+    return this.validate(
+      await verifyBffProviderToken(token, this.#tokenSettings),
+    );
   }
 
   /**
@@ -61,11 +61,27 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
    */
   async validate(
     requestOrPayload: Request | Record<string, unknown>,
-    maybePayload?: Record<string, unknown>,
+    maybePayload?: Record<string, unknown> | string,
   ) {
     const request = maybePayload ? (requestOrPayload as Request) : undefined;
-    const payload =
-      maybePayload ?? (requestOrPayload as Record<string, unknown>);
+    if (
+      typeof maybePayload === 'string' &&
+      (!request ||
+        ExtractJwt.fromAuthHeaderAsBearerToken()(request) !== maybePayload)
+    )
+      throw new UnauthorizedException('Bearer authorization header required');
+    let payload: Record<string, unknown>;
+    if (typeof maybePayload === 'string' && request) {
+      // Same single per-request decision the global guards already used.
+      const outcome = await verifyRequestBearer(request);
+      if (outcome.status !== 'verified')
+        throw new UnauthorizedException('Invalid provider session');
+      payload = outcome.payload;
+    } else if (maybePayload && typeof maybePayload === 'object') {
+      payload = maybePayload;
+    } else {
+      payload = requestOrPayload as Record<string, unknown>;
+    }
     // Ensure the token has a subject (user ID)
     if (!payload.sub) {
       this.logger.warn('JWT validation failed: token missing sub claim');

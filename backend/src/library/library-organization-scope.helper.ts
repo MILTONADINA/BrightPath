@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   ActorOrganizationScope,
   assertScopeCoversOrganization,
-  organizationRecordScopeWhere,
+  requiredOrganizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 
@@ -17,7 +17,8 @@ import {
 export function libraryBookOrganizationWhere(
   scope: ActorOrganizationScope,
 ): Prisma.library_booksWhereInput {
-  return organizationRecordScopeWhere(scope);
+  // library_books.organization_id is REQUIRED: no NULL branch.
+  return requiredOrganizationRecordScopeWhere(scope);
 }
 
 export function libraryBorrowingOrganizationWhere(

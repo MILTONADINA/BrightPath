@@ -26,6 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { prodConsole } from "@/lib/production-logger";
+import { toast } from "sonner";
 
 
 
@@ -121,14 +123,19 @@ const StudentMaterials = () => {
   }, [materials, searchQuery, courseFilter]);
 
   const handleDownload = async (material: CourseMaterial) => {
-    if (material.file_url) {
-      window.open(material.file_url, "_blank");
-    } else if (material.storage_path) {
-      // Get signed URL from Supabase storage
-      const signedUrl = await studentPortalService.getSignedUrl(material.storage_path);
-      if (signedUrl) {
-        window.open(signedUrl, "_blank");
+    try {
+      if (material.file_url) {
+        window.open(material.file_url, "_blank");
+      } else if (material.storage_path) {
+        // Get signed URL from Supabase storage
+        const signedUrl = await studentPortalService.getSignedUrl(material.storage_path);
+        if (signedUrl) {
+          window.open(signedUrl, "_blank");
+        }
       }
+    } catch (error: unknown) {
+      prodConsole.error("[StudentMaterials] Failed to open material:", error);
+      toast.error("Failed to open material. Please try again.");
     }
   };
 
@@ -249,7 +256,7 @@ const StudentMaterials = () => {
         materials={filteredMaterials}
         searchQuery={searchQuery}
         courseFilter={courseFilter}
-        onDownload={handleDownload}
+        onDownload={(material) => { void handleDownload(material); }}
       />
     </Box>
   );

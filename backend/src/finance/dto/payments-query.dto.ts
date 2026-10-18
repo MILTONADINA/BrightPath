@@ -29,7 +29,7 @@ export class PaymentsQueryDto extends PaginationQueryDto {
   student_id?: string;
 
   @ApiPropertyOptional({
-    description: 'Filter by status (comma-separated, e.g. pending,processing)',
+    description: 'Filter by status (comma-separated, e.g. pending,completed)',
   })
   @IsOptional()
   @NormalizeCanonicalCsv()

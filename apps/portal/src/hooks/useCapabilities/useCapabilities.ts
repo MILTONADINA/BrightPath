@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchHodCapabilities } from "@/lib/api/hod";
 import { useEntitlements } from "../useEntitlements";
 import type { RoleCapabilities } from "./types";
-import { capabilityRouteOwnsPath, ROLE_CAPABILITIES } from "./capability-route-policy";
+import { capabilityRouteOwnsPath, isUniversalAuthenticatedRoute, ROLE_CAPABILITIES } from "./capability-route-policy";
 
 export function useCapabilities() {
   const { roles, hasRole } = useAuth();
@@ -56,6 +56,7 @@ export function useCapabilities() {
   }, [roles, delegatedHod.data?.verifyGrades]);
 
   const canAccessRoute = (route: string): boolean => {
+    if (isUniversalAuthenticatedRoute(route)) return true;
     return capabilities.routes.some((allowedRoute) => capabilityRouteOwnsPath(allowedRoute, route));
   };
 

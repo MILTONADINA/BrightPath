@@ -13,6 +13,7 @@ import { CacheService } from '../../cache/cache.service';
 import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { AppController } from '../../app.controller';
+import { ErrorCode } from '../errors/error-codes';
 
 jest.mock('jsonwebtoken');
 
@@ -239,6 +240,22 @@ describe('SubscriptionGuard', () => {
   });
 
   describe('when tenant has expired subscription', () => {
+    it('denies with the stable SUBSCRIPTION.INACTIVE machine code', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'expired',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
+
+      const denial = await guard
+        .canActivate(mockExecutionContext({ tenantId: 'tenant-1' }))
+        .catch((e: unknown) => e);
+      expect((denial as HttpException).getResponse()).toMatchObject({
+        code: ErrorCode.SUBSCRIPTION_INACTIVE,
+      });
+      expect(ErrorCode.SUBSCRIPTION_INACTIVE).toBe('SUBSCRIPTION.INACTIVE');
+    });
+
     it('should throw 402 Payment Required', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       prisma.tenant_subscription.findUnique.mockResolvedValue({

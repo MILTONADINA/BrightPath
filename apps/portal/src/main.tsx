@@ -76,6 +76,8 @@ if (import.meta.env.VITE_POSTHOG_KEY) {
 if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_WEB_VITALS === "true") {
   import("./lib/web-vitals-reporting").then(({ initWebVitals }) => {
     initWebVitals();
+  }).catch(() => {
+    // Web-vitals reporting failure must never crash the app
   });
 }
 

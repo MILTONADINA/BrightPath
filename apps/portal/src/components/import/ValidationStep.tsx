@@ -46,7 +46,7 @@ export function ValidationStep({
           </Box>
         </Box>
         {validationErrors.length > 0 && (
-          <Button variant="outline" size="sm" onClick={onDownloadErrors}>
+          <Button variant="outline" size="sm" onClick={() => { void onDownloadErrors(); }}>
             <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Download errors
           </Button>
@@ -120,7 +120,7 @@ export function ValidationStep({
           Back to preview
         </Button>
         <Button
-          onClick={onImport}
+          onClick={() => { void onImport(); }}
           disabled={totalRows === validationErrors.length}
         >
           Import {totalRows - validationErrors.length} rows

@@ -71,7 +71,7 @@ export function UsageMeter({
           <Button
             size="sm"
             variant="outline"
-            onClick={() => navigate("/settings/subscription")}
+            onClick={() => { void navigate("/settings/subscription"); /* void: router navigation does not reject unhandled */ }}
             sx={{ height: 28, fontSize: '0.75rem' }}
           >
             Upgrade

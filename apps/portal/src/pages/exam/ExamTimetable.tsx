@@ -70,7 +70,7 @@ const ExamTimetable = () => {
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
+      void queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
       toast.success(editingExam ? "Exam updated successfully" : "Exam added successfully");
       handleCloseDialog();
     },
@@ -84,7 +84,7 @@ const ExamTimetable = () => {
       await deleteExamSlotById(examId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
+      void queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
       toast.success("Exam deleted successfully");
     },
     onError: (error: Error) => {

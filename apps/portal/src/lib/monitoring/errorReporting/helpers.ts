@@ -23,7 +23,7 @@ export function setupGlobalErrorReporting(): void {
       return;
     }
 
-    errorReporter.reportError(error, {
+    void errorReporter.reportError(error, { // reportError catches its own errors
       severity: "high",
       tags: { source: "unhandledrejection" },
       extra: { originalReason: event.reason },
@@ -33,7 +33,7 @@ export function setupGlobalErrorReporting(): void {
   // Global errors
   window.addEventListener("error", (event) => {
     const error = event.error || new Error(event.message);
-    errorReporter.reportError(error, {
+    void errorReporter.reportError(error, { // reportError catches its own errors
       severity: "medium",
       tags: { source: "global_error" },
       extra: {
@@ -51,7 +51,7 @@ export function setupGlobalErrorReporting(): void {
         for (const entry of list.getEntries()) {
           if (entry.entryType === "navigation") {
             const navEntry = entry as PerformanceNavigationTiming;
-            errorReporter.reportPerformanceMetric({
+            void errorReporter.reportPerformanceMetric({ // reportPerformanceMetric catches its own errors
               name: "page_load_time",
               value: navEntry.loadEventEnd - navEntry.loadEventStart,
               unit: "ms",

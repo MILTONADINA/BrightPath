@@ -1,10 +1,11 @@
-import { useEffect, useRef, Suspense } from "react";
+import { useCallback, useEffect, useRef, Suspense } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import { useNavigate } from "react-router-dom";
 import { refreshSession } from "@/lib/services/authService";
+import { prodConsole } from "@/lib/production-logger";
 import { useOnboardingState } from "@/hooks/useOnboardingState";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { useTrackOnboardingEvent } from "@/hooks/useOnboardingAnalytics";
@@ -45,7 +46,15 @@ export function OnboardingFlow({
   });
 
   // Phase 6 Analytics
-  const trackEvent = useTrackOnboardingEvent();
+  const trackEventRaw = useTrackOnboardingEvent();
+  const trackEvent = useCallback(
+    (...args: Parameters<typeof trackEventRaw>) => {
+      Promise.resolve(trackEventRaw(...args)).catch((error: unknown) => {
+        prodConsole.warn('[OnboardingFlow] Failed to track onboarding event:', error);
+      });
+    },
+    [trackEventRaw]
+  );
 
 
   // Derived state must be unconditional
@@ -69,7 +78,7 @@ export function OnboardingFlow({
       trackEvent('onboarding_completed', 'success', undefined, new Date(state.completed_at), {
         correlation_id: state.correlation_id
       });
-      navigate(completionRoute, { replace: true });
+      void navigate(completionRoute, { replace: true }); // void: router navigation does not reject unhandled
     }
   }, [state, navigate, completionRoute, trackEvent]);
 
@@ -83,11 +92,23 @@ export function OnboardingFlow({
     if (state && !currentStepConfig && !state.completed_at && !hasRedirectedForInvalidStep.current) {
       hasRedirectedForInvalidStep.current = true;
       // Force session refresh to ensure roles/profile are updated in AuthContext
-      refreshSession().finally(() => {
-        navigate(completionRoute);
-      });
+      refreshSession()
+        .catch((error: unknown) => {
+          prodConsole.error('[OnboardingFlow] Session refresh failed:', error);
+        })
+        .finally(() => {
+          void navigate(completionRoute); // void: router navigation does not reject unhandled
+        });
     }
   }, [state, currentStepConfig, navigate, completionRoute]);
+
+  // Step actions persist through updateState, which already toasts and logs on
+  // failure before rethrowing; swallow the rethrow here so it is not unhandled.
+  const runAction = (action: Promise<unknown> | void) => {
+    Promise.resolve(action).catch((error: unknown) => {
+      prodConsole.error('[OnboardingFlow] Step action failed:', error);
+    });
+  };
 
   if (isLoading) {
     return (
@@ -130,8 +151,8 @@ export function OnboardingFlow({
         onBack={undefined}
       >
         <StepComponent
-          onNext={handleFirstStepNext}
-          onSkip={firstStep.skippable ? () => handleFirstStepNext() : undefined}
+          onNext={() => { runAction(handleFirstStepNext()); }}
+          onSkip={firstStep.skippable ? () => { runAction(handleFirstStepNext()); } : undefined}
           onBack={undefined}
           correlationId={crypto.randomUUID()}
           stepNumber={0}
@@ -148,7 +169,7 @@ export function OnboardingFlow({
   const StepComponent = currentStepConfig.component;
 
   const handleSkip = (reason: string) => {
-    skipStep(reason);
+    runAction(skipStep(reason));
   };
 
   const handleSaveAndContinueLater = async () => {
@@ -158,7 +179,7 @@ export function OnboardingFlow({
       // State is already saved via updateState in the hook
 
       // Navigate to dashboard (toast will be shown from OnboardingLayout)
-      navigate("/dashboard", { replace: true });
+      void navigate("/dashboard", { replace: true }); // void: router navigation does not reject unhandled
     }
   };
 
@@ -169,7 +190,7 @@ export function OnboardingFlow({
       title={currentStepConfig.name}
       description={currentStepConfig.description}
       showBack={state.current_step > 0}
-      onBack={goToPreviousStep}
+      onBack={() => { runAction(goToPreviousStep()); }}
       onSaveAndContinueLater={handleSaveAndContinueLater}
     >
       {syncStatus === 'failed' && (
@@ -184,9 +205,9 @@ export function OnboardingFlow({
           </Box>
         }>
           <StepComponent
-            onNext={goToNextStep}
+            onNext={() => { runAction(goToNextStep()); }}
             onSkip={currentStepConfig.skippable ? handleSkip : undefined}
-            onBack={state.current_step > 0 ? goToPreviousStep : undefined}
+            onBack={state.current_step > 0 ? () => { runAction(goToPreviousStep()); } : undefined}
             correlationId={state.correlation_id}
             stepNumber={state.current_step}
             totalSteps={steps.length}

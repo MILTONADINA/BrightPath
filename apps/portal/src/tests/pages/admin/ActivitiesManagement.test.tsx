@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,6 +10,8 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+
+vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn() } }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -38,6 +40,8 @@ vi.mock('@/components/activities/EnrollStudentDialog', () => ({
  * tenant-wide `/activities/stats/overview` aggregate.
  */
 const activities = vi.hoisted(() => ({ rows: null as unknown }));
+const unenroll = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
+const toastError = vi.hoisted(() => vi.fn());
 const reads = vi.hoisted(() => ({
   error: null as Error | null,
   refetch: vi.fn(),
@@ -58,16 +62,21 @@ vi.mock('@/hooks/useActivities', () => ({
     refetch: reads.refetch,
   }),
   useDeleteActivity: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useUnenrollFromActivity: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUnenrollFromActivity: () => ({ mutateAsync: unenroll.mutateAsync, isPending: false }),
 }));
 
 vi.mock('@/pages/admin/ActivitiesTable', () => ({
   ActivitiesTable: (props: any) => (
     <div data-testid="ActivitiesTable">
       {props.activities?.map((activity: any) => <span key={activity.id}>{activity.activity_name}</span>)}
+      <button onClick={() => props.onViewParticipants({ id: 'a1', activity_name: 'Chess' })}>view-participants</button>
     </div>
   ),
-  ParticipantsPanel: (props: any) => <div data-testid="ParticipantsPanel">{props.children || 'ParticipantsPanel'}</div>
+  ParticipantsPanel: (props: any) => (
+    <div data-testid="ParticipantsPanel">
+      <button onClick={() => props.onRemoveParticipant('p1', 'Ada')}>remove-participant</button>
+    </div>
+  ),
 }));
 
 import ActivitiesManagementPage from '@/pages/admin/ActivitiesManagement';
@@ -85,6 +94,8 @@ beforeEach(() => {
   reads.error = null;
   reads.stats = null;
   reads.refetch.mockClear();
+  unenroll.mutateAsync.mockReset();
+  toastError.mockClear();
 });
 
 describe('ActivitiesManagementPage', () => {
@@ -162,5 +173,17 @@ describe('ActivitiesManagementPage', () => {
     wrap(<ActivitiesManagementPage />);
     expect(screen.getByText('Row 26 Activity')).toBeTruthy();
     expect(screen.getByText(/26 matching activities/)).toBeTruthy();
+  });
+
+  it('keeps the remove dialog open and adds no second toast when unenrol fails', async () => {
+    unenroll.mutateAsync.mockRejectedValue(new Error('unenroll failed'));
+    activities.rows = { data: [{ id: 'a1', activity_name: 'Chess', activity_type: 'club', status: 'active' }], meta: { total: 1, page: 1, limit: 25, hasMore: false } };
+    wrap(<ActivitiesManagementPage />);
+    fireEvent.click(screen.getByText('view-participants'));
+    fireEvent.click(screen.getByText('remove-participant'));
+    fireEvent.click(await screen.findByText('Remove'));
+    await waitFor(() => expect(unenroll.mutateAsync).toHaveBeenCalledWith('p1'));
+    expect(toastError).not.toHaveBeenCalled();
+    expect(screen.getByText('Remove Participant')).toBeTruthy();
   });
 });

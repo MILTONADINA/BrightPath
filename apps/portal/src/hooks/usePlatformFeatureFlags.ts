@@ -15,7 +15,7 @@ export function usePlatformFeatureFlags() {
     mutationFn: ({ key, value }: { key: string; value: boolean }) =>
       featureFlags.toggle(key, value),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] });
+      void queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] });
       toast({
         title: "Feature flag updated",
         description: "The feature flag has been toggled successfully",

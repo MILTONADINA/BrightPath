@@ -90,7 +90,7 @@ const TeacherAssessments = () => {
     setCreateDialogOpen(true);
   };
 
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!formData.name || !formData.course_id || !formData.class_id) {
       toast.error("Please fill in all required fields");
       return;
@@ -181,7 +181,7 @@ const TeacherAssessments = () => {
         onOpenChange={setCreateDialogOpen}
         formData={formData}
         onFormDataChange={setFormData}
-        onSubmit={handleCreate}
+        onSubmit={() => handleCreate()}
         isPending={createMutation.isPending || configLoading}
         courses={teacherCourses as Course[] | undefined}
         classes={teacherClasses as ClassSection[] | undefined}

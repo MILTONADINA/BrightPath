@@ -59,13 +59,15 @@ export default function OnboardingWelcome() {
       if (data.user) {
         setFullName(data.user.user_metadata.full_name || "");
       }
+    }).catch(() => {
+      // The greeting is optional; leave the name empty when the lookup fails.
     });
   }, [searchParams]);
 
   const handleChoice = (selectedChoice: Choice) => {
-    navigate(selectedChoice === "standalone"
+    void navigate(selectedChoice === "standalone"
       ? "/onboarding/standalone/school"
-      : "/onboarding/group/organization");
+      : "/onboarding/group/organization"); // void: navigate does not reject
   };
 
   const standaloneCard = (

@@ -39,8 +39,8 @@ export function RequestsTab() {
       await reviewUpgradeRequest(requestId, action);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['upgrade-requests'] });
       toast.success(`Request ${variables.action === 'approve' ? 'approved' : 'rejected'} successfully`);
+      void queryClient.invalidateQueries({ queryKey: ['upgrade-requests'] });
     },
     onError: (error) => {
       toast.error(`Failed to process request: ${error.message}`);

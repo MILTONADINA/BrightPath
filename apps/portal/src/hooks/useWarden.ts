@@ -61,7 +61,7 @@ export function useApproveAllocation() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: approved ? "allocation.approved" : "allocation.rejected", entityType: "boarding_allocation", entityId: allocationId });
       return result;
     },
-    onSuccess: (_, vars) => { queryClient.invalidateQueries({ queryKey: ["pending-allocations"] }); queryClient.invalidateQueries({ queryKey: ["warden-stats"] }); queryClient.invalidateQueries({ queryKey: ["warden-hostels"] }); toast.success(vars.approved ? "Allocation approved" : "Allocation rejected"); },
+    onSuccess: (_, vars) => { void queryClient.invalidateQueries({ queryKey: ["pending-allocations"] }); void queryClient.invalidateQueries({ queryKey: ["warden-stats"] }); void queryClient.invalidateQueries({ queryKey: ["warden-hostels"] }); toast.success(vars.approved ? "Allocation approved" : "Allocation rejected"); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }
@@ -77,7 +77,7 @@ export function useCreateAllocation() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "allocation.created", entityType: "boarding_allocation", entityId: result?.id });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["warden-stats"] }); queryClient.invalidateQueries({ queryKey: ["warden-hostels"] }); toast.success("Student allocated"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["warden-stats"] }); void queryClient.invalidateQueries({ queryKey: ["warden-hostels"] }); toast.success("Student allocated"); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }

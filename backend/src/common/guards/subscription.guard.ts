@@ -12,6 +12,7 @@ import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CacheService } from '../../cache/cache.service';
 import { resolveAuthenticatedTenantId } from './subscription-tenant-resolver';
+import { ErrorCode } from '../errors/error-codes';
 
 /**
  * Cached subscription status stored in the in-process cache or in-memory.
@@ -158,6 +159,9 @@ export class SubscriptionGuard implements CanActivate {
       {
         statusCode: HttpStatus.PAYMENT_REQUIRED,
         error: 'Payment Required',
+        // Stable machine code: the global HttpExceptionFilter forwards a string
+        // `code` from the response body into the { error: { code } } envelope.
+        code: ErrorCode.SUBSCRIPTION_INACTIVE,
         message:
           'Your subscription is not active. Please update your billing to continue.',
       },

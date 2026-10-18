@@ -85,7 +85,7 @@ export default function ForumDetail() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <Button variant="ghost" size="sm" onClick={() => navigate("/lms/forums")} aria-label="Back to forums">
+        <Button variant="ghost" size="sm" onClick={() => { void navigate("/lms/forums"); /* navigate result is handled by the router */ }} aria-label="Back to forums">
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
           Back
         </Button>

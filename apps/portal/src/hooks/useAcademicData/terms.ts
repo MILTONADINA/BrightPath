@@ -55,8 +55,8 @@ export function useCreateTerm() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["terms"] });
       toast.success("Term created successfully");
+      void queryClient.invalidateQueries({ queryKey: ["terms"] });
     },
     onError: (error) => {
       toast.error(`Failed to create term: ${error.message}`);
@@ -88,8 +88,8 @@ export function useUpdateTerm() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["terms"] });
       toast.success("Term updated successfully");
+      void queryClient.invalidateQueries({ queryKey: ["terms"] });
     },
     onError: (error) => {
       toast.error(`Failed to update term: ${error.message}`);
@@ -119,8 +119,8 @@ export function useDeleteTerm() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["terms"] });
       toast.success("Term deleted successfully");
+      void queryClient.invalidateQueries({ queryKey: ["terms"] });
     },
     onError: (error) => {
       toast.error(`Failed to delete term: ${error.message}`);

@@ -98,7 +98,7 @@ export function usePaymentGatewaySettings() {
   }, [profile?.tenant_id]);
 
   useEffect(() => {
-    loadSettings();
+    void loadSettings(); // loadSettings catches its own errors
   }, [profile?.tenant_id, loadSettings]);
 
   const saveMpesaSettings = async (settings: financialApi.MPesaSettings) => {

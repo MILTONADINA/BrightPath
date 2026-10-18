@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   type ActorOrganizationScope,
-  organizationRecordScopeWhere,
+  requiredOrganizationRecordScopeWhere,
 } from '../common/organization-scope.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -44,7 +44,7 @@ export async function updateActiveStudentAtomically(
       id,
       tenant_id: profile.tenant_id,
       deleted_at: null,
-      ...organizationRecordScopeWhere(organizationScope),
+      ...requiredOrganizationRecordScopeWhere(organizationScope),
     },
     data: writeData,
   });

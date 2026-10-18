@@ -120,7 +120,7 @@ export function CreateAssignmentDialog({
           <DialogTitle>{assignment ? 'Edit Assignment' : 'Create Teacher Assignment'}</DialogTitle>
           <DialogDescription>Assign a teacher to a course and class section</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="staff_id">Teacher *</Label>

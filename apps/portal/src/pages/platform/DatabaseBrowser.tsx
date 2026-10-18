@@ -164,7 +164,7 @@ export default function DatabaseBrowser() {
                   />
                 </Box>
                 <Tooltip title="Refresh Data">
-                  <IconButton aria-label="Refresh" onClick={() => refetch()}>
+                  <IconButton aria-label="Refresh" onClick={() => { void refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}>
                     <RefreshIcon />
                   </IconButton>
                 </Tooltip>

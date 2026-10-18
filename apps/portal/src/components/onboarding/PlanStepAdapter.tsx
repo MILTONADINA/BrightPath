@@ -24,7 +24,7 @@ export function PlanStepAdapter({ onNext, onBack, onSkip }: OnboardingStepProps)
 
   const handlePlanSelected = async (planId: string, isCustom?: boolean) => {
     if (isCustom) {
-      navigate("/contact");
+      void navigate("/contact"); // void: router navigation does not reject unhandled
       return;
     }
 

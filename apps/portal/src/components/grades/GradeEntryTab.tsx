@@ -31,7 +31,7 @@ export function GradeEntryTab() {
   const unavailableReason = assessment ? gradeEntryUnavailableReason(assessment) : null;
 
   const handleEnterGrades = () => {
-    if (destination) navigate(destination);
+    if (destination) void navigate(destination); // navigate result is handled by the router
   };
 
   return (

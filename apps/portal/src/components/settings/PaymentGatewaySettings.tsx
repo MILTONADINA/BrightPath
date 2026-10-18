@@ -58,7 +58,7 @@ export function PaymentGatewaySettings() {
   // form would let Save overwrite live credentials with `is_enabled: false`.
   if (isLoading || loadError) {
     return (
-      <PaymentGatewayStateCard loadError={loadError} onRetry={reloadSettings} />
+      <PaymentGatewayStateCard loadError={loadError} onRetry={() => { void reloadSettings(); }} />
     );
   }
 
@@ -176,7 +176,7 @@ export function PaymentGatewaySettings() {
 
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
-                  onClick={handleSaveMpesa}
+                  onClick={() => { void handleSaveMpesa(); }}
                   disabled={isSaving}
                   sx={{ flex: 1 }}
                 >
@@ -184,7 +184,7 @@ export function PaymentGatewaySettings() {
                   Save M-Pesa Settings
                 </Button>
                 <Button
-                  onClick={handleTestMpesa}
+                  onClick={() => { void handleTestMpesa(); }}
                   disabled={!mpesaConfigured || isTesting === "mpesa"}
                   variant="outline"
                 >
@@ -272,7 +272,7 @@ export function PaymentGatewaySettings() {
 
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
-                  onClick={handleSaveStripe}
+                  onClick={() => { void handleSaveStripe(); }}
                   disabled={isSaving}
                   sx={{ flex: 1 }}
                 >
@@ -280,7 +280,7 @@ export function PaymentGatewaySettings() {
                   Save Stripe Settings
                 </Button>
                 <Button
-                  onClick={handleTestStripe}
+                  onClick={() => { void handleTestStripe(); }}
                   disabled={!stripeConfigured || isTesting === "stripe"}
                   variant="outline"
                 >

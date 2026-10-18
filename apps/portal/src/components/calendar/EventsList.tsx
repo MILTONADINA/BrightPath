@@ -166,6 +166,7 @@ export default function EventsList({ selectedDate }: EventsListProps) {
         }
         confirmText="Delete"
         variant="destructive"
+        errorReported
         onConfirm={async () => {
           if (deleteTarget) {
             await deleteMutation.mutateAsync(deleteTarget.id);

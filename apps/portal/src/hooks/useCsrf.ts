@@ -3,6 +3,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { prodConsole } from '@/lib/production-logger';
 import { generateCsrfToken, getCsrfToken, validateCsrfToken } from '@/lib/csrf';
 
 export function useCsrf() {
@@ -11,16 +12,21 @@ export function useCsrf() {
 
   useEffect(() => {
     const initToken = async () => {
-      const existingToken = await getCsrfToken();
-      if (existingToken) {
-        setToken(existingToken);
-      } else {
-        const newToken = await generateCsrfToken();
-        setToken(newToken);
+      try {
+        const existingToken = await getCsrfToken();
+        if (existingToken) {
+          setToken(existingToken);
+        } else {
+          const newToken = await generateCsrfToken();
+          setToken(newToken);
+        }
+      } catch (error) {
+        prodConsole.error('Failed to initialise CSRF token:', error);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
-    initToken();
+    void initToken(); // initToken catches its own errors, so it cannot reject unhandled
   }, []);
 
   const refreshToken = async () => {

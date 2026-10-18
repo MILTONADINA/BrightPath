@@ -18,6 +18,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { Box } from "@mui/material";
 import { ReportDatasetState } from "./ReportDatasetState";
+import { prodConsole } from "@/lib/production-logger";
+import { toast } from "sonner";
 
 export function BulkReportGenerator() {
   const [selectedClass, setSelectedClass] = useState<string>("");
@@ -43,6 +45,9 @@ export function BulkReportGenerator() {
         attendance: includeAttendance,
         comments: includeComments,
       });
+    } catch (error: unknown) {
+      prodConsole.error("[BulkReportGenerator] Failed to generate report cards:", error);
+      toast.error("Failed to generate report cards. Please try again.");
     } finally {
       setIsGenerating(false);
     }
@@ -160,7 +165,7 @@ export function BulkReportGenerator() {
         </Box>
 
         <Button
-          onClick={handleGenerate}
+          onClick={() => { void handleGenerate(); }}
           disabled={
             !selectedClass || !selectedTerm || isGenerating ||
             Boolean(classesQuery.error) || Boolean(termsQuery.error)

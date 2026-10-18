@@ -78,7 +78,7 @@ export function StudentPhotoUpload({
             id={`photo-upload-${studentId}`}
             type="file"
             accept="image/*"
-            onChange={handleFileChange}
+            onChange={(e) => { void handleFileChange(e); /* void: useFileUpload.uploadFile catches and toasts its own errors */ }}
             disabled={isUploading}
             sx={{ display: 'none' }}
           />
@@ -112,7 +112,7 @@ export function StudentPhotoUpload({
             type="button"
             variant="outline"
             size="sm"
-            onClick={handleRemovePhoto}
+            onClick={() => { void handleRemovePhoto(); /* void: useFileUpload.deleteFile catches and toasts its own errors */ }}
             disabled={isUploading}
           >
             <CloseIcon sx={{ mr: 1, height: 16, width: 16 }} />

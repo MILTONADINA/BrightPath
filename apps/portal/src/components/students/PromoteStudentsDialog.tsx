@@ -15,6 +15,7 @@ import { ClassSectionWithDetails } from "@/types/database";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
 import { BulkPartialResultAlert } from "@/components/shared/BulkPartialResultAlert";
+import { prodConsole } from "@/lib/production-logger";
 
 interface EnrollmentItem {
   id: string;
@@ -62,28 +63,33 @@ export function PromoteStudentsDialog({
   const newGradeLevelId = (newSection as { grade_level_id?: string } | undefined)?.grade_level_id ?? "";
 
   const handlePromote = async () => {
-    if (!newClassSectionId || !newAcademicYearId || !newGradeLevelId) return;
+    try {
+      if (!newClassSectionId || !newAcademicYearId || !newGradeLevelId) return;
 
-    const result = await promoteMutation.mutateAsync({
-      enrollmentIds: selectedEnrollmentIds,
-      newClassSectionId,
-      newGradeLevelId,
-      newAcademicYearId,
-    });
+      const result = await promoteMutation.mutateAsync({
+        enrollmentIds: selectedEnrollmentIds,
+        newClassSectionId,
+        newGradeLevelId,
+        newAcademicYearId,
+      });
 
-    if (result.failed > 0) {
-      setSelectedEnrollmentIds(
-        result.outcomes
-          .filter((outcome) => outcome.status === "failed")
-          .map((outcome) => outcome.requestedId),
-      );
-      return;
+      if (result.failed > 0) {
+        setSelectedEnrollmentIds(
+          result.outcomes
+            .filter((outcome) => outcome.status === "failed")
+            .map((outcome) => outcome.requestedId),
+        );
+        return;
+      }
+
+      promoteMutation.reset?.();
+      onOpenChange(false);
+      setNewClassSectionId("");
+      setNewAcademicYearId("");
+    } catch (error: unknown) {
+      // useBulkPromoteStudents.onError already toasts; log for diagnostics.
+      prodConsole.error("[PromoteStudentsDialog] Promotion failed:", error);
     }
-
-    promoteMutation.reset?.();
-    onOpenChange(false);
-    setNewClassSectionId("");
-    setNewAcademicYearId("");
   };
 
   return (
@@ -178,7 +184,7 @@ export function PromoteStudentsDialog({
             Cancel
           </Button>
           <Button
-            onClick={handlePromote}
+            onClick={() => { void handlePromote(); }}
             disabled={selectedEnrollmentIds.length === 0 || !newClassSectionId || !newGradeLevelId || !newAcademicYearId || promoteMutation.isPending}
           >
             {promoteMutation.isPending ? (

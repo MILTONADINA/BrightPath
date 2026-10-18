@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -82,17 +83,21 @@ export function CreateFeeStructureDialog({
       academicYears?.find((y) => y.is_current)?.id ?? academicYears?.[0]?.id;
     if (!academicYearId) return;
 
-    await createFeeStructure.mutateAsync({
-      academic_year_id: academicYearId,
-      name: data.name,
-      amount: data.amount,
-      category: data.category,
-      billing_frequency: data.frequency,
-      is_mandatory: true,
-      is_active: data.is_active,
-    });
-    form.reset();
-    onOpenChange(false);
+    try {
+      await createFeeStructure.mutateAsync({
+        academic_year_id: academicYearId,
+        name: data.name,
+        amount: data.amount,
+        category: data.category,
+        billing_frequency: data.frequency,
+        is_mandatory: true,
+        is_active: data.is_active,
+      });
+      form.reset();
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to create fee structure");
+    }
   };
 
   // INV-TRUTH-001: a rejected academic-year read is not an empty selector and
@@ -112,7 +117,7 @@ export function CreateFeeStructureDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="name"

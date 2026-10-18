@@ -27,15 +27,15 @@ export function StudentImportUpload({
   return (
     <>
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        <Button variant="outline" onClick={() => downloadTemplate("csv")}>
+        <Button variant="outline" onClick={() => { void downloadTemplate("csv"); }}>
           <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Download CSV Template
         </Button>
-        <Button variant="outline" onClick={() => downloadTemplate("xlsx")}>
+        <Button variant="outline" onClick={() => { void downloadTemplate("xlsx"); }}>
           <TableChartIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Download Excel Template
         </Button>
-        <Button variant="outline" onClick={downloadReferenceData}>
+        <Button variant="outline" onClick={() => { void downloadReferenceData(); }}>
           <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Download Available Classes
         </Button>
@@ -52,7 +52,7 @@ export function StudentImportUpload({
           type="file"
           accept=".csv,.xlsx,.xls"
           sx={{ display: 'none' }}
-          onChange={handleFileUpload}
+          onChange={(e) => { void handleFileUpload(e); }}
           aria-label="Upload students file"
         />
       </Box>

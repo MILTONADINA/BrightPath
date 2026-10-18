@@ -85,7 +85,7 @@ export function UpgradeCTA({ featureKey, title, description }: UpgradeCTAProps) 
       </CardHeader>
       <CardContent>
         <Button
-          onClick={() => navigate("/settings/billing")}
+          onClick={() => { void navigate("/settings/billing"); /* navigate result is handled by the router */ }}
           sx={{ width: '100%' }}
           size="lg"
         >

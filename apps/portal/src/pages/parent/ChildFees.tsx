@@ -127,7 +127,7 @@ const ChildFees = () => {
             View statements, pay fees, and access receipts
           </Box>
         </div>
-        <ErrorState error={childrenError} retry={() => refetchChildren()} />
+        <ErrorState error={childrenError} retry={() => void refetchChildren()} />
       </Box>
     );
   }

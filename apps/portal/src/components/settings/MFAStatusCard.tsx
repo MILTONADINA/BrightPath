@@ -82,7 +82,7 @@ export function MFAStatusCard() {
         </Box>
         <Button
           variant="outline"
-          onClick={() => navigate('/security/mfa')}
+          onClick={() => { void navigate('/security/mfa'); }}
           disabled={isLoading || isError}
         >
           {isActive ? 'Manage MFA' : 'Set up MFA'}

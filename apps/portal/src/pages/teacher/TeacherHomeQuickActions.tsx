@@ -46,7 +46,7 @@ export function QuickActionsAndStats({
         <Button
           variant="outline"
           sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1 }}
-          onClick={() => navigate("/teacher/attendance")}
+          onClick={() => { void navigate("/teacher/attendance"); }}
         >
           <AssignmentTurnedInIcon sx={{ height: 24, width: 24 }} />
           <span>Mark Attendance</span>
@@ -54,7 +54,7 @@ export function QuickActionsAndStats({
         <Button
           variant="outline"
           sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1 }}
-          onClick={() => navigate("/teacher/grade-entry")}
+          onClick={() => { void navigate("/teacher/grade-entry"); }}
         >
           <DescriptionIcon sx={{ height: 24, width: 24 }} />
           <span>Enter Grades</span>
@@ -62,7 +62,7 @@ export function QuickActionsAndStats({
         <Button
           variant="outline"
           sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1 }}
-          onClick={() => navigate("/teacher/my-classes")}
+          onClick={() => { void navigate("/teacher/my-classes"); }}
         >
           <PeopleIcon sx={{ height: 24, width: 24 }} />
           <span>View My Classes</span>
@@ -70,7 +70,7 @@ export function QuickActionsAndStats({
         <Button
           variant="outline"
           sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1 }}
-          onClick={() => navigate("/communication?action=compose")}
+          onClick={() => { void navigate("/communication?action=compose"); }}
         >
           <ChatIcon sx={{ height: 24, width: 24 }} />
           <span>Send Message</span>
@@ -92,7 +92,7 @@ export function QuickActionsAndStats({
           </CardContent>
         </Card>
 
-        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/teacher/attendance")} onKeyDown={onActivate(() => navigate("/teacher/attendance"))}>
+        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => { void navigate("/teacher/attendance"); }} onKeyDown={onActivate(() => { void navigate("/teacher/attendance"); })}>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Attendance to Mark</CardTitle>
             <AssignmentTurnedInIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
@@ -103,7 +103,7 @@ export function QuickActionsAndStats({
           </CardContent>
         </Card>
 
-        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/teacher/grade-entry")} onKeyDown={onActivate(() => navigate("/teacher/grade-entry"))}>
+        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => { void navigate("/teacher/grade-entry"); }} onKeyDown={onActivate(() => { void navigate("/teacher/grade-entry"); })}>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Ungraded Assessments</CardTitle>
             <DescriptionIcon sx={{ height: 20, width: 20, color: 'error.main' }} />

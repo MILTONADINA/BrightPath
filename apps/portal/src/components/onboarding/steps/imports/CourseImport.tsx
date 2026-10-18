@@ -183,15 +183,15 @@ export function CourseImport({
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <Button variant="outline" onClick={() => downloadTemplate("csv")}>
+          <Button variant="outline" onClick={() => { void downloadTemplate("csv"); }}>
             <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Download CSV Template
           </Button>
-          <Button variant="outline" onClick={() => downloadTemplate("xlsx")}>
+          <Button variant="outline" onClick={() => { void downloadTemplate("xlsx"); }}>
             <TableChartIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Download Excel Template
           </Button>
-          <Button variant="outline" onClick={downloadPrograms}>
+          <Button variant="outline" onClick={() => { void downloadPrograms(); }}>
             <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Download Programs
           </Button>
@@ -208,7 +208,7 @@ export function CourseImport({
             type="file"
             accept=".csv,.xlsx,.xls"
             sx={{ display: 'none' }}
-            onChange={handleFileUpload}
+            onChange={(e) => { void handleFileUpload(e); }}
             aria-label="Upload courses file"
           />
         </Box>
@@ -243,7 +243,7 @@ export function CourseImport({
           importResult={importResult}
           parsedDataLength={parsedData.length}
           hasValidationErrors={validationErrors.length > 0}
-          onImport={handleImport}
+          onImport={() => { void handleImport(); }}
         />
       </CardContent>
     </Card>

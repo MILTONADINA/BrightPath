@@ -66,6 +66,7 @@ export class PrincipalApprovalsListService {
           terms: { select: { name: true } },
         },
         ...args,
+        take: args.take,
       }),
       this.prisma.assessments.count({ where }),
     ]);
@@ -127,6 +128,7 @@ export class PrincipalApprovalsListService {
           staff: { select: { profiles: { select: { full_name: true } } } },
         },
         ...args,
+        take: args.take,
       }),
       this.prisma.staff_leave_requests.count({ where }),
     ]);

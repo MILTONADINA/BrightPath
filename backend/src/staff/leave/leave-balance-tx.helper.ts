@@ -489,43 +489,52 @@ export async function postLeaveEntry(
         days: plan.days,
       };
     });
+  // The ledger stores no digest, so the committed entry itself is compared
+  // with what this retry asks for: the same intent returns what was
+  // committed, a changed retry is a conflict, never a faithful-looking echo.
+  const replayOf = async () => {
+    const committed = await deps.prisma.leave_balance_ledger.findFirst({
+      where: {
+        tenant_id: tenantId,
+        staff_id: staffId,
+        intent_id: dto.intent_id,
+      },
+    });
+    if (!committed) return null;
+    const same =
+      committed.leave_type_ref === dto.leave_type &&
+      committed.entry_type === plan.entry_type &&
+      committed.days.toFixed(2) === plan.days &&
+      fromDbDate(committed.effective_on) === dto.effective_on &&
+      (committed.reason ?? null) === (dto.reason ?? null);
+    if (!same) {
+      throw new WorkLeaveException(
+        WL_CODES.INTENT_CONFLICT,
+        409,
+        'This intent was already used for a different request.',
+      );
+    }
+    return {
+      staff_id: staffId,
+      leave_type: committed.leave_type_ref,
+      entry_type: committed.entry_type,
+      days: committed.days.toFixed(2),
+      replayed: true,
+    };
+  };
+  // Resolve a replay BEFORE debiting: the balance guard would otherwise refuse
+  // a repeated negative posting (e.g. the expiry of the last day) first.
+  const earlier = await replayOf();
+  if (earlier) return earlier;
   try {
     return await post();
   } catch (error) {
-    if (uniqueViolationFields(error).includes('intent_id')) {
-      // The ledger stores no digest, so the committed entry itself is compared
-      // with what this retry asks for: the same intent returns what was
-      // committed, a changed retry is a conflict, never a faithful-looking echo.
-      const committed = await deps.prisma.leave_balance_ledger.findFirst({
-        where: {
-          tenant_id: tenantId,
-          staff_id: staffId,
-          intent_id: dto.intent_id,
-        },
-      });
-      if (committed) {
-        const same =
-          committed.leave_type_ref === dto.leave_type &&
-          committed.entry_type === plan.entry_type &&
-          committed.days.toFixed(2) === plan.days &&
-          fromDbDate(committed.effective_on) === dto.effective_on &&
-          (committed.reason ?? null) === (dto.reason ?? null);
-        if (!same) {
-          throw new WorkLeaveException(
-            WL_CODES.INTENT_CONFLICT,
-            409,
-            'This intent was already used for a different request.',
-          );
-        }
-        return {
-          staff_id: staffId,
-          leave_type: committed.leave_type_ref,
-          entry_type: committed.entry_type,
-          days: committed.days.toFixed(2),
-          replayed: true,
-        };
-      }
-    }
+    // A concurrent twin may commit between the check and the insert; the guard
+    // can then reject us (check) or the unique index can (intent_id).
+    const code = uniqueViolationFields(error).includes('intent_id');
+    const raced = await replayOf();
+    if (raced) return raced;
+    if (code) throw translateWorkLeaveError(error);
     throw translateWorkLeaveError(error, {
       check: [
         WL_CODES.LEAVE_BALANCE_INSUFFICIENT,

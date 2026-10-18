@@ -769,6 +769,26 @@ describe('WorkAndLeaveHelper', () => {
       );
     });
 
+    it('lets exactly one of two concurrent corrections (different intents) of one observation win', async () => {
+      const w = createWorld();
+      await enable(w);
+      const first = await w.helper.recordManualObservation(actor(U1), entry());
+      const settled = await Promise.allSettled([
+        w.helper.recordManualObservation(
+          actor(U1),
+          entry({ corrects_id: first.id, note: 'A' }),
+        ),
+        w.helper.recordManualObservation(
+          actor(U1),
+          entry({ corrects_id: first.id, note: 'B' }),
+        ),
+      ]);
+      expect(settled.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      expect(
+        w.rows('time_observations').filter((r) => r.corrects_id === first.id),
+      ).toHaveLength(1);
+    });
+
     it('corrects an existing observation once and refuses an unknown original', async () => {
       const w = createWorld();
       await enable(w);
@@ -1167,6 +1187,7 @@ describe('WorkAndLeaveHelper', () => {
         organization_id: O1,
         staff_id: S1,
         leave_request_id: 'lr-1',
+        version: 2,
       });
 
       await expect(
@@ -1218,6 +1239,39 @@ describe('WorkAndLeaveHelper', () => {
             assess({
               sources: [
                 { kind: 'LEAVE_REQUEST_VERSION', id: randomUUID(), version: 1 },
+              ],
+            }),
+          ),
+        404,
+      );
+    });
+
+    it('refuses an earlier version row that is named with the current version number', async () => {
+      const w = createWorld();
+      await setup(w);
+      const sheet = await w.helper.prepareTimesheet(actor(HOD), {
+        staff_id: S1,
+        period_start: '2026-03-09',
+        period_end: '2026-03-09',
+        intent_id: intent(),
+      });
+      const firstRow = String(w.rows('timesheet_versions')[0].id);
+      await w.helper.decideTimesheet(actor(ADMIN), sheet.id, 'APPROVE', {
+        expected_version: 1,
+        review: {},
+        intent_id: intent(),
+      } as D.TimesheetDecisionDto);
+      const head = w.rows('timesheets')[0];
+      const claimed = Number(head.current_version);
+      expect(claimed).toBeGreaterThan(1);
+      // the old row id with the head's version number is not current evidence
+      await refused(
+        () =>
+          w.helper.recordAssessment(
+            actor(HOD),
+            assess({
+              sources: [
+                { kind: 'TIMESHEET_VERSION', id: firstRow, version: claimed },
               ],
             }),
           ),

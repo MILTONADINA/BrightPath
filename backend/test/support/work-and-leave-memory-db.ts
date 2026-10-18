@@ -336,6 +336,25 @@ export function makeClient(db: MemoryDb, txn?: Txn): Row {
       txn?.undo.push(undo);
       db.writes.push(table);
     };
+    // wl_leave_ledger_guard (BEFORE INSERT): a debit may not take the SUM
+    // below zero; it runs before the unique index, as in the migration.
+    const guardLedgerBalance = (candidate: Row) => {
+      const days = (candidate.days as Dec).n;
+      if (days >= 0) return;
+      const total = db
+        .rows(table)
+        .filter(
+          (r) =>
+            r.tenant_id === candidate.tenant_id &&
+            r.staff_id === candidate.staff_id &&
+            r.leave_type_ref === candidate.leave_type_ref,
+        )
+        .reduce((sum, r) => sum + ((r.days as Dec).n ?? 0), 0);
+      if (total + days < 0)
+        throw Object.assign(new Error('leave balance would become negative'), {
+          meta: { driverAdapterError: { cause: { originalCode: '23514' } } },
+        });
+    };
     const checkUnique = (candidate: Row) => {
       for (const fields of UNIQUE[table] ?? []) {
         if (
@@ -379,6 +398,7 @@ export function makeClient(db: MemoryDb, txn?: Txn): Row {
             created_at: new Date(),
             ...data,
           };
+          if (table === 'leave_balance_ledger') guardLedgerBalance(row);
           checkUnique(row);
           db.rows(table).push(row);
           record(() => {
@@ -497,6 +517,18 @@ export function makeClient(db: MemoryDb, txn?: Txn): Row {
         }
       }
       return 1;
+    },
+    // SELECT ... FOR UPDATE: a row lock keyed by the first bound value (the
+    // row id), held to the end of the transaction like the real lock.
+    $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      if (strings.join('?').includes('FOR UPDATE') && txn) {
+        const gate = db.gate(`row:${String(values[0])}`);
+        if (!txn.locks.includes(gate)) {
+          await gate.acquire();
+          txn.locks.push(gate);
+        }
+      }
+      return [];
     },
     $transaction: async (cb: (tx: Row) => Promise<unknown>) => {
       const own: Txn = { undo: [], locks: [] };

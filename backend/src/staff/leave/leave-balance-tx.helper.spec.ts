@@ -527,6 +527,7 @@ describe('postLeaveEntry', () => {
         staff: w.prisma.staff,
         user_roles: w.prisma.user_roles,
         leave_policy_versions: w.prisma.leave_policy_versions,
+        leave_balance_ledger: w.prisma.leave_balance_ledger,
         $transaction: () => Promise.reject(check),
       } as never,
     };
@@ -944,6 +945,26 @@ describe('ledger posting duties and replay', () => {
       WL_CODES.INTENT_CONFLICT,
     );
     expect(w.rows('leave_balance_ledger')).toHaveLength(1);
+  });
+
+  it('returns the committed result when a retry of a debit would now overdraw, instead of the balance refusal', async () => {
+    const w = createWorld();
+    await post(w, S1, ADMIN, { entry_type: 'ADJUSTMENT', days: '1.00' });
+    const key = intent();
+    const expire = () =>
+      post(w, S1, ADMIN, {
+        intent_id: key,
+        entry_type: 'EXPIRY',
+        days: '-1.00',
+      });
+    await expect(expire()).resolves.not.toHaveProperty('replayed');
+    // the balance is now zero: posting again would be refused, a replay is not
+    await expect(expire()).resolves.toMatchObject({
+      entry_type: 'EXPIRY',
+      days: '-1.00',
+      replayed: true,
+    });
+    expect(w.rows('leave_balance_ledger')).toHaveLength(2);
   });
 
   it('returns the committed entry for a faithful retry and a conflict for a changed one', async () => {

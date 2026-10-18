@@ -102,6 +102,11 @@ export class TimeObservationHelper {
                 select: { id: true },
               });
               if (!original) throw this.k.notFound();
+              // Row lock on the original: concurrent corrections of it (with
+              // different intents) queue here, and the loser's next statement
+              // (READ COMMITTED) sees the winner's replacement and is refused
+              // as already corrected instead of inserting a competing one.
+              await tx.$queryRaw`SELECT id FROM public.time_observations WHERE id = ${original.id}::uuid AND tenant_id = ${actor.tenantId}::uuid AND staff_id = ${staffId}::uuid FOR UPDATE`;
               const replacement = await tx.time_observations.findFirst({
                 where: {
                   ...scope,

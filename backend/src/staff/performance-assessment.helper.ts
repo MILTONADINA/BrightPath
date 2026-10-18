@@ -144,9 +144,10 @@ export class PerformanceAssessmentHelper {
     if (source.kind === 'TIMESHEET_VERSION') {
       const row = await tx.timesheet_versions.findFirst({
         where: { ...scope, id: source.id },
-        select: { timesheet_id: true },
+        select: { timesheet_id: true, version: true },
       });
-      if (!row) throw this.k.notFound();
+      // The row named must be the version the caller says it is.
+      if (!row || row.version !== source.version) throw this.k.notFound();
       const head = await tx.timesheets.findFirst({
         where: { id: row.timesheet_id, tenant_id: scope.tenant_id },
         select: { current_version: true },
@@ -157,9 +158,9 @@ export class PerformanceAssessmentHelper {
     if (source.kind === 'LEAVE_REQUEST_VERSION') {
       const row = await tx.leave_request_versions.findFirst({
         where: { ...scope, id: source.id },
-        select: { leave_request_id: true },
+        select: { leave_request_id: true, version: true },
       });
-      if (!row) throw this.k.notFound();
+      if (!row || row.version !== source.version) throw this.k.notFound();
       const head = await tx.staff_leave_requests.findFirst({
         where: { id: row.leave_request_id, tenant_id: scope.tenant_id },
         select: { version: true },

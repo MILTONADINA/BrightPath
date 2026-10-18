@@ -943,7 +943,7 @@ describe('DisciplinaryController', () => {
       );
     });
 
-    // ── createIncident: sub missing → falls back to '' ──
+    // ── createIncident: sub missing → 401 ──
     it('createIncident with missing sub is refused with a 401', () => {
       const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
       expect(() => controller.createIncident({}, req)).toThrow(
@@ -1006,7 +1006,7 @@ describe('DisciplinaryController', () => {
       );
     });
 
-    // ── createCounselingSession: sub missing → user_id '' finds no staff ──
+    // ── createCounselingSession: sub missing → 401 before any staff lookup ──
     it('createCounselingSession with missing sub is refused with a 401 before any staff lookup', async () => {
       mockPrisma.staff.findFirst.mockClear();
       const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;

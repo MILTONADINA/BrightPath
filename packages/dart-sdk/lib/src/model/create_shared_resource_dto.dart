@@ -16,8 +16,8 @@ part 'create_shared_resource_dto.g.dart';
 /// * [title] - Resource title
 /// * [resourceType] - Resource type (e.g. course_material, assessment)
 /// * [description] - Free-text description
-/// * [content] - Structured resource content
-/// * [filePaths] - Storage object paths for attached files
+/// * [content] - Structured resource content (max 65536 bytes, depth 6, 500 entries)
+/// * [filePaths] - Relative storage object paths for attached files (no leading slash, no \".\" or \"..\" segments, no backslashes or control characters)
 /// * [tags] - Search tags
 /// * [isPublished] - Publish immediately
 /// * [schoolId] - Owning school
@@ -37,11 +37,11 @@ abstract class CreateSharedResourceDto
   @BuiltValueField(wireName: r'description')
   String? get description;
 
-  /// Structured resource content
+  /// Structured resource content (max 65536 bytes, depth 6, 500 entries)
   @BuiltValueField(wireName: r'content')
-  JsonObject? get content;
+  BuiltMap<String, JsonObject?>? get content;
 
-  /// Storage object paths for attached files
+  /// Relative storage object paths for attached files (no leading slash, no \".\" or \"..\" segments, no backslashes or control characters)
   @BuiltValueField(wireName: r'file_paths')
   BuiltList<String>? get filePaths;
 
@@ -115,7 +115,10 @@ class _$CreateSharedResourceDtoSerializer
       yield r'content';
       yield serializers.serialize(
         object.content,
-        specifiedType: const FullType(JsonObject),
+        specifiedType: const FullType(BuiltMap, [
+          FullType(String),
+          FullType.nullable(JsonObject),
+        ]),
       );
     }
     if (object.filePaths != null) {
@@ -204,9 +207,12 @@ class _$CreateSharedResourceDtoSerializer
         case r'content':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
-          result.content = valueDes;
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType.nullable(JsonObject),
+            ]),
+          ) as BuiltMap<String, JsonObject?>;
+          result.content.replace(valueDes);
           break;
         case r'file_paths':
           final valueDes = serializers.deserialize(

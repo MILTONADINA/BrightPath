@@ -14,7 +14,7 @@ part 'log_resource_usage_dto.g.dart';
 ///
 /// Properties:
 /// * [action] - Action performed
-/// * [metadata] - Free-form telemetry metadata
+/// * [metadata] - Free-form telemetry metadata (max 4096 bytes, depth 4, 50 entries)
 @BuiltValue()
 abstract class LogResourceUsageDto
     implements Built<LogResourceUsageDto, LogResourceUsageDtoBuilder> {
@@ -23,9 +23,9 @@ abstract class LogResourceUsageDto
   LogResourceUsageDtoActionEnum? get action;
   // enum actionEnum {  view,  download,  preview,  open,  print,  share,  copy,  };
 
-  /// Free-form telemetry metadata
+  /// Free-form telemetry metadata (max 4096 bytes, depth 4, 50 entries)
   @BuiltValueField(wireName: r'metadata')
-  JsonObject? get metadata;
+  BuiltMap<String, JsonObject?>? get metadata;
 
   LogResourceUsageDto._();
 
@@ -67,7 +67,10 @@ class _$LogResourceUsageDtoSerializer
       yield r'metadata';
       yield serializers.serialize(
         object.metadata,
-        specifiedType: const FullType(JsonObject),
+        specifiedType: const FullType(BuiltMap, [
+          FullType(String),
+          FullType.nullable(JsonObject),
+        ]),
       );
     }
   }
@@ -107,9 +110,12 @@ class _$LogResourceUsageDtoSerializer
         case r'metadata':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
-          result.metadata = valueDes;
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType.nullable(JsonObject),
+            ]),
+          ) as BuiltMap<String, JsonObject?>;
+          result.metadata.replace(valueDes);
           break;
         default:
           unhandled.add(key);

@@ -62,11 +62,15 @@ const HELPERS = [
   'src/library/library-licence.helper.ts',
   'src/library/library-loss.helper.ts',
   'src/library/library-return.helper.ts',
+  'src/library/library-loan-view.helper.ts',
+  'src/library/library-loan-commit.helper.ts',
   'src/library/library-reservation-core.helper.ts',
   'src/library/library-reservation-expiry.helper.ts',
   'src/library/library-reservation-reserve.helper.ts',
   'src/library/library-reservation-cancel.helper.ts',
-  'src/library/library-fine-transitions.helper.ts',
+  'src/library/library-fine-assess.helper.ts',
+  'src/library/library-fine-appeal-file.helper.ts',
+  'src/library/library-fine-appeal-decide.helper.ts',
   'src/library/library-circulation.service.ts',
 ];
 // Comments are not predicates and audit writes: only code is counted.

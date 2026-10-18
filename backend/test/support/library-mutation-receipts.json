@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generated_at": "2026-10-18T01:11:25.928Z",
-  "base_commit": "f4ba798b2e97a85cc9d8b148ef49cd6c838f210a",
+  "generated_at": "2026-10-18T02:38:51.482Z",
+  "base_commit": "c32e777d27db38ecd7e7f43362abd5c08cb88a43",
   "specs": [
     "src/common/graph-library-policy-helper.spec.ts",
     "src/library/library.controller.spec.ts",
@@ -11,20 +11,23 @@
     "src/common/graph-library-acceptance.spec.ts"
   ],
   "baseline": {
-    "tests": 270,
-    "passed": 270
+    "tests": 272,
+    "passed": 272
   },
   "source_sha256": {
-    "backend/src/library/library-circulation.service.ts": "6280d89542eea2d552897c4a45c46819407f7bbd9585d77474fcdff3c1a8452a",
+    "backend/src/library/library-circulation.service.ts": "08a483d5a280e91e3651a1853c1c66ace2944c13022f0ec0a8e4c7fdc43e8daa",
     "backend/src/library/library-copy.helper.ts": "9371489c797788c885cb752ed0fc876507734d8e17b09059b2f0f3ee7ed55f68",
     "backend/src/library/library-custody.helper.ts": "35fae32322cbcb01b1cbdd5c92e8ae9a7037adc139679286f8698afe8cc32acf",
-    "backend/src/library/library-fine-transitions.helper.ts": "94d04d07092477f024c39dcdaecbf8e0a8a9b0b65273babe7599dc0e7a87908a",
+    "backend/src/library/library-fine-appeal-decide.helper.ts": "aeb25e568adac270619fa6b278ccb8df63e363c6c7e1f65cd1dc7f35c549e3d6",
+    "backend/src/library/library-fine-appeal-file.helper.ts": "9eaf52ff4418000a7569b9081d63188687726aa6a19f0cffdd03ec946a18426c",
+    "backend/src/library/library-fine-assess.helper.ts": "4c9477300a51272eae7741f2d8617b8cc3bf0b0b8e36c225e62afcd6ace56d69",
     "backend/src/library/library-licence.helper.ts": "96298e1b0300e97ed8cea442726ad3a9a941d7d30dece147f118f3d9f75d11f3",
+    "backend/src/library/library-loan-commit.helper.ts": "8784ca95d53ca88f835e051cf416e4727ca29a90e7623477b0a42f9549a4529f",
     "backend/src/library/library-loss.helper.ts": "ef1b164f0693fde7df9b9b1111a6c0da443fe80f0900dbd7dfb4f8de375b4c2d",
     "backend/src/library/library-reservation-cancel.helper.ts": "c205b7dab309613dd6a3ed18cf5c0c3d4fb6014a0c3f2e45f5d3dd8d02fa46ee",
     "backend/src/library/library-reservation-expiry.helper.ts": "ed3bc184bd6d6e749bfbae0acda39e5d67fc66f3cf8cd07a4c2c54c450974e7e",
     "backend/src/library/library-reservation-reserve.helper.ts": "9c4b02004501022443b06e3f5e1253ac0f16fd1d6e01407076bafb93846fdb9b",
-    "backend/src/library/library-return.helper.ts": "fda7ff34b9b0b9f4ff3d70160729759fd37c6ceefc08486f54e612b20b9137db",
+    "backend/src/library/library-return.helper.ts": "04022e08d4cf988d73073852cd49dd3e0cff5393edf2119e2a90ff1d730bb33b",
     "backend/src/library/library-title.helper.ts": "911f5dffdf2f29c7960e767bea44798a0b407de8ebdd57ac5087b85908e59290",
     "backend/src/library/library-views.helper.ts": "27ca85cf7f4659ce6de7238dd528e2db08679a8939ca5b6d4db207a16b859e12"
   },
@@ -67,8 +70,8 @@
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
-        "Library D4 joined journey BP-LIBRARY-COPY-REGISTER-AC-001 duplicated copy identifiers or wrong-school acquisition cannot",
-        "Library D4 joined journey isolation: sibling school and foreign tenant reads never cross a school or a tenant"
+        "Library D4 joined journey isolation: sibling school and foreign tenant reads never cross a school or a tenant",
+        "Library acceptance BP-LIBRARY-COPY-REGISTER-AC-001 duplicated copy identifiers or wrong-school acquisition cannot"
       ]
     },
     {
@@ -174,28 +177,6 @@
       ]
     },
     {
-      "id": "school:commitLibraryLoan:library_copies",
-      "kind": "school-scope",
-      "file": "backend/src/library/library-return.helper.ts",
-      "expect": "KILLED",
-      "result": "KILLED",
-      "failing_tests": [
-        "Library D4 joined journey school isolation a librarian of another school can neither lend, return, retire, report nor revise this school's records",
-        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records",
-        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route"
-      ]
-    },
-    {
-      "id": "tenant:commitLibraryLoan:library_copies",
-      "kind": "tenant-predicate",
-      "file": "backend/src/library/library-return.helper.ts",
-      "expect": "KILLED",
-      "result": "KILLED",
-      "failing_tests": [
-        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records"
-      ]
-    },
-    {
       "id": "school:recordLibraryReturn:library_loans",
       "kind": "school-scope",
       "file": "backend/src/library/library-return.helper.ts",
@@ -211,6 +192,28 @@
       "id": "tenant:recordLibraryReturn:library_loans",
       "kind": "tenant-predicate",
       "file": "backend/src/library/library-return.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE caller of another tenant is refused every operation on this tenant's records"
+      ]
+    },
+    {
+      "id": "school:commitLibraryLoan:library_copies",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-loan-commit.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey school isolation a librarian of another school can neither lend, return, retire, report nor revise this school's records",
+        "Library D4 joined journey isolation: sibling school and foreign tenant a librarian of ANOTHER SCHOOL of the same tenant is refused every operation on this school's records",
+        "Library acceptance isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant get a 404 from every write route"
+      ]
+    },
+    {
+      "id": "tenant:commitLibraryLoan:library_copies",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-loan-commit.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -263,7 +266,7 @@
     {
       "id": "school:resolveFineSource:library_losses",
       "kind": "school-scope",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-assess.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -274,7 +277,7 @@
     {
       "id": "tenant:resolveFineSource:library_losses",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-assess.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -285,7 +288,7 @@
     {
       "id": "school:decideLibraryFineAppeal:library_fine_obligations",
       "kind": "school-scope",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-decide.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -296,7 +299,7 @@
     {
       "id": "tenant:decideLibraryFineAppeal:library_fine_obligations",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-decide.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -398,16 +401,6 @@
       ]
     },
     {
-      "id": "audit:library.loan.committed",
-      "kind": "audit-write",
-      "file": "backend/src/library/library-return.helper.ts",
-      "expect": "KILLED",
-      "result": "KILLED",
-      "failing_tests": [
-        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
-      ]
-    },
-    {
       "id": "audit:library.return.recorded",
       "kind": "audit-write",
       "file": "backend/src/library/library-return.helper.ts",
@@ -416,6 +409,16 @@
       "failing_tests": [
         "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal",
         "Library D4 joined journey a return is recorded once two terminals scanning the same loan at once record one return and answer both"
+      ]
+    },
+    {
+      "id": "audit:library.loan.committed",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-loan-commit.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey every effect appends one audit fact records who did what, where, under which intent, once per effect and not on a refusal"
       ]
     },
     {
@@ -461,7 +464,7 @@
     {
       "id": "audit:library.fine.assessed",
       "kind": "audit-write",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-assess.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -472,7 +475,7 @@
     {
       "id": "audit:library.appeal.filed",
       "kind": "audit-write",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-file.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -482,7 +485,7 @@
     {
       "id": "audit:library.appeal.decided",
       "kind": "audit-write",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-decide.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -492,7 +495,7 @@
     {
       "id": "audit:library.appeal.reversed",
       "kind": "audit-write",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-decide.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -571,7 +574,7 @@
     {
       "id": "tenant:commitInTransaction:copy",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-return.helper.ts",
+      "file": "backend/src/library/library-loan-commit.helper.ts",
       "expect": "EQUIVALENT",
       "result": "SURVIVED",
       "failing_tests": []
@@ -617,7 +620,7 @@
     {
       "id": "tenant:fileLibraryFineAppeal:fine",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-file.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -647,7 +650,7 @@
     {
       "id": "school:resolveFineSource:library_loans",
       "kind": "school-scope",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-assess.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
@@ -658,7 +661,7 @@
     {
       "id": "tenant:resolveFineSource:library_loans",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-assess.helper.ts",
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [

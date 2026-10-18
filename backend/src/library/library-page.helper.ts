@@ -26,11 +26,13 @@ export async function readLibraryBorrowingPage(
   where: Prisma.library_borrowingsWhereInput,
   query: LibraryPageQueryDto = {},
 ) {
+  const { skip, take } = libraryPageArgs(query);
   const rows = await prisma.library_borrowings.findMany({
     where,
     include: { library_books: true },
     orderBy: [{ borrowed_date: 'desc' }, { id: 'desc' }],
-    ...libraryPageArgs(query),
+    skip,
+    take,
   });
   const result = toLibraryPage(rows, query);
   return {

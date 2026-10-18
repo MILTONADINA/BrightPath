@@ -111,24 +111,6 @@
       "expect": "KILLED"
     },
     {
-      "id": "school:commitLibraryLoan:library_copies",
-      "kind": "school-scope",
-      "file": "backend/src/library/library-return.helper.ts",
-      "find": "      where: {\n        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
-      "replace": "      where: {\n        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n",
-      "description": "commitLibraryLoan: the school scope is removed from the library_copies lookup",
-      "expect": "KILLED"
-    },
-    {
-      "id": "tenant:commitLibraryLoan:library_copies",
-      "kind": "tenant-predicate",
-      "file": "backend/src/library/library-return.helper.ts",
-      "find": "      where: {\n        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
-      "replace": "      where: {\n        id: dto.copy_id,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
-      "description": "commitLibraryLoan: the tenant predicate is removed from the library_copies lookup",
-      "expect": "KILLED"
-    },
-    {
       "id": "school:recordLibraryReturn:library_loans",
       "kind": "school-scope",
       "file": "backend/src/library/library-return.helper.ts",
@@ -144,6 +126,24 @@
       "find": "      where: {\n        id: loanId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_loansWhereInput>(scope),\n",
       "replace": "      where: {\n        id: loanId,\n        ...libraryRecordScopeWhere<Prisma.library_loansWhereInput>(scope),\n",
       "description": "recordLibraryReturn: the tenant predicate is removed from the library_loans lookup",
+      "expect": "KILLED"
+    },
+    {
+      "id": "school:commitLibraryLoan:library_copies",
+      "kind": "school-scope",
+      "file": "backend/src/library/library-loan-commit.helper.ts",
+      "find": "      where: {\n        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
+      "replace": "      where: {\n        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n",
+      "description": "commitLibraryLoan: the school scope is removed from the library_copies lookup",
+      "expect": "KILLED"
+    },
+    {
+      "id": "tenant:commitLibraryLoan:library_copies",
+      "kind": "tenant-predicate",
+      "file": "backend/src/library/library-loan-commit.helper.ts",
+      "find": "      where: {\n        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
+      "replace": "      where: {\n        id: dto.copy_id,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
+      "description": "commitLibraryLoan: the tenant predicate is removed from the library_copies lookup",
       "expect": "KILLED"
     },
     {
@@ -185,7 +185,7 @@
     {
       "id": "school:resolveFineSource:library_losses",
       "kind": "school-scope",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-assess.helper.ts",
       "find": "      where: {\n        id: dto.source_id,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_lossesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: dto.source_id,\n        tenant_id: actor.tenantId,\n",
       "description": "resolveFineSource: the school scope is removed from the library_losses lookup",
@@ -194,7 +194,7 @@
     {
       "id": "tenant:resolveFineSource:library_losses",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-assess.helper.ts",
       "find": "      where: {\n        id: dto.source_id,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_lossesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: dto.source_id,\n        ...libraryRecordScopeWhere<Prisma.library_lossesWhereInput>(scope),\n",
       "description": "resolveFineSource: the tenant predicate is removed from the library_losses lookup",
@@ -203,7 +203,7 @@
     {
       "id": "school:decideLibraryFineAppeal:library_fine_obligations",
       "kind": "school-scope",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-decide.helper.ts",
       "find": "      where: {\n        id: fineId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_fine_obligationsWhereInput>(\n          scope,\n        ),\n",
       "replace": "      where: {\n        id: fineId,\n        tenant_id: actor.tenantId,\n",
       "description": "decideLibraryFineAppeal: the school scope is removed from the library_fine_obligations lookup",
@@ -212,7 +212,7 @@
     {
       "id": "tenant:decideLibraryFineAppeal:library_fine_obligations",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-decide.helper.ts",
       "find": "      where: {\n        id: fineId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_fine_obligationsWhereInput>(\n          scope,\n        ),\n",
       "replace": "      where: {\n        id: fineId,\n        ...libraryRecordScopeWhere<Prisma.library_fine_obligationsWhereInput>(\n          scope,\n        ),\n",
       "description": "decideLibraryFineAppeal: the tenant predicate is removed from the library_fine_obligations lookup",
@@ -300,21 +300,21 @@
       "expect": "KILLED"
     },
     {
-      "id": "audit:library.loan.committed",
-      "kind": "audit-write",
-      "file": "backend/src/library/library-return.helper.ts",
-      "find": "    await appendLibraryAudit(\n      tx,\n      ctx,\n      'library.loan.committed',\n      'library_loan',\n      loanId,\n    );\n",
-      "replace": "",
-      "description": "commitInTransaction: the audit write for library.loan.committed is removed",
-      "expect": "KILLED"
-    },
-    {
       "id": "audit:library.return.recorded",
       "kind": "audit-write",
       "file": "backend/src/library/library-return.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          ctx,\n          'library.return.recorded',\n          'library_loan',\n          loanId,\n          {\n            condition_disputed: plan.conditionDispute === 'SEPARATE_FACT',\n          },\n        );\n",
       "replace": "",
       "description": "recordLibraryReturn: the audit write for library.return.recorded is removed",
+      "expect": "KILLED"
+    },
+    {
+      "id": "audit:library.loan.committed",
+      "kind": "audit-write",
+      "file": "backend/src/library/library-loan-commit.helper.ts",
+      "find": "    await appendLibraryAudit(\n      tx,\n      ctx,\n      'library.loan.committed',\n      'library_loan',\n      loanId,\n    );\n",
+      "replace": "",
+      "description": "commitInTransaction: the audit write for library.loan.committed is removed",
       "expect": "KILLED"
     },
     {
@@ -356,7 +356,7 @@
     {
       "id": "audit:library.fine.assessed",
       "kind": "audit-write",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-assess.helper.ts",
       "find": "      await appendLibraryAudit(\n        tx,\n        ctx,\n        'library.fine.assessed',\n        'library_fine',\n        row.id,\n        {\n          source_kind: dto.source_kind,\n        },\n      );\n",
       "replace": "",
       "description": "assessLibraryFine: the audit write for library.fine.assessed is removed",
@@ -365,7 +365,7 @@
     {
       "id": "audit:library.appeal.filed",
       "kind": "audit-write",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-file.helper.ts",
       "find": "      await appendLibraryAudit(\n        tx,\n        ctx,\n        'library.appeal.filed',\n        'library_fine_appeal',\n        appeal.id,\n        { late: timeliness !== 'TIMELY' },\n      );\n",
       "replace": "",
       "description": "fileLibraryFineAppeal: the audit write for library.appeal.filed is removed",
@@ -374,7 +374,7 @@
     {
       "id": "audit:library.appeal.decided",
       "kind": "audit-write",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-decide.helper.ts",
       "find": "      await appendLibraryAudit(\n        tx,\n        ctx,\n        'library.appeal.decided',\n        'library_fine_appeal',\n        appeal.id,\n        { decision: dto.decision },\n      );\n",
       "replace": "",
       "description": "decideLibraryFineAppeal: the audit write for library.appeal.decided is removed",
@@ -383,7 +383,7 @@
     {
       "id": "audit:library.appeal.reversed",
       "kind": "audit-write",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-decide.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          ctx,\n          'library.appeal.reversed',\n          'library_fine',\n          fineId,\n        );\n",
       "replace": "",
       "description": "decideLibraryFineAppeal: the audit write for library.appeal.reversed is removed",
@@ -456,7 +456,7 @@
     {
       "id": "tenant:commitInTransaction:copy",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-return.helper.ts",
+      "file": "backend/src/library/library-loan-commit.helper.ts",
       "find": "    const copy = await tx.library_copies.findFirst({\n      where: {\n        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n        organization_id: organizationId,\n",
       "replace": "    const copy = await tx.library_copies.findFirst({\n      where: {\n        id: dto.copy_id,\n        organization_id: organizationId,\n",
       "description": "commitInTransaction: the tenant predicate is removed from the in-transaction copy lookup",
@@ -503,7 +503,7 @@
     {
       "id": "tenant:fileLibraryFineAppeal:fine",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-appeal-file.helper.ts",
       "find": "      where: { id: fineId, tenant_id: actor.tenantId },\n",
       "replace": "      where: { id: fineId },\n",
       "description": "fileLibraryFineAppeal: the tenant predicate is removed from the fine lookup",
@@ -530,7 +530,7 @@
     {
       "id": "school:resolveFineSource:library_loans",
       "kind": "school-scope",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-assess.helper.ts",
       "find": "    const scopeWhere =\n      libraryRecordScopeWhere<Prisma.library_loansWhereInput>(scope);\n",
       "replace": "    const scopeWhere = {} as Prisma.library_loansWhereInput;\n",
       "description": "resolveFineSource: the school scope is removed from the LOAN source lookup",
@@ -539,7 +539,7 @@
     {
       "id": "tenant:resolveFineSource:library_loans",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-fine-transitions.helper.ts",
+      "file": "backend/src/library/library-fine-assess.helper.ts",
       "find": "        where: { id: dto.source_id, tenant_id: actor.tenantId, ...scopeWhere },\n",
       "replace": "        where: { id: dto.source_id, ...scopeWhere },\n",
       "description": "resolveFineSource: the tenant predicate is removed from the LOAN source lookup",

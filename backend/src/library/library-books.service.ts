@@ -109,11 +109,12 @@ export class LibraryBooksService {
         { isbn: { contains: filters.search, mode: 'insensitive' } },
       ];
     }
-
+    const { skip, take } = libraryPageArgs(filters);
     const rows = await this.prisma.library_books.findMany({
       where,
       orderBy: [{ title: 'asc' }, { id: 'asc' }],
-      ...libraryPageArgs(filters),
+      skip,
+      take,
     });
     return toLibraryPage(rows, filters);
   }

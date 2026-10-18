@@ -5499,7 +5499,11 @@ also pins the complete migration-file floor and independent R124 finance
 PGlite, focused production-helper, and full-schema production-call-graph
 real-PostgreSQL test floors, including the ADR-005 BFF session transition,
 privilege, epoch-fencing and event-atomicity cases, through
-`scripts/run-migration-regression-gate.sh`.
+`scripts/run-migration-regression-gate.sh`; gate `[59]` pins a 60-mutant floor
+on the BPA-LIBRARY mutation proof (`scripts/library-mutation-proof.mjs --list`),
+fails when the derived catalogue `scripts/library-mutation-catalogue.py` is
+stale, and runs the selftest of
+`scripts/run-r23-library-postgres-proof.sh`.
 
 ### INV-VERIFY-003 — A test MUST be able to fail
 

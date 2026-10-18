@@ -666,13 +666,16 @@ export function createFakeLibraryDb(
               ? T.library_loans
               : /public\.library_losses/.test(text)
                 ? T.library_losses
-                : null;
+                : /public\.library_fine_appeals/.test(text)
+                  ? T.library_fine_appeals
+                  : null;
       if (!table) return [];
       const row = table.rows.find(
         (r) =>
           r.id === id &&
           r.tenant_id === tenant &&
           (org === undefined || r.organization_id === org) &&
+          (!/state = 'OPEN'/.test(text) || r.state === 'OPEN') &&
           r.deleted_at == null,
       );
       if (!row) return [];

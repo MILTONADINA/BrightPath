@@ -83,7 +83,7 @@ describe('LibraryService', () => {
       count: jest.fn(),
     },
     // R9-05: borrowBook validates the borrower FK against the caller's tenant
-    // via assertBorrowerInTenant, which resolves students/staff by id.
+    // via lockLiveLibraryBorrower, which resolves students/staff by id.
     students: {
       findFirst: jest.fn(),
     },
@@ -977,7 +977,7 @@ describe('LibraryService', () => {
   describe('borrowBook — borrower tenant guard (R9-05)', () => {
     it('should 404 on a foreign/soft-deleted borrower without decrementing copies', async () => {
       // Book exists with stock, but the borrower id does not resolve to an
-      // in-tenant, non-soft-deleted student → assertBorrowerInTenant rejects
+      // in-tenant, non-soft-deleted student → lockLiveLibraryBorrower rejects
       // BEFORE the compare-and-set decrement runs, so inventory is untouched.
       const txStudentsFindFirst = jest.fn().mockResolvedValue(null);
       const txBooksUpdateMany = jest.fn().mockResolvedValue({ count: 1 });

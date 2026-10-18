@@ -164,11 +164,13 @@ export class LibraryCirculationService {
     };
     if (filters?.status) where.status = filters.status;
     if (filters?.studentId) where.student_id = filters.studentId;
+    const { skip, take } = libraryPageArgs(filters);
     const rows = await this.prisma.library_fines.findMany({
       where,
       include: { library_borrowings: { include: { library_books: true } } },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...libraryPageArgs(filters),
+      skip,
+      take,
     });
     return toLibraryPage(rows, filters);
   }

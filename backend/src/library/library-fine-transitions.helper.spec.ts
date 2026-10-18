@@ -707,6 +707,38 @@ describe('Library D4 joined journey', () => {
     expect(rowsOf('library_fine_obligations')[0].state).toBe('DISPUTED');
   });
 
+  it('a reversal is written as ONE decision that already names its correction (the database CHECK needs both together)', async () => {
+    const fine = await assess(librarian);
+    await appeal(learner, fine.id);
+    const stateWhenLedgerCalled: string[] = [];
+    ledger.reverseObligation.mockImplementationOnce(async (input: any) => {
+      stateWhenLedgerCalled.push(rowsOf('library_fine_appeals')[0].state);
+      return { correctionRef: `REV-${input.ledgerRef}` };
+    });
+    await decide(head, fine.id, 'REVERSE');
+    // The ledger is called while the appeal is still OPEN under its row lock;
+    // DECIDED is then written once, with the correction reference in it.
+    expect(stateWhenLedgerCalled).toEqual(['OPEN']);
+    expect(rowsOf('library_fine_appeals')[0]).toMatchObject({
+      state: 'DECIDED',
+      decision: 'REVERSED',
+      correction_ledger_ref: 'REV-LED-1',
+    });
+  });
+
+  it('an upheld appeal names no correction', async () => {
+    const fine = await assess(librarian);
+    await appeal(learner, fine.id);
+    await decide(head, fine.id, 'UPHOLD');
+    expect(rowsOf('library_fine_appeals')[0]).toMatchObject({
+      state: 'DECIDED',
+      decision: 'UPHELD',
+    });
+    expect(
+      rowsOf('library_fine_appeals')[0].correction_ledger_ref ?? null,
+    ).toBe(null);
+  });
+
   it('a failure of the role store is not disguised as a missing fine', async () => {
     const fine = await assess(librarian);
     const outage = new Error('role store unavailable');

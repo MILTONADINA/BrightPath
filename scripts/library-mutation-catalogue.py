@@ -37,11 +37,15 @@ HELPERS = [
     LIB + 'library-licence.helper.ts',
     LIB + 'library-loss.helper.ts',
     LIB + 'library-return.helper.ts',
+    LIB + 'library-loan-view.helper.ts',
+    LIB + 'library-loan-commit.helper.ts',
     LIB + 'library-reservation-core.helper.ts',
     LIB + 'library-reservation-expiry.helper.ts',
     LIB + 'library-reservation-reserve.helper.ts',
     LIB + 'library-reservation-cancel.helper.ts',
-    LIB + 'library-fine-transitions.helper.ts',
+    LIB + 'library-fine-assess.helper.ts',
+    LIB + 'library-fine-appeal-file.helper.ts',
+    LIB + 'library-fine-appeal-decide.helper.ts',
     LIB + 'library-circulation.service.ts',
 ]
 mutants = []
@@ -141,7 +145,9 @@ COPY = LIB + 'library-copy.helper.ts'
 R = LIB + 'library-return.helper.ts'
 C = LIB + 'library-reservation-cancel.helper.ts'
 RESERVE = LIB + 'library-reservation-reserve.helper.ts'
-F = LIB + 'library-fine-transitions.helper.ts'
+F = LIB + 'library-fine-assess.helper.ts'
+FA = LIB + 'library-fine-appeal-file.helper.ts'
+LC = LIB + 'library-loan-commit.helper.ts'
 
 
 def sub(text_find, text_replace):
@@ -187,7 +193,7 @@ add('tenant:retireLibraryCopy:inner', 'tenant-predicate', COPY, retire_inner,
 loan_inner = ("    const copy = await tx.library_copies.findFirst({\n      where: {\n"
               "        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n"
               "        organization_id: organizationId,\n")
-add('tenant:commitInTransaction:copy', 'tenant-predicate', R, loan_inner,
+add('tenant:commitInTransaction:copy', 'tenant-predicate', LC, loan_inner,
     loan_inner.replace("        tenant_id: actor.tenantId,\n", ''),
     'commitInTransaction: the tenant predicate is removed from the in-transaction copy lookup',
     expect='EQUIVALENT', reason=REASON)
@@ -218,7 +224,7 @@ add('tenant:readTitleAvailability:counts', 'tenant-predicate', VIEWS, avail_tena
     'readTitleAvailability: the tenant predicate is removed from the custody counts')
 
 fine_lookup = "      where: { id: fineId, tenant_id: actor.tenantId },\n"
-add('tenant:fileLibraryFineAppeal:fine', 'tenant-predicate', F, fine_lookup,
+add('tenant:fileLibraryFineAppeal:fine', 'tenant-predicate', FA, fine_lookup,
     "      where: { id: fineId },\n",
     'fileLibraryFineAppeal: the tenant predicate is removed from the fine lookup')
 

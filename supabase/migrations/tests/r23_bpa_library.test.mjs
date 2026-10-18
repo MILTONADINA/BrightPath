@@ -22,6 +22,11 @@ const migration = await readFile(
   'utf8',
 );
 
+const reversalRefMigration = await readFile(
+  join(here, '..', '20261017120000_library_fine_appeal_reversal_ref_check.sql'),
+  'utf8',
+);
+
 const ids = {
   tenantKes: '20000000-0000-4000-8000-000000000001',
   tenantUgx: '20000000-0000-4000-8000-000000000002',
@@ -547,6 +552,38 @@ test('R23 binds an obligation to one exact amount, a closed currency and one pol
         '${uuid(610 + (decidedBy === ids.user ? 1 : 2))}')`;
     assert.equal(await code(db, appeal(ids.user)), '23514'); // the assessor cannot decide
     assert.equal(await code(db, appeal(ids.user2)), null);
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 follow-up: a REVERSED appeal must name its correction, an UPHELD one need not, and the migration re-applies', async () => {
+  const db = await migrated();
+  try {
+    await db.exec(reversalRefMigration);
+    await db.exec(reversalRefMigration); // re-runnable
+    const { copy } = await fixture(db);
+    await db.exec(`
+      INSERT INTO public.library_fine_policy_versions
+        (tenant_id, organization_id, policy_version, currency, cap_minor, appeal_window_days, late_appeal_rule, approved_at, approved_by)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '2026-T1', 'KES', 50000, 7, 'REFUSE', now(), '${ids.user}');`);
+    const fine = async (n) =>
+      (await rows(db, `INSERT INTO public.library_fine_obligations
+        (tenant_id, organization_id, source_kind, source_id, loan_id, borrower_type, borrower_id, amount_minor, currency,
+         policy_version, ledger_ref, state, assessed_by, intent_id)
+        VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'LOAN', '${copy}', NULL, 'student', '${ids.student}', 3000,
+          'KES', '2026-T1', 'LED-${n}', 'ASSESSED', '${ids.user}', '${uuid(700 + n)}') RETURNING id`))[0].id;
+    const decided = (fineId, n, decision, ref) => `INSERT INTO public.library_fine_appeals
+      (tenant_id, organization_id, fine_id, filed_by, reasoning, disputed_amount_minor, currency, filed_intent_id,
+       state, decision, decision_reasoning, decided_by, decided_at, decision_intent_id, correction_ledger_ref)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${fineId}', '${ids.student}', 'returned on time', 3000, 'KES',
+        '${uuid(710 + n)}', 'DECIDED', '${decision}', 'ok', '${ids.user2}', now(), '${uuid(720 + n)}', ${ref})`;
+    const a = await fine(1);
+    assert.equal(await code(db, decided(a, 1, 'REVERSED', 'NULL')), '23514');
+    assert.equal(await code(db, decided(a, 2, 'REVERSED', `'   '`)), '23514');
+    assert.equal(await code(db, decided(a, 3, 'REVERSED', `'REV-LED-1'`)), null);
+    const b = await fine(2);
+    assert.equal(await code(db, decided(b, 4, 'UPHELD', 'NULL')), null);
   } finally {
     await db.close();
   }

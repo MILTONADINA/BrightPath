@@ -512,7 +512,8 @@ Use this checklist when setting up a new environment (staging, production).
 | `DATABASE_URL` | Yes | Supabase → Settings → Database → Connection string |
 | `SUPABASE_URL` | Yes | Supabase → Settings → API → URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase → Settings → API → service_role key |
-| `SUPABASE_JWT_SECRET` | Yes | Supabase → Settings → API → JWT Secret |
+| `SUPABASE_JWT_SECRET` | No | Supabase → Settings → API → JWT Secret. Optional: enables legacy HS256 only; ES256/RS256 tokens verify via the `SUPABASE_URL` JWKS. Absent, `EVENT_FEED_CURSOR_SECRET` is required |
+| `EVENT_FEED_CURSOR_SECRET` | Only if `SUPABASE_JWT_SECRET` is unset | Random secret (`openssl rand -hex 32`) for event-feed cursor encryption; the JWT secret takes precedence when both are set |
 | `FRONTEND_URL` | Yes | `https://bright-path-ten.vercel.app` |
 | `ENCRYPTION_KEY` | Yes | `openssl rand -hex 16` |
 | `MEILISEARCH_HOST` | No | Meilisearch Cloud → Instance URL |

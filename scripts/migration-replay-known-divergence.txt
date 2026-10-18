@@ -24,6 +24,19 @@ column_mismatch public.dormitory_rooms.tenant_id expected=[String? @db.Uuid] act
 column_mismatch public.hostel_rooms.tenant_id expected=[String? @db.Uuid] actual=[String @db.Uuid]  # 20260324000001_fix_nullable_tenant_ids.sql:25 SET NOT NULL; schema.prisma has String?
 column_mismatch public.invoices.balance expected=[Decimal? @default(dbgenerated("(total_amount - amount_paid)")) @db.Decimal(15, 2)] actual=[Decimal? @db.Decimal(15, 2)]  # 20260726170000_invoices_balance_default_and_backfill.sql header: schema.prisma @default(dbgenerated) cannot be a plain column DEFAULT
 column_mismatch public.conversation_messages.client_message_id expected=[String? @db.VarChar(64)] actual=[String? @db.VarChar(255)]  # 20260731202700_widen_client_message_id_to_api_contract.sql:9 ALTER COLUMN TYPE varchar(255); schema.prisma:1367 still has VarChar(64)
+fk_mismatch public.assets(asset_category_id)->public.asset_categories(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]  # 20260117000000_baseline.sql:10911 states ON DELETE Restrict; schema.prisma disagrees
+fk_mismatch public.audit_logs(user_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11025 states ON DELETE SetNull; schema.prisma disagrees
+fk_mismatch public.class_subjects(teacher_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11232 states ON DELETE SetNull; schema.prisma disagrees
+fk_mismatch public.classes(grade_level_id)->public.grade_levels(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]  # 20260117000000_baseline.sql:11241 states ON DELETE Restrict; schema.prisma disagrees
+fk_mismatch public.credit_notes(created_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11457 states ON DELETE SetNull; schema.prisma disagrees
+fk_mismatch public.exeat_requests(approved_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11745 states ON DELETE SetNull; schema.prisma disagrees
+fk_mismatch public.exeat_requests(sign_in_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11751 states ON DELETE SetNull; schema.prisma disagrees
+fk_mismatch public.exeat_requests(sign_out_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11754 states ON DELETE SetNull; schema.prisma disagrees
+fk_mismatch public.guardians(user_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:12006 states ON DELETE SetNull; schema.prisma disagrees
+fk_mismatch public.refunds(approved_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:12831 states ON DELETE SetNull; schema.prisma disagrees
+fk_mismatch public.refunds(requested_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:12837 states ON DELETE SetNull; schema.prisma disagrees
+fk_mismatch public.student_enrollments(grade_level_id)->public.grade_levels(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]  # 20260117000000_baseline.sql:13194 states ON DELETE Restrict; schema.prisma disagrees
+fk_mismatch public.security_audit_events(user_id)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:13833 states ON DELETE SetNull; schema.prisma disagrees
 #
 # ======================================================================
 # SECTION 2 - UNKNOWN-NEEDS-HOSTED-DUMP
@@ -34,8 +47,8 @@ column_mismatch public.conversation_messages.client_message_id expected=[String?
 #       2026-08-03), or
 #   (b) the hosted DB diverged from the migrations (tables created before
 #       migrations existed, so CREATE TABLE IF NOT EXISTS was a no-op there).
-# Every table here was made by CREATE TABLE IF NOT EXISTS / ADD COLUMN IF NOT EXISTS
-# (checked against supabase/migrations: none has an ALTER COLUMN ... TYPE/SET/DROP that
+# Every column here was made by CREATE TABLE IF NOT EXISTS / ADD COLUMN IF NOT EXISTS
+# (FK lines are NOT here: the baseline states them, so they are in Section 1) (checked against supabase/migrations: none has an ALTER COLUMN ... TYPE/SET/DROP that
 # decides it), so on hosted those statements may have been no-ops. Resolving each needs `pg_dump --schema-only` of the HOSTED db - owner-only.
 column_mismatch public.alumni_event_registrations.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
 column_mismatch public.attachment_logbooks.hours_worked expected=[Int?] actual=[Int? @default(0)]
@@ -99,19 +112,6 @@ column_mismatch public.suppliers.tax_id expected=[String?] actual=[String? @db.V
 column_mismatch public.suppliers.payment_terms expected=[String?] actual=[String? @db.VarChar(100)]
 column_mismatch public.suppliers.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
 column_mismatch public.suppliers.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
-fk_mismatch public.assets(asset_category_id)->public.asset_categories(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]
-fk_mismatch public.audit_logs(user_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
-fk_mismatch public.class_subjects(teacher_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
-fk_mismatch public.classes(grade_level_id)->public.grade_levels(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]
-fk_mismatch public.credit_notes(created_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
-fk_mismatch public.exeat_requests(approved_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
-fk_mismatch public.exeat_requests(sign_in_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
-fk_mismatch public.exeat_requests(sign_out_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
-fk_mismatch public.guardians(user_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
-fk_mismatch public.refunds(approved_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
-fk_mismatch public.refunds(requested_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
-fk_mismatch public.student_enrollments(grade_level_id)->public.grade_levels(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]
-fk_mismatch public.security_audit_events(user_id)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
 #
 # ======================================================================
 # SECTION 3 - INDEX ATTRIBUTES (surfaced by the INV-VERIFY-013 class sweep)

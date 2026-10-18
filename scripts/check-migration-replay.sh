@@ -158,7 +158,7 @@ if [ "$SELFTEST" -eq 1 ]; then
     '^FORWARD missing_table public\.visitor_logs$'
     '^FORWARD missing_column public\.invigilator_assignments\.notes$'
     '^FORWARD column_mismatch public\.invigilator_assignments\.room '
-    '^FORWARD missing_index .*invigilator_assignments'
+    '^FORWARD missing_index public\.invigilator_assignments @@index[(]\[staff_id\][)]'
     '^FORWARD fk_mismatch public\.invigilator_assignments[(]staff_id[)]'
     '^FORWARD fk_mismatch public\.invigilator_assignments[(]tenant_id[)]'
     '^FORWARD missing_index public\.plan_templates @@index[(]\[pricing\], type: Gin[)]'

@@ -49,11 +49,11 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   by `20260731202700`); others are hosted-vs-migration divergence (tables that pre-date
   migrations, where `CREATE TABLE IF NOT EXISTS` was a no-op). Which side is right needs a
   hosted `pg_dump --schema-only`. They are listed in
-  `scripts/migration-replay-known-divergence.txt`. Section 1 (5 lines, incl. `conversation_messages.client_message_id`: `20260731202700` widens it to varchar(255), `schema.prisma` still says 64) is DECIDED BY THE
+  `scripts/migration-replay-known-divergence.txt`. Section 1 (18 lines: 5 column lines plus 13 `fk_mismatch` lines, each stated outright by `20260117000000_baseline.sql` (e.g. `:11025` `audit_logs_user_id_fkey ... ON DELETE SET NULL`) while `schema.prisma` disagrees; incl. `conversation_messages.client_message_id`: `20260731202700` widens it to varchar(255), `schema.prisma` still says 64) is DECIDED BY THE
   REPO: a committed migration states the target (`20260324000001` SET NOT NULL on
   `audit_logs`/`dormitory_rooms`/`hostel_rooms` `tenant_id`; `invoices.balance` is a Prisma `dbgenerated` default
   no plain column DEFAULT can reproduce), so they need an owner decision (refresh
-  schema.prisma or confirm hosted), not a dump. Section 2 (75 lines, none decided by an ALTER in the migrations; incl. all eight `inventory_items` lines: `20260607193100` only drops NOT NULL and sets no length or precision, and its header says the table pre-existed on hosted with a different shape) is
+  schema.prisma or confirm hosted), not a dump. Section 2 (62 column lines, none decided by an ALTER in the migrations; incl. all eight `inventory_items` lines: `20260607193100` only drops NOT NULL and sets no length or precision, and its header says the table pre-existed on hosted with a different shape) is
   UNKNOWN-NEEDS-HOSTED-DUMP. The gate
   tolerates exactly those lines, fails on any new divergence, and fails when a listed line
   stops drifting (ratchet: the list only shrinks).
@@ -61,7 +61,7 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   `scripts/ci-local-gates.sh`): `supabase stop --no-backup` + `supabase start` (a brand-new
   database, all migrations + seed), `prisma db pull` against 127.0.0.1 into a temp file, and
   `scripts/lib/prisma-schema-drift.mjs` diff. Docker unreachable is exit 2, never a pass.
-  `--selftest` plants a missing table, column, column type, index and FK change in the rebuilt DB and requires the diff to
+  `--selftest` plants nine drifts in the rebuilt DB (table, column, column type, index, FK onDelete, FK onUpdate, index sort order, index access method, `@@ignore`) and requires the diff to
   report it. Replay uses stop+start instead of `db reset` because the worker sandbox that
   produced this ADR blocks `db reset`; both start from an empty database.
   Fail-closed: a failed `supabase stop`, a DB container still running after it, an
@@ -106,7 +106,7 @@ Gate number: the gate is `[29]` in `scripts/ci-local-gates.sh` because the base 
 (AGENTS.md/CLAUDE.md say "29 gates"). No registry in the repo assigns this gate any other number.
 
 Known-divergence list honesty: ONLY Sections 2 and 3 are UNKNOWN-NEEDS-HOSTED-DUMP. Section 1
-(5 lines) is an owner DECISION (refresh schema.prisma or confirm hosted), not a dump.
+(18 lines) is an owner DECISION (refresh schema.prisma or confirm hosted), not a dump.
 
 ## Not derivable from schema.prisma (UNKNOWN-NEEDS-HOSTED-DUMP)
 

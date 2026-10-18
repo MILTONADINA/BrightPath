@@ -31030,6 +31030,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "403": {
+            "description": "The caller lacks a role allowed to read or record transport fuel logs"
+          },
           "404": {
             "description": "Caller tenant not found in the authorized scope"
           }
@@ -31092,6 +31095,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "403": {
+            "description": "The caller lacks a role allowed to read or record transport fuel logs"
           },
           "404": {
             "description": "Caller tenant or vehicle not found in the authorized scope"

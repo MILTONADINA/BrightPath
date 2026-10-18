@@ -132,7 +132,9 @@ export function alightOnce(
       access,
       dto.event_id,
       dto.student_id,
-      ['alighted', 'uncertain'],
+      // The requested outcome fixes the stored kind: replaying a confirmed
+      // handover as uncertain (or the reverse) is a different request.
+      [dto.outcome === 'uncertain' ? 'uncertain' : 'alighted'],
       {
         captured_at: new Date(dto.captured_at),
         recipient_ref: dto.recipient_ref ?? null,

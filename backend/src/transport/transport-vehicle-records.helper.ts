@@ -68,6 +68,8 @@ export function legacyVehicleEvidence(
   return items;
 }
 
+const EVIDENCE_PAGE = 100;
+
 /** Evidence rows win; the vehicle's own fields fill kinds that have no row. */
 export function loadVehicleEvidence(
   db: Db,
@@ -75,15 +77,30 @@ export function loadVehicleEvidence(
   vehicle: VehicleScopeRow,
 ): Promise<VehicleEvidenceItem[]> {
   return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
-    const rows = await db.transport_vehicle_evidence.findMany({
-      where: {
-        tenant_id: tenantId,
-        organization_id: vehicle.organization_id,
-        vehicle_id: vehicle.id,
-      },
-      select: { kind: true, expires_at: true, reference: true },
-      take: 100,
-    });
+    // Kinds are free-form (one row each), so read every page: a truncated
+    // read would let a legacy fallback stand in for an unread override.
+    const rows: Array<{
+      kind: string;
+      expires_at: Date | null;
+      reference: string;
+    }> = [];
+    let after: string | undefined;
+    for (;;) {
+      const page = await db.transport_vehicle_evidence.findMany({
+        where: {
+          tenant_id: tenantId,
+          organization_id: vehicle.organization_id,
+          vehicle_id: vehicle.id,
+          ...(after === undefined ? {} : { kind: { gt: after } }),
+        },
+        select: { kind: true, expires_at: true, reference: true },
+        orderBy: { kind: 'asc' },
+        take: EVIDENCE_PAGE,
+      });
+      rows.push(...page);
+      if (page.length < EVIDENCE_PAGE) break;
+      after = page[page.length - 1].kind;
+    }
     const items = rows.map((row) => ({
       kind: row.kind,
       expiresAt: row.expires_at,

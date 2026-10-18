@@ -46,15 +46,6 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.ts'],
-    languageOptions: {
-      parserOptions: {
-        projectService: false,
-        project: './tsconfig.scripts.json',
-      },
-    },
-  },
-  {
     // Disable type-checked rules for spec files (they're excluded from tsconfig)
     files: ['**/*.spec.ts'],
     ...tseslint.configs.disableTypeChecked,

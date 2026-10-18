@@ -1957,4 +1957,38 @@ describe('BPA-TRANSPORT D3', () => {
     // The identical payload is still an idempotent replay.
     expect(await alight()).toMatchObject({ duplicate: true });
   });
+
+  it('answers a replayed confirmed alighting requested as uncertain (or the reverse) as 409', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    db.events.push({
+      id: uid(410),
+      tenant_id: 'tenant-1',
+      organization_id: 'org-1',
+      trip_id: TRIP_ID,
+      student_id: STUDENT,
+      kind: 'boarded',
+      recorded_by: 'u-driver',
+      captured_at: new Date(capturedAt),
+    });
+    const alight = (outcome: 'confirmed' | 'uncertain') =>
+      service.recordAlighting('u-officer', TRIP_ID, {
+        event_id: uid(411),
+        student_id: STUDENT,
+        outcome,
+        recipient_ref: 'guardian-1',
+        verification_ref: 'id-check-77',
+        captured_at: capturedAt,
+        location_present: false,
+      });
+    expect(await alight('confirmed')).toMatchObject({ duplicate: false });
+    const writes = db.transport_custody_events.create.mock.calls.length;
+    const refused: any = await alight('uncertain').catch((e) => e);
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.INTENT.CONFLICT',
+    });
+    expect(db.transport_custody_events.create.mock.calls).toHaveLength(writes);
+    expect(await alight('confirmed')).toMatchObject({ duplicate: true });
+  });
 });

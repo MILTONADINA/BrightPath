@@ -1,17 +1,48 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiResponse } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 
 /**
  * Error responses of the assessment delete routes beyond auth/not-found:
  * the delete guard (400 when grades exist, 409 on a concurrent grade write)
  * and the soft-delete migration gate (503 until the migration is applied).
  */
+/** The one wording for the migration-gate 503 on every assessment route. */
+export const ASSESSMENT_UNAVAILABLE_DESCRIPTION =
+  'Service unavailable - assessment soft-delete migration pending';
+
 export const ApiAssessmentUnavailable = () =>
   ApiResponse({
     status: 503,
-    description:
-      'Service unavailable - assessment soft-delete migration pending',
+    description: ASSESSMENT_UNAVAILABLE_DESCRIPTION,
   });
+
+/**
+ * Error responses of the assessment edit and status routes: a concurrent
+ * delete or status change, or a duplicate natural key, answers 409.
+ */
+export const ASSESSMENT_UPDATE_CONFLICT_DESCRIPTION =
+  'Conflict - assessment was changed or deleted concurrently, or another ' +
+  'assessment already uses this name, class, subject and term';
+
+export const ApiAssessmentUpdateErrors = () =>
+  applyDecorators(
+    ApiResponse({
+      status: 409,
+      description: ASSESSMENT_UPDATE_CONFLICT_DESCRIPTION,
+    }),
+    ApiAssessmentUnavailable(),
+  );
+
+/** `@ApiOperation` plus the update error responses, for line-capped controllers. */
+export const ApiAssessmentUpdate = (summary: string) =>
+  applyDecorators(
+    ApiOperation({ summary }),
+    ApiResponse({
+      status: 200,
+      description: 'Assessment updated successfully',
+    }),
+    ApiAssessmentUpdateErrors(),
+  );
 
 export const ApiAssessmentDeleteErrors = () =>
   applyDecorators(

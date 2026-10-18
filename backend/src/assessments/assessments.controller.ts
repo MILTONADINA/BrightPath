@@ -23,7 +23,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { ApiAssessmentDeleteErrors } from './assessment-delete-responses.decorator';
+import {
+  ApiAssessmentDeleteErrors,
+  ApiAssessmentUpdateErrors,
+} from './assessment-delete-responses.decorator';
 
 @ApiTags('Assessments')
 @ApiBearerAuth('supabase-jwt')
@@ -59,7 +62,7 @@ export class AssessmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  @ApiResponse({ status: 503, description: 'Soft-delete migration pending' })
+  @ApiAssessmentUpdateErrors()
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateAssessmentDto,
@@ -89,7 +92,7 @@ export class AssessmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  @ApiResponse({ status: 503, description: 'Soft-delete migration pending' })
+  @ApiAssessmentUpdateErrors()
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAssessmentStatusDto,

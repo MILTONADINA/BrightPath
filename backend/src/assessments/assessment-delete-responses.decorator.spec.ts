@@ -1,3 +1,8 @@
+import {
+  ASSESSMENT_UNAVAILABLE_DESCRIPTION,
+  ASSESSMENT_UPDATE_CONFLICT_DESCRIPTION,
+} from './assessment-delete-responses.decorator';
+import { ApiSyncPushBody } from '../sync/sync-push-body.decorator';
 import { AssessmentsController } from './assessments.controller';
 import { AssessmentsReadController } from './assessments-read.controller';
 import { GradesAssessmentsController } from '../grades/assessments/assessments.controller';
@@ -93,5 +98,76 @@ describe('assessment migration-gate 503 on routes reaching the gate through help
     ],
   ])('%s documents 503', (_name, handler) => {
     expect(documents503(handler)).toBe(true);
+  });
+});
+
+describe('assessment edit routes document 409 and 503', () => {
+  const descriptionOf = (target: object, status: string): unknown => {
+    const responses: Record<string, { description?: string }> | undefined =
+      Reflect.getMetadata('swagger/apiResponse', target);
+    return responses?.[status]?.description;
+  };
+
+  it.each([
+    ['PATCH assessments/:id', AssessmentsController.prototype.update],
+    [
+      'PATCH assessments/:id/status',
+      AssessmentsController.prototype.updateStatus,
+    ],
+    [
+      'PATCH grades/assessments/:id',
+      GradesAssessmentsController.prototype.update,
+    ],
+    [
+      'PATCH grades/assessments/:id/status',
+      GradesAssessmentsController.prototype.updateStatus,
+    ],
+  ])('%s documents the concurrent-change 409', (_name, handler) => {
+    expect(descriptionOf(handler, '409')).toBe(
+      ASSESSMENT_UPDATE_CONFLICT_DESCRIPTION,
+    );
+  });
+});
+
+describe('assessment migration-gate 503 uses one wording', () => {
+  const descriptionOf = (target: object): unknown => {
+    const responses: Record<string, { description?: string }> | undefined =
+      Reflect.getMetadata('swagger/apiResponse', target);
+    return responses?.['503']?.description;
+  };
+
+  it.each([
+    ['assessments PATCH', AssessmentsController.prototype.update],
+    ['assessments status', AssessmentsController.prototype.updateStatus],
+    ['assessments DELETE', AssessmentsController.prototype.remove],
+    ['grades PATCH', GradesAssessmentsController.prototype.update],
+    ['grades class', GradesAssessmentsController],
+    ['teacher class', TeacherAssessmentsController],
+    ['assessments read class', AssessmentsReadController],
+    ['sync push', SyncController.prototype.syncTable],
+  ])('%s', (_name, target) => {
+    expect(descriptionOf(target)).toBe(ASSESSMENT_UNAVAILABLE_DESCRIPTION);
+  });
+
+  it('the sync push decorator itself adds the 503', () => {
+    class Probe {
+      @ApiSyncPushBody()
+      push(): void {}
+    }
+    expect(descriptionOf(Probe.prototype.push)).toBe(
+      ASSESSMENT_UNAVAILABLE_DESCRIPTION,
+    );
+  });
+});
+
+describe('grades assessment edit routes keep their 200 response', () => {
+  it.each([
+    ['update', GradesAssessmentsController.prototype.update],
+    ['updateStatus', GradesAssessmentsController.prototype.updateStatus],
+  ])('%s documents 200 alongside 409 and 503', (_name, handler) => {
+    const responses = Reflect.getMetadata('swagger/apiResponse', handler);
+    expect(Object.keys(responses)).toEqual(
+      expect.arrayContaining(['200', '409', '503']),
+    );
   });
 });

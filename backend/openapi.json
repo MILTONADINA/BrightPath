@@ -28251,7 +28251,10 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Assessment updated successfully"
+          },
+          "409": {
+            "description": "Conflict - assessment was changed or deleted concurrently, or another assessment already uses this name, class, subject and term"
           },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"
@@ -28361,7 +28364,10 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Assessment updated successfully"
+          },
+          "409": {
+            "description": "Conflict - assessment was changed or deleted concurrently, or another assessment already uses this name, class, subject and term"
           },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"
@@ -48183,8 +48189,11 @@
           "404": {
             "description": "Assessment not found"
           },
+          "409": {
+            "description": "Conflict - assessment was changed or deleted concurrently, or another assessment already uses this name, class, subject and term"
+          },
           "503": {
-            "description": "Soft-delete migration pending"
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [
@@ -48318,8 +48327,11 @@
           "404": {
             "description": "Assessment not found"
           },
+          "409": {
+            "description": "Conflict - assessment was changed or deleted concurrently, or another assessment already uses this name, class, subject and term"
+          },
           "503": {
-            "description": "Soft-delete migration pending"
+            "description": "Service unavailable - assessment soft-delete migration pending"
           }
         },
         "security": [

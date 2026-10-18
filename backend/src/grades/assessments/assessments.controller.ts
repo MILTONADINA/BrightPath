@@ -11,7 +11,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiOperation } from '@nestjs/swagger';
 import { GradesService } from '../grades.service';
 import { GradesCreateAssessmentDto } from '../dto/create-assessment.dto';
 import { GradesUpdateAssessmentDto } from '../dto/update-assessment.dto';
@@ -24,13 +24,12 @@ import {
   assessmentRouteCaller,
   authorizedAssessmentRoles,
   GRADES_ASSESSMENT_READ_ROLES,
-  ApiAssessmentUnavailable,
+  ApiAssessmentUpdate,
+  ApiGradesAssessments,
 } from '../grades-assessment-route-caller.helper';
 import { ApiAssessmentDeleteErrors } from '../../assessments/assessment-delete-responses.decorator';
 
-@ApiTags('Grade Assessments')
-@ApiBearerAuth('supabase-jwt')
-@ApiAssessmentUnavailable()
+@ApiGradesAssessments()
 @Controller('grades/assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesAssessmentsController {
@@ -88,7 +87,7 @@ export class GradesAssessmentsController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Update an assessment' })
+  @ApiAssessmentUpdate('Update an assessment')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -134,7 +133,7 @@ export class GradesAssessmentsController {
   }
 
   @Patch(':id/status')
-  @ApiOperation({ summary: 'Update assessment status' })
+  @ApiAssessmentUpdate('Update assessment status')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,

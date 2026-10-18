@@ -21,7 +21,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
         setIsLoading(false);
       }
     };
-    loadValue();
+    void loadValue(); // loadValue catches its own errors, so it cannot reject unhandled
   }, [key]);
 
   // Return a wrapped version of useState's setter function that
@@ -30,9 +30,9 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
     try {
       // Allow value to be a function so we have same API as useState
       const valueToStore = value instanceof Function ? value(storedValue) : value;
-      
+
       setStoredValue(valueToStore);
-      
+
       // Save to secure storage
       await secureStorage.setItem(key, valueToStore);
     } catch (error) {
@@ -60,7 +60,7 @@ export function useSessionStorage<T>(key: string, initialValue: T) {
         setIsLoading(false);
       }
     };
-    loadValue();
+    void loadValue(); // loadValue catches its own errors, so it cannot reject unhandled
   }, [key]);
 
   const setValue = async (value: T | ((val: T) => T)) => {

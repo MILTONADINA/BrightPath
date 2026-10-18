@@ -40,7 +40,7 @@ const PlatformSubscriptions = () => {
   const showIssues = searchParams.get("filter") === "issues";
 
   // INV-TRUTH-001: a summary outage is not an empty plan mix or zero renewals.
-  if (summaryError) return <ErrorState error={summaryError} retry={() => refetchSummary()} />;
+  if (summaryError) return <ErrorState error={summaryError} retry={() => { void refetchSummary(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -62,7 +62,7 @@ const PlatformSubscriptions = () => {
               variant="outline"
               size="sm"
               sx={{ flexShrink: 0 }}
-              onClick={() => navigate("/platform-admin/revenue")}
+              onClick={() => { void navigate("/platform-admin/revenue"); /* navigate result is handled by the router */ }}
             >
               View overdue tenants
             </Button>
@@ -128,7 +128,7 @@ const PlatformSubscriptions = () => {
               <Button
                 variant="outline"
                 sx={{ width: '100%' }}
-                onClick={() => navigate("/platform/plans")}
+                onClick={() => { void navigate("/platform/plans"); /* navigate result is handled by the router */ }}
               >
                 Manage Features
               </Button>

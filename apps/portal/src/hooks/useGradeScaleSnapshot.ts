@@ -38,7 +38,7 @@ export function useGradeScaleSnapshot() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["grade-scale-snapshot"] });
+      void queryClient.invalidateQueries({ queryKey: ["grade-scale-snapshot"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to create snapshot: ${error.message}`);

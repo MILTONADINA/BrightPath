@@ -132,7 +132,7 @@ class Logger {
       console.error(this.formatMessage("error", message, errorContext));
 
       // Log to database asynchronously with correlation ID
-      this.logToDatabase(message, error, errorContext);
+      void this.logToDatabase(message, error, errorContext); // void: logToDatabase catches its own errors
 
       // Send to Sentry if available with correlation ID
       if (typeof window !== "undefined" && "Sentry" in window) {

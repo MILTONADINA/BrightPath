@@ -65,7 +65,7 @@ export function useCreateMedicalRecord() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['medical-records'] });
+            void queryClient.invalidateQueries({ queryKey: ['medical-records'] });
             toast.success('Medical record created successfully');
         },
         onError: (error: Error) => {
@@ -98,7 +98,7 @@ export function useUpdateMedicalRecord() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['medical-records'] });
+            void queryClient.invalidateQueries({ queryKey: ['medical-records'] });
             toast.success('Medical record updated successfully');
         },
         onError: (error: Error) => {
@@ -131,7 +131,7 @@ export function useDeleteMedicalRecord() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['medical-records'] });
+            void queryClient.invalidateQueries({ queryKey: ['medical-records'] });
             toast.success('Medical record deleted successfully');
         },
         onError: (error: Error) => {

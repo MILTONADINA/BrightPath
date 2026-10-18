@@ -61,12 +61,13 @@ export function NotificationCenter() {
     { value: "announcement", label: "Announcements" },
   ];
 
-  const handleMarkAsRead = async (id: string) => {
-    await markAsRead.mutateAsync(id);
+  // Failures are toasted by each mutation's onError
+  const handleMarkAsRead = (id: string) => {
+    markAsRead.mutate(id);
   };
 
-  const handleDelete = async (id: string) => {
-    await deleteNotification.mutateAsync(id);
+  const handleDelete = (id: string) => {
+    deleteNotification.mutate(id);
   };
 
   return (
@@ -98,7 +99,7 @@ export function NotificationCenter() {
             <Button
               variant="outline"
               size="icon"
-              onClick={() => refetch()}
+              onClick={() => void refetch()}
               disabled={isLoading}
               sx={{ minHeight: { sm: '40px' }, minWidth: { sm: '40px' } }}
               aria-label="Refresh"

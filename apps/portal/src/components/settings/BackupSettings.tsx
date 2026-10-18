@@ -97,7 +97,7 @@ export function BackupSettings() {
               <Box component="h4" sx={{ fontWeight: 600 }}>Manual Backup</Box>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Export all school data to a JSON file</Box>
             </Box>
-            <Button onClick={handleExportData} disabled={isExporting} variant="outline">
+            <Button onClick={() => { void handleExportData(); }} disabled={isExporting} variant="outline">
               {isExporting ? (
                 <><CircularProgress size={16} sx={{ mr: 1 }} />Exporting...</>
               ) : (
@@ -138,7 +138,7 @@ export function BackupSettings() {
             </Box>
           </Box>
 
-          <Button onClick={handleSaveBackupSettings}>Save Settings</Button>
+          <Button onClick={() => { void handleSaveBackupSettings(); }}>Save Settings</Button>
         </CardContent>
       </Card>
 

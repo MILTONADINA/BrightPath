@@ -168,7 +168,7 @@ export default function StudentAssignments() {
       {filteredAssignments && filteredAssignments.length > 0 ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {filteredAssignments.map((assignment) => (
-            <StudentAssignmentCard key={assignment.id} assignment={assignment} onNavigate={navigate} />
+            <StudentAssignmentCard key={assignment.id} assignment={assignment} onNavigate={(path: string) => { void navigate(path); /* void: router navigation does not reject unhandled */ }} />
           ))}
         </Box>
       ) : (

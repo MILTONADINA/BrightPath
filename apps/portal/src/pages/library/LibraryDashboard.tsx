@@ -137,7 +137,7 @@ export default function LibraryDashboard() {
                   title="No books"
                   description="Your library catalogue is empty. Add your first book to start lending."
                   actionLabel="Add book"
-                  onAction={() => navigate("/library")}
+                  onAction={() => { void navigate("/library"); /* navigate result is handled by the router */ }}
                 />
               )}
             </CardContent>

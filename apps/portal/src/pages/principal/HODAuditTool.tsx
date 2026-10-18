@@ -110,8 +110,8 @@ export default function HODAuditTool() {
         toast.error(`${failCount} assignment(s) failed`);
       }
 
-      queryClient.invalidateQueries({ queryKey: ["orphaned-hods"] });
-      queryClient.invalidateQueries({ queryKey: ["departments"] });
+      void queryClient.invalidateQueries({ queryKey: ["orphaned-hods"] });
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
       setAssignments({});
     },
     onError: (error: Error) => {

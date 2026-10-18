@@ -57,7 +57,7 @@ export function useCommunicationTemplates() {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["communication-templates"] });
+      void queryClient.invalidateQueries({ queryKey: ["communication-templates"] });
       toast({ title: "Template created", description: "Communication template is now available." });
     },
     onError: (error: unknown) => {
@@ -84,7 +84,7 @@ export function useCommunicationTemplates() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-approvals"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-approvals"] });
       toast({ title: "Approval requested", description: "Your message has been submitted for approval." });
     },
     onError: (error: unknown) => {
@@ -107,7 +107,7 @@ export function useCommunicationTemplates() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-approvals"] });
+      void queryClient.invalidateQueries({ queryKey: ["pending-approvals"] });
       toast({ title: "Approval processed", description: "The message approval has been updated." });
     },
     onError: (error: unknown) => {

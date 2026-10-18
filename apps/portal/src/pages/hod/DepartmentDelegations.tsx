@@ -61,7 +61,7 @@ const DepartmentDelegations = () => {
   const revokeMutation = useMutation({
     mutationFn: (delegationId: string) => revokeDelegation(delegationId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
+      void queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
       toast({
         title: "Delegation revoked",
         description: "Permission has been removed successfully.",

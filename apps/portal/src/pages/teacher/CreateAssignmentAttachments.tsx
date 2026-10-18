@@ -27,7 +27,7 @@ interface CreateAssignmentAttachmentsProps {
   getInputProps: () => Record<string, unknown>;
   isDragActive: boolean;
   removeUploadedFile: (index: number) => void;
-  handleDeleteExistingFile: (fileId: string, storagePath: string) => Promise<void>;
+  handleDeleteExistingFile: (fileId: string, storagePath: string) => void;
 }
 
 export function CreateAssignmentAttachments({
@@ -80,12 +80,9 @@ export function CreateAssignmentAttachments({
                       variant="ghost"
                       aria-label={`Delete ${file.file_name}`}
                       sx={{ color: 'error.main' }}
-                      onClick={() =>
-                        handleDeleteExistingFile(
-                          file.id,
-                          file.storage_path
-                        )
-                      }
+                      onClick={() => {
+                        handleDeleteExistingFile(file.id, file.storage_path);
+                      }}
                     >
                       <DeleteIcon sx={{ height: 16, width: 16 }} />
                     </Button>

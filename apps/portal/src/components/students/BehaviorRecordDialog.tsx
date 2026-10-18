@@ -74,7 +74,7 @@ export function CreateBehaviorRecordDialog({
         witnesses: form.witnesses || undefined,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
+      void queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
       toast({ title: "Recorded", description: "Behavior incident saved." });
       setForm(emptyForm(tenantToday(locale.timezone)));
       onOpenChange(false);

@@ -51,7 +51,7 @@ export function useCreateSchool() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['owner-schools'] });
+            void queryClient.invalidateQueries({ queryKey: ['owner-schools'] });
             toast.success("School created successfully");
         },
         onError: (error) => toast.error(`Failed to create school: ${error.message}`),
@@ -78,7 +78,7 @@ export function useUpdateSchool() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['owner-schools'] });
+            void queryClient.invalidateQueries({ queryKey: ['owner-schools'] });
             toast.success("School updated successfully");
         },
         onError: (error) => toast.error(`Failed to update school: ${error.message}`),
@@ -105,7 +105,7 @@ export function useSuspendSchool() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['owner-schools'] });
+            void queryClient.invalidateQueries({ queryKey: ['owner-schools'] });
             toast.success("School status updated");
         },
         onError: (error) => toast.error(`Failed to update status: ${error.message}`),
@@ -139,7 +139,7 @@ export function useCreateInstitution() {
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['owner-institutions'] });
+            void queryClient.invalidateQueries({ queryKey: ['owner-institutions'] });
              toast.success("Institution created");
         },
         onError: (error) => toast.error(`Failed to create institution: ${error.message}`),

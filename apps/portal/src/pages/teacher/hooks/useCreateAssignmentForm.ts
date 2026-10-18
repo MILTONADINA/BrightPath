@@ -202,11 +202,12 @@ export function useCreateAssignmentForm() {
     setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleDeleteExistingFile = async (
+  const handleDeleteExistingFile = (
     fileId: string,
     storagePath: string
   ) => {
-    await deleteFile.mutateAsync({
+    // useDeleteFile's onError shows the failure toast.
+    deleteFile.mutate({
       fileId,
       fileType: "assignment",
       storagePath,
@@ -263,7 +264,7 @@ export function useCreateAssignmentForm() {
         }
       }
 
-      navigate("/teacher/assignments");
+      void navigate("/teacher/assignments"); // void: navigate does not reject
     } catch {
       // Error handled by mutation
     }

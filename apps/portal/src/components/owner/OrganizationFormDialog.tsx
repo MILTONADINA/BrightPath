@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { getConfig } from "@/lib/config";
+import { guardAction } from "@/components/shared/guardAction";
 
 export interface OrganizationFormValues {
   name: string;
@@ -111,14 +112,14 @@ export function OrganizationFormDialog({
           </Box>
 
           <Button
-            onClick={() =>
+            onClick={guardAction(() =>
               onSubmit({
                 name,
                 billing_contact_email: email,
                 billing_contact_phone: phone,
                 currency,
-              })
-            }
+              }),
+            )}
             sx={{ width: '100%' }}
           >
             {submitLabel}

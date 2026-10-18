@@ -37,7 +37,7 @@ export function useCreateLeaveRequest() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "leave_request.created", entityType: "leave_request", entityId: result?.id, details: { leaveType: request.leave_type, startDate: request.start_date } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['leave-requests'] }); queryClient.invalidateQueries({ queryKey: ['leave-balance'] }); toast.success('Leave request submitted successfully'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['leave-requests'] }), queryClient.invalidateQueries({ queryKey: ['leave-balance'] })]); toast.success('Leave request submitted successfully'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to submit leave request'); },
   });
 }
@@ -54,7 +54,7 @@ export function useApproveLeave() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "leave_request.approved", entityType: "leave_request", entityId: id, details: { approved: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['leave-requests'] }); queryClient.invalidateQueries({ queryKey: ['leave-balance'] }); toast.success('Leave request approved'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['leave-requests'] }), queryClient.invalidateQueries({ queryKey: ['leave-balance'] })]); toast.success('Leave request approved'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to approve leave'); },
   });
 }
@@ -71,7 +71,7 @@ export function useRejectLeave() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "leave_request.rejected", entityType: "leave_request", entityId: id, details: { rejected: true, reason } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['leave-requests'] }); toast.success('Leave request rejected'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['leave-requests'] }); toast.success('Leave request rejected'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to reject leave'); },
   });
 }
@@ -88,7 +88,7 @@ export function useCancelLeave() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "leave_request.cancelled", entityType: "leave_request", entityId: id, details: { cancelled: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['leave-requests'] }); queryClient.invalidateQueries({ queryKey: ['leave-balance'] }); toast.success('Leave request cancelled'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['leave-requests'] }), queryClient.invalidateQueries({ queryKey: ['leave-balance'] })]); toast.success('Leave request cancelled'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to cancel leave'); },
   });
 }

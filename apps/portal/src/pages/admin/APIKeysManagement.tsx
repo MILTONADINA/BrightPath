@@ -42,7 +42,9 @@ export default function APIKeysManagement() {
 
   const handleRevoke = () => {
     if (revokeKeyId) {
-      revokeAPIKey(revokeKeyId);
+      Promise.resolve(revokeAPIKey(revokeKeyId)).catch(() => {
+        // the mutation's onError already shows the failure toast
+      });
       setRevokeKeyId(null);
     }
   };

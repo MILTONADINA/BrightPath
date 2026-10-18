@@ -57,7 +57,7 @@ export function useErrorHandler() {
       // Handle auth errors by redirecting to login immediately
       if (ErrorHandler.isType(appError, "auth")) {
         try {
-          navigate("/auth");
+          void navigate("/auth"); // navigate never rejects
         } catch {
           import("@/lib/production-logger")
             .then(({ prodConsole }) => {
@@ -70,7 +70,7 @@ export function useErrorHandler() {
       // Handle permission errors immediately
       if (ErrorHandler.isType(appError, "permission")) {
         try {
-          navigate("/dashboard");
+          void navigate("/dashboard"); // navigate never rejects
         } catch {
           import("@/lib/production-logger")
             .then(({ prodConsole }) => {

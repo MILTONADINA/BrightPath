@@ -149,7 +149,7 @@ export function EditFeeStructureDialog({
         <Form {...form}>
           <Box
             component="form"
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }}
             sx={{ display: "flex", flexDirection: "column", gap: 2 }}
           >
             <FormField

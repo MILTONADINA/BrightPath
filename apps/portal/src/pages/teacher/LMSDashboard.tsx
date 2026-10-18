@@ -127,11 +127,11 @@ const LMSDashboard = () => {
           description="Overview of your learning management activities"
         />
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={() => navigate("/teacher/materials")}>
+          <Button variant="outline" onClick={() => { void navigate("/teacher/materials"); }}>
             <MenuBookIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Materials
           </Button>
-          <Button onClick={() => navigate("/teacher/assignments/create")}>
+          <Button onClick={() => { void navigate("/teacher/assignments/create"); }}>
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             New Assignment
           </Button>
@@ -214,7 +214,7 @@ const LMSDashboard = () => {
                         size="sm"
                         variant="ghost"
                         aria-label={`View ${assignment.title}`}
-                        onClick={() => navigate(`/teacher/assignments/${assignment.id}/submissions`)}
+                        onClick={() => { void navigate(`/teacher/assignments/${assignment.id}/submissions`); }}
                       >
                         <VisibilityIcon sx={{ height: 16, width: 16 }} />
                       </Button>
@@ -228,7 +228,7 @@ const LMSDashboard = () => {
                   <Button
                     variant="outline"
                     sx={{ mt: 2 }}
-                    onClick={() => navigate("/teacher/assignments/create")}
+                    onClick={() => { void navigate("/teacher/assignments/create"); }}
                   >
                     Create Your First Assignment
                   </Button>
@@ -264,7 +264,7 @@ const LMSDashboard = () => {
                           </span>
                         </Box>
                       </Box>
-                      <Button size="sm" variant="ghost" aria-label={`View ${forum.title}`} onClick={() => navigate(`/lms/forums/${forum.id}`)}>
+                      <Button size="sm" variant="ghost" aria-label={`View ${forum.title}`} onClick={() => { void navigate(`/lms/forums/${forum.id}`); }}>
                         <VisibilityIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </Box>

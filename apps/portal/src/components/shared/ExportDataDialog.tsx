@@ -137,7 +137,7 @@ export function ExportDataDialog({
             Cancel
           </Button>
           <Button
-            onClick={handleExport}
+            onClick={() => { void handleExport(); /* handleExport catches its own errors */ }}
             disabled={isExporting || selectedFields.length === 0}
           >
             {isExporting ? (

@@ -189,7 +189,7 @@ export function useTeacherTour() {
       content: "Quickly mark attendance for your classes. You can mark individual students or the entire class at once.",
       action: {
         label: "Go to Attendance",
-        onClick: () => navigate('/attendance/tracker'),
+        onClick: () => { void navigate('/attendance/tracker'); /* void: router navigation does not reject unhandled */ },
       },
     },
     {
@@ -197,7 +197,7 @@ export function useTeacherTour() {
       content: "Enter and submit grades for your assessments. Grades go through a verification workflow before being released to students.",
       action: {
         label: "View Grades",
-        onClick: () => navigate('/grades/manager'),
+        onClick: () => { void navigate('/grades/manager'); /* void: router navigation does not reject unhandled */ },
       },
     },
     {
@@ -205,7 +205,7 @@ export function useTeacherTour() {
       content: "Send messages to students and parents directly from the platform. Use templates for common communications.",
       action: {
         label: "Open Messages",
-        onClick: () => navigate('/communication'),
+        onClick: () => { void navigate('/communication'); /* void: router navigation does not reject unhandled */ },
       },
     },
     {

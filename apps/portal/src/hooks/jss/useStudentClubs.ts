@@ -8,8 +8,8 @@ function useCreateClubMutation() {
     mutationFn: (input: Parameters<typeof createStudentClub>[0]) => createStudentClub(input),
     onSuccess: () => {
       toast.success("Club created successfully");
-      queryClient.invalidateQueries({ queryKey: ["student-clubs"] });
-      queryClient.invalidateQueries({ queryKey: ["student-club-page"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-clubs"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-club-page"] });
     },
     onError: (err: Error) => {
       toast.error(`Failed to create club: ${err.message}`);

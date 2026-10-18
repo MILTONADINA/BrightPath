@@ -115,7 +115,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
         <CardDescription>Set your school's primary and secondary theme colors</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
+        <form onSubmit={(e) => { void handleSubmit(onSubmit, onInvalid)(e); }}>
           <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
             <ColorPickerField
               id="primaryColor"

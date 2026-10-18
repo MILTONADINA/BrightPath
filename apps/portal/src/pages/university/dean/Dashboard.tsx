@@ -41,7 +41,7 @@ export default function DeanDashboard() {
   // departments, or a genuinely empty current-semester course list.
   if (readError) return <ErrorState error={readError} title="Failed to load dean dashboard"
     retry={() => void Promise.all([refetchStats(), refetchDepartments(), refetchSections()])} />;
-  
+
   const statCards = [
     { label: "Departments", value: facultyStats?.departments || 0, icon: MenuBookIcon, color: "#2563eb" },
     // Was a literal `0`: the card claimed a measurement no query produced, next to
@@ -71,7 +71,7 @@ export default function DeanDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={() => navigate("/reports")}>
+          <Button variant="outline" onClick={() => { void navigate("/reports"); /* void: router navigation does not reject unhandled */ }}>
             <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Faculty Reports
           </Button>

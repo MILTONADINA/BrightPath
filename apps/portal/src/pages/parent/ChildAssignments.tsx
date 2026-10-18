@@ -130,7 +130,7 @@ export default function ChildAssignments() {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="Child's Assignments" description="View your child's assignments and submission status" />
-        <ErrorState error={childrenError} retry={() => refetchChildren()} />
+        <ErrorState error={childrenError} retry={() => void refetchChildren()} />
       </Box>
     );
   }
@@ -194,7 +194,7 @@ export default function ChildAssignments() {
 
       {/* Assignments List */}
       {assignmentsError ? (
-        <ErrorState error={assignmentsError} retry={() => refetchAssignments()} />
+        <ErrorState error={assignmentsError} retry={() => void refetchAssignments()} />
       ) : filteredAssignments && filteredAssignments.length > 0 ? (
         <Box sx={{ display: 'grid', gap: 2 }}>
           {filteredAssignments.map((assignment) => (

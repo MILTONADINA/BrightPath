@@ -130,7 +130,7 @@ export default function AcceptInvitation() {
       // Redirect based on invitation role
       const redirectPath = resolveRedirectForRole(invitation.role);
       setTimeout(() => {
-        navigate(redirectPath);
+        void navigate(redirectPath); // void: router navigation does not reject unhandled
       }, 1000);
     } catch (err: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
@@ -177,7 +177,7 @@ export default function AcceptInvitation() {
       <AcceptInvitationError
         error={displayError}
         isExpired={isExpired}
-        onNavigate={navigate}
+        onNavigate={(path: string) => { void navigate(path); /* void: router navigation does not reject unhandled */ }}
         title={accountSetupUnavailable ? "Account Setup Unavailable" : undefined}
         showSignIn={!accountSetupUnavailable}
       />
@@ -214,7 +214,7 @@ export default function AcceptInvitation() {
             </div>
           </Box>
 
-          <Box component="form" onSubmit={handleAccept} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void handleAccept(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {error && (
               <Alert variant="destructive" role="alert">
                 <AlertDescription>{error}</AlertDescription>

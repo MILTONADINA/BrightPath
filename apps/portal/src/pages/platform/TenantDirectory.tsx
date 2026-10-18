@@ -56,13 +56,13 @@ export default function TenantDirectory() {
 
   const suspendTenant = useMutation({
     mutationFn: (tenantId: string) => platformSuspendTenant(tenantId),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["platform-tenants"] }); toast({ title: "Tenant suspended", description: "The tenant has been suspended successfully" }); setSuspendDialogOpen(false); setSelectedTenant(null); },
+    onSuccess: () => { toast({ title: "Tenant suspended", description: "The tenant has been suspended successfully" }); setSuspendDialogOpen(false); setSelectedTenant(null); void queryClient.invalidateQueries({ queryKey: ["platform-tenants"] }); },
     onError: (error: Error) => { toast({ title: "Failed to suspend tenant", description: error.message, variant: "destructive" }); },
   });
 
   const activateTenant = useMutation({
     mutationFn: (tenantId: string) => platformActivateTenant(tenantId),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["platform-tenants"] }); toast({ title: "Tenant activated", description: "The tenant has been activated successfully" }); },
+    onSuccess: () => { toast({ title: "Tenant activated", description: "The tenant has been activated successfully" }); void queryClient.invalidateQueries({ queryKey: ["platform-tenants"] }); },
     onError: (error: Error) => { toast({ title: "Failed to activate tenant", description: error.message, variant: "destructive" }); },
   });
 
@@ -132,10 +132,16 @@ export default function TenantDirectory() {
                         <DropdownMenuItem onClick={() => { setSelectedTenant(tenant); setDetailsDialogOpen(true); }}><VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />View Details</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => { setSelectedTenant(tenant); setSubscriptionDialogOpen(true); }}><CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />Manage Subscription</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={async () => {
-                          const principal = await fetchTenantPrincipalUser(tenant.id);
-                          if (principal) { setSelectedUserForImpersonation({ id: principal.id, name: principal.full_name, tenantName: tenant.name || "Unknown" }); setImpersonateDialogOpen(true); }
-                          else { toast({ title: "No principal found", description: "This tenant doesn't have a principal user to impersonate.", variant: "destructive" }); }
+                        <DropdownMenuItem onClick={() => {
+                          void (async () => {
+                            try {
+                              const principal = await fetchTenantPrincipalUser(tenant.id);
+                              if (principal) { setSelectedUserForImpersonation({ id: principal.id, name: principal.full_name, tenantName: tenant.name || "Unknown" }); setImpersonateDialogOpen(true); }
+                              else { toast({ title: "No principal found", description: "This tenant doesn't have a principal user to impersonate.", variant: "destructive" }); }
+                            } catch (error) {
+                              toast({ title: "Could not look up the principal", description: error instanceof Error ? error.message : "Please try again.", variant: "destructive" });
+                            }
+                          })(); // errors are caught and toasted inside the async wrapper
                         }}><ManageAccountsIcon sx={{ mr: 1, height: 16, width: 16 }} />Impersonate User</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         {tenant.active !== false ? (

@@ -46,7 +46,7 @@ const FinanceReports = () => {
   } = useStatementGeneration();
 
   const handleViewAnalysis = () => {
-    navigate("/finance/analytics");
+    void navigate("/finance/analytics"); // navigate result is handled by the router
   };
 
   return (
@@ -92,7 +92,7 @@ const FinanceReports = () => {
         paymentsError={paymentsError}
         onRetryPayments={() => { void refetchPayments(); }}
         isExporting={isExporting}
-        onExport={handleExport}
+        onExport={() => { void handleExport(); /* handleExport catches its own errors */ }}
       />
 
       <StatementDialog
@@ -109,7 +109,7 @@ const FinanceReports = () => {
         onRetryStatement={() => { void refetchStatement(); }}
         statementData={statementData}
         isGeneratingStatement={isGeneratingStatement}
-        onGenerate={handleGenerateStatementPDF}
+        onGenerate={() => { void handleGenerateStatementPDF(); /* handleGenerateStatementPDF catches its own errors */ }}
       />
     </Box>
   );

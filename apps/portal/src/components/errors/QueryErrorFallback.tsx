@@ -22,9 +22,9 @@ export function QueryErrorFallback({ error, resetError, queryKey }: QueryErrorFa
 
   const handleRetry = () => {
     if (queryKey) {
-      queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey }); // void: invalidateQueries does not reject by default
     } else {
-      queryClient.refetchQueries();
+      void queryClient.refetchQueries(); // void: refetchQueries does not reject by default
     }
     resetError();
   };

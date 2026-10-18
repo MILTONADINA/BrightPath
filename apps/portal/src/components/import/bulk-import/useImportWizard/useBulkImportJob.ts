@@ -135,14 +135,30 @@ export function useBulkImportJob(onComplete?: () => void) {
 
   const cancel = useCallback(async () => {
     if (!job?.canCancel) return;
-    setJob(await cancelBulkImportJob(job.id));
-  }, [job]);
+    try {
+      setJob(await cancelBulkImportJob(job.id));
+    } catch (error) {
+      toast({
+        title: "Could not cancel import",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  }, [job, toast]);
 
   const retry = useCallback(async () => {
     if (!job?.canRetry) return;
     announced.current = null;
-    setJob(await retryBulkImportJob(job.id));
-  }, [job]);
+    try {
+      setJob(await retryBulkImportJob(job.id));
+    } catch (error) {
+      toast({
+        title: "Could not retry import",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  }, [job, toast]);
 
   return {
     importJob: job,

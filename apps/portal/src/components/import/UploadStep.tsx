@@ -38,7 +38,7 @@ export function UploadStep({
           e.preventDefault();
           e.stopPropagation();
           const file = e.dataTransfer.files?.[0];
-          if (file) onFileUpload(file);
+          if (file) void onFileUpload(file);
         }}
       >
         <UploadIcon
@@ -56,7 +56,7 @@ export function UploadStep({
           accept=".csv,.tsv,.xlsx,.xls"
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
             const file = e.target.files?.[0];
-            if (file) onFileUpload(file);
+            if (file) void onFileUpload(file);
           }}
           sx={{ display: "none" }}
           id="file-upload"
@@ -99,7 +99,7 @@ export function UploadStep({
               Download our Excel template with pre-filled examples and required
               columns. Fill it in and upload to import your data.
             </Box>
-            <Button variant="outline" size="sm" onClick={onDownloadTemplate}>
+            <Button variant="outline" size="sm" onClick={() => { void onDownloadTemplate(); }}>
               <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Download Template
             </Button>

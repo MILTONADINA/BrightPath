@@ -100,7 +100,7 @@ const ChildGrades = () => {
   // parents.controller.ts) collapsed to length 0 and told a parent their child is
   // not linked. Only a SUCCESSFUL empty read may print that copy.
   if (childrenError) {
-    return <ErrorState error={childrenError} retry={() => refetchChildren()} />;
+    return <ErrorState error={childrenError} retry={() => void refetchChildren()} />;
   }
 
   if (children.length === 0) {
@@ -163,7 +163,7 @@ const ChildGrades = () => {
         </Alert>
       ) : gradesError ? (
         // Covers the summary tiles too: "Average Score 0%" is a measurement (INV-TRUTH-001).
-        <ErrorState error={gradesError} retry={() => refetchGrades()} />
+        <ErrorState error={gradesError} retry={() => void refetchGrades()} />
       ) : (
         <>
           {/* Summary Cards */}

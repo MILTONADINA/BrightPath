@@ -104,7 +104,7 @@ export default function ParentMessages() {
     thread_id: undefined,
   }));
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!subject.trim() || !body.trim()) {
       toast.error("Please fill in subject and message");
       return;
@@ -128,17 +128,21 @@ export default function ParentMessages() {
       return;
     }
 
-    sendMessage({
-      subject,
-      body,
-      recipients: [recipientId],
-    }, {
-      onSuccess: () => {
-        setSubject("");
-        setBody("");
-        setSelectedSubjectTeacherId("");
-      }
-    });
+    try {
+      await sendMessage({
+        subject,
+        body,
+        recipients: [recipientId],
+      }, {
+        onSuccess: () => {
+          setSubject("");
+          setBody("");
+          setSelectedSubjectTeacherId("");
+        }
+      });
+    } catch {
+      // Failure is already surfaced by useMessages' onError toast
+    }
   };
 
   const getRecipientName = () => {
@@ -213,7 +217,7 @@ export default function ParentMessages() {
           className={studentClassInfo?.className}
           subjectTeachers={studentClassInfo?.subjectTeachers || []}
           isSending={isSending}
-          onSend={handleSend}
+          onSend={() => { void handleSend(); }}
         />
 
         <MessageThreadsList

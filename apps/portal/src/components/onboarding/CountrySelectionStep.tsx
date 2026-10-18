@@ -74,7 +74,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
   }, [toast, setLoadError]);
 
   useEffect(() => {
-    loadCountries();
+    void loadCountries(); // void: loadCountries catches and surfaces its own errors
   }, [loadCountries]);
 
   useEffect(() => {

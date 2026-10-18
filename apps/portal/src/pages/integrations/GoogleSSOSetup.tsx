@@ -121,7 +121,7 @@ export default function GoogleSSOSetup() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={handleGoogleSignIn} sx={{ width: '100%' }}>
+          <Button onClick={() => { void handleGoogleSignIn(); }} sx={{ width: '100%' }}>
             Sign in with Google
           </Button>
         </CardContent>

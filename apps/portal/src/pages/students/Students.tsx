@@ -99,7 +99,7 @@ const Students = () => {
 
           <StudentsEmptyState
             onAddStudent={() => setIsAddDialogOpen(true)}
-            onBulkImport={() => navigate("/admin/student-import")}
+            onBulkImport={() => { void navigate("/admin/student-import"); /* void: router navigation does not reject unhandled */ }}
             canManage={canManageStudents}
           />
 
@@ -134,7 +134,7 @@ const Students = () => {
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant="outline"
-                onClick={() => navigate("/admin/student-import")}
+                onClick={() => { void navigate("/admin/student-import"); /* void: router navigation does not reject unhandled */ }}
                 sx={{ minHeight: '44px' }}
               >
                 <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />

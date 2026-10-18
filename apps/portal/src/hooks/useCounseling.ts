@@ -68,7 +68,7 @@ export function useCreateSession() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
       toast.success("Session scheduled successfully");
     },
     onError: (error: unknown) => {
@@ -102,7 +102,7 @@ export function useUpdateSessionStatus() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
       toast.success("Session status updated");
     },
     onError: (error: unknown) => {
@@ -142,7 +142,7 @@ export function useCreateWelfareRecord() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
+      void queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
       toast.success("Welfare concern reported");
     },
     onError: (error: unknown) => {
@@ -176,7 +176,7 @@ export function useUpdateWelfareStatus() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
+      void queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
       toast.success("Status updated");
     },
     onError: (error: unknown) => {

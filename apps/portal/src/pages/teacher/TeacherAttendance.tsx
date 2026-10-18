@@ -152,7 +152,7 @@ const TeacherAttendance = () => {
           {selectedClassId && (
             <Button
               sx={{ width: '100%' }}
-              onClick={() => navigate(`/attendance/mark/${selectedClassId}?date=${selectedDate}`)}
+              onClick={() => { void navigate(`/attendance/mark/${selectedClassId}?date=${selectedDate}`); }}
             >
               <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Mark Attendance for Selected Class
@@ -195,7 +195,7 @@ const TeacherAttendance = () => {
                       '&:hover': { bgcolor: 'action.hover' },
                       ...(isMarked && { borderColor: 'success.main' }),
                     }}
-                    onClick={() => navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`)} role="button" tabIndex={0} onKeyDown={onActivate(() => { navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`) })}>
+                    onClick={() => { void navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`); }} role="button" tabIndex={0} onKeyDown={onActivate(() => { void navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`); })}>
                     <CardContent sx={{ p: 2 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Box sx={{ flex: 1 }}>
@@ -219,7 +219,7 @@ const TeacherAttendance = () => {
                           size="sm"
                           onClick={(e) => {
                             e.stopPropagation();
-                            navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`);
+                            void navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`); // void: navigate does not reject
                           }}
                         >
                           {isMarked ? "View/Edit" : "Mark Attendance"}

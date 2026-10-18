@@ -121,7 +121,7 @@ export default function NurseDashboard() {
                         <Button
                             sx={{ width: '100%', justifyContent: 'flex-start' }}
                             variant="outline"
-                            onClick={() => navigate("/nurse/visits")}
+                            onClick={() => { void navigate("/nurse/visits"); /* void: router navigation does not reject unhandled */ }}
                         >
                             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                             Log Clinic Visit
@@ -129,7 +129,7 @@ export default function NurseDashboard() {
                         <Button
                             sx={{ width: '100%', justifyContent: 'flex-start' }}
                             variant="outline"
-                            onClick={() => navigate("/nurse/records")}
+                            onClick={() => { void navigate("/nurse/records"); /* void: router navigation does not reject unhandled */ }}
                         >
                             <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                             Manage Medical Records
@@ -137,7 +137,7 @@ export default function NurseDashboard() {
                         <Button
                             sx={{ width: '100%', justifyContent: 'flex-start' }}
                             variant="outline"
-                            onClick={() => navigate("/calendar")}
+                            onClick={() => { void navigate("/calendar"); /* void: router navigation does not reject unhandled */ }}
                         >
                             <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                             View Schedule

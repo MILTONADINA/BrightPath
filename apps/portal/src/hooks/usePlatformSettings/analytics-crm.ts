@@ -72,8 +72,8 @@ export function useSaveTenantCRM() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["platform-tenant-crm"] });
       toast.success("Saved");
+      void queryClient.invalidateQueries({ queryKey: ["platform-tenant-crm"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to save: ${error.message}`);

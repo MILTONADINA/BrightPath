@@ -18,7 +18,9 @@ interface OnboardingStatus {
 export function useOnboardingStatus() {
   const { user } = useAuth();
   const userId = user?.id;
-  const runRef = React.useRef(0);
+  // Cancels the in-flight check, if any. Each check owns its own flag, so a
+  // superseded or unmounted check can never touch a newer check's result.
+  const cancelCurrentRef = React.useRef<(() => void) | null>(null);
   const location = useLocation();
   
   // CRITICAL FIX: If already on an onboarding route, don't redirect
@@ -34,12 +36,16 @@ export function useOnboardingStatus() {
 
   const checkOnboardingStatus = React.useCallback(async () => {
     if (!userId) return;
-    // Only the newest run may publish: a superseded run (user changed, route
-    // changed, unmounted) must not overwrite a newer result with its own
-    // failure, which pinned "Unable to verify account setup" on healthy sessions.
-    const run = ++runRef.current;
+    // A superseded check (user changed, route changed, refetch, unmount) is
+    // cancelled and must not overwrite a newer result with its own failure,
+    // which pinned "Unable to verify account setup" on healthy sessions.
+    cancelCurrentRef.current?.();
+    let cancelled = false;
+    cancelCurrentRef.current = () => {
+      cancelled = true;
+    };
     const commit = (next: OnboardingStatus) => {
-      if (run === runRef.current) setStatus(next);
+      if (!cancelled) setStatus(next);
     };
     try {
       // Check if user has a profile and their roles
@@ -215,13 +221,11 @@ export function useOnboardingStatus() {
     return () => clearTimeout(timeoutId);
   }, [status.isLoading]);
 
-  useEffect(() => () => {
-    runRef.current += 1;
-  }, []);
-
+  // A user id appearing (or changing) means a new verification is starting:
+  // report loading rather than the previous not-loading "incomplete" state.
   useEffect(() => {
     if (!userId) {
-      runRef.current += 1;
+      cancelCurrentRef.current?.();
       setStatus({
         isLoading: false,
         isComplete: false,
@@ -231,15 +235,25 @@ export function useOnboardingStatus() {
       });
       return;
     }
+    setStatus((current) =>
+      current.isLoading
+        ? current
+        : { isLoading: true, isComplete: false, persona: null, shouldRedirect: false, redirectPath: null },
+    );
+  }, [userId]);
 
-    checkOnboardingStatus();
-  }, [userId, checkOnboardingStatus]);
+  useEffect(() => {
+    void checkOnboardingStatus();
+    return () => {
+      cancelCurrentRef.current?.();
+    };
+  }, [checkOnboardingStatus]);
 
   const refetch = React.useCallback(() => {
     if (!userId) {
       // Nothing to verify: end loading with an explicit error instead of
       // leaving the spinner up until the 10s timeout.
-      runRef.current += 1;
+      cancelCurrentRef.current?.();
       setStatus({
         isLoading: false,
         isComplete: false,

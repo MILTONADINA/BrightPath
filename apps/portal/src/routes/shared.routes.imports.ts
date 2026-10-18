@@ -57,7 +57,7 @@ export const MessagingChannelsPage = lazyWithRetry(() => import("@/pages/messagi
 export const ConversationsPage = lazyWithRetry(() => import("@/pages/messaging/ConversationsPage"), "ConversationsPage");
 
 // Notifications
-export const NotificationCenter = lazyWithRetry(() => import("@/pages/platform/NotificationCenter"), "NotificationCenter");
+export const NotificationCenter = lazyWithRetry(() => import("@/pages/notifications/NotificationCenter"), "NotificationCenter");
 
 // Grades
 export const ReportCardGenerator = lazyWithRetry(() => import("@/pages/grades/ReportCardGenerator"), "ReportCardGenerator");

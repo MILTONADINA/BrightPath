@@ -1,3 +1,4 @@
+import { StrictMode, createElement, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -112,5 +113,61 @@ describe('useOnboardingStatus race and timeout paths', () => {
     expect(result.current.isLoading).toBe(false);
     expect(result.current.error).toBeInstanceOf(Error);
     expect(fx.fetchUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('publishes the result after unmount and remount of the hook (fake timers)', async () => {
+    vi.useFakeTimers();
+    fx.fetchUserProfile.mockResolvedValue(PROFILE);
+    const first = renderHook(() => useOnboardingStatus());
+    first.unmount();
+    const second = renderHook(() => useOnboardingStatus());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(second.result.current.isLoading).toBe(false);
+    expect(second.result.current.isComplete).toBe(true);
+    expect(second.result.current.error).toBeUndefined();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(second.result.current.error).toBeUndefined();
+  });
+
+  it('publishes under StrictMode effect double-invocation without waiting for the 10s timeout', async () => {
+    vi.useFakeTimers();
+    fx.fetchUserProfile.mockResolvedValue(PROFILE);
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(StrictMode, null, children);
+    const { result } = renderHook(() => useOnboardingStatus(), { wrapper });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.isComplete).toBe(true);
+    expect(result.current.error).toBeUndefined();
+  });
+
+  it('reports loading again when the user id appears after mount, then publishes the result', async () => {
+    vi.useFakeTimers();
+    fx.auth.user = null;
+    fx.fetchUserProfile.mockResolvedValue(PROFILE);
+    const { result, rerender } = renderHook(() => useOnboardingStatus());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current.isLoading).toBe(false);
+
+    const pending = deferred<typeof PROFILE>();
+    fx.fetchUserProfile.mockImplementationOnce(() => pending.promise);
+    fx.auth.user = { id: 'u1' };
+    rerender();
+    expect(result.current.isLoading).toBe(true);
+
+    await act(async () => {
+      pending.resolve(PROFILE);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.isComplete).toBe(true);
+    expect(result.current.error).toBeUndefined();
   });
 });

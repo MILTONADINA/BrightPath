@@ -73,4 +73,20 @@ describe('PrincipalApprovalsListController', () => {
     ]);
     expect(mockService.recentCommunications).toHaveBeenCalledWith('user-1');
   });
+
+  it.each(['pendingAssessments', 'pendingLeaveRequests'] as const)(
+    'documents the 400, 401 and 403 that %s can produce, not only 200',
+    (name) => {
+      const responses = Reflect.getMetadata(
+        'swagger/apiResponse',
+        PrincipalApprovalsListController.prototype[name],
+      ) as Record<string, unknown>;
+      expect(Object.keys(responses).sort()).toEqual([
+        '200',
+        '400',
+        '401',
+        '403',
+      ]);
+    },
+  );
 });

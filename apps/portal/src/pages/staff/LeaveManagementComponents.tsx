@@ -110,9 +110,13 @@ export function LeaveRequestsList({
                                                 <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                                                 {formatDbDate(request.start_date, 'MMM dd, yyyy')} -
                                                 {formatDbDate(request.end_date, 'MMM dd, yyyy')}
-                                                <Box component="span" sx={{ ml: 1 }}>({request.days_count} days)</Box>
+                                                {request.days_count != null && (
+                                                    <Box component="span" sx={{ ml: 1 }}>({request.days_count} days)</Box>
+                                                )}
                                             </Box>
-                                            <div>{request.reason}</div>
+                                            {(request.reason ?? request.reason_category) && (
+                                                <div>{request.reason ?? request.reason_category}</div>
+                                            )}
                                             {request.rejection_reason && (
                                                 <Box sx={{ color: 'red.600' }}>
                                                     Rejection reason: {request.rejection_reason}

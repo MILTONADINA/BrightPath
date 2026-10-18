@@ -126,6 +126,32 @@ describe('CreateLeaveRequestDto', () => {
     expect(errors.find((e) => e.property === 'total_days')).toBeUndefined();
   });
 
+  it.each(['1', '2.5', '10.25', '0366', '3660.5'])(
+    'accepts requested_days %s',
+    async (value) => {
+      const dto = plainToInstance(
+        CreateLeaveRequestDto,
+        base({ requested_days: value }),
+      );
+      const errors = await validate(dto);
+      expect(
+        errors.find((e) => e.property === 'requested_days'),
+      ).toBeUndefined();
+    },
+  );
+
+  it.each(['', '-1', '1.', '.5', '1.234', '12345', '1e2', '1,5', ' 2', '2 '])(
+    'rejects requested_days %j',
+    async (value) => {
+      const dto = plainToInstance(
+        CreateLeaveRequestDto,
+        base({ requested_days: value }),
+      );
+      const errors = await validate(dto);
+      expect(errors.find((e) => e.property === 'requested_days')).toBeDefined();
+    },
+  );
+
   // ===================== no URL travels in a generic field =================
   // Evidence is a category plus a typed reference (BLUEPRINT 8.1): the legacy
   // `attachment_url` wire field (which was stored in supporting_document_url) is

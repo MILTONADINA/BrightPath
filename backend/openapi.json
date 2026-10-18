@@ -22527,6 +22527,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid page query"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not a principal role"
           }
         },
         "security": [
@@ -22597,6 +22606,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid page query"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not a principal role"
           }
         },
         "security": [
@@ -69316,7 +69334,7 @@
             "description": "One entry per day: status, proposed and approved minutes"
           },
           "approved_by": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -69326,7 +69344,7 @@
             "nullable": true
           },
           "prior_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -69452,7 +69470,7 @@
             ]
           },
           "corrects_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -69521,7 +69539,7 @@
             "description": "One entry per day: status, proposed and approved minutes"
           },
           "approved_by": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -69531,7 +69549,7 @@
             "nullable": true
           },
           "prior_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -69995,7 +70013,8 @@
             "example": "2026-03-02"
           },
           "effective_to": {
-            "type": "object",
+            "type": "string",
+            "format": "date",
             "description": "Last effective day, inclusive",
             "nullable": true
           },
@@ -70073,41 +70092,41 @@
             "nullable": true
           },
           "schedule_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "location_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "compensation_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "benefits_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "reason": {
             "type": "string"
           },
           "prior_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "corrects_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "superseded_by_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "notice_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "created_at": {
@@ -70138,7 +70157,7 @@
             }
           },
           "next_after_version": {
-            "type": "object",
+            "type": "number",
             "nullable": true,
             "description": "Pass as after_version for the next (older) page; null at the end"
           }
@@ -70301,7 +70320,7 @@
             "description": "Planned shifts only: weekday, starts_at, ends_at"
           },
           "notice_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "published_at": {
@@ -70428,11 +70447,11 @@
             "type": "boolean"
           },
           "impact_assessment_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "accessible_alternative_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -70954,7 +70973,7 @@
             "example": "10560.00"
           },
           "adjusts_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -82216,7 +82235,7 @@
             "format": "uuid"
           },
           "staff_number": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "profiles": {
@@ -82257,7 +82276,7 @@
             "type": "string"
           },
           "reason_category": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "start_date": {
@@ -82285,7 +82304,7 @@
             "example": "3.00"
           },
           "decided_days": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "2.00"
           },
@@ -82297,17 +82316,17 @@
             "description": "Requester and designated decider only"
           },
           "rejection_reason": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Requester and designated decider only"
           },
           "handover_notes": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Requester and designated decider only"
           },
           "designated_decider_user_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "Requester and designated decider only"
@@ -82332,7 +82351,7 @@
             "type": "boolean"
           },
           "nextCursor": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Pass as `after` for the next page"
           }
@@ -82780,7 +82799,7 @@
         "type": "object",
         "properties": {
           "request_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },

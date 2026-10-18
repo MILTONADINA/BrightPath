@@ -39,7 +39,12 @@ function requestedDays(head: Head): string {
  * The snapshot a decision is taken ON. Requests that predate the migration
  * backfill have none yet, so it is written lazily from the head row.
  */
-async function versionRowOf(tx: Tx, head: Head, organizationId: string) {
+async function versionRowOf(
+  tx: Tx,
+  head: Head,
+  organizationId: string,
+  requesterUserId: string,
+) {
   const existing = await tx.leave_request_versions.findFirst({
     where: {
       tenant_id: head.tenant_id,
@@ -62,7 +67,7 @@ async function versionRowOf(tx: Tx, head: Head, organizationId: string) {
       requested_days: requestedDays(head),
       decided_days: head.decided_days,
       reason_category: head.reason_category,
-      created_by: head.approved_by ?? head.staff_id,
+      created_by: head.approved_by ?? requesterUserId,
       intent_id: randomUUID(),
       request_digest: SYSTEM,
     },
@@ -218,7 +223,12 @@ export async function decideLeaveRequestTx(
       { current_version: head.version },
     );
   }
-  const decided = await versionRowOf(tx, head, organizationId);
+  const decided = await versionRowOf(
+    tx,
+    head,
+    organizationId,
+    i.requesterUserId,
+  );
   await tx.leave_decisions.create({
     data: {
       tenant_id: i.tenantId,
@@ -349,7 +359,12 @@ export async function cancelLeaveRequestTx(
       { current_version: head.version },
     );
   }
-  const cancelled = await versionRowOf(tx, head, organizationId);
+  const cancelled = await versionRowOf(
+    tx,
+    head,
+    organizationId,
+    i.requesterUserId,
+  );
   await tx.leave_decisions.create({
     data: {
       tenant_id: i.tenantId,

@@ -382,6 +382,8 @@ export class TermVersionDto {
   effective_from?: string;
 
   @ApiPropertyOptional({
+    type: String,
+    format: 'date',
     description: 'Last effective day, inclusive',
     nullable: true,
   })

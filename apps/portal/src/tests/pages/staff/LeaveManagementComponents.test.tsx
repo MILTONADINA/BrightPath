@@ -127,6 +127,32 @@ describe('LeaveRequestsList', () => {
     expect(container.textContent).toContain('EMP-003');
   });
 
+  it('shows the category, not a blank line, for a manager row without a reason', () => {
+    const managerRow: LeaveRequest = {
+      ...sampleRequests[0],
+      reason: undefined,
+      reason_category: 'family',
+    };
+    const { container } = wrap(<LeaveRequestsList requests={[managerRow]} showActions={false} />);
+    expect(container.textContent).toContain('family');
+    expect(container.textContent).not.toContain('Family vacation');
+  });
+
+  it('renders no blank reason line when the row carries neither reason nor category', () => {
+    const bare: LeaveRequest = { ...sampleRequests[0], reason: undefined };
+    const { container } = wrap(<LeaveRequestsList requests={[bare]} showActions={false} />);
+    const empty = Array.from(container.querySelectorAll('div')).filter(
+      (el) => el.childElementCount === 0 && el.textContent === '',
+    );
+    expect(empty).toHaveLength(0);
+  });
+
+  it('renders no day count when the row carries none instead of "0 days"', () => {
+    const noDays: LeaveRequest = { ...sampleRequests[0], days_count: null };
+    const { container } = wrap(<LeaveRequestsList requests={[noDays]} showActions={false} />);
+    expect(container.textContent).not.toContain('days)');
+  });
+
   it('renders approve/reject buttons when showActions is true and status is pending', () => {
     const { container } = wrap(<LeaveRequestsList requests={sampleRequests} showActions={true} />);
     const buttons = container.querySelectorAll('[data-testid="button"]');

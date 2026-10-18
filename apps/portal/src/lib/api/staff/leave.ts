@@ -17,9 +17,13 @@ export interface LeaveRequest {
     | 'other';
   start_date: string;
   end_date: string;
-  days_count: number;
-  total_days?: number;
-  reason: string;
+  /** Numeric form of `requested_days`; null when the API row carries none. */
+  days_count: number | null;
+  /** Exact decimal string from LeaveRequestResponseDto. */
+  requested_days?: string;
+  /** Requester and designated decider only. */
+  reason?: string;
+  reason_category?: string | null;
   status: 'pending' | 'approved' | 'rejected' | 'cancelled';
   approved_by?: string;
   approved_at?: string;
@@ -72,8 +76,12 @@ export async function rejectLeaveRequest(
   return data;
 }
 
+// The API row carries `requested_days`, a decimal string. A missing or
+// unparseable value stays null rather than rendering as a silent zero.
 function mapLeaveDays(request: LeaveRequest): LeaveRequest {
-  return { ...request, days_count: request.days_count ?? request.total_days ?? 0 };
+  const days =
+    request.requested_days === undefined ? Number.NaN : Number(request.requested_days);
+  return { ...request, days_count: Number.isFinite(days) ? days : null };
 }
 
 export async function fetchLeaveRequests(params: {

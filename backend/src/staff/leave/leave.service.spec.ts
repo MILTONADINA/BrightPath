@@ -874,6 +874,12 @@ describe('LeaveService', () => {
       expect(w.rows('leave_request_versions').map((v) => v.version)).toEqual([
         1, 2,
       ]);
+      // the lazily written snapshot of a still-pending request is authored by
+      // the requester's USER id, never by the staff primary key
+      expect(w.rows('leave_request_versions')[0]).toMatchObject({
+        version: 1,
+        created_by: U1,
+      });
       expect(ledger(w, 'DEBIT')).toHaveLength(1);
     });
   });

@@ -4,6 +4,9 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiBadRequestResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import {
   PendingAssessmentPageDto,
@@ -37,6 +40,9 @@ export class PrincipalApprovalsListController {
   @Roles(...PRINCIPAL_ROLES)
   @ApiOperation({ summary: 'Assessments awaiting principal sign-off' })
   @ApiOkResponse({ type: PendingAssessmentPageDto })
+  @ApiBadRequestResponse({ description: 'Invalid page query' })
+  @ApiUnauthorizedResponse({ description: 'Not signed in' })
+  @ApiForbiddenResponse({ description: 'Not a principal role' })
   pendingAssessments(
     @Req() req: AuthenticatedRequest,
     @Query() query: PrincipalApprovalsPageQueryDto,
@@ -48,6 +54,9 @@ export class PrincipalApprovalsListController {
   @Roles(...PRINCIPAL_ROLES)
   @ApiOperation({ summary: 'Staff leave requests awaiting approval' })
   @ApiOkResponse({ type: PendingLeaveRequestPageDto })
+  @ApiBadRequestResponse({ description: 'Invalid page query' })
+  @ApiUnauthorizedResponse({ description: 'Not signed in' })
+  @ApiForbiddenResponse({ description: 'Not a principal role' })
   pendingLeaveRequests(
     @Req() req: AuthenticatedRequest,
     @Query() query: PrincipalApprovalsPageQueryDto,

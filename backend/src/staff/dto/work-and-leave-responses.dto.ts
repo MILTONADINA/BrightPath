@@ -61,18 +61,23 @@ export class TermVersionResponseDto {
   @ApiProperty({ minimum: 1 }) version!: number;
   @ApiProperty(DAY) effective_from!: string;
   @ApiPropertyOptional({ ...DAY, nullable: true }) effective_to?: string | null;
-  @ApiPropertyOptional({ nullable: true }) schedule_ref?: string | null;
-  @ApiPropertyOptional({ nullable: true }) location_ref?: string | null;
-  @ApiPropertyOptional({ nullable: true }) compensation_ref?: string | null;
-  @ApiPropertyOptional({ nullable: true }) benefits_ref?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) schedule_ref?:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) location_ref?:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) compensation_ref?:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) benefits_ref?:
+    string | null;
   @ApiProperty() reason!: string;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   prior_version_id?: string | null;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   corrects_version_id?: string | null;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   superseded_by_id?: string | null;
-  @ApiPropertyOptional({ nullable: true }) notice_ref?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) notice_ref?:
+    string | null;
   @ApiProperty(INSTANT) created_at!: string;
   @ApiPropertyOptional({
     description: 'True when this is the committed result of an earlier retry',
@@ -84,6 +89,7 @@ export class TermVersionPageResponseDto {
   @ApiProperty({ type: [TermVersionResponseDto] })
   data!: TermVersionResponseDto[];
   @ApiProperty({
+    type: Number,
     nullable: true,
     description:
       'Pass as after_version for the next (older) page; null at the end',
@@ -113,7 +119,8 @@ export class ScheduleVersionResponseDto {
     description: 'Planned shifts only: weekday, starts_at, ends_at',
   })
   shifts!: unknown[];
-  @ApiPropertyOptional({ nullable: true }) notice_ref?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) notice_ref?:
+    string | null;
   @ApiPropertyOptional({ ...INSTANT, nullable: true })
   published_at?: string | null;
   @ApiPropertyOptional() replayed?: boolean;
@@ -124,9 +131,9 @@ export class CaptureCapabilityResponseDto {
   @ApiProperty({ enum: ['MANUAL', 'QR', 'CARD', 'LOCATION', 'BIOMETRIC'] })
   channel!: string;
   @ApiProperty() enabled!: boolean;
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   impact_assessment_id?: string | null;
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   accessible_alternative_id?: string | null;
 }
 
@@ -139,7 +146,7 @@ export class TimeObservationResponseDto {
   @ApiProperty({ description: 'Whole seconds of time uncertainty' })
   uncertainty_seconds!: number;
   @ApiProperty({ enum: ['ACCEPTED', 'DISPUTED', 'GAP'] }) state!: string;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   corrects_id?: string | null;
   @ApiProperty({ format: 'uuid' }) entered_by!: string;
   @ApiPropertyOptional() replayed?: boolean;
@@ -166,11 +173,11 @@ export class TimesheetResponseDto {
     description: 'One entry per day: status, proposed and approved minutes',
   })
   entries!: unknown[];
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   approved_by?: string | null;
   @ApiPropertyOptional({ ...INSTANT, nullable: true })
   approved_at?: string | null;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   prior_version_id?: string | null;
   @ApiPropertyOptional() replayed?: boolean;
 }
@@ -268,7 +275,7 @@ export class PayrollTimeInputResponseDto {
     example: '10560.00',
   })
   quantity?: string;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   adjusts_id?: string | null;
   @ApiPropertyOptional() replayed?: boolean;
 }
@@ -277,7 +284,8 @@ export class PayrollTimeInputResponseDto {
 
 export class LeaveStaffRefDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiPropertyOptional({ nullable: true }) staff_number?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) staff_number?:
+    string | null;
   @ApiPropertyOptional({
     type: 'object',
     nullable: true,
@@ -299,7 +307,8 @@ export class LeaveRequestResponseDto {
   staff?: LeaveStaffRefDto | null;
   @ApiPropertyOptional(INSTANT) created_at?: string;
   @ApiPropertyOptional() leave_type?: string;
-  @ApiPropertyOptional({ nullable: true }) reason_category?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) reason_category?:
+    string | null;
   @ApiPropertyOptional(DAY) start_date?: string;
   @ApiPropertyOptional(DAY) end_date?: string;
   @ApiProperty({
@@ -313,22 +322,25 @@ export class LeaveRequestResponseDto {
   })
   status!: string;
   @ApiPropertyOptional({ example: '3.00' }) requested_days?: string;
-  @ApiPropertyOptional({ nullable: true, example: '2.00' })
+  @ApiPropertyOptional({ type: String, nullable: true, example: '2.00' })
   decided_days?: string | null;
   @ApiPropertyOptional() version?: number;
   @ApiPropertyOptional({ description: 'Requester and designated decider only' })
   reason?: string;
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description: 'Requester and designated decider only',
   })
   rejection_reason?: string | null;
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description: 'Requester and designated decider only',
   })
   handover_notes?: string | null;
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description: 'Requester and designated decider only',
@@ -341,6 +353,7 @@ export class LeavePageMetaDto {
   @ApiProperty({ maximum: 100 }) limit!: number;
   @ApiProperty() hasMore!: boolean;
   @ApiProperty({
+    type: String,
     nullable: true,
     description: 'Pass as `after` for the next page',
   })
@@ -405,7 +418,8 @@ export class EmergencyRecordResponseDto {
 }
 
 export class EmergencyReconciledResponseDto {
-  @ApiProperty({ format: 'uuid', nullable: true }) request_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) request_id!:
+    string | null;
   @ApiPropertyOptional() replayed?: boolean;
 }
 

@@ -72,8 +72,8 @@ fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/test-verification-workflow-guar
 
 # r124 stack triage (class FIXTURE): fake values inside spec/test files and the
 # migration-credential-scan self-test cases (dummy passwords, cipher factor names,
-# idempotency keys, LEAK-marker strings, a fake gateway key whose body contains the
-# word fake). They exist to exercise redaction and scanning, not to authenticate.
+# idempotency keys, LEAK-marker strings, a sequential-alphabet gateway key used as a
+# scanner selftest case that must be flagged). They exist to exercise redaction and scanning, not to authenticate.
 # Keep the rule active for every other value, path, commit, and line.
 0986c7172d47d922095a2bd559e7e217d038d390:apps/portal/src/tests/components/onboarding/steps/user/IdentityStep.test.tsx:generic-api-key:241
 0986c7172d47d922095a2bd559e7e217d038d390:apps/portal/src/tests/components/onboarding/steps/user/IdentityStep.test.tsx:generic-api-key:242

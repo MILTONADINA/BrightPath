@@ -4,13 +4,18 @@
  * Provides product analytics via PostHog. Initializes lazily and
  * gracefully no-ops when the API key is absent (e.g. local dev).
  *
+ * INV-SEC-032: nothing starts unless the recorded owner decision permits
+ * PostHog AND the build explicitly enables it. A key alone starts nothing.
+ *
  * Environment variables:
+ *   VITE_TELEMETRY_POSTHOG_ENABLED — must be exactly "true" (with the decision)
  *   VITE_POSTHOG_KEY  — PostHog project API key (required for tracking)
  *   VITE_POSTHOG_HOST — PostHog ingest host (default: https://us.i.posthog.com)
  *   VITE_POSTHOG_DEBUG — Set to "true" to enable PostHog debug mode
  */
 
 import posthog, { type CaptureResult } from 'posthog-js';
+import { isTelemetryPermitted } from '@/lib/telemetry/telemetry-gate';
 
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 const POSTHOG_HOST = (import.meta.env.VITE_POSTHOG_HOST as string) || 'https://us.i.posthog.com';
@@ -86,6 +91,9 @@ export const POSTHOG_PRIVACY_CONFIG = {
  */
 export function initPostHog(): void {
   if (initialized) return;
+
+  // INV-SEC-032: every caller passes through this single gate.
+  if (!isTelemetryPermitted('posthog')) return;
 
   if (!POSTHOG_KEY) {
     if (IS_DEV) {

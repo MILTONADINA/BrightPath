@@ -9,12 +9,16 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchHodCapabilities } from "@/lib/api/hod";
 import { useEntitlements } from "../useEntitlements";
+import { useReleaseAdmission } from "../useReleaseAdmission";
 import type { RoleCapabilities } from "./types";
 import { capabilityRouteOwnsPath, isUniversalAuthenticatedRoute, ROLE_CAPABILITIES } from "./capability-route-policy";
 
 export function useCapabilities() {
   const { roles, hasRole } = useAuth();
   const { hasFeature } = useEntitlements();
+  // INV-AUTHZ-034: inert (admits everything, calls no hook) unless this build
+  // enables profile-driven navigation.
+  const release = useReleaseAdmission();
   const isTeacher = roles.some((role) => role.role === "teacher");
   const delegatedHod = useQuery({
     queryKey: ["hod-capabilities"],
@@ -55,9 +59,18 @@ export function useCapabilities() {
     };
   }, [roles, delegatedHod.data?.verifyGrades]);
 
-  const canAccessRoute = (route: string): boolean => {
+  // What the user's ROLES allow, ignoring the release. Navigation builders use
+  // it to decide which GROUPS a user holds; the release then filters each item.
+  const canAccessRouteByRole = (route: string): boolean => {
     if (isUniversalAuthenticatedRoute(route)) return true;
     return capabilities.routes.some((allowedRoute) => capabilityRouteOwnsPath(allowedRoute, route));
+  };
+
+  // A route is usable only when the user's role allows it AND, under
+  // profile-driven navigation, the active release admits it. Every navigation
+  // surface and guard reads this one predicate, so neither can drift.
+  const canAccessRoute = (route: string): boolean => {
+    return canAccessRouteByRole(route) && release.admits(route);
   };
 
   const canUseFeature = async (featureKey: string): Promise<boolean> => {
@@ -123,9 +136,11 @@ export function useCapabilities() {
   return {
     capabilities,
     canAccessRoute,
+    canAccessRouteByRole,
     canUseFeature,
     canPerformAction,
     getHomeRoute,
-    isCapabilityLoading: isTeacher && delegatedHod.isLoading,
+    isCapabilityLoading:
+      (isTeacher && delegatedHod.isLoading) || release.status === 'loading',
   };
 }

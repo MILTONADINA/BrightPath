@@ -5,6 +5,7 @@
 
 import { prodConsole } from "@/lib/production-logger";
 import { shouldIgnoreError } from "@/lib/error-handler";
+import { isTelemetryPermitted } from "@/lib/telemetry/telemetry-gate";
 import type { ErrorContext, PerformanceMetric } from "./types";
 
 class ErrorReporter {
@@ -16,8 +17,15 @@ class ErrorReporter {
     if (this.isInitialized) return;
 
     try {
-      // Initialize Sentry if available and in production
-      if (this.isProduction && import.meta.env.VITE_SENTRY_DSN) {
+      // Initialize Sentry only in production, with a DSN, and when the
+      // telemetry gate permits it (INV-SEC-032): the recorded owner decision
+      // AND an explicit build flag. This runs at module load, so the gate must
+      // be consulted here rather than only at the application entry point.
+      if (
+        this.isProduction &&
+        import.meta.env.VITE_SENTRY_DSN &&
+        isTelemetryPermitted("sentry")
+      ) {
         const { init } = await import(
           "@sentry/browser"
         );

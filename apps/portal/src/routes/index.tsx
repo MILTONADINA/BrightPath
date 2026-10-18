@@ -3,14 +3,15 @@
  * Composes route modules from domain-specific files.
  */
 
-import React, { Suspense } from "react";
-import { useRoutes, RouteObject } from "react-router-dom";
+import React, { lazy, Suspense } from "react";
+import { useLocation, useRoutes, RouteObject } from "react-router-dom";
 import { OnboardingGuard } from "@/components/auth/OnboardingGuard";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { CommandMenu } from "@/components/navigation/CommandMenu";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRouteRelease } from "@/hooks/useReleaseAdmission";
 
 // Route modules
 import { getPublicRoutes } from "./public.routes";
@@ -28,6 +29,9 @@ import { supportRoutes, nurseRoutes, counselorRoutes } from "./support.routes";
 import { sharedRoutes } from "./shared.routes";
 import { vendorRoutes } from "./vendor.routes";
 
+// INV-AUTHZ-034: loaded only when a release guard has something to render.
+const ReleaseRouteState = lazy(() => import("@/components/release/ReleaseRouteState"));
+
 // Layout wrapper for public pages
 function PublicPageLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -44,6 +48,19 @@ function PublicPageLayout({ children }: { children: React.ReactNode }) {
 function ProtectedPageLayout({ children }: { children: React.ReactNode }) {
   // FIX: Force re-mount of OnboardingGuard when user changes to ensure fresh state
   const { user } = useAuth();
+  // INV-AUTHZ-034: these authenticated pages (setup and onboarding) sit outside
+  // ProtectedRoute, so they need the same release guard. `inactive` unless this
+  // build enables profile-driven navigation.
+  const release = useRouteRelease(useLocation().pathname);
+
+  if (release.kind === 'loading') return <LoadingSpinner fullScreen />;
+  if (release.kind === 'denied' || release.kind === 'error') {
+    return (
+      <Suspense fallback={<LoadingSpinner fullScreen />}>
+        <ReleaseRouteState release={release} withLayout={false} />
+      </Suspense>
+    );
+  }
 
   return (
     <>

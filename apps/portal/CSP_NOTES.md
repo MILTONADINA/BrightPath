@@ -19,15 +19,29 @@ inline `<script>` bodies (verified: every `<script>` tag has a `src`). The app
 also runs without runtime code evaluation (no `eval` / dynamic-function
 construction), so no `'unsafe-eval'` is needed.
 
-`script-src` is therefore kept to:
+`script-src` is therefore kept to the origins the portal's own capabilities
+need (see `vercel.json`), for example:
 
 ```
-script-src 'self' https://cdn.jsdelivr.net https://us-assets.i.posthog.com
+script-src 'self' https://cdn.jsdelivr.net https://js.stripe.com
 ```
 
 - `'self'` — the hashed Vite bundles and service worker.
 - `https://cdn.jsdelivr.net` — runtime CDN assets.
-- `https://us-assets.i.posthog.com` — PostHog analytics array snippet/assets.
+- `https://js.stripe.com` (and the other payment origins in `vercel.json`) —
+  Stripe.js and the hosted payment redirects.
+
+### Optional telemetry origins (INV-SEC-032)
+
+Sentry and PostHog origins are **not** part of the standing policy. A provider's
+origins (`TELEMETRY_CSP_ORIGINS` in `src/lib/telemetry/telemetry-gate.ts`)
+appear in `connect-src`/`script-src` only while the recorded telemetry decision
+(`src/lib/telemetry/telemetry-decision.ts`; question and answers in
+`docs/product/owner-decisions/LB-26-TELEMETRY.md`) permits that provider. The
+root `vercel.json`, `apps/portal/vercel.json`, `src/lib/security/cspPolicy.ts`
+and `netlify.toml` are pinned to that decision by
+`src/tests/lib/telemetry/telemetry-csp-sync.test.ts`, so recording a decision
+means updating both the decision and the policy in the same change.
 
 Do **not** add `'unsafe-inline'` or `'unsafe-eval'` here. Nothing in the build
 requires them, and adding them would re-open the most dangerous XSS vector.

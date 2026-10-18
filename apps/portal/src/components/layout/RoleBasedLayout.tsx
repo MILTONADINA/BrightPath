@@ -4,6 +4,7 @@
  * Only renders navigation items the user can access
  */
 
+import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import { AppSidebar } from "./AppSidebar";
 import { AppHeader } from "./AppHeader";
@@ -13,7 +14,11 @@ import { BottomNav } from "@/components/mobile/BottomNav";
 import { SkipToContent } from "@/components/accessibility/SkipToContent";
 import { HelpReportFAB } from "@/components/common/HelpReportFAB";
 
-export function RoleBasedLayout() {
+/**
+ * `children` lets a guard render a state (for example "not available in this
+ * release", INV-AUTHZ-034) inside the same shell; routes still use the Outlet.
+ */
+export function RoleBasedLayout({ children }: { children?: ReactNode } = {}) {
   return (
     <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
       <SkipToContent />
@@ -24,7 +29,7 @@ export function RoleBasedLayout() {
 
         <Box component="main" id="main-content" tabIndex={-1} sx={{ flex: 1, overflowY: 'auto', bgcolor: 'background.default', p: { xs: 2, sm: 2, md: 2.5, lg: 3 } }}>
           <Box sx={{ mx: 'auto', maxWidth: '80rem', width: '100%' }}>
-            <Outlet />
+            {children ?? <Outlet />}
           </Box>
         </Box>
       </Box>

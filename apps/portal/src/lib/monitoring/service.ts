@@ -4,6 +4,7 @@
  * Owner can configure API keys in system settings
  */
 
+import { isTelemetryPermitted } from "@/lib/telemetry/telemetry-gate";
 import type { MonitoringConfig, ErrorContext } from "./providers/types";
 import {
   initializeSentry,
@@ -36,6 +37,14 @@ class MonitoringService {
     this.config = config;
 
     if (config.provider === "none" || !config.dsn) {
+      return;
+    }
+
+    // INV-SEC-032: a configured provider is not a permitted provider. The
+    // telemetry gate (recorded owner decision AND an explicit build flag) is
+    // the only way any of these SDKs may start; providers the gate does not
+    // know (LogRocket, Datadog, Bugsnag) are never permitted.
+    if (!isTelemetryPermitted(config.provider)) {
       return;
     }
 

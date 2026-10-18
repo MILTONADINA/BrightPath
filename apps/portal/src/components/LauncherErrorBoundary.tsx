@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
+import { isTelemetryPermitted } from '@/lib/telemetry/telemetry-gate';
 
 interface Props {
   children: ReactNode;
@@ -24,7 +25,11 @@ export class LauncherErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    if (import.meta.env.VITE_SENTRY_DSN && window.location.hostname !== 'localhost') {
+    if (
+      import.meta.env.VITE_SENTRY_DSN &&
+      isTelemetryPermitted('sentry') &&
+      window.location.hostname !== 'localhost'
+    ) {
       void import('@/lib/monitoring/sentry')
         .then(({ captureSentryException }) => {
           captureSentryException(error, errorInfo.componentStack);

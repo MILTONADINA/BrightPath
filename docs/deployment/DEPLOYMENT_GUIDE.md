@@ -419,11 +419,16 @@ curl -o /dev/null -s -w "%{http_code}" -L https://www.marketing-plum-sigma.verce
 
 ### 9.2 Sentry (error tracking)
 
-**Frontend (already wired in `src/lib/sentry.ts`):**
+**Frontend (wired in `apps/portal/src/lib/monitoring/sentry.ts`, gated by
+INV-SEC-032):** the browser starts Sentry only when the recorded telemetry
+decision (`apps/portal/src/lib/telemetry/telemetry-decision.ts`, packet
+`docs/product/owner-decisions/LB-26-TELEMETRY.md`) permits it **and** the build
+sets `VITE_TELEMETRY_SENTRY_ENABLED=true`. A DSN alone starts nothing.
 1. Create a Sentry project (React platform)
 2. Copy the DSN
 3. Set `VITE_SENTRY_DSN=***REMOVED***` in Vercel env vars
-4. Set `VITE_APP_VERSION` to match the current release tag
+4. Set `VITE_TELEMETRY_SENTRY_ENABLED=true` only once the decision permits it
+5. Set `VITE_APP_VERSION` to match the current release tag
 
 **Backend:** `@sentry/node` and `SentryService` are already wired in both the
 serverless and local entry points. Add `SENTRY_DSN` to the backend Vercel

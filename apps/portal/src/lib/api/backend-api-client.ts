@@ -19,6 +19,13 @@ import { getWebSessionStore } from '@/lib/auth/web-session/store';
 import { isWebSessionRefusal, WebSessionRefusedError } from '@/lib/auth/web-session/refused';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
+import { isTelemetryPermitted } from '@/lib/telemetry/telemetry-gate';
+import { isReleaseDiscoveryEnabled } from '@/lib/release/release-flag';
+import {
+    dispatchReleaseRefusal,
+    isReleaseAuthorityRefusal,
+    isReleaseDiscoveryRequest,
+} from '@/lib/release/release-refusal';
 
 const config = getConfig();
 const webSessionMode = isBffWebSessionMode();
@@ -131,11 +138,29 @@ const events: AuthenticatedApiClientEvents = {
     },
     serverError: (error) => {
         const { method, url } = error.config || {};
+        // INV-AUTHZ-034: under profile-driven navigation a release refusal
+        // is "not available in this release", not an incident, so it gets
+        // neither the generic error toast nor an error-level log. It also
+        // means our projection of the release may be stale: ask for a
+        // refresh, except when the refused call is discovery itself.
+        if (isReleaseDiscoveryEnabled() && isReleaseAuthorityRefusal(error)) {
+            prodConsole.warn(
+                `[BackendAPI] Refused by the active release: ${method?.toUpperCase()} ${url}`,
+            );
+            if (!isReleaseDiscoveryRequest(url)) dispatchReleaseRefusal();
+            return;
+        }
         prodConsole.error(
             `[BackendAPI] Server error: ${method?.toUpperCase()} ${url} → ${error.response?.status}`,
             error.response?.data,
         );
-        toast.error('Something went wrong. Our team has been notified.');
+        // INV-SEC-032: only claim a notification when optional diagnostics
+        // are actually permitted in this build.
+        toast.error(
+            isTelemetryPermitted('sentry')
+                ? 'Something went wrong. Our team has been notified.'
+                : 'Something went wrong. Please try again.',
+        );
     },
     coldStartRetry: () => {
         prodConsole.warn('[BackendAPI] Server unreachable — retrying in 5s (cold start?)');

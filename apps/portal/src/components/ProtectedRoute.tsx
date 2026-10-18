@@ -5,16 +5,20 @@ import { visuallyHidden } from "@mui/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { UNIVERSAL_AUTHENTICATED_ROUTES } from "@/hooks/useCapabilities/capability-route-policy";
+import { useRouteRelease } from "@/hooks/useReleaseAdmission";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { SetupWizard } from "@/components/auth/SetupWizard";
 import { ChangePasswordPrompt } from "@/components/auth/ChangePasswordPrompt";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { prodConsole } from "@/lib/production-logger";
 import { fetchPasswordChangeStatus } from "@/lib/api/profile";
 import { logUnauthorizedAccess } from "@/lib/auth/securityAuditLogger";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { subscribeToForcedPasswordChange } from "@/lib/auth/password-change-response-guard";
+
+// INV-AUTHZ-034: loaded only when a release guard has something to render.
+const ReleaseRouteState = lazy(() => import("@/components/release/ReleaseRouteState"));
 
 interface ProtectedRouteProps {
   requiredRole?: string;
@@ -32,6 +36,9 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     refetch: refetchOnboarding,
   } = useOnboardingStatus();
   const location = useLocation();
+  // INV-AUTHZ-034: `inactive` (no hooks, no request) unless this build enables
+  // profile-driven navigation.
+  const release = useRouteRelease(location.pathname);
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(
     null
   );
@@ -100,7 +107,7 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   // Removed: useEffect redirect logic to prevent double-redirect loops
   // Now using single JSX-level <Navigate> below for cleaner flow
 
-  if (isLoading || checkingPassword || onboardingLoading) {
+  if (isLoading || checkingPassword || onboardingLoading || release.kind === 'loading') {
     return (
       <Box
         sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}
@@ -212,6 +219,19 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     // User doesn't have any of the allowed roles
     const homeRoute = getHomeRoute();
     return <Navigate to={homeRoute} replace />;
+  }
+
+  // INV-AUTHZ-034: a route the active release does not admit is "not available
+  // in this release" (or, when we could not find out, a retryable error). It is
+  // rendered in the shell and is never a redirect: the role check below reads
+  // the same predicate and would otherwise bounce the user to a home route the
+  // release may not admit either.
+  if (release.kind === 'denied' || release.kind === 'error') {
+    return (
+      <Suspense fallback={null}>
+        <ReleaseRouteState release={release} />
+      </Suspense>
+    );
   }
 
   // Capability check: verify user can access the current route.

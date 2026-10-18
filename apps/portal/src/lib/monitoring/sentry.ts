@@ -2,19 +2,27 @@
  * Sentry Integration
  * Error monitoring with DSN per environment, user/tenant tags, and PII scrubbing
  *
- * Initialization strategy:
- *  - In production (PROD=true): always attempt to init if DSN is set
+ * Initialization strategy (INV-SEC-032 — the telemetry gate is checked first):
+ *  - Nothing starts unless the recorded owner decision permits Sentry AND the
+ *    build explicitly enables it; a DSN alone never starts the SDK
+ *  - In production (PROD=true): attempt to init if DSN is set
  *  - In staging/preview (MODE=staging|preview): init if DSN is set
  *  - In development (DEV=true): skip unless VITE_SENTRY_FORCE_DEV=true
  */
 
 import { captureException, init, setTag, setUser, withScope } from '@sentry/browser';
+import { isTelemetryPermitted } from '@/lib/telemetry/telemetry-gate';
 
 /**
  * Initialize Sentry with environment-specific configuration.
- * Called from main.tsx on every non-dev build, and conditionally in dev.
+ * Called from the gated telemetry start-up and after cookie consent.
  */
 export async function initSentry(): Promise<void> {
+  // INV-SEC-032: every caller passes through this single gate.
+  if (!isTelemetryPermitted('sentry')) {
+    return;
+  }
+
   // Allow forced dev-mode initialisation for local debugging of Sentry itself
   const forceInDev = import.meta.env.VITE_SENTRY_FORCE_DEV === 'true';
 

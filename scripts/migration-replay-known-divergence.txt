@@ -39,6 +39,7 @@ fk_mismatch public.student_enrollments(grade_level_id)->public.grade_levels(id) 
 fk_mismatch public.security_audit_events(user_id)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:13833 states ON DELETE SetNull; schema.prisma disagrees
 missing_index public.behavior_incidents @@index([deleted_at])  # 20260612120000_behavior_incidents_soft_delete.sql:13 states idx_behavior_incidents_deleted_at as a partial index (deleted_at) WHERE deleted_at IS NOT NULL; schema.prisma:960 has a plain @@index([deleted_at])
 missing_index public.transport_trips @@index([tenant_id,trip_date])  # 20260714091000_create_transport_trips_fuel_logs.sql:32 drops and recreates the table, :63 states idx_transport_trips_date ON (tenant_id, trip_date DESC); schema.prisma:5396 has ascending @@index([tenant_id, trip_date])
+missing_index public.academic_programs @@index([department_id]) (copy 2)  # 20260117000005_lint_fixes.sql:14 DROPs idx_academic_programs_dept; schema.prisma:230 (hosted-introspected 2026-07-14) still declares it. Owner decision: refresh schema.prisma or confirm hosted state
 #
 # ======================================================================
 # SECTION 2 - UNKNOWN-NEEDS-HOSTED-DUMP (the only section that needs a hosted dump)

@@ -13,7 +13,7 @@ const entries = (f) =>
     .map((l) => l.replace(/#.*$/, '').trim())
     .filter(Boolean);
 
-const CAP_DIVERGENCE = 82;
+const CAP_DIVERGENCE = 83;
 const CAP_REVERSE_TABLES = 184;
 
 test('known-divergence list does not exceed its cap', () => {

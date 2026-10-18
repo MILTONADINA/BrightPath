@@ -49,7 +49,7 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   by `20260731202700`); others are hosted-vs-migration divergence (tables that pre-date
   migrations, where `CREATE TABLE IF NOT EXISTS` was a no-op). Which side is right needs a
   hosted `pg_dump --schema-only`. They are listed in
-  `scripts/migration-replay-known-divergence.txt`. Section 1 (20 lines: 5 column lines, 13 `fk_mismatch` lines and 2 `missing_index` lines, each stated outright by `20260117000000_baseline.sql` (e.g. `:11025` `audit_logs_user_id_fkey ... ON DELETE SET NULL`) while `schema.prisma` disagrees; incl. `conversation_messages.client_message_id`: `20260731202700` widens it to varchar(255), `schema.prisma` still says 64) is DECIDED BY THE
+  `scripts/migration-replay-known-divergence.txt`. Section 1 (21 lines: 5 column lines, 13 `fk_mismatch` lines and 3 `missing_index` lines, each stated outright by `20260117000000_baseline.sql` (e.g. `:11025` `audit_logs_user_id_fkey ... ON DELETE SET NULL`) while `schema.prisma` disagrees; incl. `conversation_messages.client_message_id`: `20260731202700` widens it to varchar(255), `schema.prisma` still says 64) is DECIDED BY THE
   REPO: a committed migration states the target (`20260324000001` SET NOT NULL on
   `audit_logs`/`dormitory_rooms`/`hostel_rooms` `tenant_id`; `invoices.balance` is a Prisma `dbgenerated` default
   no plain column DEFAULT can reproduce), so they need an owner decision (refresh
@@ -105,7 +105,7 @@ because committed migrations state both definitions (`20260612120000` partial in
 `20260714091000:63` `trip_date DESC`) and `schema.prisma` disagrees.
 
 Known-divergence caps: `scripts/migration-replay-known-lists.test.mjs` (run in gate [29]) pins
-the entry counts of both lists (82 divergence lines, 184 reverse tables). Widening a list fails that
+the entry counts of both lists (83 divergence lines, 184 reverse tables). Widening a list fails that
 spec until the cap is raised in a reviewed diff; shrinking is always allowed (and the ratchet in the
 drift script forces it).
 
@@ -113,7 +113,7 @@ Gate number: the gate is `[29]` in `scripts/ci-local-gates.sh` because the base 
 (AGENTS.md/CLAUDE.md say "29 gates"). No registry in the repo assigns this gate any other number.
 
 Known-divergence list honesty: ONLY Section 2 (62 lines) is UNKNOWN-NEEDS-HOSTED-DUMP. Section 1
-(20 lines) is an owner DECISION (refresh schema.prisma or confirm hosted), not a dump.
+(21 lines) is an owner DECISION (refresh schema.prisma or confirm hosted), not a dump.
 
 ## Not derivable from schema.prisma (UNKNOWN-NEEDS-HOSTED-DUMP)
 
@@ -168,3 +168,7 @@ constraint; `supabase/seed.sql` is outside this task's editable paths.
 The gate runs `supabase stop --no-backup`, which destroys any stack using the shared
 container names. It therefore takes `bp-supabase-stack.lock` in `/private/tmp` when it
 exists, else in `$TMPDIR` (`mkdir`, atomic) and exits 2 if it is held, releasing it on exit.
+
+### Round 19: academic_programs idx_academic_programs_dept
+
+`schema.prisma` is hosted-introspected (2026-07-14) and must not be edited to guess hosted state. Round 18 deleted `@@index([department_id], map: "idx_academic_programs_dept")` because `20260117000005_lint_fixes.sql:14` drops it; that was reverted. It is now a pinned Section 1 `missing_index public.academic_programs @@index([department_id])` entry: OWNER decision (refresh schema.prisma or confirm hosted).

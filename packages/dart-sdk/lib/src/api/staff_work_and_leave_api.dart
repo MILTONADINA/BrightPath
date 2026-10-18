@@ -841,7 +841,7 @@ class StaffWorkAndLeaveApi {
   Future<Response<WorkAndLeaveControllerNotice201Response>>
   workAndLeaveControllerNotice({
     required String id,
-    required num version,
+    required int version,
     required NoticeAckDto noticeAckDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -869,7 +869,7 @@ class StaffWorkAndLeaveApi {
               encodeQueryParameter(
                 _serializers,
                 version,
-                const FullType(num),
+                const FullType(int),
               ).toString(),
             );
     final _options = Options(

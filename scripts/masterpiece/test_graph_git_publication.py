@@ -890,14 +890,15 @@ class HostedApiTests(unittest.TestCase):
                     graph.GraphError, "fingerprint"):
             hub.hosted(101, RED, BASE, 17, branch, "failure", 9, expected, opposite)
 
-    def test_branch_names_are_feature_only_and_final_checks_exclude_removed_scans(self):
+    def test_branch_names_are_feature_only_and_final_checks_require_secret_scans_not_removed_sast(self):
         self.assertTrue(publication.BRANCH.fullmatch("feature/fixture"))
         for retired in ("fix/fixture", "chore/fixture", "release/fixture", "hotfix/fixture",
                         "dependabot/npm_and_yarn/fixture"):
             with self.subTest(branch=retired):
                 self.assertIsNone(publication.BRANCH.fullmatch(retired))
-        for removed in ("sast-semgrep", "Secret & Credential Scanning", "Scan for secrets"):
-            self.assertNotIn(removed, publication.FINAL_CHECKS)
+        self.assertNotIn("sast-semgrep", publication.FINAL_CHECKS)
+        for required in ("Secret & Credential Scanning", "Scan for secrets"):
+            self.assertIn(required, publication.FINAL_CHECKS)
 
     def test_protected_branch_push_is_refused_at_git_boundary(self):
         with tempfile.TemporaryDirectory(prefix="brightpath-protected-", dir="/private/tmp") as temporary:

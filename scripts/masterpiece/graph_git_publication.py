@@ -44,7 +44,7 @@ SOURCE_COMMAND = "semgrep --version\nbash scripts/ci-local-gates.sh\n"
 FINAL_CHECKS = frozenset({
     "Local gates (mirror of scripts/ci-local-gates.sh)", "Edge functions (Deno)",
     "OpenAPI spec freshness", "God-file line limits", "No unbounded Prisma queries",
-    "Enforcement machinery",
+    "Enforcement machinery", "Secret & Credential Scanning", "Scan for secrets",
 })
 PR_STATUS = "PR specification contract"
 SHA = re.compile(r"[0-9a-f]{40}\Z")

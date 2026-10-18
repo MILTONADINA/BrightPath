@@ -281,6 +281,15 @@ test('runbook lists every apt package the Dockerfile installs', () => {
   for (const p of pkgs) assert.ok(doc.includes('`' + p + '`'), `runbook missing ${p}`);
 });
 
+test('image ships a digest-pinned system Node 22 ahead of the base Node 18', () => {
+  // pnpm/action-setup runs before setup-node and its @pnpm/exe installer crashes on Node 18.
+  const df = readFileSync(resolve('scripts/ops/runner/Dockerfile'), 'utf8');
+  assert.match(df, /^FROM node:22\.[0-9]+\.[0-9]+-bookworm-slim@sha256:[0-9a-f]{64} AS node$/m);
+  assert.match(df, /^COPY --from=node \/usr\/local\/bin\/node \/usr\/local\/bin\/node$/m);
+  assert.match(df, /node --version \| grep -q '\^v22\\\.'/);
+  assert.ok(df.indexOf('FROM node:') < df.indexOf('FROM myoung34/github-runner@sha256:'));
+});
+
 // ensure_vm: colima stub whose `ssh` prints a realistic /proc/mounts: the VM's own
 // disk plus one virtiofs line per given share (sshExit simulates an unreachable VM).
 function vmSandbox(shares, start = 'exit 0', sshExit = 0) {

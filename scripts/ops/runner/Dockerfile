@@ -10,6 +10,11 @@
 #   procps uuid-runtime  ps and uuidgen, used by scripts/ops/local-actions-runner.sh (spec runs in-job)
 #   curl git             post-deploy-smoke, gate scripts
 #   ripgrep rsync openssh-client wget ca-certificates   gate scripts and actions
+#   node 22 (system)     hosted ubuntu ships a modern system Node; pnpm/action-setup runs
+#                        BEFORE setup-node and its @pnpm/exe installer crashes on Node 18
+#                        (ERR_INVALID_ARG_TYPE in setup.js), so the system Node must match.
+FROM node:22.20.0-bookworm-slim@sha256:b21fe589dfbe5cc39365d0544b9be3f1f33f55f3c86c87a76ff65a02f8f5848e AS node
+
 FROM myoung34/github-runner@sha256:1b947d2475cc6f4c3edf0e91dd879b091857e41a311be917016243479bb34101
 
 RUN apt-get update \
@@ -35,3 +40,12 @@ RUN apt-get update \
         zip \
     && apt-get clean \
     && find /var/lib/apt/lists -type f -delete
+
+# System Node 22 + npm/npx/corepack ahead of the base image's Node 18 on PATH.
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && ln -sf ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
+    && node --version | grep -q '^v22\.' \
+    && npm --version

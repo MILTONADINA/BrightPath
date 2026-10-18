@@ -949,6 +949,8 @@ export 'package:brightpath_api/src/model/transport_drivers_controller_find_drive
 export 'package:brightpath_api/src/model/transport_fuel_controller_create201_response.dart';
 export 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/transport_fuel_log_response_dto.dart';
+export 'package:brightpath_api/src/model/transport_officer_stats_controller_officer_stats200_response.dart';
+export 'package:brightpath_api/src/model/transport_officer_stats_response_dto.dart';
 export 'package:brightpath_api/src/model/transport_publication_dto.dart';
 export 'package:brightpath_api/src/model/transport_reorder_result_dto.dart';
 export 'package:brightpath_api/src/model/transport_roster_assignment_dto.dart';

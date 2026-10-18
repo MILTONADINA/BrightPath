@@ -62,6 +62,17 @@ const ACTIVITY_TYPES = [
     { value: 'other', label: 'Other' },
 ] as const;
 
+const EMPTY_ACTIVITY_FORM: ActivityFormData = {
+    activity_name: '',
+    activity_type: 'club',
+    description: '',
+    coordinator_id: '',
+    meeting_schedule: '',
+    location: '',
+    max_participants: undefined,
+    is_active: true,
+};
+
 export function CreateActivityDialog({ open, onOpenChange, activity }: CreateActivityDialogProps) {
     const isEditMode = !!activity;
     const createMutation = useCreateActivity();
@@ -77,16 +88,7 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
         formState: { errors },
     } = useForm<ActivityFormData>({
         resolver: zodResolver(activitySchema),
-        defaultValues: {
-            activity_name: '',
-            activity_type: 'club',
-            description: '',
-            coordinator_id: '',
-            meeting_schedule: '',
-            location: '',
-            max_participants: undefined,
-            is_active: true,
-        },
+        defaultValues: EMPTY_ACTIVITY_FORM,
     });
 
     // Populate form when editing
@@ -104,16 +106,7 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                 is_active: activity.status === 'active',
             });
         } else if (!open) {
-            reset({
-                activity_name: '',
-                activity_type: 'club',
-                description: '',
-                coordinator_id: '',
-                meeting_schedule: '',
-                location: '',
-                max_participants: undefined,
-                is_active: true,
-            });
+            reset(EMPTY_ACTIVITY_FORM);
         }
     }, [activity, open, reset]);
 

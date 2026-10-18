@@ -106,9 +106,11 @@ export class OwnerController {
     const user = req.user as
       { sub?: string; userId?: string; tenant_id?: string } | undefined;
     const userId = requireActorId(user?.sub ?? user?.userId);
+    // Tenant is optional here: the service falls back to profiles.tenant_id
+    // and refuses (403) when neither source has one.
     return this.ownerService.getOwnerContext(
       userId,
-      requireTenantId(user?.tenant_id),
+      user?.tenant_id || undefined,
     );
   }
 }

@@ -472,14 +472,15 @@ describe('OwnerController', () => {
       );
     });
 
-    it('should reject with 403 (not an empty envelope) when the JWT has no tenant', async () => {
+    it('should pass an undefined tenant so the service can use the profile tenant', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
 
-      await expect(async () =>
-        controller.getOwnerContext({ user: { sub: 'user-1' } } as any),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      await controller.getOwnerContext({ user: { sub: 'user-1' } } as any);
 
-      expect(getMockOwnerService().getOwnerContext).not.toHaveBeenCalled();
+      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('should reject with 401 when both sub and userId are missing', async () => {

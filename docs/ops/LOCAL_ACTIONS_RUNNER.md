@@ -254,8 +254,11 @@ running, the supervisors back off and retry through a VM or Docker restart.
 ## Capacity notes
 
 - One slot runs one job at a time. Workflows with a PR trigger carry a
-  `concurrency` group that cancels superseded PR runs only; main pushes and
-  scheduled runs are never cancelled.
+  `concurrency` group with `cancel-in-progress` true for PR runs only, so a
+  running main/scheduled run is never cancelled. A run that is still PENDING
+  in the same group is replaced by a newer queued run (GitHub behaviour with
+  `cancel-in-progress: false`), so with one slot, intermediate main pushes can
+  be skipped. Re-run a skipped commit manually if you need its result.
 - Jobs most likely to press the memory cap: `typecheck`
   and `backend-deploy` build-and-test. Raise `BP_RUNNER_MEMORY` or move a job to
   `ubuntu-latest` if it is OOM-killed.

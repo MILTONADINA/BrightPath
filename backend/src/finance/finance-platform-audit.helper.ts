@@ -15,7 +15,7 @@ export function logSubscriptionPlanDeletion(
     // The tenant audit sink requires a real tenant; retain the platform action
     // in operational logs instead of inventing scope or blocking a global role.
     logger.warn(
-      'Global subscription plan deleted; tenant audit attribution unavailable',
+      `Global subscription plan deleted; tenant audit attribution unavailable (planId=${planId}, userId=${userId})`,
     );
     return;
   }

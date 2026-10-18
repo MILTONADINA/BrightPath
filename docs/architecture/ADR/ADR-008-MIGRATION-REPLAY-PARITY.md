@@ -122,5 +122,5 @@ constraint; `supabase/seed.sql` is outside this task's editable paths.
 ## Stack lock
 
 The gate runs `supabase stop --no-backup`, which destroys any stack using the shared
-container names. It therefore takes `/private/tmp/bp-supabase-stack.lock` (`mkdir`,
-atomic) and exits 2 if it is held, releasing it on exit.
+container names. It therefore takes `bp-supabase-stack.lock` in `/private/tmp` when it
+exists, else in `$TMPDIR` (`mkdir`, atomic) and exits 2 if it is held, releasing it on exit.

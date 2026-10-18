@@ -18,8 +18,8 @@
 #
 # Replay = `supabase stop --no-backup` (drops the DB volume) then `supabase start`,
 # which applies every migration + seed.sql to a brand-new database. The stack is
-# left STOPPED on exit. It takes the machine-wide lock /private/tmp/bp-supabase-stack.lock
-# (exit 2 if held) because the stop kills any stack with the shared container names.
+# left STOPPED on exit. It takes the machine-wide lock bp-supabase-stack.lock in /private/tmp
+# when that exists, else in $TMPDIR (exit 2 if held) because the stop kills any stack with the shared container names.
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

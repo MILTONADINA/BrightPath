@@ -187,7 +187,7 @@ export function StaffDirectoryTab({
                     key={member.id}
                     member={member}
                     onEdit={handleEdit}
-                    onDelete={(a0) => { void handleDelete(a0); /* handleDelete catches its own errors */ }}
+                    onDelete={(a0) => { void handleDelete(a0); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                   />
                 ))}
               </TableBody>

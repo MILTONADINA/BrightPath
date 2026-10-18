@@ -134,7 +134,7 @@ export function AttendanceSessionsTab() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => { void handleDelete(session.id); /* handleDelete catches its own errors */ }}
+                            onClick={() => { void handleDelete(session.id); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                             sx={{ height: { md: 36 }, width: { md: 36 } }}
                             aria-label="Delete attendance session"
                           >

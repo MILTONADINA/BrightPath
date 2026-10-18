@@ -75,8 +75,8 @@ export function VoidInvoiceDialog({
         prodConsole.error("Failed to record void-invoice audit log:", auditError);
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      await queryClient.invalidateQueries({ queryKey: ["invoice", invoiceId] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoice", invoiceId] });
 
       toast({
         title: "Invoice voided",

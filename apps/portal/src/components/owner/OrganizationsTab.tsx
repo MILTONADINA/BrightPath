@@ -91,7 +91,7 @@ export function OrganizationsTab() {
         description: "New organization has been added successfully",
       });
       setIsCreateOpen(false);
-      await refetch();
+      void refetch();
     } catch (error) {
       toast({
         title: "Error",
@@ -111,7 +111,7 @@ export function OrganizationsTab() {
         description: "Organization details have been saved",
       });
       setEditingOrg(null);
-      await refetch();
+      void refetch();
     } catch (error) {
       toast({
         title: "Error",

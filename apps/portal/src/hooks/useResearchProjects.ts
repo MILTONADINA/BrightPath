@@ -87,8 +87,8 @@ export function useSaveResearchProject(isEditing = false) {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["research-projects"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["research-projects"] });
       toast.success(isEditing ? "Project updated" : "Project created");
     },
     onError: (error: Error) => {
@@ -127,8 +127,8 @@ export function useDeleteResearchProject() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["research-projects"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["research-projects"] });
       toast.success("Project deleted");
     },
     onError: (error: Error) => {

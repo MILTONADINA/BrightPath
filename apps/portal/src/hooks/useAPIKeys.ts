@@ -36,8 +36,8 @@ export function useAPIKeys() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["api-keys"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["api-keys"] });
       toast({ title: "API Key Revoked", description: "The API key has been deactivated" });
     },
     onError: (error: Error) => {

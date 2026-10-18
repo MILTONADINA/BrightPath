@@ -82,8 +82,8 @@ export function useCancelTransferRequest() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["principal-transfer-current"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["principal-transfer-current"] });
       toast({ title: "Request Cancelled", description: "Principal transfer request has been cancelled." });
     },
     onError: (error: unknown) => {
@@ -121,8 +121,8 @@ export function useDecideTransferRequest() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["principal-transfer-pending"] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["principal-transfer-pending"] });
       toast({ title: variables.decision === "APPROVED" ? "Request Approved" : "Request Rejected",
         description: `Principal transfer request has been ${variables.decision.toLowerCase()}.` });
     },

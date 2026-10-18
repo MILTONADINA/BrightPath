@@ -100,7 +100,7 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
       if (!studentId || !activeTest || !tenantId) throw new Error("Missing required data for saving results");
       await submitPracticeTestResult({ examType, studentId, moduleId: activeTest.id, score, timeSpentMinutes: Math.ceil(timeSpent / 60000) });
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: [`${examType.toLowerCase()}-progress`] }); toast.success("Test completed and results saved!"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: [`${examType.toLowerCase()}-progress`] }); toast.success("Test completed and results saved!"); },
     onError: (error: Error) => { prodConsole.error("Error saving test results:", error); toast.error("Test completed, but failed to save results. Your score was calculated locally."); }
   });
 

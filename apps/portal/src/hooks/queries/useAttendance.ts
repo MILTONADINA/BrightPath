@@ -172,8 +172,8 @@ export function useCreateAttendance() {
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance marked successfully');
         },
         onError: (error: Error) => {
@@ -209,8 +209,8 @@ export function useBulkUpsertAttendance() {
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance entries saved');
         },
         onError: (error: Error) => {
@@ -247,8 +247,8 @@ export function useUpdateAttendance() {
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance updated');
         },
         onError: (error: Error) => {
@@ -280,8 +280,8 @@ export function useDeleteAttendance() {
                 details: { deleted: true },
             });
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance deleted');
         },
         onError: (error: Error) => {

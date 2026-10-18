@@ -99,8 +99,8 @@ export function useRevokeDelegation() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
       toast({
         title: "Delegation revoked",
         description: "Permission has been removed successfully.",

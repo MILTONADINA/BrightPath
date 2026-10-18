@@ -50,7 +50,7 @@ export function useAddBook() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "library_book.added", entityType: "library_book", entityId: result?.id, details: { title: book.title } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: libraryKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: libraryKeys.all }); },
   });
 }
 
@@ -71,7 +71,7 @@ export function useBorrowBook() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "library_book.borrowed", entityType: "library_borrowing", entityId: result?.id, details: { bookId, borrowerId } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: libraryKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: libraryKeys.all }); },
   });
 }
 
@@ -86,7 +86,7 @@ export function useReturnBook() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "library_book.returned", entityType: "library_borrowing", entityId: borrowingId, details: { condition } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: libraryKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: libraryKeys.all }); },
   });
 }
 
@@ -109,7 +109,7 @@ export function useAddRouteStops() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "route_stops.added", entityType: "transport_route", entityId: routeId, details: { stopsCount: stops.length } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: transportKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: transportKeys.all }); },
   });
 }
 
@@ -124,6 +124,6 @@ export function useAssignToRoute() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "student.assigned_to_route", entityType: "route_assignment", entityId: result?.id, details: { studentId: assignment.student_id, routeId: assignment.route_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: transportKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: transportKeys.all }); },
   });
 }

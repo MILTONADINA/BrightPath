@@ -57,8 +57,8 @@ export function useInitiateStripePayment() {
         currency: data.currency,
       };
     },
-    onSuccess: async (data) => {
-      await Promise.all([
+    onSuccess: (data) => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["payments"] }),
         queryClient.invalidateQueries({ queryKey: ["invoices"] }),
       ]);

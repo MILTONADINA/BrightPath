@@ -106,8 +106,8 @@ const StaffManagement = () => {
     });
 
     if (result.success > 0) {
-      await queryClient.invalidateQueries({ queryKey: ["staff"] });
-      await queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
+      void queryClient.invalidateQueries({ queryKey: ["staff"] });
+      void queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
 
       toast({
         title: "Import Successful",

@@ -93,8 +93,8 @@ const Broadcast = () => {
       );
       return { targetAudience };
     },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["recent-announcements"] });
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["recent-announcements"] });
       setTitle("");
       setContent("");
       setTargetAudience("all");

@@ -6,10 +6,10 @@ function useCreateClubMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: Parameters<typeof createStudentClub>[0]) => createStudentClub(input),
-    onSuccess: async () => {
+    onSuccess: () => {
       toast.success("Club created successfully");
-      await queryClient.invalidateQueries({ queryKey: ["student-clubs"] });
-      await queryClient.invalidateQueries({ queryKey: ["student-club-page"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-clubs"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-club-page"] });
     },
     onError: (err: Error) => {
       toast.error(`Failed to create club: ${err.message}`);

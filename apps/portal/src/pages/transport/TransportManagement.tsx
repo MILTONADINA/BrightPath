@@ -63,8 +63,8 @@ export default function TransportManagement() {
         vehicle_registration: route.vehicle_number, // Mapping vehicle_number to vehicle_registration
       }, profile?.tenant_id || undefined);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
       toast({ title: "Route added successfully" });
       setIsDialogOpen(false);
       setNewRoute({

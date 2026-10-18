@@ -64,9 +64,9 @@ const ToiletTraining: React.FC = () => {
       initiated_by: 'child' | 'caregiver';
       notes?: string;
     }) => recordToiletTrainingLog(input),
-    onSuccess: async () => {
+    onSuccess: () => {
       toast.success('Toilet training log recorded');
-      await queryClient.invalidateQueries({ queryKey: ['toilet-training-logs'] });
+      void queryClient.invalidateQueries({ queryKey: ['toilet-training-logs'] });
     },
     onError: () => {
       toast.error('Failed to record log');

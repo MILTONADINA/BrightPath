@@ -51,7 +51,7 @@ export function useCreateSportsEvent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "sports_event.created", entityType: "sports_event", entityId: result?.id });
       return result;
     },
-    onSuccess: () => { toast.success("Event scheduled"); return Promise.all([queryClient.invalidateQueries({ queryKey: ["sports-events"] }), queryClient.invalidateQueries({ queryKey: ["sports-stats"] })]); },
+    onSuccess: () => { toast.success("Event scheduled"); void Promise.all([queryClient.invalidateQueries({ queryKey: ["sports-events"] }), queryClient.invalidateQueries({ queryKey: ["sports-stats"] })]); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }

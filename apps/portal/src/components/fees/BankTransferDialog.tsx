@@ -103,9 +103,9 @@ export function BankTransferDialog({
 
       return payment;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      await queryClient.invalidateQueries({ queryKey: ["payments"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
       toast.success("Payment submitted for verification. You'll be notified once it's confirmed.");
       onOpenChange(false);
       setTransactionReference("");

@@ -52,11 +52,11 @@ export function useQuota(counterKey: string) {
 
       return result;
     },
-    onSuccess: async (result) => {
+    onSuccess: (result) => {
       if (!result.allowed) {
         toast({ title: "Quota Exceeded", description: result.reason || "You've reached your limit for this feature.", variant: "destructive" });
       }
-      await Promise.all([
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["quota-status", profile?.tenant_id, counterKey] }),
         queryClient.invalidateQueries({ queryKey: ["quota-usage", profile?.tenant_id, counterKey] }),
       ]);

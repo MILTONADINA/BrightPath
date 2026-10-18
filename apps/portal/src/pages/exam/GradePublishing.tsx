@@ -158,7 +158,7 @@ export default function GradePublishing() {
       }
       setSelectedIds(new Set());
       setPublishDialogOpen(false);
-      await refetch();
+      void refetch();
     } catch {
       toast.error("Failed to publish some assessments");
     } finally {

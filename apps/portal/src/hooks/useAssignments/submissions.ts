@@ -52,9 +52,9 @@ export function useGradeSubmission() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["submission", variables.submission_id] });
-      await queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["submission", variables.submission_id] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
       toast.success("Submission graded successfully");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -81,9 +81,9 @@ export function useReturnSubmission() {
 
       return result;
     },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["submission", data.id] });
-      await queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["submission", data.id] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
       toast.success("Submission returned to student");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -148,9 +148,9 @@ export function useSubmitAssignment() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
-      await queryClient.invalidateQueries({ queryKey: ["student-assignments"] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
+      void queryClient.invalidateQueries({ queryKey: ["student-assignments"] });
       toast.success("Assignment submitted successfully");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -172,8 +172,8 @@ export function useSaveAssignmentDraft() {
         submission_notes: data.submission_notes,
       });
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
       toast.success("Draft saved");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },

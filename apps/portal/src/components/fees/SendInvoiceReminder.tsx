@@ -68,7 +68,7 @@ export function SendInvoiceReminder({
         throw new Error(outcome?.message || 'Failed to send reminder');
       }
 
-      await queryClient.invalidateQueries({ queryKey: ['invoice', invoiceId] });
+      void queryClient.invalidateQueries({ queryKey: ['invoice', invoiceId] });
 
       toast({
         title: 'Reminder sent',

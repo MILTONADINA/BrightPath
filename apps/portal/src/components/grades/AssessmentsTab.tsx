@@ -226,7 +226,7 @@ export function AssessmentsTab() {
                         onVerifyExam={(id) => verifyExamMutation.mutate(id)}
                         onRelease={(id) => releaseMutation.mutate(id)}
                         onReject={handleReject}
-                        onDelete={(a0) => { void handleDelete(a0); /* handleDelete catches its own errors */ }}
+                        onDelete={(a0) => { void handleDelete(a0); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                       />
                     </TableCell>
                   </TableRow>

@@ -79,8 +79,8 @@ export function DepartmentList() {
       };
       return createDepartment(payload);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["departments", tenantId] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["departments", tenantId] });
       toast.success("Department created successfully");
       closeDialog();
     },
@@ -103,8 +103,8 @@ export function DepartmentList() {
       };
       return updateDepartment(id, payload);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["departments", tenantId] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["departments", tenantId] });
       toast.success("Department updated successfully");
       closeDialog();
     },
@@ -122,8 +122,8 @@ export function DepartmentList() {
       if (!tenantId) throw new Error("No tenant context");
       return deleteDepartment(id);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["departments", tenantId] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["departments", tenantId] });
       toast.success("Department deleted successfully");
       setDeleteDialogOpen(false);
       setPendingDeleteId(null);

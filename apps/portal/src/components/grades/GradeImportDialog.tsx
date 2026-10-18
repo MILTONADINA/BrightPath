@@ -204,7 +204,7 @@ export function GradeImportDialog({
               id="file-upload"
               type="file"
               accept=".xlsx,.xls,.csv"
-              onChange={(e) => { void handleFileChange(e); /* handleFileChange catches its own errors */ }}
+              onChange={(e) => { void handleFileChange(e); /* handleFileChange has no awaited work; it toasts an invalid file type itself */ }}
               disabled={isProcessing}
             />
             {file && (

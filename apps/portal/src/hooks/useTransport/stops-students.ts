@@ -36,9 +36,9 @@ export function useCreateRouteStop() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
-      await queryClient.invalidateQueries({ queryKey: ["transport-route"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-route"] });
       toast.success("Stop added successfully");
     },
     onError: (error: Error) => {
@@ -73,9 +73,9 @@ export function useUpdateRouteStop() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
-      await queryClient.invalidateQueries({ queryKey: ["transport-route"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-route"] });
       toast.success("Stop updated successfully");
     },
     onError: (error: Error) => {
@@ -107,9 +107,9 @@ export function useDeleteRouteStop() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
-      await queryClient.invalidateQueries({ queryKey: ["transport-route"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-route"] });
       toast.success("Stop deleted successfully");
     },
     onError: (error: Error) => {
@@ -176,10 +176,10 @@ export function useAssignStudentTransport() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["route-students"] });
-      await queryClient.invalidateQueries({ queryKey: ["student-transport"] });
-      await queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["route-students"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-transport"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
       toast.success("Student assigned to route");
     },
     onError: (error: Error) => {
@@ -211,10 +211,10 @@ export function useRemoveStudentTransport() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["route-students"] });
-      await queryClient.invalidateQueries({ queryKey: ["student-transport"] });
-      await queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["route-students"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-transport"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
       toast.success("Student removed from route");
     },
     onError: (error: Error) => {
@@ -254,11 +254,11 @@ export function useRemoveStudentFromRoute() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["route-students"] });
-      await queryClient.invalidateQueries({ queryKey: ["route-assignments"] });
-      await queryClient.invalidateQueries({ queryKey: ["student-transport"] });
-      await queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["route-students"] });
+      void queryClient.invalidateQueries({ queryKey: ["route-assignments"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-transport"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
       toast.success("Student removed from route");
     },
     onError: (error: Error) => {

@@ -35,8 +35,8 @@ export const useCreateActivity = () => {
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
             toast.success('Activity created successfully');
         },
         onError: (error: Error) => {
@@ -68,9 +68,9 @@ export const useUpdateActivity = () => {
 
             return response.data;
         },
-        onSuccess: async (result) => {
-            await queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
-            await queryClient.invalidateQueries({ queryKey: ['extra-curricular-activity', result.id] });
+        onSuccess: (result) => {
+            void queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
+            void queryClient.invalidateQueries({ queryKey: ['extra-curricular-activity', result.id] });
             toast.success('Activity updated successfully');
         },
         onError: (error: Error) => {
@@ -102,9 +102,9 @@ export const useDeleteActivity = () => {
 
             return { id };
         },
-        onSuccess: async (result) => {
-            await queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
-            await queryClient.invalidateQueries({ queryKey: ['extra-curricular-activity', result.id] });
+        onSuccess: (result) => {
+            void queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
+            void queryClient.invalidateQueries({ queryKey: ['extra-curricular-activity', result.id] });
             toast.success('Activity deleted successfully');
         },
         onError: (error: Error) => {

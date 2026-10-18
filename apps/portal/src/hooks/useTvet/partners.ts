@@ -18,9 +18,9 @@ export function useCreateTVETPartner() {
       // tenant_id is derived server-side from the JWT — never sent in the body.
       return createPartner(payload);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["tvet-partners"] });
-      await queryClient.invalidateQueries({ queryKey: ["liaison-stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["tvet-partners"] });
+      void queryClient.invalidateQueries({ queryKey: ["liaison-stats"] });
       toast({
         title: "Partner Added",
         description: "The industry partner has been created.",

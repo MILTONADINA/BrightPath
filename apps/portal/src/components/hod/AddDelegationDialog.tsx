@@ -82,8 +82,8 @@ export function AddDelegationDialog({
         notes: notes || null,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
       toast({
         title: "Delegation created",
         description: "Permission granted successfully.",

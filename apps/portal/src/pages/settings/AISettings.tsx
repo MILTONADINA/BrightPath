@@ -90,8 +90,8 @@ export default function AISettings() {
 
       await updateAISettingsDetailed(updates);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["ai-settings"] });
       toast({
         title: "Settings Updated",
         description: "AI settings have been saved successfully.",

@@ -64,8 +64,8 @@ export function useCreateMealPlan() {
       });
       return result;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["meal-plans"] }),
         queryClient.invalidateQueries({ queryKey: ["catering-stats"] }),
       ]);

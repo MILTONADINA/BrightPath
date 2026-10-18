@@ -25,7 +25,7 @@ export function useUpdateCommunicationSettings() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "communication_settings.updated", entityType: "communication_settings", details: { updates: Object.keys(settings) } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["communication_settings"] }); toast.success("Communication settings updated"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["communication_settings"] }); toast.success("Communication settings updated"); },
     onError: (error: Error) => { toast.error(`Failed to update settings: ${error.message}`); },
   });
 }
@@ -47,7 +47,7 @@ export function useUpdateCommunicationPermission() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "communication_permission.updated", entityType: "communication_permission", details: { role, channel, permissions } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["communication_permissions"] }); toast.success("Permission updated"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["communication_permissions"] }); toast.success("Permission updated"); },
     onError: (error: Error) => { toast.error(`Failed to update permission: ${error.message}`); },
   });
 }
@@ -83,7 +83,7 @@ export function useApproveMessage() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: `message_approval.${status}`, entityType: "message_approval", entityId: approvalId, details: { status, rejectionReason } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["message_approvals"] }); toast.success("Message approval processed"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["message_approvals"] }); toast.success("Message approval processed"); },
     onError: (error: Error) => { toast.error(`Failed to process approval: ${error.message}`); },
   });
 }

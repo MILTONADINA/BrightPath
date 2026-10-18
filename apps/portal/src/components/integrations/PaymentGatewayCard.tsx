@@ -67,8 +67,8 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
         is_sandbox: (is_sandbox as boolean) ?? true,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["payment-gateway"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["payment-gateway"] });
       toast.success(`${gateway.name} settings saved successfully`);
       setIsConfiguring(false);
     },

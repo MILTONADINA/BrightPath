@@ -45,8 +45,8 @@ export function usePaymentGateways() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["payment-gateways"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["payment-gateways"] });
       toast({
         title: "Gateway Configured",
         description: "Payment gateway has been set up",
@@ -82,8 +82,8 @@ export function usePaymentGateways() {
 
       return result;
     },
-    onSuccess: async (_, { is_active }) => {
-      await queryClient.invalidateQueries({ queryKey: ["payment-gateways"] });
+    onSuccess: (_, { is_active }) => {
+      void queryClient.invalidateQueries({ queryKey: ["payment-gateways"] });
       toast({
         title: is_active ? "Gateway Activated" : "Gateway Deactivated",
         description: `Payment gateway has been ${is_active ? "enabled" : "disabled"}`,

@@ -74,8 +74,8 @@ export function useCreateAssessment(resetForm: () => void, closeDialog: () => vo
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
       closeDialog();
       resetForm();
       toast.success("Assessment created successfully");
@@ -116,8 +116,8 @@ export function useUpdateAssessment(
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
       closeDialog();
       clearEditing();
       resetForm();
@@ -154,8 +154,8 @@ export function useDeleteAssessment() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
       toast.success("Assessment deleted");
     },
     onError: (err: Error) => {
@@ -191,8 +191,8 @@ export function useBulkPublishAssessments(clearSelection: () => void) {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
       clearSelection();
       toast.success("Assessments published successfully");
     },

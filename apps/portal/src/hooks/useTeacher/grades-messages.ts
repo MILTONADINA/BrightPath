@@ -86,8 +86,8 @@ export function useSaveGrades() {
       });
       return result;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ['grade-roster'] }),
         queryClient.invalidateQueries({ queryKey: ['grade-status'] }),
       ]);

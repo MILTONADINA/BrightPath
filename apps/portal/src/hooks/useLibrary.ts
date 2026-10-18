@@ -102,8 +102,8 @@ export function useCreateBook() {
 
       return data?.data ?? data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["library-books"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book added successfully" });
     },
     onError: () => {
@@ -136,8 +136,8 @@ export function useUpdateBook() {
 
       return response.data?.data ?? response.data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["library-books"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book updated successfully" });
     },
     onError: () => {
@@ -168,8 +168,8 @@ export function useDeleteBook() {
         details: { deleted: true },
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["library-books"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book deleted successfully" });
     },
     onError: () => {
@@ -228,9 +228,9 @@ export function useBorrowBook() {
 
       return response.data?.data ?? response.data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      await queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
       toast({ title: "Book borrowed successfully" });
     },
     onError: () => {
@@ -262,9 +262,9 @@ export function useReturnBook() {
       });
       return returned;
     },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      await queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
       if (compareExactMoney(data?.fineAmount, "0.00") === 1) {
         toast({
           title: "Book returned with fine",

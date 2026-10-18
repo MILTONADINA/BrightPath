@@ -106,8 +106,8 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
         is_enabled: formData.is_enabled,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["email-settings", profile?.tenant_id] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["email-settings", profile?.tenant_id] });
       toast.success("Email settings saved successfully");
       onOpenChange(false);
     },

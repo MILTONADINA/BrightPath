@@ -168,9 +168,9 @@ export default function GradeEntryDetail() {
                 }))
             );
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ["grade-roster"] });
-            await queryClient.invalidateQueries({ queryKey: ["grade-status"] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ["grade-roster"] });
+            void queryClient.invalidateQueries({ queryKey: ["grade-status"] });
             toast.success("Grades saved successfully");
 
             // Reset modified flags

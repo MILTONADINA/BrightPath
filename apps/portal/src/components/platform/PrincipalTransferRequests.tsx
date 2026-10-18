@@ -45,12 +45,12 @@ export function PrincipalTransferRequests() {
     }) => {
       return reviewTransferRequest(requestId, { action, reason });
     },
-    onSuccess: async (result, variables) => {
+    onSuccess: (result, variables) => {
       toast({
         title: variables.action === "approve" ? "Transfer Approved" : "Transfer Rejected",
         description: result.message,
       });
-      await queryClient.invalidateQueries({ queryKey: ["principal-transfer-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["principal-transfer-requests"] });
       closeDialog();
     },
     onError: (error: Error) => {

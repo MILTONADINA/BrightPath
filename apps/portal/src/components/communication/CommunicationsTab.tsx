@@ -60,7 +60,7 @@ export function CommunicationsTab() {
       await deleteCommunication(deleteConfirmation.id);
 
       toast.success("Communication deleted successfully");
-      await queryClient.invalidateQueries({ queryKey: ["communications"] });
+      void queryClient.invalidateQueries({ queryKey: ["communications"] });
     } catch (error) {
       prodConsole.error('Failed to delete communication:', error);
       toast.error("Failed to delete communication");

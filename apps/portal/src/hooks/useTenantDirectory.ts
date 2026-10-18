@@ -67,8 +67,8 @@ export function useSuspendTenant() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
       toast({
         title: "Tenant suspended",
         description: "The tenant has been suspended successfully",
@@ -110,8 +110,8 @@ export function useActivateTenant() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
       toast({
         title: "Tenant activated",
         description: "The tenant has been activated successfully",

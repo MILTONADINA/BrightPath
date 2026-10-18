@@ -135,8 +135,8 @@ export function useAdjustStock() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await Promise.all([
+    onSuccess: (_, variables) => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["store-items"] }),
         queryClient.invalidateQueries({ queryKey: ["store-transactions"] }),
         queryClient.invalidateQueries({ queryKey: ["stores-stats"] }),
@@ -190,8 +190,8 @@ export function useProcessRequisition() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await Promise.all([
+    onSuccess: (_, variables) => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["store-requisitions"] }),
         queryClient.invalidateQueries({ queryKey: ["stores-stats"] }),
       ]);

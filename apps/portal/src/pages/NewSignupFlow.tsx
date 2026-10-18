@@ -155,7 +155,7 @@ export default function NewSignupFlow() {
             });
 
             // Redirect to onboarding
-            await navigate("/onboarding/school-admin");
+            void navigate("/onboarding/school-admin");
         } catch (error) {
             const { prodConsole } = await import("@/lib/production-logger");
             prodConsole.error("Password creation error:", error);

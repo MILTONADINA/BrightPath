@@ -69,8 +69,8 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
     mutationFn: async (id: string) => {
       await deleteCourse(id);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["courses"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course deleted successfully");
     },
     onError: () => {
@@ -82,8 +82,8 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
     mutationFn: async (input: { id: string; code: string; name: string; credits: number | null }) => {
       await updateCourse(input.id, { code: input.code, name: input.name, credits: input.credits });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["courses"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course updated successfully");
       setEditCourse(null);
     },

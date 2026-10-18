@@ -58,8 +58,8 @@ export function WhatsAppIntegrationCard() {
       };
       return upsertWhatsappSettings(payload);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["whatsapp-settings"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-settings"] });
       toast.success("WhatsApp settings saved successfully");
     },
     onError: (error: Error) => {

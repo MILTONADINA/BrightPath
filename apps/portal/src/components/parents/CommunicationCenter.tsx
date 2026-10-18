@@ -97,7 +97,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
       toast.success("Message sent successfully. The school will respond soon.");
       setNewMessage("");
 
-      await queryClient.invalidateQueries({ queryKey: ["communication-messages"] });
+      void queryClient.invalidateQueries({ queryKey: ["communication-messages"] });
     } catch {
       toast.error("Unable to send message at this time.");
     }

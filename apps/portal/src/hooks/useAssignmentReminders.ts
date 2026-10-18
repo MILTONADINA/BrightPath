@@ -43,8 +43,8 @@ export function useCreateReminders() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["assignment-reminders", variables.assignmentId] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["assignment-reminders", variables.assignmentId] });
       toast.success("Reminder rules created");
     },
     onError: (error) => { toast.error("Failed to create reminders: " + error.message); },
@@ -74,8 +74,8 @@ export function useUpdateReminder() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["assignment-reminders", variables.assignmentId] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["assignment-reminders", variables.assignmentId] });
       toast.success("Reminder updated");
     },
     onError: (error) => { toast.error("Failed to update reminder: " + error.message); },
@@ -102,8 +102,8 @@ export function useDeleteReminder() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["assignment-reminders", variables.assignmentId] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["assignment-reminders", variables.assignmentId] });
       toast.success("Reminder deleted");
     },
     onError: (error) => { toast.error("Failed to delete reminder: " + error.message); },

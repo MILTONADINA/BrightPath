@@ -234,15 +234,15 @@ export function useCustomReportMutations() {
 
   const saveReport = useMutation({
     mutationFn: (report: ReportDefinition) => saveCustomReport(report),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
     },
   });
 
   const deleteReport = useMutation({
     mutationFn: (reportId: string) => deleteCustomReport(reportId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
     },
   });
 

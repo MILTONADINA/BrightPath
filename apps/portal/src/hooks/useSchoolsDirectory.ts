@@ -55,8 +55,8 @@ export function useSchoolsDirectory() {
       if (!organizationId) throw new Error("Organization ID required");
       return await createSchool(organizationId, data);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success("School created successfully");
       setIsAddDialogOpen(false);
       setFormData({ ...emptyFormData });
@@ -72,8 +72,8 @@ export function useSchoolsDirectory() {
     mutationFn: async ({ id, data }: { id: string; data: Partial<SchoolFormData> }) => {
       return await updateSchool(id, data);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success("School updated successfully");
       setIsEditDialogOpen(false);
       setSelectedSchool(null);
@@ -88,8 +88,8 @@ export function useSchoolsDirectory() {
     mutationFn: async ({ id, suspend: isSuspend }: { id: string; suspend: boolean }) => {
       return await suspendSchool(id, isSuspend);
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success(`School ${variables.suspend ? "suspended" : "reactivated"} successfully`);
       setIsSuspendDialogOpen(false);
       setSelectedSchool(null);

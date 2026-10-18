@@ -80,8 +80,8 @@ export default function CreateEventDialog() {
         reminder_enabled: false,
         reminder_hours_before: null,
       });
-      await queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
-      await queryClient.invalidateQueries({ queryKey: ["events-list"] });
+      void queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
+      void queryClient.invalidateQueries({ queryKey: ["events-list"] });
       toast({ title: "Event created successfully" });
       setOpen(false);
       form.reset();

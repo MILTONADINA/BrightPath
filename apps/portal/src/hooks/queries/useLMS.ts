@@ -45,7 +45,7 @@ export function useUploadCourseMaterial() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "course_material.uploaded", entityType: "course_material", entityId: result?.id, details: { title: input.title } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: lmsKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: lmsKeys.all }); },
   });
 }
 
@@ -60,7 +60,7 @@ export function useCreateLMSAssignment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "lms_assignment.created", entityType: "lms_assignment", entityId: result?.id, details: { title: input.title } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: lmsKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: lmsKeys.all }); },
   });
 }
 
@@ -75,7 +75,7 @@ export function useSubmitAssignment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "assignment.submitted", entityType: "assignment_submission", entityId: result?.id, details: { assignmentId } });
       return result;
     },
-    onSuccess: async (_, variables) => { await queryClient.invalidateQueries({ queryKey: lmsKeys.submissions(variables.assignmentId) }); },
+    onSuccess: (_, variables) => { void queryClient.invalidateQueries({ queryKey: lmsKeys.submissions(variables.assignmentId) }); },
   });
 }
 
@@ -90,7 +90,7 @@ export function useGradeSubmission() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "submission.graded", entityType: "assignment_submission", entityId: submissionId, details: { score: input.score } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: lmsKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: lmsKeys.all }); },
   });
 }
 
@@ -105,7 +105,7 @@ export function useCreateForum() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "discussion_forum.created", entityType: "discussion_forum", entityId: result?.id, details: { title: input.title } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: lmsKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: lmsKeys.all }); },
   });
 }
 
@@ -120,6 +120,6 @@ export function useCreateForumPost() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "forum_post.created", entityType: "forum_post", entityId: result?.id, details: { forumId } });
       return result;
     },
-    onSuccess: async (_, variables) => { await queryClient.invalidateQueries({ queryKey: lmsKeys.posts(variables.forumId) }); },
+    onSuccess: (_, variables) => { void queryClient.invalidateQueries({ queryKey: lmsKeys.posts(variables.forumId) }); },
   });
 }

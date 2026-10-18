@@ -87,12 +87,12 @@ export function useCreateStaff() {
 
       return result;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: staffKeys.lists() }),
         queryClient.invalidateQueries({ queryKey: staffKeys.stats() }),
       ]);
-      await invalidateStaffPageStats(queryClient);
+      void invalidateStaffPageStats(queryClient);
       toast.success('Staff member created successfully');
     },
     onError: (error: Error) => {
@@ -124,8 +124,8 @@ export function useUpdateStaff() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await Promise.all([
+    onSuccess: (_, variables) => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: staffKeys.detail(variables.id) }),
         queryClient.invalidateQueries({ queryKey: staffKeys.lists() }),
       ]);
@@ -160,9 +160,9 @@ export function useDeleteStaff() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: staffKeys.all });
-      await invalidateStaffPageStats(queryClient);
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      void invalidateStaffPageStats(queryClient);
       toast.success('Staff member deleted successfully');
     },
     onError: (error: Error) => {

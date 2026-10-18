@@ -61,8 +61,8 @@ export const useCreateSubject = () => {
 
             return result;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['subjects'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['subjects'] });
             toast.success('Subject created successfully');
         },
         onError: (error: Error) => {
@@ -94,8 +94,8 @@ export const useUpdateSubject = () => {
 
             return result;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['subjects'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['subjects'] });
             toast.success('Subject updated successfully');
         },
         onError: (error: Error) => {
@@ -127,8 +127,8 @@ export const useDeleteSubject = () => {
 
             return result;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['subjects'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['subjects'] });
             toast.success('Subject deleted successfully');
         },
         onError: (error: Error) => {

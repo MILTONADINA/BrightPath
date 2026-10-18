@@ -52,7 +52,7 @@ export function InsightsPanel() {
   const handleRefresh = async () => {
     try {
       await backendApi.post('/analytics/insights/refresh');
-      await queryClient.invalidateQueries({ queryKey: ['ai-insights'] });
+      void queryClient.invalidateQueries({ queryKey: ['ai-insights'] });
     } catch (error: unknown) {
       prodConsole.error("[InsightsPanel] Failed to refresh insights:", error);
       toast.error("Failed to refresh insights. Please try again.");

@@ -42,7 +42,7 @@ export function useCreateEvent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "event.created", entityType: "event", entityId: result?.id, details: { title: input.title } });
       return result;
     },
-    onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: eventKeys.lists() }), queryClient.invalidateQueries({ queryKey: eventKeys.upcoming() }), queryClient.invalidateQueries({ queryKey: eventKeys.all })]); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: eventKeys.lists() }), queryClient.invalidateQueries({ queryKey: eventKeys.upcoming() }), queryClient.invalidateQueries({ queryKey: eventKeys.all })]); },
   });
 }
 
@@ -57,7 +57,7 @@ export function useUpdateEvent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "event.updated", entityType: "event", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: async (_, variables) => { await Promise.all([queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.id) }), queryClient.invalidateQueries({ queryKey: eventKeys.lists() })]); },
+    onSuccess: (_, variables) => { void Promise.all([queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.id) }), queryClient.invalidateQueries({ queryKey: eventKeys.lists() })]); },
   });
 }
 
@@ -72,7 +72,7 @@ export function useDeleteEvent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "event.deleted", entityType: "event", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: eventKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: eventKeys.all }); },
   });
 }
 
@@ -87,7 +87,7 @@ export function useRSVPToEvent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "event.rsvp", entityType: "event_rsvp", details: { eventId, status } });
       return result;
     },
-    onSuccess: async (_, variables) => { await Promise.all([queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.eventId) }), queryClient.invalidateQueries({ queryKey: eventKeys.attendees(variables.eventId) }), queryClient.invalidateQueries({ queryKey: eventKeys.stats(variables.eventId) })]); },
+    onSuccess: (_, variables) => { void Promise.all([queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.eventId) }), queryClient.invalidateQueries({ queryKey: eventKeys.attendees(variables.eventId) }), queryClient.invalidateQueries({ queryKey: eventKeys.stats(variables.eventId) })]); },
   });
 }
 
@@ -102,6 +102,6 @@ export function useMarkEventAttendance() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "event.attendance_marked", entityType: "event_attendance", entityId: attendeeId, details: { attended } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: eventKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: eventKeys.all }); },
   });
 }

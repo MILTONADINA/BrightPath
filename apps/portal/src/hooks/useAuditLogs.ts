@@ -41,7 +41,7 @@ export function useAuditLogs(filters?: { action?: string; entity_type?: string; 
         metadata: { ...(event.metadata ?? {}), correlationId },
       });
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["audit-logs"] }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["audit-logs"] }); },
     onError: (error: Error) => { toast({ title: "Error logging audit event", description: error.message, variant: "destructive" }); },
   });
 

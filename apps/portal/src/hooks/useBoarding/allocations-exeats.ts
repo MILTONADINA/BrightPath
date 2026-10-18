@@ -56,8 +56,8 @@ export function useAllocateBed() {
 
       return response.data?.data ?? response.data;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["bed-allocations"] }),
         queryClient.invalidateQueries({ queryKey: ["boarding-stats"] }),
       ]);
@@ -93,8 +93,8 @@ export function useEndBedAllocation() {
 
       return data?.data ?? data;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["bed-allocations"] }),
         queryClient.invalidateQueries({ queryKey: ["boarding-stats"] }),
       ]);
@@ -166,8 +166,8 @@ export function useCreateExeatRequest() {
 
       return data?.data ?? data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
       toast({ title: "Exeat request submitted" });
     },
     onError: () => {
@@ -200,8 +200,8 @@ export function useApproveExeat() {
 
       return data?.data ?? data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
       toast({ title: "Exeat approved" });
     },
     onError: () => {
@@ -234,8 +234,8 @@ export function useRejectExeat() {
 
       return data?.data ?? data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
       toast({ title: "Exeat rejected" });
     },
     onError: () => {
@@ -268,8 +268,8 @@ export function useRecordExeatReturn() {
 
       return data?.data ?? data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
       toast({ title: "Return recorded successfully" });
     },
     onError: () => {

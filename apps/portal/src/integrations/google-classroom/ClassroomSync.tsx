@@ -105,7 +105,7 @@ export function GoogleClassroomSync() {
                         <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                             Connect Google Classroom to automatically import classes and sync grades
                         </Box>
-                        <Button onClick={() => { void connectGoogleClassroom(); /* connectGoogleClassroom catches its own errors */ }} sx={{ gap: 1 }}>
+                        <Button onClick={() => { void connectGoogleClassroom(); /* connectGoogleClassroom only builds the OAuth URL and redirects; it has no awaited work that can reject */ }} sx={{ gap: 1 }}>
                             <OpenInNewIcon sx={{ fontSize: 16 }} />
                             Connect Google Classroom
                         </Button>

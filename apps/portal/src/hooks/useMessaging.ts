@@ -52,8 +52,8 @@ export function useMessaging() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["message-opt-ins"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["message-opt-ins"] });
       toast({ title: "Preferences updated", description: "Your messaging preferences have been saved." });
     },
     onError: (error: unknown) => {

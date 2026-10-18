@@ -220,7 +220,7 @@ export function ClassSectionsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => { void handleDelete(cls.id); /* handleDelete catches its own errors */ }}
+                          onClick={() => { void handleDelete(cls.id); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
                           aria-label={`Delete ${cls.name}`}
                         >

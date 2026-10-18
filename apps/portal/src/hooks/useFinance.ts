@@ -123,9 +123,9 @@ export function useReconcilePayment() {
 
       return reconcilePaymentApi(paymentId, receiptNumber);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [RECENT_PAYMENTS_KEY] });
-      await queryClient.invalidateQueries({ queryKey: ['payments'] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [RECENT_PAYMENTS_KEY] });
+      void queryClient.invalidateQueries({ queryKey: ['payments'] });
       toast.success("Payment reconciled successfully");
     },
     onError: (error: Error) => {

@@ -177,7 +177,7 @@ function AcademicYearsManager() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => { void handleDelete(year.id); /* handleDelete catches its own errors */ }}
+                          onClick={() => { void handleDelete(year.id); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
                           aria-label={`Delete ${year.name}`}
                         >

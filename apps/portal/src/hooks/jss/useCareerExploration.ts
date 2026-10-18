@@ -23,8 +23,8 @@ export function useCareerExploration(tenantId?: string) {
   const createMutation = useMutation({
     mutationFn: (input: Parameters<typeof createCareerExplorationActivity>[1]) =>
       createCareerExplorationActivity(tenantId!, input),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["career-activities"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["career-activities"] });
       toast.success("Activity created successfully");
     },
     onError: () => {

@@ -98,8 +98,8 @@ export function usePublishAssessments() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["term-assessments-release"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["term-assessments-release"] });
       toast.success("Grades released successfully");
     },
     onError: (err: Error) => {

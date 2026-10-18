@@ -51,8 +51,8 @@ export function useRecordPayment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment.recorded", entityType: "payment", entityId: result?.id, details: { amount: payment.amount, studentId: payment.student_id } });
       return result;
     },
-    onSuccess: async (_result, variables) => {
-      await Promise.all([
+    onSuccess: (_result, variables) => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ['payments'] }),
         queryClient.invalidateQueries({ queryKey: ['invoices'] }),
       ]);
@@ -81,7 +81,7 @@ export function useRefundPayment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment.refunded", entityType: "payment", entityId: paymentId, details: { reason } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['payments'] }); toast.success('Payment refunded'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['payments'] }); toast.success('Payment refunded'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to refund'); },
   });
 }
@@ -164,8 +164,8 @@ export function useApproveRefund() {
                 details: { approved: true }
             });
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['refunds'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['refunds'] });
             toast.success('Refund approved');
         },
         onError: (error: Error) => {
@@ -195,8 +195,8 @@ export function useRejectRefund() {
                 details: { rejected: true }
             });
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['refunds'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['refunds'] });
             toast.success('Refund rejected');
         },
         onError: (error: Error) => {
@@ -223,8 +223,8 @@ export function useProcessRefund() {
             });
             return result;
         },
-        onSuccess: async () => {
-            await Promise.all([
+        onSuccess: () => {
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['refunds'] }),
               queryClient.invalidateQueries({ queryKey: ['payments'] }),
               queryClient.invalidateQueries({ queryKey: ['invoices'] }),

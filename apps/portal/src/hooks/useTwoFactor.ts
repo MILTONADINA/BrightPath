@@ -48,7 +48,7 @@ export function useEnableTwoFactor() {
       }
     },
     onSuccess: async () => {
-       await queryClient.invalidateQueries({ queryKey: ["2fa-status"] });
+       void queryClient.invalidateQueries({ queryKey: ["2fa-status"] });
        toast({ title: "Two-factor authentication enabled" });
     },
     onError: (error: Error) => {
@@ -82,8 +82,8 @@ export function useDisableTwoFactor() {
           });
       }
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["2fa-status"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["2fa-status"] });
       toast({ title: "Two-factor authentication disabled" });
     },
     onError: (error: Error) => {

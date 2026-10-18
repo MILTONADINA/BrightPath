@@ -153,8 +153,8 @@ export function useAnnouncements(
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['announcements'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['announcements'] });
             toast.success('Announcement created successfully');
         },
         onError: (error: unknown) => {
@@ -185,8 +185,8 @@ export function useAnnouncements(
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['announcements'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['announcements'] });
             toast.success('Announcement updated successfully');
         },
         onError: (error: unknown) => {
@@ -212,8 +212,8 @@ export function useAnnouncements(
                 details: { deleted: true },
             });
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['announcements'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['announcements'] });
             toast.success('Announcement deleted successfully');
         },
         onError: (error: unknown) => {

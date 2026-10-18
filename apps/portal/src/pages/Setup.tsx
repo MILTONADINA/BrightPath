@@ -33,7 +33,7 @@ export default function Setup() {
         const checkUserStatus = async () => {
             if (!user) {
                 // No user logged in, redirect to auth
-                await navigate("/auth", { replace: true });
+                void navigate("/auth", { replace: true });
                 return;
             }
 
@@ -43,7 +43,7 @@ export default function Setup() {
                     title: "Already Set Up",
                     description: "Your account is already configured. Redirecting...",
                 });
-                await navigate("/dashboard", { replace: true });
+                void navigate("/dashboard", { replace: true });
                 return;
             }
 

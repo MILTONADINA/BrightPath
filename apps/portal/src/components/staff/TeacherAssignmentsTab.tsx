@@ -181,7 +181,7 @@ export function TeacherAssignmentsTab() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => { void handleDelete(assignment.id); /* handleDelete catches its own errors */ }}
+                        onClick={() => { void handleDelete(assignment.id); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                         aria-label="Delete assignment"
                       >
                         <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />

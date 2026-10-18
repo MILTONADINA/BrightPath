@@ -74,9 +74,9 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
         is_active: formData.is_enabled,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["whatsapp-settings"] });
-      await queryClient.invalidateQueries({ queryKey: ["whatsapp-config"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["whatsapp-config"] });
       toast.success("WhatsApp settings saved successfully");
       onOpenChange(false);
     },

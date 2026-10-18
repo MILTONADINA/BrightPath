@@ -73,9 +73,9 @@ const AssignPrincipals = () => {
     mutationFn: async ({ schoolId, userId }: { schoolId: string; userId: string }) => {
       await assignPrincipal(schoolId, userId);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["owner-schools-for-principals"] });
-      await queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools-for-principals"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success("Principal assigned successfully");
       setIsAssignDialogOpen(false);
       setSelectedSchool(null);
@@ -91,8 +91,8 @@ const AssignPrincipals = () => {
     mutationFn: async ({ schoolId, email, name }: { schoolId: string; email: string; name: string }) => {
       await invitePrincipal(schoolId, email, name);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["user-invitations"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["user-invitations"] });
       toast.success("Invitation sent successfully");
       setIsAssignDialogOpen(false);
       setSelectedSchool(null);

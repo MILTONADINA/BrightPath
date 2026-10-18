@@ -83,8 +83,8 @@ export function useCreateRubric() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["rubrics"] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["rubrics"] });
       toast.success(variables.toastMessages?.success ?? "Rubric created successfully");
     },
     onError: (error: Error, variables) => {
@@ -132,9 +132,9 @@ export function useUpdateRubric() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["rubrics"] });
-      await queryClient.invalidateQueries({
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["rubrics"] });
+      void queryClient.invalidateQueries({
         queryKey: ["rubric-details", variables.id],
       });
       toast.success("Rubric updated successfully");
@@ -171,8 +171,8 @@ export function useDeleteRubric() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["rubrics"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["rubrics"] });
       toast.success("Rubric deleted successfully");
     },
     onError: (error: Error) => {
@@ -225,8 +225,8 @@ export function useSaveRubricScore() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({
         queryKey: ["submission-rubric-scores", variables.submission_id],
       });
     },

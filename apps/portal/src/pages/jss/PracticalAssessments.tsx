@@ -74,8 +74,8 @@ const PracticalAssessments: React.FC = () => {
       assessment_date: newAssessment.assessment_date,
       created_by: profile?.id || ''
     }),
-    onSuccess:async  () => {
-     await  queryClient.invalidateQueries({ queryKey: ['jss-practical-assessments'] });
+    onSuccess: () => {
+     void queryClient.invalidateQueries({ queryKey: ['jss-practical-assessments'] });
       toast.success('Assessment created successfully');
       setIsCreateDialogOpen(false);
       setNewAssessment({

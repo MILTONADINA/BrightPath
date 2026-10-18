@@ -141,8 +141,8 @@ export function useCreateGuardian() {
 
             return guardian;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['guardians'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian created successfully');
         },
         onError: (error: unknown) => {
@@ -175,8 +175,8 @@ export function useUpdateGuardian() {
 
             return (((res as unknown) as { data?: Guardian })?.data ?? res) as Guardian;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['guardians'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian updated successfully');
         },
         onError: (error: unknown) => {
@@ -207,8 +207,8 @@ export function useDeleteGuardian() {
                 details: { deleted: true },
             });
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['guardians'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian deleted successfully');
         },
         onError: (error: unknown) => {
@@ -242,8 +242,8 @@ export function useLinkGuardianToStudent() {
 
             return link;
         },
-        onSuccess: async () => {
-            await Promise.all([
+        onSuccess: () => {
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['guardians'] }),
               queryClient.invalidateQueries({ queryKey: ['students'] }),
             ]);
@@ -276,8 +276,8 @@ export function useUnlinkGuardianFromStudent() {
                 details: { studentId, guardianId },
             });
         },
-        onSuccess: async () => {
-            await Promise.all([
+        onSuccess: () => {
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['guardians'] }),
               queryClient.invalidateQueries({ queryKey: ['students'] }),
             ]);

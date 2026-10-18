@@ -83,8 +83,8 @@ export function useCreateHODAnnouncement() {
             });
             return result;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['department-announcements'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['department-announcements'] });
             toast.success('Announcement sent successfully');
         },
         onError: (err: Error) => {
@@ -138,8 +138,8 @@ export function useVerifyGrades() {
 
             return count;
         },
-        onSuccess: async (count) => {
-            await queryClient.invalidateQueries({ queryKey: ['department-pending-grades'] });
+        onSuccess: (count) => {
+            void queryClient.invalidateQueries({ queryKey: ['department-pending-grades'] });
             toast.success(`${count} grade(s) verified successfully`);
         },
         onError: (error: Error) => {

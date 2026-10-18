@@ -50,9 +50,9 @@ export default function NetworkInstitutions() {
         email: "",
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["owner-institutions"] });
-      await queryClient.invalidateQueries({ queryKey: ["owner-organization"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["owner-institutions"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-organization"] });
       toast({ title: "Institution created successfully" });
       setOpen(false);
       setFormData({ name: "", type: "" });

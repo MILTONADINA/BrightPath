@@ -88,8 +88,8 @@ export const useAwardHousePoints = () => {
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['house-leaderboard'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['house-leaderboard'] });
             toast.success('House points awarded successfully');
         },
         onError: (error: Error) => {

@@ -55,8 +55,8 @@ export function GradeRejectionDialog({
     try {
       await rejectAssessmentWithNotification(assessmentId, reason);
 
-      await queryClient.invalidateQueries({ queryKey: ["assessments"] });
-      await queryClient.invalidateQueries({ queryKey: ["grades"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      void queryClient.invalidateQueries({ queryKey: ["grades"] });
 
       toast({
         title: "Grades rejected",

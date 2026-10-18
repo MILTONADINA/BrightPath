@@ -70,8 +70,8 @@ export default function ComposeMessageDialog() {
         recipientType: data.recipient_type,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["messages"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["messages"] });
       toast({
         title: "Message sent",
         description: "Your message has been sent successfully",

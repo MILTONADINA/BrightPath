@@ -91,9 +91,9 @@ export function useUpgradePlan(_currentPlanId?: string | undefined) {
 
       return change;
     },
-    onSuccess: async (change) => {
-      await queryClient.invalidateQueries({ queryKey: ["tenant-plan"] });
-      await queryClient.invalidateQueries({ queryKey: ["entitlements"] });
+    onSuccess: (change) => {
+      void queryClient.invalidateQueries({ queryKey: ["tenant-plan"] });
+      void queryClient.invalidateQueries({ queryKey: ["entitlements"] });
       if (change.kind === "checkout") {
         toast.info("Complete payment to activate this plan");
       } else {

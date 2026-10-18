@@ -69,8 +69,8 @@ const ExamTimetable = () => {
         editingExam?.id
       );
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
       toast.success(editingExam ? "Exam updated successfully" : "Exam added successfully");
       handleCloseDialog();
     },
@@ -83,8 +83,8 @@ const ExamTimetable = () => {
     mutationFn: async (examId: string) => {
       await deleteExamSlotById(examId);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
       toast.success("Exam deleted successfully");
     },
     onError: (error: Error) => {

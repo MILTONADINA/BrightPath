@@ -64,8 +64,8 @@ export function useUpdateSchoolProfile() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["school-profile", profile?.school_id] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["school-profile", profile?.school_id] });
       toast.success("School profile settings saved successfully");
     },
     onError: (error: Error) => {
@@ -139,8 +139,8 @@ export function useSaveCommunicationSettings() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["communication-settings", profile?.tenant_id] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["communication-settings", profile?.tenant_id] });
       toast.success("Communication channel settings saved successfully");
     },
     onError: (error: Error) => {
@@ -187,8 +187,8 @@ export function useSaveTenantConfig() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["tenant-config", profile?.tenant_id] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["tenant-config", profile?.tenant_id] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to save settings: ${error.message}`);

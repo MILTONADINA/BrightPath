@@ -55,8 +55,8 @@ export function useSaveMpesaSettings() {
                 details: { shortcode: params.formData.shortcode }
             });
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['mpesa-settings'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['mpesa-settings'] });
             toast.success('M-Pesa configuration saved successfully');
         },
         onError: (error: Error) => {
@@ -132,8 +132,8 @@ export function useSaveBankAccountSettings() {
                 details: { bankName: data.bank_name }
              });
         },
-        onSuccess: async () => {
-             await queryClient.invalidateQueries({ queryKey: ['bank-account-settings'] });
+        onSuccess: () => {
+             void queryClient.invalidateQueries({ queryKey: ['bank-account-settings'] });
              toast.success('Bank account settings saved');
         },
         onError: (error: Error) => {
@@ -168,8 +168,8 @@ export function useSyncClassroomCourses() {
             if (!profile?.tenant_id) throw new Error('Tenant ID not found');
             await syncClassroomCourses(courses, profile.tenant_id);
         },
-        onSuccess: async () => {
-             await queryClient.invalidateQueries({ queryKey: ['classes'] });
+        onSuccess: () => {
+             void queryClient.invalidateQueries({ queryKey: ['classes'] });
         }
     });
 }

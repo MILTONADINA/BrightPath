@@ -104,8 +104,8 @@ export function useAssignTeacherCourse() {
 
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["teacher_subjects", variables.userId] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["teacher_subjects", variables.userId] });
       toast.success("Subject assigned to teacher. Update schedule in Timetable as needed.");
     },
     onError: (error: Error) => {

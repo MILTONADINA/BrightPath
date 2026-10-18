@@ -99,7 +99,7 @@ export default function HODAuditTool() {
 
       return results;
     },
-    onSuccess: async (results) => {
+    onSuccess: (results) => {
       const successCount = results.filter(r => r.success).length;
       const failCount = results.length - successCount;
 
@@ -110,8 +110,8 @@ export default function HODAuditTool() {
         toast.error(`${failCount} assignment(s) failed`);
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["orphaned-hods"] });
-      await queryClient.invalidateQueries({ queryKey: ["departments"] });
+      void queryClient.invalidateQueries({ queryKey: ["orphaned-hods"] });
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
       setAssignments({});
     },
     onError: (error: Error) => {

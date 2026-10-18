@@ -59,8 +59,8 @@ export function useCreateAssignment() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
       toast.success("Assignment created successfully");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -87,9 +87,9 @@ export function useUpdateAssignment() {
 
       return result;
     },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
-      await queryClient.invalidateQueries({ queryKey: ["assignment", data.id] });
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment", data.id] });
       toast.success("Assignment updated successfully");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -116,9 +116,9 @@ export function usePublishAssignment() {
 
       return result;
     },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
-      await queryClient.invalidateQueries({ queryKey: ["assignment", data.id] });
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment", data.id] });
       toast.success("Assignment published successfully");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -145,9 +145,9 @@ export function useCloseAssignment() {
 
       return result;
     },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
-      await queryClient.invalidateQueries({ queryKey: ["assignment", data.id] });
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment", data.id] });
       toast.success("Assignment closed");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -174,8 +174,8 @@ export function useDeleteAssignment() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
       toast.success("Assignment deleted");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },

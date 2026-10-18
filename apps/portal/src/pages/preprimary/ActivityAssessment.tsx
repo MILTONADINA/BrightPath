@@ -107,9 +107,9 @@ const ActivityAssessment: React.FC = () => {
       assessment_date: tenantToday(locale.timezone)
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['activity-assessments'] });
-      await queryClient.invalidateQueries({ queryKey: ['activity-assessment-stats'] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['activity-assessments'] });
+      void queryClient.invalidateQueries({ queryKey: ['activity-assessment-stats'] });
       toast.success('Activity assessment recorded successfully');
       setIsRecordDialogOpen(false);
       setNewAssessment({

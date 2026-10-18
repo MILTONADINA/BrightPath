@@ -39,8 +39,8 @@ export function useCreateAssessment() {
 
             return result;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: assessmentKeys.all });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: assessmentKeys.all });
             toast.success("Assessment created successfully");
         },
         onError: (error: Error) => {
@@ -74,8 +74,8 @@ export function useUpdateAssessment() {
 
             return result;
         },
-        onSuccess: async (_, variables) => {
-            await Promise.all([
+        onSuccess: (_, variables) => {
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: assessmentKeys.all }),
               queryClient.invalidateQueries({ queryKey: assessmentKeys.detail(variables.id) }),
             ]);
@@ -112,8 +112,8 @@ export function useUpdateAssessmentStatus() {
 
             return result;
         },
-        onSuccess: async (_, variables) => {
-            await Promise.all([
+        onSuccess: (_, variables) => {
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: assessmentKeys.all }),
               queryClient.invalidateQueries({ queryKey: assessmentKeys.detail(variables.id) }),
             ]);
@@ -148,8 +148,8 @@ export function useDeleteAssessment() {
 
             return result;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: assessmentKeys.all });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: assessmentKeys.all });
             toast.success("Assessment deleted");
         },
         onError: (error: Error) => {

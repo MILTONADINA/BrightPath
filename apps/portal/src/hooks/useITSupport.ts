@@ -59,9 +59,9 @@ export function useCreateITTicket() {
       });
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["it-tickets"] });
-      await queryClient.invalidateQueries({ queryKey: ["it-stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["it-tickets"] });
+      void queryClient.invalidateQueries({ queryKey: ["it-stats"] });
       toast.success("Ticket created successfully");
     },
     onError: (error: Error) => toast.error(`Failed to create ticket: ${error.message}`),
@@ -88,9 +88,9 @@ export function useUpdateITTicketStatus() {
       });
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["it-tickets"] });
-      await queryClient.invalidateQueries({ queryKey: ["it-stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["it-tickets"] });
+      void queryClient.invalidateQueries({ queryKey: ["it-stats"] });
       toast.success("Ticket status updated");
     },
     onError: (error: Error) => toast.error(`Failed to update: ${error.message}`),

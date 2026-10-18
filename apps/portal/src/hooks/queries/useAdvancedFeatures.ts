@@ -49,7 +49,7 @@ export function useCreateHouse() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "house.created", entityType: "house", entityId: result?.id, details: { name: house.name } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
     // Both house screens previously swallowed create failures, leaving the dialog as the only signal.
     onError: (error: Error) => { toast.error(error.message || 'Failed to create house'); },
   });
@@ -66,7 +66,7 @@ export function useAwardHousePoints() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "house_points.awarded", entityType: "house_points", entityId: result?.id, details: { houseId: award.house_id, points: award.points } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
     // Award failures were rejected from mutateAsync with no user-visible feedback.
     onError: (error: Error) => { toast.error(error.message || 'Failed to award house points'); },
   });
@@ -83,7 +83,7 @@ export function useCreateBehaviorIncident() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "behavior_incident.created", entityType: "behavior_incident", entityId: result?.id, details: { studentId: incident.student_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
   });
 }
 
@@ -98,7 +98,7 @@ export function useUpdateIncidentStatus() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "behavior_incident.status_updated", entityType: "behavior_incident", entityId: id, details: { status } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
   });
 }
 
@@ -113,7 +113,7 @@ export function useCreateDisciplineAction() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "discipline_action.created", entityType: "discipline_action", entityId: result?.id, details: { incidentId: action.incident_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
   });
 }
 
@@ -138,7 +138,7 @@ export function useCreateExamSession() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_session.created", entityType: "exam_session", entityId: result?.id, details: { name: input.session_name } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: examKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },
   });
 }
 
@@ -153,7 +153,7 @@ export function usePublishExamSession() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_session.published", entityType: "exam_session", entityId: id, details: { published: true } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: examKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },
   });
 }
 
@@ -168,7 +168,7 @@ export function useCreateExamTimetableEntry() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_timetable_entry.created", entityType: "exam_timetable_entry", entityId: result?.id, details: { examSessionId: entry.exam_session_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: examKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },
   });
 }
 
@@ -183,7 +183,7 @@ export function useGenerateExamSeating() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_seating.generated", entityType: "exam_seating", details: { entryId: params.exam_timetable_entry_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: examKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },
   });
 }
 
@@ -198,7 +198,7 @@ export function useAssignInvigilator() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invigilator.assigned", entityType: "invigilator_assignment", entityId: result?.id, details: { staffId: assignment.staff_id, entryId: assignment.exam_timetable_entry_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: examKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },
   });
 }
 
@@ -223,7 +223,7 @@ export function useRecordClinicVisit() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "clinic_visit.recorded", entityType: "clinic_visit", entityId: result?.id, details: { studentId: visit.student_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
   });
 }
 
@@ -238,7 +238,7 @@ export function useRecordImmunization() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "immunization.recorded", entityType: "immunization_record", entityId: result?.id, details: { studentId: immunization.student_id, vaccineName: immunization.vaccine_name } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
   });
 }
 
@@ -253,6 +253,6 @@ export function useVerifyImmunization() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "immunization.verified", entityType: "immunization_record", entityId: id, details: { verified: true } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: healthKeys.all }); },
   });
 }

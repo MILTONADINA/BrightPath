@@ -120,10 +120,10 @@ export function useScheduleTrip() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
-      await queryClient.invalidateQueries({ queryKey: ["today-trips"] });
-      await queryClient.invalidateQueries({ queryKey: ["transport-officer-stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["today-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-officer-stats"] });
       toast.success("Trip scheduled successfully");
     },
     onError: (error: Error) => {
@@ -153,9 +153,9 @@ export function useUpdateTripStatus() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
-      await queryClient.invalidateQueries({ queryKey: ["today-trips"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["today-trips"] });
       toast.success("Trip status updated");
     },
     onError: (error: Error) => {
@@ -202,8 +202,8 @@ export function useCreateFuelLog() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["fuel-logs"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["fuel-logs"] });
       toast.success("Fuel log recorded successfully");
     },
     onError: (error: Error) => {

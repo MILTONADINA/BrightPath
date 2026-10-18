@@ -34,8 +34,8 @@ export function useCreateContractOverride() {
 
   return useMutation({
     mutationFn: (input: CreateContractOverrideInput) => createContractOverride(input),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['contract-overrides'] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['contract-overrides'] });
       toast({ title: 'Override created successfully' });
     },
     onError: (error: Error) => {

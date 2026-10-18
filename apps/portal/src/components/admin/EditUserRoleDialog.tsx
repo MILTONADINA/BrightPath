@@ -77,10 +77,10 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
         organization_id: user.organization_id || undefined,
       });
     },
-    onSuccess: async () => {
+    onSuccess: () => {
       toast.success('User updated successfully');
-      await queryClient.invalidateQueries({ queryKey: ['tenant-users'] });
-      await queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['tenant-users'] });
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
       onOpenChange(false);
     },
     onError: async (error: unknown) => {

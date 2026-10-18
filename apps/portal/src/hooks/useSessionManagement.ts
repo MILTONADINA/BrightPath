@@ -129,8 +129,8 @@ export function useUpdateSessionSettings() {
         details: { settingsChanged: Object.keys(settings) },
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["session-settings"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["session-settings"] });
       toast.success("Session settings updated");
     },
     onError: (error: Error) => {
@@ -161,8 +161,8 @@ export function useRevokeSession() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
       toast.success("Session revoked");
     },
     onError: (error: Error) => {
@@ -210,8 +210,8 @@ export function useLogoutAllDevices() {
         if (!keepCurrent) await signOut();
       }
     },
-    onSuccess: async (_, { keepCurrent }) => {
-      await queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
+    onSuccess: (_, { keepCurrent }) => {
+      void queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
       toast.success(
         keepCurrent ? "All other devices logged out" : "Logged out of all devices",
       );

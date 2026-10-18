@@ -62,8 +62,8 @@ const Approvals = () => {
       if (!profile?.tenant_id) throw new Error("Not authenticated");
       return principalPortalService.approveAssessment(profile.tenant_id, assessmentId);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
       toast.success("Assessment verified successfully");
     },
     onError: (err: Error) => {
@@ -77,8 +77,8 @@ const Approvals = () => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
       return principalPortalService.approveLeaveRequest(profile.tenant_id, requestId, profile.id);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
       toast.success("Leave request approved");
     },
     onError: (err: Error) => {
@@ -92,8 +92,8 @@ const Approvals = () => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
       return principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id, reason);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
       toast.success("Leave request denied");
     },
     onError: (err: Error) => {

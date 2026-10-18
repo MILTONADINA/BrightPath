@@ -49,8 +49,8 @@ const DepartmentGrades = () => {
       }
       return verifyGradesApi(gradeIds);
     },
-    onSuccess: async (count) => {
-      await queryClient.invalidateQueries({ queryKey: ["department-pending-grades"] });
+    onSuccess: (count) => {
+      void queryClient.invalidateQueries({ queryKey: ["department-pending-grades"] });
       toast.success(`${count} grade(s) verified successfully`);
       setSelectedGrades(new Set());
     },

@@ -101,9 +101,9 @@ export function useMatchPayment() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
-      await queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
       toast.success("Payment matched to invoice successfully");
     },
     onError: (err: Error) => {
@@ -143,9 +143,9 @@ export function useAutoMatchPayments() {
       });
       return result;
     },
-    onSuccess: async (matchedCount) => {
-      await queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
-      await queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
+    onSuccess: (matchedCount) => {
+      void queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
       toast.success(`Auto-matched ${matchedCount} payment(s)`);
     },
     onError: (err: Error) => {

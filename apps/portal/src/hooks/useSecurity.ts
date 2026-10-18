@@ -73,10 +73,10 @@ export function useCheckInVisitor() {
       });
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["visitor-logs"] });
-      await queryClient.invalidateQueries({ queryKey: ["current-visitors"] });
-      await queryClient.invalidateQueries({ queryKey: ["security-stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["visitor-logs"] });
+      void queryClient.invalidateQueries({ queryKey: ["current-visitors"] });
+      void queryClient.invalidateQueries({ queryKey: ["security-stats"] });
       toast.success("Visitor checked in successfully");
     },
     onError: (error: Error) => toast.error(`Failed to check in: ${error.message}`),
@@ -102,10 +102,10 @@ export function useCheckOutVisitor() {
       });
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["visitor-logs"] });
-      await queryClient.invalidateQueries({ queryKey: ["current-visitors"] });
-      await queryClient.invalidateQueries({ queryKey: ["security-stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["visitor-logs"] });
+      void queryClient.invalidateQueries({ queryKey: ["current-visitors"] });
+      void queryClient.invalidateQueries({ queryKey: ["security-stats"] });
       toast.success("Visitor checked out");
     },
     onError: (error: Error) => toast.error(`Failed to check out: ${error.message}`),
@@ -144,9 +144,9 @@ export function useProcessGatePass() {
       });
       return result;
     },
-    onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["gate-passes"] });
-      await queryClient.invalidateQueries({ queryKey: ["security-stats"] });
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["gate-passes"] });
+      void queryClient.invalidateQueries({ queryKey: ["security-stats"] });
       toast.success(`Gate pass ${variables.status}`);
     },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),

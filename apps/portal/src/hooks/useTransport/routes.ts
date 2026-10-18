@@ -57,8 +57,8 @@ export function useCreateTransportRoute() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
       toast.success("Route created successfully");
     },
     onError: (error: Error) => {
@@ -93,9 +93,9 @@ export function useUpdateTransportRoute() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
-      await queryClient.invalidateQueries({ queryKey: ["transport-route"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-route"] });
       toast.success("Route updated successfully");
     },
     onError: (error: Error) => {
@@ -127,8 +127,8 @@ export function useDeleteTransportRoute() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
       toast.success("Route deleted successfully");
     },
     onError: (error: Error) => {

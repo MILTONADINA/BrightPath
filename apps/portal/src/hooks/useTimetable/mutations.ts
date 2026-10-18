@@ -57,8 +57,8 @@ export function useCreateTimetableSlot() {
 
       return result;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["timetable_entries"] }),
         queryClient.invalidateQueries({ queryKey: ["class_timetable"] }),
         queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] }),
@@ -127,8 +127,8 @@ export function useUpdateTimetableSlot() {
 
       return result;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["timetable_entries"] }),
         queryClient.invalidateQueries({ queryKey: ["class_timetable"] }),
         queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] }),
@@ -153,8 +153,8 @@ export function useDeleteTimetableSlot() {
       }
       return timetableApi.deleteTimetableEntry(id);
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["timetable_entries"] }),
         queryClient.invalidateQueries({ queryKey: ["class_timetable"] }),
         queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] }),
@@ -217,8 +217,8 @@ export function useBulkCreateTimetableSlots() {
 
       return results;
     },
-    onSuccess: async (data) => {
-      await Promise.all([
+    onSuccess: (data) => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["timetable_entries"] }),
         queryClient.invalidateQueries({ queryKey: ["class_timetable"] }),
         queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] }),

@@ -70,8 +70,8 @@ export function useMarkNotificationAsRead() {
     mutationFn: async (notificationId: string) => {
       return notificationsApi.markAsRead(notificationId);
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["notifications"] }),
         queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
@@ -93,8 +93,8 @@ export function useMarkAllNotificationsAsRead() {
       if (!profile?.id) throw new Error("Not authenticated");
       return notificationsApi.markAllAsRead(profile.id);
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["notifications"] }),
         queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
@@ -116,8 +116,8 @@ export function useDeleteNotification() {
     mutationFn: async (notificationId: string) => {
       return notificationsApi.deleteNotification(notificationId);
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["notifications"] }),
         queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],

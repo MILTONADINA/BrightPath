@@ -70,7 +70,7 @@ export default function AuthCallback() {
             title: "Welcome!",
             description: "Let's set up your school account",
           });
-          await navigate("/school-admin/signup", { replace: true });
+          void navigate("/school-admin/signup", { replace: true });
           return;
         }
 
@@ -81,7 +81,7 @@ export default function AuthCallback() {
             title: "Welcome!",
             description: "Let's finish setting up your school",
           });
-          await navigate("/school-admin/signup", { replace: true });
+          void navigate("/school-admin/signup", { replace: true });
           return;
         }
 
@@ -96,7 +96,7 @@ export default function AuthCallback() {
             description: "Your account is being set up. Please contact your administrator.",
             variant: "destructive",
           });
-          await navigate("/setup-required", { replace: true });
+          void navigate("/setup-required", { replace: true });
           return;
         }
 
@@ -109,27 +109,27 @@ export default function AuthCallback() {
         // Role-based navigation
         switch (primaryRole) {
           case "platform_admin":
-            await navigate("/platform-admin/dashboard", { replace: true });
+            void navigate("/platform-admin/dashboard", { replace: true });
             break;
           case "owner":
           case "school_admin":
           case "admin":
-            await navigate("/dashboard", { replace: true });
+            void navigate("/dashboard", { replace: true });
             break;
           case "principal":
-            await navigate("/principal/dashboard", { replace: true });
+            void navigate("/principal/dashboard", { replace: true });
             break;
           case "teacher":
-            await navigate("/teacher/home", { replace: true });
+            void navigate("/teacher/home", { replace: true });
             break;
           case "student":
-            await navigate("/student/home", { replace: true });
+            void navigate("/student/home", { replace: true });
             break;
           case "parent":
-            await navigate("/parent/home", { replace: true });
+            void navigate("/parent/home", { replace: true });
             break;
           default:
-            await navigate("/dashboard", { replace: true });
+            void navigate("/dashboard", { replace: true });
         }
       } catch (error) {
         prodConsole.error("[AuthCallback] OAuth callback error:", error);

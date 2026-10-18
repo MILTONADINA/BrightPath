@@ -54,8 +54,8 @@ export function SMSIntegrationCard() {
       };
       return upsertSmsSettings(payload);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["sms-settings"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["sms-settings"] });
       toast.success("SMS settings saved successfully");
     },
     onError: (error: Error) => {

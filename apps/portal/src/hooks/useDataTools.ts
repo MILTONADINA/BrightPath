@@ -63,7 +63,7 @@ export function useStaffImport() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "staff.bulk_imported", entityType: "staff_import", details: { total: data.length, success: result.success, failed: result.failed } });
       return result;
     },
-    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["import-history"] }), queryClient.invalidateQueries({ queryKey: ["staff"] })]),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["import-history"] }); void queryClient.invalidateQueries({ queryKey: ["staff"] }); },
   });
 }
 
@@ -105,6 +105,6 @@ export function useStudentsImport() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "students.bulk_imported", entityType: "student_import", details: { total: data.length, success: result.success, failed: result.failed } });
       return result;
     },
-    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["import-history"] }), queryClient.invalidateQueries({ queryKey: ["students"] })]),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["import-history"] }); void queryClient.invalidateQueries({ queryKey: ["students"] }); },
   });
 }

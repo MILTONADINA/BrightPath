@@ -125,8 +125,8 @@ export function useUploadCourseMaterial() {
 
       return data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["course_materials"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["course_materials"] });
       toast.success("Course material uploaded successfully");
     },
     onError: (error: Error) => {
@@ -155,8 +155,8 @@ export function usePublishCourseMaterial() {
     mutationFn: async ({ id, isPublished }: { id: string; isPublished: boolean }) => {
       return lmsApi.updateCourseMaterialPublishStatus(id, isPublished);
     },
-    onSuccess: async (_, { isPublished }) => {
-      await queryClient.invalidateQueries({ queryKey: ["course_materials"] });
+    onSuccess: (_, { isPublished }) => {
+      void queryClient.invalidateQueries({ queryKey: ["course_materials"] });
       toast.success(isPublished ? "Material published" : "Material unpublished");
     },
     onError: (error: Error) => {
@@ -172,8 +172,8 @@ export function useDeleteCourseMaterial() {
     mutationFn: async ({ id }: { id: string; filePath: string }) => {
       return lmsApi.deleteCourseMaterialWithStorage(id);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["course_materials"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["course_materials"] });
       toast.success("Material deleted successfully");
     },
     onError: (error: Error) => {
@@ -197,8 +197,8 @@ export function useDownloadCourseMaterial() {
       link.click();
       document.body.removeChild(link);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["course_materials"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["course_materials"] });
     },
     onError: (error: Error) => {
       toast.error(`Download failed: ${error.message}`);

@@ -90,8 +90,8 @@ export function useCreateMaintenanceRequest() {
 
       return result;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["maintenance-requests"] }),
         queryClient.invalidateQueries({ queryKey: ["maintenance-stats"] }),
       ]);
@@ -126,8 +126,8 @@ export function useUpdateMaintenanceRequestStatus() {
 
       return result;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["maintenance-requests"] }),
         queryClient.invalidateQueries({ queryKey: ["maintenance-stats"] }),
       ]);
@@ -162,8 +162,8 @@ export function useUpdateMaintenanceRequest() {
 
       return result;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["maintenance-requests"] }),
         queryClient.invalidateQueries({ queryKey: ["maintenance-request"] }),
       ]);
@@ -227,8 +227,8 @@ export function useCreateFacility() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["facilities"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["facilities"] });
       toast.success("Facility created successfully");
     },
     onError: (error: Error) => {
@@ -260,8 +260,8 @@ export function useUpdateFacility() {
 
       return result;
     },
-    onSuccess: async () => {
-      await Promise.all([
+    onSuccess: () => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["facilities"] }),
         queryClient.invalidateQueries({ queryKey: ["facility"] }),
       ]);

@@ -90,11 +90,11 @@ export function useUserConsents() {
         accepted,
       });
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: (_data, variables) => {
       toast.success(
         variables.accepted ? "Consent recorded" : "Consent withdrawn"
       );
-      await queryClient.invalidateQueries({ queryKey: ["user-consents", user?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["user-consents", user?.id] });
     },
     onError: (error: Error) => {
       toast.error(`Could not update consent: ${error.message}`);

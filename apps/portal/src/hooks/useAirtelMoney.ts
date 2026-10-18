@@ -27,9 +27,9 @@ export function useInitiateAirtelPayment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "airtel_payment.initiated", entityType: "payment", details: { invoiceId, amount, phoneNumber: phoneNumber.slice(-4) } });
       return result;
     },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["payments"] });
-      await queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
       if (data?.success) {
         toast.success("Airtel Money payment request sent! Please check your phone.");
       } else {

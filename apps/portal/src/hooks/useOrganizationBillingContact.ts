@@ -43,7 +43,7 @@ export function useOrganizationBillingContact(organizationId?: string) {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "billing_contact.upserted", entityType: "billing_contact", entityId: orgId, details: { email: contactData.billing_email } });
       return result;
     },
-    onSuccess: async () => { toast.success("Billing contact updated"); await queryClient.invalidateQueries({ queryKey: ["org-billing-contact"] }); },
+    onSuccess: () => { toast.success("Billing contact updated"); void queryClient.invalidateQueries({ queryKey: ["org-billing-contact"] }); },
     onError: (error: Error) => { toast.error(`Failed to update contact: ${error.message}`); },
   });
 

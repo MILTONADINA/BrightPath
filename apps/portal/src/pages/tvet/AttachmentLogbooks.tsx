@@ -71,8 +71,8 @@ export default function AttachmentLogbooks() {
       const { data } = await backendApi.post("/tvet/logbook-entries", entry);
       return data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["logbook-entries", attachmentId] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["logbook-entries", attachmentId] });
       toast.success("Logbook entry created");
       setIsCreateDialogOpen(false);
       resetForm();

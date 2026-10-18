@@ -33,8 +33,8 @@ export const useCreateAsset = () => {
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['assets'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['assets'] });
             toast.success('Asset created successfully');
         },
         onError: (error: Error) => {
@@ -66,8 +66,8 @@ export const useUpdateAsset = () => {
 
             return response.data;
         },
-        onSuccess: async (result) => {
-            await Promise.all([
+        onSuccess: (result) => {
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['assets'] }),
               queryClient.invalidateQueries({ queryKey: ['asset', result.id] }),
             ]);
@@ -102,8 +102,8 @@ export const useDeleteAsset = () => {
 
             return { id };
         },
-        onSuccess: async (result) => {
-            await Promise.all([
+        onSuccess: (result) => {
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['assets'] }),
               queryClient.invalidateQueries({ queryKey: ['asset', result.id] }),
             ]);

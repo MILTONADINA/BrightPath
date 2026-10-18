@@ -86,8 +86,8 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
         program_id: values.program_id,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["courses"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course created successfully");
       form.reset();
       onOpenChange(false);

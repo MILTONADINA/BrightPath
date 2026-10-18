@@ -35,7 +35,7 @@ export function useSecurityEvents(filters?: {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "security_event.created", entityType: "security_event", entityId: result?.id, details: { event_type: event.event_type } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["security-events"] }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["security-events"] }); },
   });
 
   const resolveEvent = useMutation({
@@ -46,7 +46,7 @@ export function useSecurityEvents(filters?: {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "security_event.resolved", entityType: "security_event", entityId: id, details: { resolved: true } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["security-events"] }); toast({ title: "Event Resolved", description: "Security event has been marked as resolved" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["security-events"] }); toast({ title: "Event Resolved", description: "Security event has been marked as resolved" }); },
     onError: (error: Error) => { toast({ title: "Error resolving event", description: error.message, variant: "destructive" }); },
   });
 

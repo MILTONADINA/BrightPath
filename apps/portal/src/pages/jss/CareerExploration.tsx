@@ -88,8 +88,8 @@ const CareerExploration: React.FC = () => {
       is_completed: false,
       created_by: profile?.id
     }),
-    onSuccess:async  () => {
-     await  queryClient.invalidateQueries({ queryKey: ['career-activities'] });
+    onSuccess: () => {
+     void queryClient.invalidateQueries({ queryKey: ['career-activities'] });
       toast.success('Activity created successfully');
       setIsCreateDialogOpen(false);
       setNewActivity({

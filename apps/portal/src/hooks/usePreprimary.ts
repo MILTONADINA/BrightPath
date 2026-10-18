@@ -94,9 +94,9 @@ export function useRecordMilestoneProgress() {
                 details: { status: params.status, studentId: params.studentId }
             });
         },
-        onSuccess: async () => {
+        onSuccess: () => {
             toast.success('Milestone progress recorded!');
-            await queryClient.invalidateQueries({ queryKey: ['ecd-child-progress'] });
+            void queryClient.invalidateQueries({ queryKey: ['ecd-child-progress'] });
         },
         onError: () => {
             toast.error('Failed to record progress');

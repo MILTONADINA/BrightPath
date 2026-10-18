@@ -28,7 +28,7 @@ export const useCreateExamPeriod = () => {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_period.created", entityType: "exam_period", entityId: result?.id, details: { name: period.name } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['exam-periods'] }); toast.success('Exam period created'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exam-periods'] }); toast.success('Exam period created'); },
   });
 };
 
@@ -49,7 +49,7 @@ export const useRegisterForExam = () => {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam.registered", entityType: "exam_registration", entityId: result?.id, details: { studentId: registration.student_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['exam-registrations'] }); toast.success('Registered for exam'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exam-registrations'] }); toast.success('Registered for exam'); },
   });
 };
 
@@ -70,7 +70,7 @@ export const useCreateExamTimetableEntry = () => {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_timetable.created", entityType: "exam_timetable", entityId: result?.id, details: { courseId: entry.course_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['tertiary-exam-timetable'] }); toast.success('Exam scheduled'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['tertiary-exam-timetable'] }); toast.success('Exam scheduled'); },
   });
 };
 
@@ -91,7 +91,7 @@ export const useCreateExamVenue = () => {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_venue.created", entityType: "exam_venue", entityId: result?.id, details: { name: venue.venue_name } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['exam-venues'] }); toast.success('Exam venue created'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exam-venues'] }); toast.success('Exam venue created'); },
   });
 };
 
@@ -112,6 +112,6 @@ export const useAssignInvigilator = () => {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invigilator.assigned", entityType: "exam_invigilator", entityId: result?.id, details: { staffId: assignment.staff_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['exam-invigilators'] }); toast.success('Invigilator assigned'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exam-invigilators'] }); toast.success('Invigilator assigned'); },
   });
 };

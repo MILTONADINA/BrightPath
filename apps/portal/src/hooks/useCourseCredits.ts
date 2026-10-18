@@ -57,7 +57,7 @@ export function useEnrollInCourse() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "course.enrolled", entityType: "course_enrollment", entityId: result?.id, details: { studentId: enrollment.student_id, courseOfferingId: enrollment.course_offering_id } });
       return result;
     },
-    onSuccess: async (_, variables) => { await queryClient.invalidateQueries({ queryKey: ["course-enrollments", variables.student_id] }); toast.success("Course enrollment successful"); },
+    onSuccess: (_, variables) => { void queryClient.invalidateQueries({ queryKey: ["course-enrollments", variables.student_id] }); toast.success("Course enrollment successful"); },
     onError: (error: Error) => { toast.error(`Enrollment failed: ${error.message}`); },
   });
 }
@@ -74,7 +74,7 @@ export function useUpdateEnrollmentGrade() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "course_enrollment.graded", entityType: "course_enrollment", entityId: enrollmentId, details: { letterGrade, status } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["course-enrollments"] }); await queryClient.invalidateQueries({ queryKey: ["gpa-records"] }); toast.success("Grade updated"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["course-enrollments"] }); void queryClient.invalidateQueries({ queryKey: ["gpa-records"] }); toast.success("Grade updated"); },
     onError: (error: Error) => { toast.error(`Failed to update grade: ${error.message}`); },
   });
 }
@@ -101,7 +101,7 @@ export function useCalculateGPA() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "gpa.calculated", entityType: "gpa_record", details: { studentId, gpaType } });
       return result;
     },
-    onSuccess: async (_, variables) => { await queryClient.invalidateQueries({ queryKey: ["gpa-records", variables.studentId] }); toast.success("GPA calculated"); },
+    onSuccess: (_, variables) => { void queryClient.invalidateQueries({ queryKey: ["gpa-records", variables.studentId] }); toast.success("GPA calculated"); },
     onError: (error: Error) => { toast.error(`GPA calculation failed: ${error.message}`); },
   });
 }
@@ -128,7 +128,7 @@ export function useRequestTranscript() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "transcript.requested", entityType: "transcript_request", entityId: result?.id, details: { studentId: request.student_id, type: request.transcript_type } });
       return result;
     },
-    onSuccess: async (_, variables) => { await queryClient.invalidateQueries({ queryKey: ["transcript-requests", variables.student_id] }); toast.success("Transcript request submitted"); },
+    onSuccess: (_, variables) => { void queryClient.invalidateQueries({ queryKey: ["transcript-requests", variables.student_id] }); toast.success("Transcript request submitted"); },
     onError: (error: Error) => { toast.error(`Request failed: ${error.message}`); },
   });
 }
@@ -145,7 +145,7 @@ export function useUpdateTranscriptStatus() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "transcript_request.updated", entityType: "transcript_request", entityId: requestId, details: { status, feePaid } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["transcript-requests"] }); toast.success("Request updated"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["transcript-requests"] }); toast.success("Request updated"); },
     onError: (error: Error) => { toast.error(`Update failed: ${error.message}`); },
   });
 }

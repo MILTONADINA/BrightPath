@@ -27,7 +27,7 @@ export function useCreateClinicVisit() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "clinic_visit.created", entityType: "clinic_visit", entityId: result?.id, details: { studentId: visit.student_id } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['clinic-visits'] }); toast.success('Visit logged successfully'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['clinic-visits'] }); toast.success('Visit logged successfully'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to log visit'); },
   });
 }

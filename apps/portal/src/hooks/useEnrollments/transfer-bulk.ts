@@ -53,10 +53,10 @@ export function useTransferStudent() {
 
       return newEnrollment;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      await queryClient.invalidateQueries({ queryKey: ["students"] });
-      await queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["students"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
       toast.success("Student transferred successfully");
     },
     onError: (error) => {
@@ -106,10 +106,10 @@ export function useWithdrawEnrollment() {
         prodConsole.error("Failed to log audit event:", err);
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      await queryClient.invalidateQueries({ queryKey: ["students"] });
-      await queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["students"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
       toast.success("Student withdrawn from class");
     },
     onError: (error) => {
@@ -176,10 +176,10 @@ export function useBulkEnroll() {
 
       return data;
     },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      await queryClient.invalidateQueries({ queryKey: ["students"] });
-      await queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["students"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
       toast.success(`${data?.length || 0} students enrolled successfully`);
     },
     onError: (error) => {

@@ -85,10 +85,10 @@ export function useCreateEnrollment() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      await queryClient.invalidateQueries({ queryKey: ["students"] });
-      await queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["students"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
       toast.success("Student enrolled successfully");
     },
     onError: (error: Error) => {
@@ -147,10 +147,10 @@ export function useUpdateEnrollment() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      await queryClient.invalidateQueries({ queryKey: ["students"] });
-      await queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["students"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
       toast.success("Enrollment updated successfully");
     },
     onError: (error) => {
@@ -197,10 +197,10 @@ export function useDeleteEnrollment() {
         prodConsole.error("Failed to log audit event:", err);
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      await queryClient.invalidateQueries({ queryKey: ["students"] });
-      await queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["students"] });
+      void queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
       toast.success("Enrollment deleted successfully");
     },
     onError: (error) => {

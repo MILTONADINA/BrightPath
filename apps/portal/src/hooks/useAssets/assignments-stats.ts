@@ -45,8 +45,8 @@ export const useAssignAsset = () => {
 
             return response.data;
         },
-        onSuccess: async (result) => {
-            await Promise.all([
+        onSuccess: (result) => {
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['assets'] }),
               queryClient.invalidateQueries({ queryKey: ['asset', result.id] }),
             ]);
@@ -81,8 +81,8 @@ export const useUnassignAsset = () => {
 
             return response.data;
         },
-        onSuccess: async (result) => {
-            await Promise.all([
+        onSuccess: (result) => {
+            void Promise.all([
               queryClient.invalidateQueries({ queryKey: ['assets'] }),
               queryClient.invalidateQueries({ queryKey: ['asset', result.id] }),
             ]);
@@ -120,8 +120,8 @@ export const useTransferAssets = () => {
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['assets'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['assets'] });
             toast.success('Assets transferred successfully');
         },
         onError: (error: Error) => {

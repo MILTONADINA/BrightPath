@@ -79,11 +79,11 @@ export function NotificationChannels() {
         }),
       ]);
     },
-    onSuccess: async () => {
+    onSuccess: () => {
       setSmsApiKey('');
       setWhatsappApiKey('');
-      await queryClient.invalidateQueries({ queryKey: ['sms-settings'] });
-      await queryClient.invalidateQueries({ queryKey: ['whatsapp-settings'] });
+      void queryClient.invalidateQueries({ queryKey: ['sms-settings'] });
+      void queryClient.invalidateQueries({ queryKey: ['whatsapp-settings'] });
       toast({
         title: 'Settings saved',
         description: 'SMS and WhatsApp channel settings have been updated',

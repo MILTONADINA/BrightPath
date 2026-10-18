@@ -46,7 +46,7 @@ export function useCreateGradeLevel() {
       });
       return data;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['grade-levels'] }); toast.success('Grade level created'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['grade-levels'] }); toast.success('Grade level created'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create'); },
   });
 }
@@ -72,7 +72,7 @@ export function useUpdateGradeLevel() {
       });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['grade-levels'] }); toast.success('Grade level updated'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['grade-levels'] }); toast.success('Grade level updated'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update'); },
   });
 }
@@ -97,7 +97,7 @@ export function useDeleteGradeLevel() {
         details: { deleted: true }
       });
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['grade-levels'] }); toast.success('Grade level deleted'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['grade-levels'] }); toast.success('Grade level deleted'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to delete'); },
   });
 }

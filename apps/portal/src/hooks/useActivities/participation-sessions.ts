@@ -46,9 +46,9 @@ export const useEnrollStudent = () => {
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
-            await queryClient.invalidateQueries({ queryKey: ['activity-participation'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
+            void queryClient.invalidateQueries({ queryKey: ['activity-participation'] });
             toast.success('Student enrolled successfully');
         },
         onError: (error: Error) => {
@@ -80,9 +80,9 @@ export const useUnenrollStudent = () => {
 
             return { participationId };
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
-            await queryClient.invalidateQueries({ queryKey: ['activity-participation'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
+            void queryClient.invalidateQueries({ queryKey: ['activity-participation'] });
             toast.success('Student unenrolled successfully');
         },
         onError: (error: Error) => {
@@ -149,8 +149,8 @@ export const useCreateSession = () => {
 
             return response.data;
         },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['activity-sessions'] });
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['activity-sessions'] });
             toast.success('Session created successfully');
         },
         onError: (error: Error) => {

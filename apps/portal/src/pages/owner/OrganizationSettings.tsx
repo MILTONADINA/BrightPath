@@ -97,8 +97,8 @@ const OrganizationSettings = () => {
       };
       return updateOwnerOrganization(organization.id, payload);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["owner-organization-profile"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["owner-organization-profile"] });
       toast.success("Organization settings saved");
     },
     onError: (error: Error) => {

@@ -50,8 +50,8 @@ export function useWebhooks() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["webhooks"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["webhooks"] });
       toast({
         title: "Webhook Created",
         description: "Webhook endpoint has been configured",
@@ -87,8 +87,8 @@ export function useWebhooks() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["webhooks"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["webhooks"] });
       toast({
         title: "Webhook Updated",
         description: "Webhook configuration has been updated",
@@ -124,8 +124,8 @@ export function useWebhooks() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["webhooks"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["webhooks"] });
       toast({
         title: "Webhook Deleted",
         description: "Webhook endpoint has been removed",

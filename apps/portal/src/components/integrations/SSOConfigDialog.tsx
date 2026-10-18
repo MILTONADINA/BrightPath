@@ -105,8 +105,8 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
         is_enabled: oauthFormData.is_enabled,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["sso-settings"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["sso-settings"] });
       toast.success("OAuth SSO settings saved successfully");
       onOpenChange(false);
     },
@@ -133,8 +133,8 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
         is_enabled: samlFormData.is_enabled,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["sso-settings"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["sso-settings"] });
       toast.success("SAML SSO settings saved successfully");
       onOpenChange(false);
     },

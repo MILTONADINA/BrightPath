@@ -45,8 +45,8 @@ export const useCreateStudent = () => {
       if (!created) throw new Error('Failed to create student');
       return created;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['students'] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['students'] });
     },
   });
 };
@@ -60,8 +60,8 @@ export const useUpdateStudent = () => {
       if (!updated) throw new Error('Failed to update student');
       return updated;
     },
-    onSuccess: async (_data, variables) => {
-      await Promise.all([
+    onSuccess: (_data, variables) => {
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ['students'] }),
         queryClient.invalidateQueries({ queryKey: ['students', variables.id] }),
       ]);
@@ -76,8 +76,8 @@ export const useDeleteStudent = () => {
       const { error } = await api.students.delete(id);
       if (error) throw error;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['students'] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['students'] });
     },
   });
 };

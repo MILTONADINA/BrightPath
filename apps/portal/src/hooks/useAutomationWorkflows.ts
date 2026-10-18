@@ -55,8 +55,8 @@ export function useAutomationWorkflows() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
       toast({ title: "Workflow Created", description: "Automation workflow has been set up" });
     },
     onError: (error: Error) => {
@@ -83,8 +83,8 @@ export function useAutomationWorkflows() {
 
       return result;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
       toast({ title: "Workflow Updated", description: "Automation workflow has been updated" });
     },
     onError: (error: Error) => {
@@ -111,8 +111,8 @@ export function useAutomationWorkflows() {
 
       return result;
     },
-    onSuccess: async (_, { enabled }) => {
-      await queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
+    onSuccess: (_, { enabled }) => {
+      void queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
       toast({ title: enabled ? "Workflow Activated" : "Workflow Deactivated", description: `Workflow has been ${enabled ? "enabled" : "disabled"}` });
     },
     onError: (error: Error) => {
@@ -137,8 +137,8 @@ export function useAutomationWorkflows() {
         details: { deleted: true },
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
       toast({ title: "Workflow Deleted", description: "Automation workflow has been removed" });
     },
     onError: (error: Error) => {

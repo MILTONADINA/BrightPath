@@ -55,7 +55,7 @@ export function useRecordClinicVisit() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "clinic_visit.recorded", entityType: "clinic_visit", entityId: result?.id, details: { studentId: visit.student_id } });
       return result;
     },
-    onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ['clinic-visits'] }), queryClient.invalidateQueries({ queryKey: ['clinic-history'] })]); toast.success('Visit recorded'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['clinic-visits'] }), queryClient.invalidateQueries({ queryKey: ['clinic-history'] })]); toast.success('Visit recorded'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to record visit'); },
   });
 }
@@ -72,7 +72,7 @@ export function useUpdateClinicVisit() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "clinic_visit.updated", entityType: "clinic_visit", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['clinic-visits'] }); toast.success('Visit updated'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['clinic-visits'] }); toast.success('Visit updated'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update'); },
   });
 }
@@ -89,7 +89,7 @@ export function useRecordImmunization() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "immunization.recorded", entityType: "immunization_record", entityId: result?.id, details: { studentId: record.student_id, vaccine: record.vaccine_name } });
       return result;
     },
-    onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ['immunizations'] }), queryClient.invalidateQueries({ queryKey: ['health-profile'] })]); toast.success('Immunization recorded'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['immunizations'] }), queryClient.invalidateQueries({ queryKey: ['health-profile'] })]); toast.success('Immunization recorded'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to record'); },
   });
 }
@@ -106,7 +106,7 @@ export function useVerifyImmunization() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "immunization.verified", entityType: "immunization_record", entityId: recordId, details: { verified: true } });
       return result;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['immunizations'] }); toast.success('Immunization verified'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['immunizations'] }); toast.success('Immunization verified'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to verify'); },
   });
 }

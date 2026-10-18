@@ -3911,6 +3911,7 @@
 "backend/src/grades/grades-create-letter.helper.ts",
 "backend/src/grades/grades-crud.service.ts",
 "backend/src/grades/grades-current-student.helper.ts",
+"backend/src/grades/grades-detailed-api.decorator.ts",
 "backend/src/grades/grades-detailed-query.helper.ts",
 "backend/src/grades/grades-enrollments-mapping.helper.ts",
 "backend/src/grades/grades-enrollments.controller.ts",

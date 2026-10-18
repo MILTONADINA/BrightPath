@@ -42,6 +42,11 @@ const intentScopeMigration = await readFile(
   'utf8',
 );
 
+const legacyFineLoanLinkMigration = await readFile(
+  join(here, '..', '20261019140000_library_legacy_fine_loan_link.sql'),
+  'utf8',
+);
+
 const ids = {
   tenantKes: '20000000-0000-4000-8000-000000000001',
   tenantUgx: '20000000-0000-4000-8000-000000000002',
@@ -824,6 +829,56 @@ test('R23 follow-up: an intent id belongs to one school, so a second school neve
       WHERE indexname IN ('library_reservations_tenant_intent_key', 'library_loans_return_intent_key', 'library_fine_appeals_decision_intent_key')`);
     assert.equal(indexes.length, 3);
     for (const { indexname, indexdef } of indexes) assert.match(indexdef, /\(tenant_id, organization_id, \w*intent_id\)/, indexname);
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 follow-up: a legacy fine on an open borrowing names the loan, a returned borrowing keeps the explicit legacy link, and the repair re-applies', async () => {
+  const db = await baseSchema();
+  try {
+    await seedLegacy(db);
+    await db.exec(`
+      INSERT INTO public.library_borrowings
+        (id, tenant_id, book_id, borrower_type, borrower_id, borrowed_date, due_date, returned_date, issued_by)
+      VALUES ('${uuid(41)}', '${ids.tenantKes}', '${ids.bookKes}', 'student', '${ids.student}', '2026-02-01', '2026-02-15', '2026-02-20', '${ids.user}');
+      INSERT INTO public.library_fines (id, tenant_id, borrowing_id, student_id, amount, status)
+      VALUES ('${uuid(42)}', '${ids.tenantKes}', '${uuid(41)}', '${ids.student}', 2.00, 'pending');`);
+    await db.exec(migration);
+    await db.exec(freezeMigration);
+    await db.exec(hardeningMigration);
+    const linked = () => rows(db, `
+      SELECT o.legacy_fine_id::text AS fine, o.source_id::text AS source_id,
+             o.loan_id::text AS loan_id, l.id::text AS found_loan_id
+      FROM public.library_fine_obligations o
+      LEFT JOIN public.library_loans l ON l.tenant_id = o.tenant_id AND l.id = o.source_id
+      ORDER BY o.legacy_fine_id`);
+    // Before the repair the open-borrowing fine points at no loan.
+    const before = (await linked()).find((r) => r.fine === uuid(11));
+    assert.equal(before.found_loan_id, null);
+
+    await db.exec(legacyFineLoanLinkMigration);
+    await db.exec(legacyFineLoanLinkMigration); // re-runnable
+    const after = await linked();
+    const loanOf = async (borrowing) => (await rows(db,
+      `SELECT id::text FROM public.library_loans WHERE legacy_borrowing_id = '${borrowing}'`))[0].id;
+    const open = after.find((r) => r.fine === uuid(11));
+    assert.equal(open.source_id, await loanOf(uuid(1)));
+    assert.equal(open.loan_id, open.source_id);
+    assert.equal(open.found_loan_id, open.source_id);
+    const ugx = after.find((r) => r.fine === uuid(12));
+    assert.equal(ugx.source_id, await loanOf(uuid(3)));
+    assert.equal(ugx.loan_id, ugx.source_id);
+    // A returned borrowing never became a loan: the legacy link stays explicit.
+    const returned = after.find((r) => r.fine === uuid(42));
+    assert.equal(returned.source_id, uuid(41));
+    assert.equal(returned.loan_id, null);
+    assert.equal(returned.found_loan_id, null);
+    // The frozen financial facts did not move.
+    assert.deepEqual(
+      await rows(db, `SELECT amount_minor FROM public.library_fine_obligations WHERE legacy_fine_id = '${uuid(11)}'`),
+      [{ amount_minor: 1250 }],
+    );
   } finally {
     await db.close();
   }

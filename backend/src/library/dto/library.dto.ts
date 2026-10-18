@@ -765,7 +765,10 @@ export class DecideLibraryFineAppealDto extends LibraryIntentDto {
 }
 
 abstract class LibraryCursorQueryDto {
-  @ApiPropertyOptional({ description: 'Opaque continuation cursor' })
+  @ApiPropertyOptional({
+    description: 'Opaque continuation cursor',
+    maxLength: 2048,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2048)

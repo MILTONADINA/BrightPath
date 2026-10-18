@@ -15,6 +15,10 @@ import { LibraryCirculationService } from './library-circulation.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { LIBRARY_SYSTEM_ACTOR_ID } from './library.helper';
 import * as kernel from '../common/graph-library-policy-helper';
+// The barrel re-exports with read-only bindings, so a spy goes on the concern
+// module that owns the decision; every consumer still reads through the barrel.
+import * as lendingKernel from '../common/graph-library-policy-lending-helper';
+import * as lossKernel from '../common/graph-library-policy-loss-helper';
 import {
   FAKE_HOOKS,
   FAKE_STATS,
@@ -449,17 +453,19 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
     it('rejects a student withdrawn after the pre-transaction check and writes no hold', async () => {
       const title = await newTitle();
       const copy = await newCopy(title.id, 'W-001');
-      const original = kernel.planReservationTerms;
+      const original = lendingKernel.planReservationTerms;
       // planReservationTerms runs after the borrower pre-check and before the
       // reservation transaction: the withdrawal commits in exactly that gap.
-      jest.spyOn(kernel, 'planReservationTerms').mockImplementation((input) => {
-        const student: StudentRow | undefined = rows('students').find(
-          (r) => r.id === LEARNER,
-        );
-        if (!student) throw new Error('learner row missing');
-        student.deleted_at = new Date(START.getTime());
-        return original(input);
-      });
+      jest
+        .spyOn(lendingKernel, 'planReservationTerms')
+        .mockImplementation((input) => {
+          const student: StudentRow | undefined = rows('students').find(
+            (r) => r.id === LEARNER,
+          );
+          if (!student) throw new Error('learner row missing');
+          student.deleted_at = new Date(START.getTime());
+          return original(input);
+        });
 
       await expect(hold(learner, 'COPY', copy.id)).rejects.toBeInstanceOf(
         NotFoundException,
@@ -744,7 +750,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
     it('refuses a loss the kernel does not accept as a human act, and records nothing', async () => {
       const title = await newTitle();
       const copy = await newCopy(title.id, 'C-001');
-      jest.spyOn(kernel, 'planLossRecord').mockReturnValueOnce({
+      jest.spyOn(lossKernel, 'planLossRecord').mockReturnValueOnce({
         ok: false,
         reason: 'AUTOMATIC_LOSS_FORBIDDEN',
       });
@@ -768,7 +774,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       const title = await newTitle();
       const copy = await newCopy(title.id, 'C-001');
       const reservation = await hold(learner, 'COPY', copy.id);
-      jest.spyOn(kernel, 'planReservationRelease').mockReturnValueOnce({
+      jest.spyOn(lendingKernel, 'planReservationRelease').mockReturnValueOnce({
         apply: false,
         createsLoan: false,
         physicalHandover: false,

@@ -27614,6 +27614,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "maxLength": 100,
               "type": "string"
             }
           },
@@ -27634,6 +27635,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "maxLength": 200,
               "type": "string"
             }
           }
@@ -28378,6 +28380,7 @@
             "in": "query",
             "description": "Opaque continuation cursor",
             "schema": {
+              "maxLength": 2048,
               "type": "string"
             }
           },
@@ -30144,6 +30147,7 @@
             "in": "query",
             "description": "Opaque continuation cursor",
             "schema": {
+              "maxLength": 2048,
               "type": "string"
             }
           },
@@ -31214,6 +31218,7 @@
             "in": "query",
             "description": "Filter by resource type",
             "schema": {
+              "maxLength": 60,
               "type": "string"
             }
           }
@@ -82205,15 +82210,18 @@
         "properties": {
           "title": {
             "type": "string",
-            "description": "Resource title"
+            "description": "Resource title",
+            "maxLength": 200
           },
           "resource_type": {
             "type": "string",
-            "description": "Resource type (e.g. course_material, assessment)"
+            "description": "Resource type (e.g. course_material, assessment)",
+            "maxLength": 60
           },
           "description": {
             "type": "string",
-            "description": "Free-text description"
+            "description": "Free-text description",
+            "maxLength": 2000
           },
           "content": {
             "type": "object",

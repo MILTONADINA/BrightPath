@@ -63,6 +63,39 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
     expect(seen.length).toBeGreaterThanOrEqual(8);
   });
 
+  it('publishes the string length every library query and body validator enforces', () => {
+    const bounds: Record<string, number> = {
+      cursor: 2048,
+      category: 100,
+      search: 200,
+      resource_type: 60,
+    };
+    const seen = new Set<string>();
+    for (const { op, method, path } of operations) {
+      for (const parameter of op.parameters ?? []) {
+        const bound = bounds[parameter.name];
+        if (parameter.in !== 'query' || bound === undefined) continue;
+        expect([method, path, parameter.name, parameter.schema.type]).toEqual([
+          method,
+          path,
+          parameter.name,
+          'string',
+        ]);
+        expect(parameter.schema.maxLength).toBeGreaterThan(0);
+        expect(parameter.schema.maxLength).toBeLessThanOrEqual(bound);
+        if (parameter.name === 'cursor') {
+          expect(parameter.schema.maxLength).toBe(bound);
+        }
+        seen.add(parameter.name);
+      }
+    }
+    expect([...seen].sort()).toEqual(Object.keys(bounds).sort());
+    const resource = spec.components.schemas.CreateSharedResourceDto.properties;
+    expect(resource.title.maxLength).toBe(200);
+    expect(resource.resource_type.maxLength).toBe(60);
+    expect(resource.description.maxLength).toBe(2000);
+  });
+
   it('bounds the page of every library page response the same way', () => {
     const pageSchemas = Object.entries<any>(spec.components.schemas)
       .filter(([name]) => name.startsWith('Library'))

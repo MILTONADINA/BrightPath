@@ -21,7 +21,7 @@ export class LibraryPageQueryDto extends PickType(PaginationQueryDto, [
 ] as const) {}
 
 export class ListLegacyLibraryBooksQueryDto extends LibraryPageQueryDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 100 })
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -32,7 +32,7 @@ export class ListLegacyLibraryBooksQueryDto extends LibraryPageQueryDto {
   @IsIn(['true', 'false'])
   available?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 200 })
   @IsOptional()
   @IsString()
   @MaxLength(200)

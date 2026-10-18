@@ -74,20 +74,24 @@ export class GrantResourcePermissionDto {
 }
 
 export class CreateSharedResourceDto {
-  @ApiProperty({ description: 'Resource title' })
+  @ApiProperty({ description: 'Resource title', maxLength: 200 })
   @IsString()
   @MaxLength(200)
   title!: string;
 
   @ApiPropertyOptional({
     description: 'Resource type (e.g. course_material, assessment)',
+    maxLength: 60,
   })
   @IsOptional()
   @IsString()
   @MaxLength(60)
   resource_type?: string;
 
-  @ApiPropertyOptional({ description: 'Free-text description' })
+  @ApiPropertyOptional({
+    description: 'Free-text description',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
@@ -132,7 +136,10 @@ export class CreateSharedResourceDto {
 }
 
 export class ListSharedResourcesQueryDto extends LibraryPageQueryDto {
-  @ApiPropertyOptional({ description: 'Filter by resource type' })
+  @ApiPropertyOptional({
+    description: 'Filter by resource type',
+    maxLength: 60,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(60)

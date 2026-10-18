@@ -147,6 +147,9 @@ describe('AuditService', () => {
         expect(mockPrismaService.audit_logs.create).not.toHaveBeenCalled();
         expect(() => service.log(params)).not.toThrow();
         await new Promise((resolve) => setImmediate(resolve));
+        expect(errorSpy).toHaveBeenCalledWith(
+          expect.stringContaining('Audit log not persisted'),
+        );
         errorSpy.mockRestore();
       },
     );

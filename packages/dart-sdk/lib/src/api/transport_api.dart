@@ -28,6 +28,7 @@ import 'package:brightpath_api/src/model/transport_assignments_controller_assign
 import 'package:brightpath_api/src/model/transport_assignments_controller_escalate_incident201_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_list_incidents200_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
+import 'package:brightpath_api/src/model/transport_controller_delete_vehicle200_response.dart';
 import 'package:brightpath_api/src/model/transport_controller_find_all_vehicles200_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_route201_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_vehicle201_response.dart';
@@ -45,6 +46,7 @@ import 'package:brightpath_api/src/model/transport_student_assignments_controlle
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_end_trip_assignment200_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_find_assignments200_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/transport_student_assignments_controller_remove_student_assignment200_response.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_alight201_response.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_board201_response.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_create201_response.dart';
@@ -581,9 +583,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportControllerDeleteVehicle200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportControllerDeleteVehicle({
+  Future<Response<TransportControllerDeleteVehicle200Response>>
+  transportControllerDeleteVehicle({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -618,7 +621,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportControllerDeleteVehicle200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportControllerDeleteVehicle200Response,
+              ),
+            ) as TransportControllerDeleteVehicle200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportControllerDeleteVehicle200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List vehicles (one page)
@@ -1227,9 +1261,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportControllerDeleteVehicle200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportDriversControllerDeleteDriver({
+  Future<Response<TransportControllerDeleteVehicle200Response>>
+  transportDriversControllerDeleteDriver({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1264,7 +1299,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportControllerDeleteVehicle200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportControllerDeleteVehicle200Response,
+              ),
+            ) as TransportControllerDeleteVehicle200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportControllerDeleteVehicle200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List all drivers
@@ -1915,9 +1981,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportControllerDeleteVehicle200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportRouteStopsControllerDeleteRouteStop({
+  Future<Response<TransportControllerDeleteVehicle200Response>>
+  transportRouteStopsControllerDeleteRouteStop({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1952,7 +2019,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportControllerDeleteVehicle200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportControllerDeleteVehicle200Response,
+              ),
+            ) as TransportControllerDeleteVehicle200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportControllerDeleteVehicle200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Route version history plus the draft projection
@@ -2361,9 +2459,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportControllerDeleteVehicle200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportRoutesControllerDeleteRoute({
+  Future<Response<TransportControllerDeleteVehicle200Response>>
+  transportRoutesControllerDeleteRoute({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2398,7 +2497,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportControllerDeleteVehicle200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportControllerDeleteVehicle200Response,
+              ),
+            ) as TransportControllerDeleteVehicle200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportControllerDeleteVehicle200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// transportRoutesControllerFindAllRoutes
@@ -3131,9 +3261,13 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportStudentAssignmentsControllerRemoveStudentAssignment200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>>
+  Future<
+    Response<
+      TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
+    >
+  >
   transportStudentAssignmentsControllerRemoveStudentAssignment({
     required String id,
     CancelToken? cancelToken,
@@ -3169,7 +3303,41 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportStudentAssignmentsControllerRemoveStudentAssignment200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportStudentAssignmentsControllerRemoveStudentAssignment200Response,
+              ),
+            ) as TransportStudentAssignmentsControllerRemoveStudentAssignment200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record release to a verified recipient

@@ -831,13 +831,16 @@ import 'package:brightpath_api/src/model/transfer_assets_dto.dart';
 import 'package:brightpath_api/src/model/transfer_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/translate_text_dto.dart';
 import 'package:brightpath_api/src/model/transport_assignment_list_item_dto.dart';
+import 'package:brightpath_api/src/model/transport_assignment_row_dto.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_assign_driver_to_vehicle201_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_escalate_incident201_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_list_incidents200_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
+import 'package:brightpath_api/src/model/transport_controller_delete_vehicle200_response.dart';
 import 'package:brightpath_api/src/model/transport_controller_find_all_vehicles200_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_route201_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_vehicle201_response.dart';
+import 'package:brightpath_api/src/model/transport_delete_result_dto.dart';
 import 'package:brightpath_api/src/model/transport_driver_assignment_with_vehicle_dto.dart';
 import 'package:brightpath_api/src/model/transport_driver_detail_dto.dart';
 import 'package:brightpath_api/src/model/transport_driver_page_meta_dto.dart';
@@ -870,6 +873,7 @@ import 'package:brightpath_api/src/model/transport_student_assignments_controlle
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_end_trip_assignment200_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_find_assignments200_response.dart';
 import 'package:brightpath_api/src/model/transport_student_assignments_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/transport_student_assignments_controller_remove_student_assignment200_response.dart';
 import 'package:brightpath_api/src/model/transport_trip_dto.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_alight201_response.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_board201_response.dart';
@@ -1877,13 +1881,16 @@ part 'serializers.g.dart';
   TransferEnrollmentDto,
   TranslateTextDto,
   TransportAssignmentListItemDto,
+  TransportAssignmentRowDto,
   TransportAssignmentsControllerAssignDriverToVehicle201Response,
   TransportAssignmentsControllerEscalateIncident201Response,
   TransportAssignmentsControllerListIncidents200Response,
   TransportAssignmentsControllerRecordIncident201Response,
+  TransportControllerDeleteVehicle200Response,
   TransportControllerFindAllVehicles200Response,
   TransportCreationControllerCreateRoute201Response,
   TransportCreationControllerCreateVehicle201Response,
+  TransportDeleteResultDto,
   TransportDriverAssignmentWithVehicleDto,
   TransportDriverDetailDto,
   TransportDriverPageMetaDto,
@@ -1916,6 +1923,7 @@ part 'serializers.g.dart';
   TransportStudentAssignmentsControllerEndTripAssignment200Response,
   TransportStudentAssignmentsControllerFindAssignments200Response,
   TransportStudentAssignmentsControllerGetStats200Response,
+  TransportStudentAssignmentsControllerRemoveStudentAssignment200Response,
   TransportTripDto,
   TransportTripsControllerAlight201Response,
   TransportTripsControllerBoard201Response,

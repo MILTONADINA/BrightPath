@@ -824,8 +824,8 @@ unless its rejection is handled. The type-aware ESLint rules
 a multiset of file + rule + normalized source-line fingerprints in
 `apps/portal/.floating-promises-baseline.json`; a removed site MUST NOT offset a
 new one, and a baseline MUST NOT grow. JSX handler attributes
-(`checksVoidReturn.attributes`) are not yet checked; that carve-out is debt, not
-an exemption.
+(`checksVoidReturn.attributes`) are checked at full strength: the portal config
+sets `no-misused-promises` to `error` with no carve-out.
 
 **Falsified by:** a bare `queryClient.invalidateQueries(...)` or `navigate(...)`
 statement in portal production code, a `void` over a mutation or API write whose

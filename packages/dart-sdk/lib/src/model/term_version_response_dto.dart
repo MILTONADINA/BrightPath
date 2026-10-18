@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/date.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -48,31 +47,31 @@ abstract class TermVersionResponseDto
   Date? get effectiveTo;
 
   @BuiltValueField(wireName: r'schedule_ref')
-  JsonObject? get scheduleRef;
+  String? get scheduleRef;
 
   @BuiltValueField(wireName: r'location_ref')
-  JsonObject? get locationRef;
+  String? get locationRef;
 
   @BuiltValueField(wireName: r'compensation_ref')
-  JsonObject? get compensationRef;
+  String? get compensationRef;
 
   @BuiltValueField(wireName: r'benefits_ref')
-  JsonObject? get benefitsRef;
+  String? get benefitsRef;
 
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
   @BuiltValueField(wireName: r'prior_version_id')
-  JsonObject? get priorVersionId;
+  String? get priorVersionId;
 
   @BuiltValueField(wireName: r'corrects_version_id')
-  JsonObject? get correctsVersionId;
+  String? get correctsVersionId;
 
   @BuiltValueField(wireName: r'superseded_by_id')
-  JsonObject? get supersededById;
+  String? get supersededById;
 
   @BuiltValueField(wireName: r'notice_ref')
-  JsonObject? get noticeRef;
+  String? get noticeRef;
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
@@ -142,28 +141,28 @@ class _$TermVersionResponseDtoSerializer
       yield r'schedule_ref';
       yield serializers.serialize(
         object.scheduleRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.locationRef != null) {
       yield r'location_ref';
       yield serializers.serialize(
         object.locationRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.compensationRef != null) {
       yield r'compensation_ref';
       yield serializers.serialize(
         object.compensationRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.benefitsRef != null) {
       yield r'benefits_ref';
       yield serializers.serialize(
         object.benefitsRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'reason';
@@ -175,28 +174,28 @@ class _$TermVersionResponseDtoSerializer
       yield r'prior_version_id';
       yield serializers.serialize(
         object.priorVersionId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.correctsVersionId != null) {
       yield r'corrects_version_id';
       yield serializers.serialize(
         object.correctsVersionId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.supersededById != null) {
       yield r'superseded_by_id';
       yield serializers.serialize(
         object.supersededById,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.noticeRef != null) {
       yield r'notice_ref';
       yield serializers.serialize(
         object.noticeRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'created_at';
@@ -277,32 +276,32 @@ class _$TermVersionResponseDtoSerializer
         case r'schedule_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.scheduleRef = valueDes;
           break;
         case r'location_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.locationRef = valueDes;
           break;
         case r'compensation_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.compensationRef = valueDes;
           break;
         case r'benefits_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.benefitsRef = valueDes;
           break;
@@ -316,32 +315,32 @@ class _$TermVersionResponseDtoSerializer
         case r'prior_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.priorVersionId = valueDes;
           break;
         case r'corrects_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.correctsVersionId = valueDes;
           break;
         case r'superseded_by_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supersededById = valueDes;
           break;
         case r'notice_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.noticeRef = valueDes;
           break;

@@ -60,13 +60,13 @@ abstract class TimesheetDetailResponseDto
   BuiltList<BuiltMap<String, JsonObject?>> get entries;
 
   @BuiltValueField(wireName: r'approved_by')
-  JsonObject? get approvedBy;
+  String? get approvedBy;
 
   @BuiltValueField(wireName: r'approved_at')
   DateTime? get approvedAt;
 
   @BuiltValueField(wireName: r'prior_version_id')
-  JsonObject? get priorVersionId;
+  String? get priorVersionId;
 
   @BuiltValueField(wireName: r'replayed')
   bool? get replayed;
@@ -154,7 +154,7 @@ class _$TimesheetDetailResponseDtoSerializer
       yield r'approved_by';
       yield serializers.serialize(
         object.approvedBy,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.approvedAt != null) {
@@ -168,7 +168,7 @@ class _$TimesheetDetailResponseDtoSerializer
       yield r'prior_version_id';
       yield serializers.serialize(
         object.priorVersionId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.replayed != null) {
@@ -279,8 +279,8 @@ class _$TimesheetDetailResponseDtoSerializer
         case r'approved_by':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.approvedBy = valueDes;
           break;
@@ -295,8 +295,8 @@ class _$TimesheetDetailResponseDtoSerializer
         case r'prior_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.priorVersionId = valueDes;
           break;

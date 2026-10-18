@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -43,7 +42,7 @@ abstract class PayrollTimeInputResponseDto
   String? get quantity;
 
   @BuiltValueField(wireName: r'adjusts_id')
-  JsonObject? get adjustsId;
+  String? get adjustsId;
 
   @BuiltValueField(wireName: r'replayed')
   bool? get replayed;
@@ -113,7 +112,7 @@ class _$PayrollTimeInputResponseDtoSerializer
       yield r'adjusts_id';
       yield serializers.serialize(
         object.adjustsId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.replayed != null) {
@@ -190,8 +189,8 @@ class _$PayrollTimeInputResponseDtoSerializer
         case r'adjusts_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.adjustsId = valueDes;
           break;

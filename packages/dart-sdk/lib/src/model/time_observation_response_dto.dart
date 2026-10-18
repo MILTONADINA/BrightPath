@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -48,7 +47,7 @@ abstract class TimeObservationResponseDto
   // enum stateEnum {  ACCEPTED,  DISPUTED,  GAP,  };
 
   @BuiltValueField(wireName: r'corrects_id')
-  JsonObject? get correctsId;
+  String? get correctsId;
 
   @BuiltValueField(wireName: r'entered_by')
   String get enteredBy;
@@ -120,7 +119,7 @@ class _$TimeObservationResponseDtoSerializer
       yield r'corrects_id';
       yield serializers.serialize(
         object.correctsId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'entered_by';
@@ -209,8 +208,8 @@ class _$TimeObservationResponseDtoSerializer
         case r'corrects_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.correctsId = valueDes;
           break;

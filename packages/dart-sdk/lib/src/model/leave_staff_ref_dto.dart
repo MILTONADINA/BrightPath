@@ -23,7 +23,7 @@ abstract class LeaveStaffRefDto
   String get id;
 
   @BuiltValueField(wireName: r'staff_number')
-  JsonObject? get staffNumber;
+  String? get staffNumber;
 
   @BuiltValueField(wireName: r'profiles')
   BuiltMap<String, JsonObject?>? get profiles;
@@ -63,7 +63,7 @@ class _$LeaveStaffRefDtoSerializer
       yield r'staff_number';
       yield serializers.serialize(
         object.staffNumber,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.profiles != null) {
@@ -113,8 +113,8 @@ class _$LeaveStaffRefDtoSerializer
         case r'staff_number':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.staffNumber = valueDes;
           break;

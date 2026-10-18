@@ -6,7 +6,6 @@
 import 'package:brightpath_api/src/model/date.dart';
 import 'package:brightpath_api/src/model/leave_staff_ref_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -50,7 +49,7 @@ abstract class LeaveRequestResponseDto
   String? get leaveType;
 
   @BuiltValueField(wireName: r'reason_category')
-  JsonObject? get reasonCategory;
+  String? get reasonCategory;
 
   @BuiltValueField(wireName: r'start_date')
   Date? get startDate;
@@ -66,7 +65,7 @@ abstract class LeaveRequestResponseDto
   String? get requestedDays;
 
   @BuiltValueField(wireName: r'decided_days')
-  JsonObject? get decidedDays;
+  String? get decidedDays;
 
   @BuiltValueField(wireName: r'version')
   num? get version;
@@ -77,15 +76,15 @@ abstract class LeaveRequestResponseDto
 
   /// Requester and designated decider only
   @BuiltValueField(wireName: r'rejection_reason')
-  JsonObject? get rejectionReason;
+  String? get rejectionReason;
 
   /// Requester and designated decider only
   @BuiltValueField(wireName: r'handover_notes')
-  JsonObject? get handoverNotes;
+  String? get handoverNotes;
 
   /// Requester and designated decider only
   @BuiltValueField(wireName: r'designated_decider_user_id')
-  JsonObject? get designatedDeciderUserId;
+  String? get designatedDeciderUserId;
 
   LeaveRequestResponseDto._();
 
@@ -154,7 +153,7 @@ class _$LeaveRequestResponseDtoSerializer
       yield r'reason_category';
       yield serializers.serialize(
         object.reasonCategory,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.startDate != null) {
@@ -187,7 +186,7 @@ class _$LeaveRequestResponseDtoSerializer
       yield r'decided_days';
       yield serializers.serialize(
         object.decidedDays,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.version != null) {
@@ -208,21 +207,21 @@ class _$LeaveRequestResponseDtoSerializer
       yield r'rejection_reason';
       yield serializers.serialize(
         object.rejectionReason,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.handoverNotes != null) {
       yield r'handover_notes';
       yield serializers.serialize(
         object.handoverNotes,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.designatedDeciderUserId != null) {
       yield r'designated_decider_user_id';
       yield serializers.serialize(
         object.designatedDeciderUserId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -291,8 +290,8 @@ class _$LeaveRequestResponseDtoSerializer
         case r'reason_category':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.reasonCategory = valueDes;
           break;
@@ -327,8 +326,8 @@ class _$LeaveRequestResponseDtoSerializer
         case r'decided_days':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.decidedDays = valueDes;
           break;
@@ -349,24 +348,24 @@ class _$LeaveRequestResponseDtoSerializer
         case r'rejection_reason':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.rejectionReason = valueDes;
           break;
         case r'handover_notes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.handoverNotes = valueDes;
           break;
         case r'designated_decider_user_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.designatedDeciderUserId = valueDes;
           break;

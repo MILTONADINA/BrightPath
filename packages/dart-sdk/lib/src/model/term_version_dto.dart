@@ -3,7 +3,7 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -36,7 +36,7 @@ abstract class TermVersionDto
 
   /// Last effective day, inclusive
   @BuiltValueField(wireName: r'effective_to')
-  JsonObject? get effectiveTo;
+  Date? get effectiveTo;
 
   /// Version to correct instead of changing terms
   @BuiltValueField(wireName: r'corrects_version')
@@ -112,7 +112,7 @@ class _$TermVersionDtoSerializer
       yield r'effective_to';
       yield serializers.serialize(
         object.effectiveTo,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(Date),
       );
     }
     if (object.correctsVersion != null) {
@@ -211,8 +211,8 @@ class _$TermVersionDtoSerializer
         case r'effective_to':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(Date),
+          ) as Date?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
           break;

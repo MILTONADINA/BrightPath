@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -22,7 +21,7 @@ abstract class EmergencyReconciledResponseDto
           EmergencyReconciledResponseDtoBuilder
         > {
   @BuiltValueField(wireName: r'request_id')
-  JsonObject? get requestId;
+  String? get requestId;
 
   @BuiltValueField(wireName: r'replayed')
   bool? get replayed;
@@ -62,7 +61,7 @@ class _$EmergencyReconciledResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.requestId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     if (object.replayed != null) {
       yield r'replayed';
@@ -101,8 +100,8 @@ class _$EmergencyReconciledResponseDtoSerializer
         case r'request_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.requestId = valueDes;
           break;

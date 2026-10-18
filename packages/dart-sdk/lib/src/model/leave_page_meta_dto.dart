@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -30,7 +29,7 @@ abstract class LeavePageMetaDto
 
   /// Pass as `after` for the next page
   @BuiltValueField(wireName: r'nextCursor')
-  JsonObject? get nextCursor;
+  String? get nextCursor;
 
   LeavePageMetaDto._();
 
@@ -78,7 +77,7 @@ class _$LeavePageMetaDtoSerializer
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -131,8 +130,8 @@ class _$LeavePageMetaDtoSerializer
         case r'nextCursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

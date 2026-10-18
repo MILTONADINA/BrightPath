@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:brightpath_api/src/model/term_version_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -25,7 +24,7 @@ abstract class TermVersionPageResponseDto
 
   /// Pass as after_version for the next (older) page; null at the end
   @BuiltValueField(wireName: r'next_after_version')
-  JsonObject? get nextAfterVersion;
+  num? get nextAfterVersion;
 
   TermVersionPageResponseDto._();
 
@@ -69,7 +68,7 @@ class _$TermVersionPageResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.nextAfterVersion,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(num),
           );
   }
 
@@ -110,8 +109,8 @@ class _$TermVersionPageResponseDtoSerializer
         case r'next_after_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.nextAfterVersion = valueDes;
           break;

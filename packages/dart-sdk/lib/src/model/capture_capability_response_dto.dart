@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -36,10 +35,10 @@ abstract class CaptureCapabilityResponseDto
   bool get enabled;
 
   @BuiltValueField(wireName: r'impact_assessment_id')
-  JsonObject? get impactAssessmentId;
+  String? get impactAssessmentId;
 
   @BuiltValueField(wireName: r'accessible_alternative_id')
-  JsonObject? get accessibleAlternativeId;
+  String? get accessibleAlternativeId;
 
   CaptureCapabilityResponseDto._();
 
@@ -90,14 +89,14 @@ class _$CaptureCapabilityResponseDtoSerializer
       yield r'impact_assessment_id';
       yield serializers.serialize(
         object.impactAssessmentId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.accessibleAlternativeId != null) {
       yield r'accessible_alternative_id';
       yield serializers.serialize(
         object.accessibleAlternativeId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -153,16 +152,16 @@ class _$CaptureCapabilityResponseDtoSerializer
         case r'impact_assessment_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.impactAssessmentId = valueDes;
           break;
         case r'accessible_alternative_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.accessibleAlternativeId = valueDes;
           break;

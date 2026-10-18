@@ -52,7 +52,7 @@ abstract class ScheduleVersionResponseDto
   BuiltList<BuiltMap<String, JsonObject?>> get shifts;
 
   @BuiltValueField(wireName: r'notice_ref')
-  JsonObject? get noticeRef;
+  String? get noticeRef;
 
   @BuiltValueField(wireName: r'published_at')
   DateTime? get publishedAt;
@@ -133,7 +133,7 @@ class _$ScheduleVersionResponseDtoSerializer
       yield r'notice_ref';
       yield serializers.serialize(
         object.noticeRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.publishedAt != null) {
@@ -235,8 +235,8 @@ class _$ScheduleVersionResponseDtoSerializer
         case r'notice_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.noticeRef = valueDes;
           break;

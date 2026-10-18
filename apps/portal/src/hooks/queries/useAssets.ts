@@ -29,7 +29,7 @@ export function useCreateAssetCategory() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "asset_category.created", entityType: "asset_category", entityId: result?.id, details: { name: category.name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['asset-categories'] }); toast.success('Category created'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['asset-categories'] }); toast.success('Category created'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create category'); },
   });
 }
@@ -45,7 +45,7 @@ export function useCreateAsset() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "asset.created", entityType: "asset", entityId: result?.id, details: { name: asset.asset_name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['assets'] }); toast.success('Asset created'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['assets'] }); toast.success('Asset created'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create asset'); },
   });
 }
@@ -61,7 +61,7 @@ export function useUpdateAsset() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "asset.updated", entityType: "asset", entityId: id, details: { updates: Object.keys(updates) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['assets'] }); toast.success('Asset updated'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['assets'] }); toast.success('Asset updated'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update asset'); },
   });
 }
@@ -77,7 +77,7 @@ export function useDeleteAsset() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "asset.deleted", entityType: "asset", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['assets'] }); toast.success('Asset deleted'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['assets'] }); toast.success('Asset deleted'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to delete asset'); },
   });
 }
@@ -93,7 +93,7 @@ export function useAssignAsset() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "asset.assigned", entityType: "asset", entityId: id, details: { assignedTo } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['assets'] }); toast.success('Asset assigned'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['assets'] }); toast.success('Asset assigned'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to assign asset'); },
   });
 }
@@ -109,7 +109,7 @@ export function useUnassignAsset() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "asset.unassigned", entityType: "asset", entityId: id, details: { unassigned: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['assets'] }); toast.success('Asset unassigned'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['assets'] }); toast.success('Asset unassigned'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to unassign asset'); },
   });
 }

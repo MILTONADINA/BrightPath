@@ -65,7 +65,7 @@ export default function BackendHealthDashboard() {
         <CardHeader>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div><CardTitle>Connection Details</CardTitle><CardDescription>Real-time backend monitoring</CardDescription></div>
-            <Button onClick={() => refetch()} disabled={isChecking} variant="outline" aria-label="Refresh backend status">
+            <Button onClick={() => { void refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }} disabled={isChecking} variant="outline" aria-label="Refresh backend status">
               {isChecking ? <CircularProgress size={16} sx={{ mr: 1 }} /> : null}
               Refresh
             </Button>

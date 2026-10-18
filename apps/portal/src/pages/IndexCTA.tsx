@@ -39,7 +39,7 @@ export const IndexCTA = ({ pricingRef }: IndexCTAProps) => {
                 size="lg"
                 type="button"
                 sx={{ height: 56, px: 5, fontSize: '1rem', fontWeight: 600, boxShadow: 2, transition: 'all 150ms', minHeight: '56px' }}
-                onClick={() => navigate("/school-admin/signup")}
+                onClick={() => { void navigate("/school-admin/signup"); /* void: router navigation does not reject unhandled */ }}
               >
                 Start Free Trial
                 <ArrowRight sx={{ ml: 1, height: 20, width: 20 }} />

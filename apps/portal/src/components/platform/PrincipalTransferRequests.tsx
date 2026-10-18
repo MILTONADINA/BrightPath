@@ -50,7 +50,7 @@ export function PrincipalTransferRequests() {
         title: variables.action === "approve" ? "Transfer Approved" : "Transfer Rejected",
         description: result.message,
       });
-      queryClient.invalidateQueries({ queryKey: ["principal-transfer-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["principal-transfer-requests"] });
       closeDialog();
     },
     onError: (error: Error) => {

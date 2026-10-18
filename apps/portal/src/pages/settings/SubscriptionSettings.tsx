@@ -69,8 +69,8 @@ export default function SubscriptionSettings() {
     return "/finance/subscription-billing";
   };
 
-  const goToBilling = () => navigate(billingRoute());
-  const goToPlans = () => navigate("/platform/subscription-plans");
+  const goToBilling = () => { void navigate(billingRoute()); /* void: router navigation does not reject unhandled */ };
+  const goToPlans = () => { void navigate("/platform/subscription-plans"); /* void: router navigation does not reject unhandled */ };
 
   if (isLoading) {
     return <LoadingSpinner size="lg" text="Loading subscription..." />;
@@ -112,7 +112,7 @@ export default function SubscriptionSettings() {
           <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertTitle>Trial Period</AlertTitle>
           <AlertDescription>
-            Your trial ends on {format(new Date(subscription.trial_ends_at), "PPP")}. 
+            Your trial ends on {format(new Date(subscription.trial_ends_at), "PPP")}.
             Upgrade now to continue using all features.
           </AlertDescription>
         </Alert>
@@ -141,7 +141,7 @@ export default function SubscriptionSettings() {
                     </Box>
                   </Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {format(new Date(subscription.current_period_start), "PP")} - 
+                    {format(new Date(subscription.current_period_start), "PP")} -
                     {format(new Date(subscription.current_period_end), "PP")}
                   </Box>
                 </Box>

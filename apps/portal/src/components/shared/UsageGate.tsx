@@ -40,7 +40,7 @@ export function UsageGate({
             Current usage: {currentUsage} / {limit}
           </Typography>
           <Button
-            onClick={() => navigate("/settings")}
+            onClick={() => { void navigate("/settings"); /* navigate result is handled by the router */ }}
             variant="outline"
             size="sm"
           >

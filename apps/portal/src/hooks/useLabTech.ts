@@ -43,7 +43,7 @@ export function useUpdateEquipmentStatus() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "equipment.status_updated", entityType: "lab_equipment", entityId: equipmentId, details: { status } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["lab-equipment"] }); queryClient.invalidateQueries({ queryKey: ["lab-stats"] }); toast.success("Status updated"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["lab-equipment"] }); void queryClient.invalidateQueries({ queryKey: ["lab-stats"] }); toast.success("Status updated"); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }
@@ -73,7 +73,7 @@ export function useScheduleLabMaintenance() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "maintenance.scheduled", entityType: "lab_maintenance", entityId: result?.id });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["lab-maintenance"] }); queryClient.invalidateQueries({ queryKey: ["lab-stats"] }); toast.success("Maintenance scheduled"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["lab-maintenance"] }); void queryClient.invalidateQueries({ queryKey: ["lab-stats"] }); toast.success("Maintenance scheduled"); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }
@@ -89,7 +89,7 @@ export function useCompleteLabMaintenance() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "maintenance.completed", entityType: "lab_maintenance", entityId: maintenanceId });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["lab-maintenance"] }); queryClient.invalidateQueries({ queryKey: ["lab-stats"] }); toast.success("Maintenance completed"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["lab-maintenance"] }); void queryClient.invalidateQueries({ queryKey: ["lab-stats"] }); toast.success("Maintenance completed"); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }

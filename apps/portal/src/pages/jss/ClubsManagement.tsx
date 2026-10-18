@@ -21,8 +21,8 @@ import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { 
-  type StudentClub 
+import {
+  type StudentClub
 } from '@/lib/api/institution';
 import { useStudentClubPage } from "@/hooks/jss/useStudentClubs";
 
@@ -142,7 +142,7 @@ const ClubsManagement: React.FC = () => {
           error={error}
           title="Failed to load clubs"
           message="Please try again or contact support."
-          retry={() => queryClient.invalidateQueries({ queryKey: ['student-clubs'] })}
+          retry={() => { void queryClient.invalidateQueries({ queryKey: ['student-clubs'] });/* void: invalidateQueries does not reject by default */ }}
         />
       )}
 
@@ -226,8 +226,8 @@ const ClubsManagement: React.FC = () => {
               {clubs.length === 0 ? (
                 <EmptyState
                   title="No Clubs Found"
-                  description={searchTerm 
-                    ? "No clubs match your search criteria." 
+                  description={searchTerm
+                    ? "No clubs match your search criteria."
                     : "No clubs have been created yet. Click 'Create Club' to add one."
                   }
                 />

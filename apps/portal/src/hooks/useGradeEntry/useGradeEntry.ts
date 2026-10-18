@@ -157,7 +157,9 @@ export function useGradeEntry(
         ([, gradeData]) => gradeData.score !== null
       );
       if (hasGrades) {
-        handleSaveDraft();
+        handleSaveDraft().catch((error: unknown) => {
+          toast.error(`Auto-save failed: ${error instanceof Error ? error.message : String(error)}`);
+        });
       }
     }, 30000);
 

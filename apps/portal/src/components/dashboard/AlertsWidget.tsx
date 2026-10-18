@@ -28,7 +28,7 @@ export function AlertsWidget() {
   const handleAlertClick = () => {
     // Navigate to relevant page based on alert type
     // This can be expanded based on alert.type
-    navigate("/analytics");
+    void navigate("/analytics"); // void: router navigation does not reject unhandled
   };
 
   if (isLoading) {
@@ -128,12 +128,12 @@ export function AlertsWidget() {
                 ))}
               </Box>
             </Box>
-            
+
             {alertCount > 0 && (
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 sx={{ width: '100%', mt: { md: 2 }, fontSize: { md: '0.875rem' }, minHeight: { md: '40px' } }}
-                onClick={() => navigate("/analytics")}
+                onClick={() => { void navigate("/analytics"); /* void: router navigation does not reject unhandled */ }}
               >
                 View All Alerts ({alertCount})
               </Button>

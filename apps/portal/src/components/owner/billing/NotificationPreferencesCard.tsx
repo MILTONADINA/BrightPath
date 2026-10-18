@@ -127,7 +127,7 @@ export function NotificationPreferencesCard() {
             </Box>
 
             <Box sx={{ pt: 2 }}>
-              <Button onClick={handleSave} disabled={saving || !!loadError} sx={{ width: '100%' }}>
+              <Button onClick={() => { void handleSave(); /* handleSave catches its own errors */ }} disabled={saving || !!loadError} sx={{ width: '100%' }}>
                 {saving ? (
                   <CircularProgress size={16} sx={{ mr: 1, color: 'inherit' }} />
                 ) : (

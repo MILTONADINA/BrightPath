@@ -57,7 +57,7 @@ export function QuotaWarning({ status, counterKey, actionLabel }: QuotaWarningPr
           </Typography>
         </Box>
         <Button
-          onClick={() => navigate("/settings/subscription")}
+          onClick={() => { void navigate("/settings/subscription"); /* navigate result is handled by the router */ }}
           variant="outline"
           size="sm"
         >

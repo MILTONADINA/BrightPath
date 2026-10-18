@@ -31,9 +31,35 @@ export default function TenantManagement() {
     setSelectedTenant(null);
   };
 
-  const handleCreate = async () => { await createTenant.mutateAsync(formData); setIsCreateDialogOpen(false); resetForm(); };
-  const handleEdit = async () => { if (!selectedTenant) return; await updateTenant.mutateAsync({ id: selectedTenant.id, updates: formData }); setIsEditDialogOpen(false); resetForm(); };
-  const handleDelete = async () => { if (!selectedTenant) return; await deleteTenant.mutateAsync(selectedTenant.id); setIsDeleteDialogOpen(false); setSelectedTenant(null); };
+  const handleCreate = async () => {
+    try {
+      await createTenant.mutateAsync(formData);
+      setIsCreateDialogOpen(false);
+      resetForm();
+    } catch {
+      // useTenants create mutation onError already toasts the failure; keep the dialog open
+    }
+  };
+  const handleEdit = async () => {
+    try {
+      if (!selectedTenant) return;
+      await updateTenant.mutateAsync({ id: selectedTenant.id, updates: formData });
+      setIsEditDialogOpen(false);
+      resetForm();
+    } catch {
+      // useTenants update mutation onError already toasts the failure; keep the dialog open
+    }
+  };
+  const handleDelete = async () => {
+    try {
+      if (!selectedTenant) return;
+      await deleteTenant.mutateAsync(selectedTenant.id);
+      setIsDeleteDialogOpen(false);
+      setSelectedTenant(null);
+    } catch {
+      // useTenants delete mutation onError already toasts the failure; keep the dialog open
+    }
+  };
 
   const openEditDialog = (tenant: Tenant) => {
     setSelectedTenant(tenant);
@@ -70,7 +96,7 @@ export default function TenantManagement() {
             onOpenChange={setIsCreateDialogOpen}
             formData={formData}
             onChange={setFormData}
-            onCreate={handleCreate}
+            onCreate={() => { void handleCreate(); /* handleCreate catches its own errors */ }}
             isPending={createTenant.isPending}
             trigger={
               <Button onClick={() => setIsCreateDialogOpen(true)} sx={{ minHeight: { sm: '44px' }, flexShrink: 0 }}>
@@ -136,7 +162,7 @@ export default function TenantManagement() {
           </CardContent>
         </Card>
 
-        <EditTenantDialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen} formData={formData} onChange={setFormData} onEdit={handleEdit} isPending={updateTenant.isPending} />
+        <EditTenantDialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen} formData={formData} onChange={setFormData} onEdit={() => { void handleEdit(); /* handleEdit catches its own errors */ }} isPending={updateTenant.isPending} />
 
         <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
           <AlertDialogContent>
@@ -146,7 +172,7 @@ export default function TenantManagement() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)} sx={{ minHeight: { sm: '44px' } }}>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} sx={{ bgcolor: 'error.main', color: 'error.contrastText', minHeight: { sm: '44px' }, '&:hover': { bgcolor: 'error.dark' } }}>
+              <AlertDialogAction onClick={() => { void handleDelete(); /* handleDelete catches its own errors */ }} sx={{ bgcolor: 'error.main', color: 'error.contrastText', minHeight: { sm: '44px' }, '&:hover': { bgcolor: 'error.dark' } }}>
                 {deleteTenant.isPending && <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />}
                 Delete
               </AlertDialogAction>

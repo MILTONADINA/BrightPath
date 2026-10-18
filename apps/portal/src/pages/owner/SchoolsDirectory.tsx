@@ -64,7 +64,7 @@ const SchoolsDirectory = () => {
             variant="link"
             size="sm"
             sx={{ height: 'auto', p: 0 }}
-            onClick={() => navigate(`/owner/assign-principals?school=${school.id}`)}
+            onClick={() => { void navigate(`/owner/assign-principals?school=${school.id}`); /* void: router navigation does not reject unhandled */ }}
           >
             Assign Principal
           </Button>

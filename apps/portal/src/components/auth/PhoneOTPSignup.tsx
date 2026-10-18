@@ -106,7 +106,7 @@ export function PhoneOTPSignup() {
           });
 
           // Redirect to onboarding
-          setTimeout(() => navigate("/onboarding/welcome"), 1500);
+          setTimeout(() => { void navigate("/onboarding/welcome"); /* void: router navigation does not reject unhandled */ }, 1500);
         }
       } else {
         throw new Error(result.error || "Invalid code");
@@ -148,7 +148,7 @@ export function PhoneOTPSignup() {
           </Box>
           <Button
             sx={{ width: '100%' }}
-            onClick={onVerifyOTP}
+            onClick={() => { void onVerifyOTP(); }}
             disabled={isLoading || otpCode.length !== 6}
           >
             {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
@@ -191,7 +191,7 @@ export function PhoneOTPSignup() {
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmitPhone)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmitPhone)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="fullName"
@@ -255,7 +255,7 @@ export function PhoneOTPSignup() {
               <Button
                 variant="link"
                 sx={{ p: 0, height: 'auto' }}
-                onClick={() => navigate("/auth")}
+                onClick={() => { void navigate("/auth"); /* void: router navigation does not reject unhandled */ }}
               >
                 Continue with email
               </Button>

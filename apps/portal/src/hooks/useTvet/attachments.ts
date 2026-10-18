@@ -46,7 +46,7 @@ export function useCreateIndustryAttachment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.created", entityType: "industry_attachment", entityId: result?.id, details: { studentId: attachment.student_id, companyName: attachment.company_name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["industry-attachments"] }); toast({ title: "Attachment created successfully" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["industry-attachments"] }); toast({ title: "Attachment created successfully" }); },
     onError: () => { toast({ title: "Failed to create attachment", variant: "destructive" }); },
   });
 }
@@ -64,7 +64,7 @@ export function useApproveAttachment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.approved", entityType: "industry_attachment", entityId: id, details: { approved: true } });
       return (data?.data ?? data);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["industry-attachments"] }); toast({ title: "Attachment approved" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["industry-attachments"] }); toast({ title: "Attachment approved" }); },
     onError: () => { toast({ title: "Failed to approve attachment", variant: "destructive" }); },
   });
 }
@@ -82,7 +82,7 @@ export function useStartAttachment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.started", entityType: "industry_attachment", entityId: id, details: { started: true } });
       return (data?.data ?? data);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["industry-attachments"] }); toast({ title: "Attachment started" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["industry-attachments"] }); toast({ title: "Attachment started" }); },
     onError: () => { toast({ title: "Failed to start attachment", variant: "destructive" }); },
   });
 }
@@ -100,7 +100,7 @@ export function useCompleteAttachment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.completed", entityType: "industry_attachment", entityId: id, details: { evaluationScore } });
       return (data?.data ?? data);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["industry-attachments"] }); toast({ title: "Attachment completed" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["industry-attachments"] }); toast({ title: "Attachment completed" }); },
     onError: () => { toast({ title: "Failed to complete attachment", variant: "destructive" }); },
   });
 }
@@ -123,7 +123,7 @@ export function useAddLogbookEntry() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "logbook_entry.created", entityType: "logbook_entry", entityId: result?.id, details: { attachmentId } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["logbook-entries"] }); toast({ title: "Logbook entry added" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["logbook-entries"] }); toast({ title: "Logbook entry added" }); },
     onError: () => { toast({ title: "Failed to add logbook entry", variant: "destructive" }); },
   });
 }
@@ -141,7 +141,7 @@ export function useApproveLogbookEntry() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "logbook_entry.approved", entityType: "logbook_entry", entityId: id, details: { approved: true } });
       return (data?.data ?? data);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["logbook-entries"] }); toast({ title: "Logbook entry approved" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["logbook-entries"] }); toast({ title: "Logbook entry approved" }); },
     onError: () => { toast({ title: "Failed to approve entry", variant: "destructive" }); },
   });
 }

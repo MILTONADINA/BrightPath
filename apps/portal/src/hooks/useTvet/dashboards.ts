@@ -163,8 +163,8 @@ export function useTVETAssignInstructor() {
       await assignInstructorToUnit(profile.tenant_id, unitId, instructorId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tvet-competency-units'] });
-      queryClient.invalidateQueries({ queryKey: ['instructor-workload'] });
+      void queryClient.invalidateQueries({ queryKey: ['tvet-competency-units'] });
+      void queryClient.invalidateQueries({ queryKey: ['instructor-workload'] });
       toast({
         title: 'Instructor Assigned',
         description: 'The instructor has been assigned to the unit.',
@@ -243,8 +243,8 @@ export function useUpdateEquipmentStatus() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['workshop-equipment'] });
-      queryClient.invalidateQueries({ queryKey: ['workshop-stats'] });
+      void queryClient.invalidateQueries({ queryKey: ['workshop-equipment'] });
+      void queryClient.invalidateQueries({ queryKey: ['workshop-stats'] });
       toast({ title: 'Status Updated', description: 'Equipment status has been updated.' });
     },
     onError: (error: Error) => {
@@ -273,9 +273,9 @@ export function useLogEquipmentMaintenance() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['workshop-equipment'] });
-      queryClient.invalidateQueries({ queryKey: ['maintenance-due'] });
-      queryClient.invalidateQueries({ queryKey: ['workshop-stats'] });
+      void queryClient.invalidateQueries({ queryKey: ['workshop-equipment'] });
+      void queryClient.invalidateQueries({ queryKey: ['maintenance-due'] });
+      void queryClient.invalidateQueries({ queryKey: ['workshop-stats'] });
       toast({ title: 'Maintenance Logged', description: 'Equipment maintenance has been recorded.' });
     },
     onError: (error: Error) => {

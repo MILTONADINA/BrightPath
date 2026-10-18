@@ -137,15 +137,15 @@ export function EmailTemplateManager() {
         .replace(/\{\{invoiceUrl\}\}/g, "https://example.com/invoice")
         .replace(/\{\{#if daysPastDue\}\}.*?\{\{\/if\}\}/g, "")
         .replace(/\{\{daysPastDue\}\}/g, "0");
-      
+
       const templateName = TEMPLATE_TYPES.find(t => t.id === selectedTemplate)?.name || selectedTemplate;
-      
+
       await sendTestNotification({
         channel: "email",
         subject: `Test: ${templateName}`,
         body: testContent,
       });
-      
+
       const inbox = profile?.email ? `your inbox (${profile.email})` : "your inbox";
       toast.success(`Test email queued to ${inbox}. Check shortly.`);
     } catch (error: unknown) {
@@ -235,7 +235,7 @@ export function EmailTemplateManager() {
                   {profile?.email ? ` (${profile.email})` : ''}.
                 </Box>
                 <Box sx={{ display: 'flex' }}>
-                  <Button onClick={handleSendTest} variant="outline" disabled={isSendingTest}>
+                  <Button onClick={() => { void handleSendTest(); /* handleSendTest catches its own errors */ }} variant="outline" disabled={isSendingTest}>
                     <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     {isSendingTest ? "Sending..." : "Send Test to Me"}
                   </Button>
@@ -243,7 +243,7 @@ export function EmailTemplateManager() {
               </Box>
 
               <Box sx={{ display: 'flex', gap: 1, pt: 2 }}>
-                <Button onClick={handleSave} disabled={isSaving || !!loadError}>
+                <Button onClick={() => { void handleSave(); /* handleSave catches its own errors */ }} disabled={isSaving || !!loadError}>
                   {isSaving ? "Saving..." : "Save Template"}
                 </Button>
                 <Button variant="outline" onClick={handleReset}>

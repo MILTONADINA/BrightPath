@@ -86,7 +86,7 @@ export function AppHeader() {
       setImpersonationTarget(null);
       toast.success("Exited impersonation mode");
       // Redirect to platform admin dashboard
-      navigate("/platform-admin/dashboard");
+      void navigate("/platform-admin/dashboard"); // void: navigate does not reject
       // Force page reload to restore admin context
       window.location.reload();
     } catch (error) {
@@ -98,8 +98,12 @@ export function AppHeader() {
   }, [navigate]);
 
   const handleSignOut = async () => {
-    await signOut();
-    navigate("/auth");
+    try {
+      await signOut();
+      void navigate("/auth"); // void: navigate does not reject
+    } catch {
+      toast.error("Failed to sign out");
+    }
   };
 
   const initials =
@@ -142,7 +146,7 @@ export function AppHeader() {
             <Button
               variant="outline"
               size="sm"
-              onClick={handleExitImpersonation}
+              onClick={() => { void handleExitImpersonation(); }}
               disabled={exitingImpersonation}
               sx={{ color: 'warning.dark', bgcolor: 'warning.light', borderColor: 'warning.dark', '&:hover': { bgcolor: 'warning.200' } }}
             >
@@ -234,14 +238,14 @@ export function AppHeader() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => navigate("/settings")}
+                onClick={() => { void navigate("/settings"); }}
                 sx={{ cursor: 'pointer', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
                 <PersonIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' } }}>My Profile</Box>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => navigate("/settings")}
+                onClick={() => { void navigate("/settings"); }}
                 sx={{ cursor: 'pointer', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
                 <SettingsIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
@@ -249,7 +253,7 @@ export function AppHeader() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={handleSignOut}
+                onClick={() => { void handleSignOut(); }}
                 sx={{ cursor: 'pointer', color: 'error.main', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
                 <LogoutIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />

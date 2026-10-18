@@ -158,7 +158,7 @@ export default function StudentHome() {
           {/* Every "No X yet" line below is a statement about the student's record,
               so none of them may stand in for a failed read (INV-TRUTH-001). */}
           {gradesError ? (
-            <ErrorState title="Grades unavailable" message="We couldn't load your recent grades." retry={() => refetchGrades()} />
+            <ErrorState title="Grades unavailable" message="We couldn't load your recent grades." retry={() => { void refetchGrades(); /* void: TanStack refetch does not reject by default */ }} />
           ) : (
             <GradesCard recentGrades={recentGrades} />
           )}
@@ -168,13 +168,13 @@ export default function StudentHome() {
             <ErrorState
               title="Attendance unavailable"
               message="We couldn't load your attendance record. This is not a 0% attendance rate."
-              retry={() => refetchAttendance()}
+              retry={() => { void refetchAttendance(); /* void: TanStack refetch does not reject by default */ }}
             />
           ) : (
             <AttendanceCard attendanceSummary={attendanceSummary} />
           )}
           {assignmentsError || announcementsError ? (
-            <ErrorState title="Assignments unavailable" message="We couldn't load your assignments and announcements." retry={() => refetchAssignments()} />
+            <ErrorState title="Assignments unavailable" message="We couldn't load your assignments and announcements." retry={() => { void refetchAssignments(); /* void: TanStack refetch does not reject by default */ }} />
           ) : (
             <AssignmentsAnnouncementsCards assignments={assignments} announcements={announcements} />
           )}

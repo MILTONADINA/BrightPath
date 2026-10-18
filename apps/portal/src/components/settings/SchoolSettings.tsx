@@ -1,3 +1,4 @@
+import { prodConsole } from "@/lib/production-logger";
 import { useEffect, useState } from "react";
 import BusinessIcon from "@mui/icons-material/Business";
 import SaveIcon from "@mui/icons-material/Save";
@@ -57,9 +58,7 @@ export function SchoolSettings() {
 
       toast.success("School settings saved successfully");
     } catch (error) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Failed to save school settings:', error);
-      });
+      prodConsole.error('Failed to save school settings:', error);
       toast.error("Failed to save settings");
     }
   };
@@ -99,7 +98,7 @@ export function SchoolSettings() {
               />
             </Box>
           </Box>
-          
+
           <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
             <Label htmlFor="address" sx={{ fontSize: { md: '0.875rem' } }}>Address</Label>
             <Textarea
@@ -109,7 +108,7 @@ export function SchoolSettings() {
               sx={{ minHeight: { sm: '72px' } }}
             />
           </Box>
-          
+
           <Box sx={{ display: 'grid', gap: { sm: 1.5 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
             <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
               <Label htmlFor="phone" sx={{ fontSize: { md: '0.875rem' } }}>Phone</Label>
@@ -193,9 +192,9 @@ export function SchoolSettings() {
                 sx={{ mt: 0.5, touchAction: 'manipulation' }}
               />
             </Box>
-            
+
             <Separator />
-            
+
             <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
                 <Label sx={{ fontSize: { md: '1rem' } }}>Enable Parent Portal</Label>
@@ -209,9 +208,9 @@ export function SchoolSettings() {
                 sx={{ touchAction: 'manipulation' }}
               />
             </Box>
-            
+
             <Separator />
-            
+
             <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
                 <Label sx={{ fontSize: { md: '1rem' } }}>Allow Student Self-Registration</Label>
@@ -225,9 +224,9 @@ export function SchoolSettings() {
                 sx={{ touchAction: 'manipulation' }}
               />
             </Box>
-            
+
             <Separator />
-            
+
             <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
                 <Label sx={{ fontSize: { md: '1rem' } }}>Require Email Verification</Label>
@@ -254,7 +253,7 @@ export function SchoolSettings() {
       {/* Save Button */}
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: { sm: 1.5 }, bgcolor: 'background.paper' }}>
-        <Button onClick={handleSave} disabled={isLoadingSchool || !schoolLoaded} sx={{ width: { sm: 'auto' }, height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
+        <Button onClick={() => { void handleSave(); }} disabled={isLoadingSchool || !schoolLoaded} sx={{ width: { sm: 'auto' }, height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
           <SaveIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
           {isLoadingSchool ? "Loading…" : "Save Settings"}
         </Button>

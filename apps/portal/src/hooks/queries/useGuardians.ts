@@ -28,7 +28,7 @@ export function useCreateGuardian() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "guardian.created", entityType: "guardian", entityId: result?.id, details: { firstName: guardian.first_name, lastName: guardian.last_name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['guardians'] }); toast.success('Guardian created successfully'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['guardians'] }); toast.success('Guardian created successfully'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create guardian'); },
   });
 }
@@ -44,7 +44,7 @@ export function useUpdateGuardian() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "guardian.updated", entityType: "guardian", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['guardians'] }); toast.success('Guardian updated successfully'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['guardians'] }); toast.success('Guardian updated successfully'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update guardian'); },
   });
 }
@@ -60,7 +60,7 @@ export function useDeleteGuardian() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "guardian.deleted", entityType: "guardian", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['guardians'] }); toast.success('Guardian deleted successfully'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['guardians'] }); toast.success('Guardian deleted successfully'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to delete guardian'); },
   });
 }
@@ -76,7 +76,7 @@ export function useLinkGuardianToStudent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "guardian.linked", entityType: "student_guardian", details: { guardianId: link.guardian_id, studentId: link.student_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['guardians'] }); queryClient.invalidateQueries({ queryKey: ['students'] }); toast.success('Guardian linked to student successfully'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['guardians'] }), queryClient.invalidateQueries({ queryKey: ['students'] })]); toast.success('Guardian linked to student successfully'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to link guardian'); },
   });
 }
@@ -92,7 +92,7 @@ export function useUnlinkGuardianFromStudent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "guardian.unlinked", entityType: "student_guardian", details: { guardianId, studentId } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['guardians'] }); queryClient.invalidateQueries({ queryKey: ['students'] }); toast.success('Guardian unlinked from student'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['guardians'] }), queryClient.invalidateQueries({ queryKey: ['students'] })]); toast.success('Guardian unlinked from student'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to unlink guardian'); },
   });
 }

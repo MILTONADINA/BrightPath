@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useLocation, NavLink } from "react-router-dom";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -154,7 +155,11 @@ export function AppSidebar() {
   });
 
   const handleLogout = async () => {
-    await signOut();
+    try {
+      await signOut();
+    } catch {
+      toast.error("Failed to sign out");
+    }
   };
 
   return (
@@ -190,7 +195,7 @@ export function AppSidebar() {
                         ...(active ? { bgcolor: 'action.selected', boxShadow: 1 } : { '&:hover': { bgcolor: 'action.hover' } }),
                         ...(item.isLogout ? { color: 'error.main', '&:hover': { color: 'error.main', bgcolor: 'error.light' } } : {}),
                       }}
-                      onClick={item.isLogout ? handleLogout : undefined}
+                      onClick={item.isLogout ? () => { void handleLogout(); } : undefined}
                     >
                       {item.isLogout ? (
                         <>

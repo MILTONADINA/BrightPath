@@ -74,8 +74,8 @@ const AssignPrincipals = () => {
       await assignPrincipal(schoolId, userId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["owner-schools-for-principals"] });
-      queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools-for-principals"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
       toast.success("Principal assigned successfully");
       setIsAssignDialogOpen(false);
       setSelectedSchool(null);
@@ -92,7 +92,7 @@ const AssignPrincipals = () => {
       await invitePrincipal(schoolId, email, name);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-invitations"] });
+      void queryClient.invalidateQueries({ queryKey: ["user-invitations"] });
       toast.success("Invitation sent successfully");
       setIsAssignDialogOpen(false);
       setSelectedSchool(null);

@@ -169,7 +169,7 @@ export function HelpReportFAB() {
             </Box>
 
             <Button
-              onClick={handleSubmit}
+              onClick={() => { void handleSubmit(); /* handleSubmit catches its own errors */ }}
               disabled={isSubmitting || !category || !description.trim()}
               sx={{ width: '100%' }}
             >

@@ -211,7 +211,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => navigate(`/staff/${member.id}`)}
+                        onClick={() => { void navigate(`/staff/${member.id}`); /* navigate result is handled by the router */ }}
                         disabled={member.isPending}
                         sx={member.isPending ? { opacity: 0.5, pointerEvents: 'none' } : {}}
                         aria-label={`View ${member.full_name}`}
@@ -221,7 +221,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => navigate(`/staff/${member.id}/edit`)}
+                        onClick={() => { void navigate(`/staff/${member.id}/edit`); /* navigate result is handled by the router */ }}
                         disabled={member.isPending}
                         sx={member.isPending ? { opacity: 0.5, pointerEvents: 'none' } : {}}
                         aria-label={`Edit ${member.full_name}`}

@@ -145,21 +145,29 @@ export function GradeImportDialog({
   };
 
   const downloadTemplate = async () => {
-    const template = [
-      {
-        "Admission Number": "Example: STU001",
-        Name: "Example: John Doe",
-        Score: "Example: 85",
-        Remarks: "Example: Excellent work",
-      },
-      ...students.slice(0, 5).map((s) => ({
-        "Admission Number": s.admissionNumber,
-        Name: s.name,
-        Score: "",
-        Remarks: "",
-      })),
-    ];
-    await exportToExcel(template, "grade_import_template", "Grades");
+    try {
+      const template = [
+        {
+          "Admission Number": "Example: STU001",
+          Name: "Example: John Doe",
+          Score: "Example: 85",
+          Remarks: "Example: Excellent work",
+        },
+        ...students.slice(0, 5).map((s) => ({
+          "Admission Number": s.admissionNumber,
+          Name: s.name,
+          Score: "",
+          Remarks: "",
+        })),
+      ];
+      await exportToExcel(template, "grade_import_template", "Grades");
+    } catch (error) {
+      toast({
+        title: "Template download failed",
+        description: error instanceof Error ? error.message : "Could not generate the template.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -183,7 +191,7 @@ export function GradeImportDialog({
                 <Box component="span" sx={{ fontSize: '0.875rem' }}>
                   Need help? Download a template with your students pre-filled
                 </Box>
-                <Button variant="outline" size="sm" onClick={downloadTemplate}>
+                <Button variant="outline" size="sm" onClick={() => { void downloadTemplate(); /* downloadTemplate catches its own errors */ }}>
                   Download Template
                 </Button>
               </Box>
@@ -196,7 +204,7 @@ export function GradeImportDialog({
               id="file-upload"
               type="file"
               accept=".xlsx,.xls,.csv"
-              onChange={handleFileChange}
+              onChange={(e) => { void handleFileChange(e); /* handleFileChange has no awaited work; it toasts an invalid file type itself */ }}
               disabled={isProcessing}
             />
             {file && (
@@ -221,7 +229,7 @@ export function GradeImportDialog({
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
           {!validationResult && file && (
-            <Button onClick={processFile} disabled={isProcessing}>
+            <Button onClick={() => { void processFile(); /* processFile catches its own errors */ }} disabled={isProcessing}>
               <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {isProcessing ? "Processing..." : "Validate File"}
             </Button>

@@ -53,7 +53,7 @@ export function useMessaging() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["message-opt-ins"] });
+      void queryClient.invalidateQueries({ queryKey: ["message-opt-ins"] });
       toast({ title: "Preferences updated", description: "Your messaging preferences have been saved." });
     },
     onError: (error: unknown) => {

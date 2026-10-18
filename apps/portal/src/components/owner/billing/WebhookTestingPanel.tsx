@@ -128,7 +128,7 @@ export function WebhookTestingPanel() {
         </Box>
 
         {/* Test Button */}
-        <Button onClick={handleTestWebhook} disabled={testing} sx={{ width: '100%' }}>
+        <Button onClick={() => { void handleTestWebhook(); /* handleTestWebhook catches its own errors */ }} disabled={testing} sx={{ width: '100%' }}>
           <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
           {testing ? "Testing..." : "Test Webhook"}
         </Button>

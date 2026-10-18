@@ -83,7 +83,7 @@ export function UpgradeRequestDialog({
         title: 'Request submitted',
         description: 'Your upgrade request has been sent to the vendor for review',
       });
-      queryClient.invalidateQueries({ queryKey: ['upgrade-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['upgrade-requests'] });
       onOpenChange(false);
       setSelectedTemplate('');
       setReason('');

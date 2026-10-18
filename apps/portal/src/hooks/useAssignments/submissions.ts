@@ -53,8 +53,8 @@ export function useGradeSubmission() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["submission", variables.submission_id] });
-      queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
+      void queryClient.invalidateQueries({ queryKey: ["submission", variables.submission_id] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
       toast.success("Submission graded successfully");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -82,8 +82,8 @@ export function useReturnSubmission() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["submission", data.id] });
-      queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
+      void queryClient.invalidateQueries({ queryKey: ["submission", data.id] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
       toast.success("Submission returned to student");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -149,8 +149,8 @@ export function useSubmitAssignment() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
-      queryClient.invalidateQueries({ queryKey: ["student-assignments"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
+      void queryClient.invalidateQueries({ queryKey: ["student-assignments"] });
       toast.success("Assignment submitted successfully");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -173,7 +173,7 @@ export function useSaveAssignmentDraft() {
       });
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
+      void queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
       toast.success("Draft saved");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },

@@ -59,7 +59,7 @@ export function useCheckInVisitor() {
   return useMutation({
     mutationFn: async (input: securityApi.CheckInVisitorInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "create", "visitor_log");
 
       const result = await securityApi.checkInVisitor(profile.tenant_id, input);
@@ -74,9 +74,9 @@ export function useCheckInVisitor() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["visitor-logs"] });
-      queryClient.invalidateQueries({ queryKey: ["current-visitors"] });
-      queryClient.invalidateQueries({ queryKey: ["security-stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["visitor-logs"] });
+      void queryClient.invalidateQueries({ queryKey: ["current-visitors"] });
+      void queryClient.invalidateQueries({ queryKey: ["security-stats"] });
       toast.success("Visitor checked in successfully");
     },
     onError: (error: Error) => toast.error(`Failed to check in: ${error.message}`),
@@ -89,7 +89,7 @@ export function useCheckOutVisitor() {
   return useMutation({
     mutationFn: async (visitorLogId: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "update", "visitor_log", visitorLogId);
 
       const result = await securityApi.checkOutVisitor(visitorLogId);
@@ -103,9 +103,9 @@ export function useCheckOutVisitor() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["visitor-logs"] });
-      queryClient.invalidateQueries({ queryKey: ["current-visitors"] });
-      queryClient.invalidateQueries({ queryKey: ["security-stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["visitor-logs"] });
+      void queryClient.invalidateQueries({ queryKey: ["current-visitors"] });
+      void queryClient.invalidateQueries({ queryKey: ["security-stats"] });
       toast.success("Visitor checked out");
     },
     onError: (error: Error) => toast.error(`Failed to check out: ${error.message}`),
@@ -131,7 +131,7 @@ export function useProcessGatePass() {
   return useMutation({
     mutationFn: async ({ passId, status }: { passId: string; status: 'approved' | 'rejected' }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "approve", "gate_pass", passId);
 
       const result = await securityApi.processGatePass(passId, status, profile.id);
@@ -145,8 +145,8 @@ export function useProcessGatePass() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["gate-passes"] });
-      queryClient.invalidateQueries({ queryKey: ["security-stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["gate-passes"] });
+      void queryClient.invalidateQueries({ queryKey: ["security-stats"] });
       toast.success(`Gate pass ${variables.status}`);
     },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),

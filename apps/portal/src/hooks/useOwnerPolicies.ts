@@ -35,7 +35,7 @@ export function useOwnerPolicies(options: UseOwnerPoliciesOptions = {}) {
   const createMutation = useMutation({
     mutationFn: (data: PolicyTemplateInput) => createPolicyTemplate(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['policy-templates'] });
+      void queryClient.invalidateQueries({ queryKey: ['policy-templates'] });
       toast({ title: 'Template created successfully' });
     },
     onError: (error: Error) => {

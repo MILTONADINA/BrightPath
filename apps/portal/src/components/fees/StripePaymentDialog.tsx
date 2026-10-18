@@ -153,7 +153,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
             Cancel
           </Button>
           {!intent && (
-            <Button onClick={handleSubmit} disabled={initiateStripeMutation.isPending || !!unavailableMessage}>
+            <Button onClick={() => { void handleSubmit(); }} disabled={initiateStripeMutation.isPending || !!unavailableMessage}>
               {initiateStripeMutation.isPending ? (
                 <>
                   <CircularProgress size={16} sx={{ mr: 1 }} />

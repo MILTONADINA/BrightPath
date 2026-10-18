@@ -1,7 +1,7 @@
 /**
  * Principal Broadcast Page
  * Organization-wide messaging for announcements
- * 
+ *
  * Features:
  * - Send announcements to staff, students, or parents (via target_audience)
  * - Uses announcements table with proper schema
@@ -94,7 +94,7 @@ const Broadcast = () => {
       return { targetAudience };
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["recent-announcements"] });
+      void queryClient.invalidateQueries({ queryKey: ["recent-announcements"] });
       setTitle("");
       setContent("");
       setTargetAudience("all");

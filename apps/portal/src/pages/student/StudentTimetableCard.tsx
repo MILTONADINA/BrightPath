@@ -131,7 +131,7 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
         <Button
           variant="outline"
           sx={{ width: '100%', mt: 2 }}
-          onClick={() => navigate("/student/timetable")}
+          onClick={() => { void navigate("/student/timetable"); /* void: router navigation does not reject unhandled */ }}
         >
           View Full Timetable <ArrowForwardIcon sx={{ ml: 1, fontSize: 16 }} />
         </Button>
@@ -164,7 +164,7 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
 
   return (
     <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
-      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/student/grades")} onKeyDown={onActivate(() => navigate("/student/grades"))}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => { void navigate("/student/grades"); /* void: router navigation does not reject unhandled */ }} onKeyDown={onActivate(() => { void navigate("/student/grades"); /* void: router navigation does not reject unhandled */ })}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>My Courses</CardTitle>
           <MenuBookIcon sx={{ fontSize: 20, color: 'primary.main' }} />
@@ -186,7 +186,7 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
         </CardContent>
       </Card>
 
-      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/student/grades")} onKeyDown={onActivate(() => navigate("/student/grades"))}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => { void navigate("/student/grades"); /* void: router navigation does not reject unhandled */ }} onKeyDown={onActivate(() => { void navigate("/student/grades"); /* void: router navigation does not reject unhandled */ })}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Recent Grades</CardTitle>
           <DescriptionIcon sx={{ fontSize: 20, color: 'success.main' }} />
@@ -197,7 +197,7 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
         </CardContent>
       </Card>
 
-      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/student/fees")} onKeyDown={onActivate(() => navigate("/student/fees"))}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => { void navigate("/student/fees"); /* void: router navigation does not reject unhandled */ }} onKeyDown={onActivate(() => { void navigate("/student/fees"); /* void: router navigation does not reject unhandled */ })}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Outstanding Fees</CardTitle>
           <AttachMoneyIcon sx={{ fontSize: 20, color: 'warning.main' }} />

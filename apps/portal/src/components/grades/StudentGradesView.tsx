@@ -90,7 +90,7 @@ export function StudentGradesView() {
             </Box>
             <Button
               variant="outline"
-              onClick={handleExport}
+              onClick={() => { void handleExport(); /* handleExport catches its own errors */ }}
               disabled={releasedGrades.length === 0 || isExporting}
 sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
             >

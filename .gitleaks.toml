@@ -9,7 +9,7 @@ title = "BrightPath gitleaks config"
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Public keys, placeholders, test fixtures, build artifacts"
 paths = [
   '''(^|/)\.next/''',              # Next.js build output (per-build keys, never committed intentionally)
@@ -27,4 +27,21 @@ regexes = [
   '''1234567890''',                           # numeric placeholder
   '''<[A-Z_]+>''',                            # <STRIPE_SECRET_KEY> style placeholders
   '''test-(jwt-secret|encryption-key)[a-z0-9\-]*''',  # test fixtures (non-secret constants)
+]
+
+# Generated single-line ledgers. scripts/masterpiece/blueprint_reconciliation.py and
+# the graph declaration tooling rewrite each of these as ONE minified JSON line on
+# every declaration commit, so the generic-api-key entropy heuristic re-fires on
+# requirement identifiers (e.g. "access-revocation", "credential-leak") with a new
+# line-1 fingerprint each time, and fingerprint pinning cannot keep up. Only the
+# generic heuristic is suppressed, and only on these exact generated paths. Every
+# specific detector (AWS, GCP, Stripe, GitHub, Slack, JWT, private keys, ...) still
+# scans them.
+[[allowlists]]
+description = "generic-api-key on generated single-line reconciliation ledgers"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^docs/architecture/BLUEPRINT_RECONCILIATION\.json$''',
+  '''^docs/product/PRODUCT_TASK_BOUNDARIES\.json$''',
+  '''^docs/product/PRODUCT_DEVELOPMENT_TASKS\.json$''',
 ]

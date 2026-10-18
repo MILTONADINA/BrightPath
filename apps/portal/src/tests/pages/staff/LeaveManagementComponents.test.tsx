@@ -171,6 +171,7 @@ describe('CreateLeaveRequestDialog', () => {
       start_date: '2026-07-01',
       end_date: '2026-07-05',
       reason: 'Family vacation',
+      intent_id: expect.any(String),
     });
   });
 

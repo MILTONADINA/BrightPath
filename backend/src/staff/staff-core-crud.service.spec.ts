@@ -775,15 +775,16 @@ describe('graph-work-and-leave D4 behaviour', () => {
     const updateUserById = jest
       .fn()
       .mockResolvedValue({ data: {}, error: null });
+    const staffDelegate = {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'staff-1', user_id: 'user-1' }),
+      update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+      updateManyAndReturn: jest.fn().mockResolvedValue([{ id: 'staff-1' }]),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    };
     const { proxy, touched } = recordAccess({
-      staff: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'staff-1', user_id: 'user-1' }),
-        update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
-        updateManyAndReturn: jest.fn().mockResolvedValue([{ id: 'staff-1' }]),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-      },
+      staff: staffDelegate,
       subject_assignments: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
@@ -817,7 +818,7 @@ describe('graph-work-and-leave D4 behaviour', () => {
     return {
       service,
       touched,
-      staff: (proxy as unknown as { staff: Record<string, jest.Mock> }).staff,
+      staff: staffDelegate,
     };
   };
 

@@ -139,7 +139,22 @@ describe('useLeave hooks', () => {
         result.current.mutate('lr1');
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(leaveApi.approveLeaveRequest).toHaveBeenCalledWith('lr1', 'u1');
+      expect(leaveApi.approveLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', expect.any(String));
+    });
+
+    it('reuses the intent across a failed re-submit and mints a new one after success', async () => {
+      vi.mocked(leaveApi.approveLeaveRequest).mockClear();
+      vi.mocked(leaveApi.approveLeaveRequest).mockRejectedValueOnce(new Error('timeout'));
+      const { result } = renderHook(() => useApproveLeave(), { wrapper });
+      await act(async () => { result.current.mutate('lr1'); });
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      await act(async () => { result.current.mutate('lr1'); });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      await act(async () => { result.current.mutate('lr1'); });
+      await waitFor(() => expect(leaveApi.approveLeaveRequest).toHaveBeenCalledTimes(3));
+      const intents = vi.mocked(leaveApi.approveLeaveRequest).mock.calls.map((c) => c[2]);
+      expect(intents[1]).toBe(intents[0]);
+      expect(intents[2]).not.toBe(intents[0]);
     });
   });
 
@@ -150,7 +165,7 @@ describe('useLeave hooks', () => {
         result.current.mutate({ id: 'lr1', reason: 'Insufficient leave balance' });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(leaveApi.rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'Insufficient leave balance');
+      expect(leaveApi.rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'Insufficient leave balance', expect.any(String));
     });
   });
 
@@ -161,7 +176,7 @@ describe('useLeave hooks', () => {
         result.current.mutate('lr1');
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(leaveApi.cancelLeaveRequest).toHaveBeenCalledWith('lr1');
+      expect(leaveApi.cancelLeaveRequest).toHaveBeenCalledWith('lr1', expect.any(String));
     });
   });
 });

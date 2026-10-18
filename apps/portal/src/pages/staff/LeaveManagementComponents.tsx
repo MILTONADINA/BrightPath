@@ -34,6 +34,7 @@ import {
     useRejectLeaveRequest,
 } from '@/hooks/queries/useStaff';
 import { toast } from 'sonner';
+import { useLeaveIntent } from '@/hooks/useLeaveIntent';
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import type { LeaveRequest as ApiLeaveRequest } from "@/lib/api/staff/leave";
@@ -191,11 +192,15 @@ export function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean
     });
 
     const createMutation = useCreateLeaveRequest();
+    const intents = useLeaveIntent();
 
     const handleSubmit = async () => {
         // staff_id is resolved server-side from the JWT (self-service create);
         // the client has no valid staff UUID to send. See createLeaveRequest.
-        await createMutation.mutateAsync({ ...formData });
+        if (createMutation.isPending) return;
+        const key = JSON.stringify(formData);
+        await createMutation.mutateAsync({ ...formData, intent_id: intents.take(key) });
+        intents.clear(key);
         toast.success('Leave request submitted successfully');
         onOpenChange(false);
         setFormData({ leave_type: 'annual', start_date: '', end_date: '', reason: '' });
@@ -259,7 +264,7 @@ export function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button
                         onClick={handleSubmit}
-                        disabled={!formData.start_date || !formData.end_date || !formData.reason}
+                        disabled={createMutation.isPending || !formData.start_date || !formData.end_date || !formData.reason}
                     >
                         Submit Request
                     </Button>

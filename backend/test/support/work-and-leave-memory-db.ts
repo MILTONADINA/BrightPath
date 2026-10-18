@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/require-await -- the double mimics the promise-returning Prisma delegate API */
 /**
  * In-memory Prisma double for the feature 43 (BPA-WORK-AND-LEAVE) behaviour and
  * acceptance suites. It keeps state, enforces the unique keys the migration
@@ -158,6 +157,11 @@ const DEFAULTS: Record<string, () => Row> = {
   }),
   leave_evidence: () => ({ created_at: new Date() }),
 };
+
+/** Run `fn` inside a promise so a synchronous throw rejects, like Prisma. */
+function defer<T>(fn: () => T): Promise<Awaited<T>> {
+  return new Promise((resolve) => resolve(fn() as Awaited<T>));
+}
 
 function unwrap(value: unknown): unknown {
   if (value instanceof Dec) return value.n;
@@ -349,126 +353,137 @@ export function makeClient(db: MemoryDb, txn?: Txn): Row {
       }
     };
     const ops: Record<string, (args: Row) => Promise<unknown>> = {
-      findFirst: async (args: Row = {}) => {
-        const r = filter({ ...args, take: undefined })[0];
-        return r ? select(r, args) : null;
-      },
-      findUnique: async (args: Row = {}) => {
-        const r = filter(args)[0];
-        return r ? select(r, args) : null;
-      },
-      findMany: async (args: Row = {}) =>
-        filter(args).map((r) => select(r, args)),
-      count: async (args: Row = {}) =>
-        db.rows(table).filter((r) => matches(r, args.where as Row)).length,
-      create: async (args: Row) => {
-        const data = toStored(table, args.data as Row);
-        const row: Row = {
-          id: randomUUID(),
-          ...(DEFAULTS[table]?.() ?? {}),
-          created_at: new Date(),
-          ...data,
-        };
-        checkUnique(row);
-        db.rows(table).push(row);
-        record(() => {
-          const i = db.rows(table).indexOf(row);
-          if (i >= 0) db.rows(table).splice(i, 1);
-        });
-        return select(row, args);
-      },
-      updateMany: async (args: Row) => {
-        const hits = db
-          .rows(table)
-          .filter((r) => matches(r, args.where as Row));
-        for (const row of hits) {
-          const before = { ...row };
-          Object.assign(row, toStored(table, args.data as Row));
+      findFirst: (args: Row = {}) =>
+        defer(() => {
+          const r = filter({ ...args, take: undefined })[0];
+          return r ? select(r, args) : null;
+        }),
+      findUnique: (args: Row = {}) =>
+        defer(() => {
+          const r = filter(args)[0];
+          return r ? select(r, args) : null;
+        }),
+      findMany: (args: Row = {}) =>
+        defer(() => filter(args).map((r) => select(r, args))),
+      count: (args: Row = {}) =>
+        defer(
+          () =>
+            db.rows(table).filter((r) => matches(r, args.where as Row)).length,
+        ),
+      create: (args: Row) =>
+        defer(() => {
+          const data = toStored(table, args.data as Row);
+          const row: Row = {
+            id: randomUUID(),
+            ...(DEFAULTS[table]?.() ?? {}),
+            created_at: new Date(),
+            ...data,
+          };
+          checkUnique(row);
+          db.rows(table).push(row);
           record(() => {
-            Object.keys(row).forEach((k) => delete row[k]);
-            Object.assign(row, before);
+            const i = db.rows(table).indexOf(row);
+            if (i >= 0) db.rows(table).splice(i, 1);
           });
-        }
-        return { count: hits.length };
-      },
-      upsert: async (args: Row) => {
-        const compound = Object.values(args.where as Row)[0] as Row;
-        const found = db.rows(table).find((r) => matches(r, compound));
-        if (found) {
-          const before = { ...found };
-          Object.assign(found, toStored(table, args.update as Row));
-          record(() => {
-            Object.keys(found).forEach((k) => delete found[k]);
-            Object.assign(found, before);
-          });
-          return { ...found };
-        }
-        const row: Row = {
-          id: randomUUID(),
-          ...(DEFAULTS[table]?.() ?? {}),
-          created_at: new Date(),
-          ...toStored(table, args.create as Row),
-        };
-        db.rows(table).push(row);
-        record(() => {
-          const i = db.rows(table).indexOf(row);
-          if (i >= 0) db.rows(table).splice(i, 1);
-        });
-        return { ...row };
-      },
-      aggregate: async (args: Row) => {
-        const rows = db
-          .rows(table)
-          .filter((r) => matches(r, args.where as Row));
-        const sum = rows.reduce(
-          (s, r) => s + ((r.days as Dec | undefined)?.n ?? 0),
-          0,
-        );
-        return {
-          _sum: {
-            days: rows.length ? new Dec(Math.round(sum * 100) / 100) : null,
-          },
-        };
-      },
-      groupBy: async (args: Row) => {
-        const by = args.by as string[];
-        const groups = new Map<string, Row & { n: number }>();
-        for (const r of db
-          .rows(table)
-          .filter((x) => matches(x, args.where as Row))) {
-          const key = by.map((b) => String(r[b])).join('|');
-          const g =
-            groups.get(key) ??
-            Object.assign(Object.fromEntries(by.map((b) => [b, r[b]])), {
-              n: 0,
+          return select(row, args);
+        }),
+      updateMany: (args: Row) =>
+        defer(() => {
+          const hits = db
+            .rows(table)
+            .filter((r) => matches(r, args.where as Row));
+          for (const row of hits) {
+            const before = { ...row };
+            Object.assign(row, toStored(table, args.data as Row));
+            record(() => {
+              Object.keys(row).forEach((k) => delete row[k]);
+              Object.assign(row, before);
             });
-          g.n += (r.days as Dec).n;
-          groups.set(key, g);
-        }
-        return [...groups.values()].map((g) => ({
-          ...Object.fromEntries(by.map((b) => [b, g[b]])),
-          _sum: { days: new Dec(Math.round(g.n * 100) / 100) },
-        }));
-      },
+          }
+          return { count: hits.length };
+        }),
+      upsert: (args: Row) =>
+        defer(() => {
+          const compound = Object.values(args.where as Row)[0] as Row;
+          const found = db.rows(table).find((r) => matches(r, compound));
+          if (found) {
+            const before = { ...found };
+            Object.assign(found, toStored(table, args.update as Row));
+            record(() => {
+              Object.keys(found).forEach((k) => delete found[k]);
+              Object.assign(found, before);
+            });
+            return { ...found };
+          }
+          const row: Row = {
+            id: randomUUID(),
+            ...(DEFAULTS[table]?.() ?? {}),
+            created_at: new Date(),
+            ...toStored(table, args.create as Row),
+          };
+          db.rows(table).push(row);
+          record(() => {
+            const i = db.rows(table).indexOf(row);
+            if (i >= 0) db.rows(table).splice(i, 1);
+          });
+          return { ...row };
+        }),
+      aggregate: (args: Row) =>
+        defer(() => {
+          const rows = db
+            .rows(table)
+            .filter((r) => matches(r, args.where as Row));
+          const sum = rows.reduce(
+            (s, r) => s + ((r.days as Dec | undefined)?.n ?? 0),
+            0,
+          );
+          return {
+            _sum: {
+              days: rows.length ? new Dec(Math.round(sum * 100) / 100) : null,
+            },
+          };
+        }),
+      groupBy: (args: Row) =>
+        defer(() => {
+          const by = args.by as string[];
+          const groups = new Map<string, Row & { n: number }>();
+          for (const r of db
+            .rows(table)
+            .filter((x) => matches(x, args.where as Row))) {
+            const key = by.map((b) => String(r[b])).join('|');
+            const g =
+              groups.get(key) ??
+              Object.assign(Object.fromEntries(by.map((b) => [b, r[b]])), {
+                n: 0,
+              });
+            g.n += (r.days as Dec).n;
+            groups.set(key, g);
+          }
+          return [...groups.values()].map((g) => ({
+            ...Object.fromEntries(by.map((b) => [b, g[b]])),
+            _sum: { days: new Dec(Math.round(g.n * 100) / 100) },
+          }));
+        }),
     };
     return Object.fromEntries(
       Object.entries(ops).map(([op, run]) => [
         op,
-        async (args: Row) => {
-          const answer = db.intercept?.({
-            table,
-            op,
-            args: args ?? {},
-            inTxn: txn !== undefined,
-          });
-          return answer !== undefined ? answer : run(args);
-        },
+        (args: Row) =>
+          defer(() => {
+            const answer = db.intercept?.({
+              table,
+              op,
+              args: args ?? {},
+              inTxn: txn !== undefined,
+            });
+            return answer !== undefined ? answer : run(args);
+          }),
       ]),
     );
   };
 
   const client: Row = {
-    $connect: async () => undefined,
+    $connect: () => Promise.resolve(undefined),
     $executeRaw: async (
       strings: TemplateStringsArray,
       ...values: unknown[]

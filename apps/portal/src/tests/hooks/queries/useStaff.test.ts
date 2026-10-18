@@ -218,7 +218,7 @@ describe('useStaff hooks', () => {
         result.current.mutate('lr1');
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(staffApi.approveLeaveRequest).toHaveBeenCalledWith('lr1', 'u1');
+      expect(staffApi.approveLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', expect.any(String));
     });
   });
 
@@ -229,7 +229,7 @@ describe('useStaff hooks', () => {
         result.current.mutate({ requestId: 'lr1', reason: 'Staff shortage' });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(staffApi.rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', 'Staff shortage');
+      expect(staffApi.rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', 'Staff shortage', expect.any(String));
     });
   });
 

@@ -20,6 +20,7 @@ import {
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { staffKeys } from './keys';
+import { useLeaveIntent } from '@/hooks/useLeaveIntent';
 
 export function useAssignSubject() {
   const queryClient = useQueryClient();
@@ -107,12 +108,15 @@ export function useAllStaffAssignments(staff: Staff[] | undefined) {
 export function useCreateLeaveRequest() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
+  const intents = useLeaveIntent();
 
   return useMutation({
     mutationFn: async (input: Parameters<typeof createLeaveRequest>[0]) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-      const result = await createLeaveRequest(input);
+      const key = `create:${JSON.stringify(input)}`;
+      const result = await createLeaveRequest({ ...input, intent_id: input.intent_id ?? intents.take(key) });
+      intents.clear(key);
 
       await logAuditEvent({
         userId: profile.id,
@@ -138,6 +142,7 @@ export function useCreateLeaveRequest() {
 export function useApproveLeaveRequest() {
   const queryClient = useQueryClient();
   const { user, profile } = useAuth();
+  const intents = useLeaveIntent();
 
   return useMutation({
     mutationFn: async (requestId: string) => {
@@ -145,7 +150,9 @@ export function useApproveLeaveRequest() {
 
       await requirePermission(user.id, 'update', 'leave_requests', requestId);
 
-      const result = await approveLeaveRequest(requestId, user.id);
+      const key = `approve:${requestId}`;
+      const result = await approveLeaveRequest(requestId, user.id, intents.take(key));
+      intents.clear(key);
 
       await logAuditEvent({
         userId: user.id,
@@ -171,6 +178,7 @@ export function useApproveLeaveRequest() {
 export function useRejectLeaveRequest() {
   const queryClient = useQueryClient();
   const { user, profile } = useAuth();
+  const intents = useLeaveIntent();
 
   return useMutation({
     mutationFn: async ({ requestId, reason }: { requestId: string; reason: string }) => {
@@ -178,7 +186,9 @@ export function useRejectLeaveRequest() {
 
       await requirePermission(user.id, 'update', 'leave_requests', requestId);
 
-      const result = await rejectLeaveRequest(requestId, user.id, reason);
+      const key = `reject:${requestId}:${reason}`;
+      const result = await rejectLeaveRequest(requestId, user.id, reason, intents.take(key));
+      intents.clear(key);
 
       await logAuditEvent({
         userId: user.id,

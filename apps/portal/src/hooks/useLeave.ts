@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/api/backend-api-client';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLeaveIntent } from '@/hooks/useLeaveIntent';
+import { intentBody } from '@/lib/api/leave-intent';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { fetchAllRows } from '@/lib/api/pagination';
@@ -73,6 +75,7 @@ export function useLeaveBalance(staffId: string) {
 export function useCreateLeaveRequest() {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
+    const intents = useLeaveIntent();
 
     return useMutation({
         mutationFn: async (data: CreateLeaveRequestInput) => {
@@ -80,7 +83,10 @@ export function useCreateLeaveRequest() {
 
             await requirePermission(profile.id, "create", "leave_requests");
 
-            const { data: res } = await backendApi.post<ApiLeaveRequest>('/staff/leave/requests', data);
+            const key = `create:${JSON.stringify(data)}`;
+            const body = { ...data, intent_id: data.intent_id ?? intents.take(key) };
+            const { data: res } = await backendApi.post<ApiLeaveRequest>('/staff/leave/requests', body);
+            intents.clear(key);
             const leaveRequest = (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
 
             await logAuditEvent({
@@ -109,6 +115,7 @@ export function useCreateLeaveRequest() {
 export function useApproveLeave() {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
+    const intents = useLeaveIntent();
 
     return useMutation({
         mutationFn: async (id: string) => {
@@ -116,7 +123,9 @@ export function useApproveLeave() {
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const { data: res } = await backendApi.post<ApiLeaveRequest>(`/staff/leave/requests/${id}/approve`);
+            const key = `approve:${id}`;
+            const { data: res } = await backendApi.post<ApiLeaveRequest>(`/staff/leave/requests/${id}/approve`, intentBody(intents.take(key)));
+            intents.clear(key);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -144,6 +153,7 @@ export function useApproveLeave() {
 export function useRejectLeave() {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
+    const intents = useLeaveIntent();
 
     return useMutation({
         mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
@@ -151,7 +161,9 @@ export function useRejectLeave() {
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const { data: res } = await backendApi.post<ApiLeaveRequest>(`/staff/leave/requests/${id}/reject`, { reason });
+            const key = `reject:${id}:${reason}`;
+            const { data: res } = await backendApi.post<ApiLeaveRequest>(`/staff/leave/requests/${id}/reject`, { reason, ...intentBody(intents.take(key)) });
+            intents.clear(key);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -178,6 +190,7 @@ export function useRejectLeave() {
 export function useCancelLeave() {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
+    const intents = useLeaveIntent();
 
     return useMutation({
         mutationFn: async (id: string) => {
@@ -185,7 +198,9 @@ export function useCancelLeave() {
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const { data: res } = await backendApi.post<ApiLeaveRequest>(`/staff/leave/requests/${id}/cancel`);
+            const key = `cancel:${id}`;
+            const { data: res } = await backendApi.post<ApiLeaveRequest>(`/staff/leave/requests/${id}/cancel`, intentBody(intents.take(key)));
+            intents.clear(key);
 
             await logAuditEvent({
                 userId: profile.id,

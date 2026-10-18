@@ -11,3 +11,8 @@ export function withLeaveIntent(method: string, url: string | undefined, data: u
   if (body && 'intent_id' in body) return body;
   return { ...body, intent_id: crypto.randomUUID() };
 }
+
+/** The body fragment carrying a caller-held intent; empty so the interceptor mints one. */
+export function intentBody(intentId?: string): { intent_id?: string } {
+  return intentId ? { intent_id: intentId } : {};
+}

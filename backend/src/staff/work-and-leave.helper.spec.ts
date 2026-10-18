@@ -86,12 +86,7 @@ describe('WorkAndLeaveHelper', () => {
   describe('replay by intent', () => {
     it('the single-flight guard re-throws a lost race that is not the same intent, or whose winner is gone', async () => {
       const w = createWorld();
-      const helper = w.helper.kernel as unknown as {
-        withReplay: <T>(
-          attempt: () => Promise<T>,
-          lookup: () => Promise<T | null>,
-        ) => Promise<T>;
-      };
+      const helper = w.helper.kernel;
       const other = uniqueError(['tenant_id', 'staff_id', 'version']);
       const sameIntent = uniqueError(['tenant_id', 'intent_id']);
 

@@ -175,6 +175,7 @@ describe('Approvals', () => {
         'leave-1',
         'u1',
         'Coverage cannot be maintained',
+        expect.any(String),
       );
     });
   });

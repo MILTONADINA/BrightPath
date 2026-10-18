@@ -25,6 +25,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLeaveIntent } from "@/hooks/useLeaveIntent";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
@@ -71,11 +72,15 @@ const Approvals = () => {
     },
   });
 
+  const leaveIntents = useLeaveIntent();
+
   // Approve leave request
   const approveLeaveRequestMutation = useMutation({
     mutationFn: async (requestId: string) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      return principalPortalService.approveLeaveRequest(profile.tenant_id, requestId, profile.id);
+      const key = `approve:${requestId}`;
+      await principalPortalService.approveLeaveRequest(profile.tenant_id, requestId, profile.id, leaveIntents.take(key));
+      leaveIntents.clear(key);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
@@ -90,7 +95,9 @@ const Approvals = () => {
   const denyLeaveRequestMutation = useMutation({
     mutationFn: async ({ requestId, reason }: { requestId: string; reason: string }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      return principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id, reason);
+      const key = `deny:${requestId}:${reason}`;
+      await principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id, reason, leaveIntents.take(key));
+      leaveIntents.clear(key);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });

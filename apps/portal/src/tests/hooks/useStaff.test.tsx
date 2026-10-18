@@ -373,7 +373,7 @@ describe('useStaff Hooks', () => {
         await result.current.mutateAsync(input);
       });
 
-      expect(createLeaveRequest).toHaveBeenCalledWith(input);
+      expect(createLeaveRequest).toHaveBeenCalledWith({ ...input, intent_id: expect.any(String) });
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'leave_request.created',
       }));
@@ -390,7 +390,7 @@ describe('useStaff Hooks', () => {
       });
 
       expect(requirePermission).toHaveBeenCalledWith('user1', 'update', 'leave_requests', 'lr1');
-      expect(approveLeaveRequest).toHaveBeenCalledWith('lr1', 'user1');
+      expect(approveLeaveRequest).toHaveBeenCalledWith('lr1', 'user1', expect.any(String));
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'leave_request.approved',
       }));
@@ -407,7 +407,7 @@ describe('useStaff Hooks', () => {
       });
 
       expect(requirePermission).toHaveBeenCalledWith('user1', 'update', 'leave_requests', 'lr1');
-      expect(rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'user1', 'Insufficient staff');
+      expect(rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'user1', 'Insufficient staff', expect.any(String));
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'leave_request.rejected',
         details: { reason: 'Insufficient staff' },

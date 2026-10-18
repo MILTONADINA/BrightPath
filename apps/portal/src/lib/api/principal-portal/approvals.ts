@@ -4,6 +4,7 @@
 
 import { backendApi } from "../backendApi";
 import { fetchAllRows } from "../pagination";
+import { intentBody } from "../leave-intent";
 import { principalPortalService } from './dashboard';
 
 // Extend the service with approvals and broadcast methods
@@ -29,19 +30,20 @@ Object.assign(principalPortalService, {
     await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, { approved: true });
   },
 
-  async approveLeaveRequest(_tenantId: string, requestId: string, _approverId: string): Promise<void> {
+  async approveLeaveRequest(_tenantId: string, requestId: string, _approverId: string, intentId?: string): Promise<void> {
     // Canonical route is POST /staff/leave/requests/:id/approve — tenant &
     // approver are derived server-side from the JWT, not sent by the client.
-    await backendApi.post(`/staff/leave/requests/${requestId}/approve`, {});
+    await backendApi.post(`/staff/leave/requests/${requestId}/approve`, intentBody(intentId));
   },
 
-  async denyLeaveRequest(_tenantId: string, requestId: string, _approverId: string, reason: string): Promise<void> {
+  async denyLeaveRequest(_tenantId: string, requestId: string, _approverId: string, reason: string, intentId?: string): Promise<void> {
     // Canonical route is POST /staff/leave/requests/:id/reject (the backend
     // models a denial as a rejection). tenant & approver come from the JWT.
     const normalizedReason = reason.trim();
     if (!normalizedReason) throw new Error('A denial reason is required');
     await backendApi.post(`/staff/leave/requests/${requestId}/reject`, {
       reason: normalizedReason,
+      ...intentBody(intentId),
     });
   },
 

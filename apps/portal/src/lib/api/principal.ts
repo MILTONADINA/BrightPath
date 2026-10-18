@@ -7,6 +7,7 @@
 
 import { backendApi } from './backendApi';
 import { fetchAllRows } from './pagination';
+import { intentBody } from './leave-intent';
 
 // ============================================================================
 // TYPES
@@ -197,15 +198,17 @@ export async function approveAssessment(assessmentId: string, _tenantId?: string
 export async function approveLeaveRequest(
   requestId: string,
   _tenantId?: string,
-  _approvedById?: string
+  _approvedById?: string,
+  intentId?: string
 ): Promise<void> {
-  await backendApi.post(`/staff/leave/requests/${requestId}/approve`);
+  await backendApi.post(`/staff/leave/requests/${requestId}/approve`, intentBody(intentId));
 }
 
 export async function denyLeaveRequest(
   requestId: string,
   _tenantId?: string,
-  _approvedById?: string
+  _approvedById?: string,
+  intentId?: string
 ): Promise<void> {
-  await backendApi.post(`/staff/leave/requests/${requestId}/deny`);
+  await backendApi.post(`/staff/leave/requests/${requestId}/deny`, intentBody(intentId));
 }

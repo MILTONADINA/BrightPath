@@ -297,7 +297,7 @@ describe('Staff API Service', () => {
     it('calls POST /staff/leave/requests/:id/approve', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'approved' } });
       const result = await approveLeaveRequest('lr1', 'admin1');
-      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve');
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve', {});
       expect(result.status).toBe('approved');
     });
   });

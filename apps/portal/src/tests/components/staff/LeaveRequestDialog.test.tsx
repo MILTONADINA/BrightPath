@@ -202,9 +202,49 @@ describe('LeaveRequestDialog', () => {
     await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1));
     const payload = mutateAsyncSpy.mock.calls[0][0];
     expect(Object.keys(payload).sort()).toEqual(
-      ['end_date', 'leave_type', 'reason', 'staff_id', 'start_date', 'total_days'],
+      ['end_date', 'intent_id', 'leave_type', 'reason', 'staff_id', 'start_date', 'total_days'],
     );
     expect(payload.leave_type).toBe('annual');
     expect(payload.staff_id).toBe(STAFF_ID);
+  });
+
+  describe('one intent per submission', () => {
+    const fillAndSubmit = async (calls: number) => {
+      fireEvent.click(screen.getByTestId('pick-annual'));
+      fireEvent.change(document.getElementById('start_date')!, { target: { value: '2026-07-01' } });
+      fireEvent.change(document.getElementById('end_date')!, { target: { value: '2026-07-05' } });
+      fireEvent.change(document.getElementById('reason')!, {
+        target: { value: 'Family vacation overseas' },
+      });
+      fireEvent.click(screen.getByText('Submit Request'));
+      await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(calls));
+      // let the failed/successful submit settle before the next one
+      await waitFor(() => expect(screen.getByText('Submit Request')).toBeTruthy());
+    };
+
+    it('reuses the intent_id on a re-submit before success and mints a new one after success', async () => {
+      mutateAsyncSpy.mockReset();
+      mutateAsyncSpy
+        .mockRejectedValueOnce(new Error('timeout'))
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({});
+      wrap(<LeaveRequestDialog open={true} onOpenChange={vi.fn()} staffId={STAFF_ID} />);
+
+      await fillAndSubmit(1);
+      fireEvent.click(screen.getByText('Submit Request'));
+      await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(screen.getByText('Submit Request')).toBeTruthy());
+
+      const first = mutateAsyncSpy.mock.calls[0][0].intent_id;
+      const second = mutateAsyncSpy.mock.calls[1][0].intent_id;
+      expect(first).toMatch(/^[0-9a-f-]{36}$/);
+      expect(second).toBe(first);
+
+      // the second call succeeded, so the held intent was cleared
+      await fillAndSubmit(3);
+      const third = mutateAsyncSpy.mock.calls[2][0].intent_id;
+      expect(third).toMatch(/^[0-9a-f-]{36}$/);
+      expect(third).not.toBe(first);
+    });
   });
 });

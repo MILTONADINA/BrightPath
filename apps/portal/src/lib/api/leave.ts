@@ -7,6 +7,7 @@
 
 import { backendApi } from './backendApi';
 import { fetchAllRows, unwrapPage } from './pagination';
+import { intentBody } from './leave-intent';
 
 const PAGE_LIMIT = 100;
 
@@ -81,6 +82,8 @@ export interface CreateLeaveRequestInput {
   // input itself has to carry `total_days`.
   total_days: number;
   reason: string;
+  /** Held by the submitting UI so a re-submit replays instead of duplicating. */
+  intent_id?: string;
 }
 
 // ============================================
@@ -127,20 +130,21 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput): Promis
   return data;
 }
 
-export async function approveLeaveRequest(id: string, _approvedBy?: string): Promise<LeaveRequest> {
-  // Backend derives the approver from the JWT; no body is sent.
-  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/approve`, {});
+export async function approveLeaveRequest(id: string, _approvedBy?: string, intentId?: string): Promise<LeaveRequest> {
+  // Backend derives the approver from the JWT; the body carries only the intent.
+  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/approve`, intentBody(intentId));
   return data;
 }
 
-export async function rejectLeaveRequest(id: string, reason: string): Promise<LeaveRequest> {
+export async function rejectLeaveRequest(id: string, reason: string, intentId?: string): Promise<LeaveRequest> {
   const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/reject`, {
     reason,
+    ...intentBody(intentId),
   });
   return data;
 }
 
-export async function cancelLeaveRequest(id: string): Promise<LeaveRequest> {
-  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/cancel`, {});
+export async function cancelLeaveRequest(id: string, intentId?: string): Promise<LeaveRequest> {
+  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/cancel`, intentBody(intentId));
   return data;
 }

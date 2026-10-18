@@ -1,6 +1,7 @@
 import { backendApi } from '../backendApi';
 import { calendarDayDistance } from '@/lib/date/tenant-day';
 import type { Staff } from './crud';
+import { intentBody } from '../leave-intent';
 
 export interface LeaveRequest {
   id: string;
@@ -32,6 +33,7 @@ export async function createLeaveRequest(input: {
   start_date: string;
   end_date: string;
   reason: string;
+  intent_id?: string;
 }): Promise<LeaveRequest> {
   const total_days = Math.abs(calendarDayDistance(input.start_date, input.end_date)) + 1;
   const { data } = await backendApi.post<LeaveRequest>('/staff/leave/requests', {
@@ -40,6 +42,7 @@ export async function createLeaveRequest(input: {
     end_date: input.end_date,
     total_days,
     reason: input.reason,
+    ...intentBody(input.intent_id),
   });
   return data;
 }
@@ -47,9 +50,11 @@ export async function createLeaveRequest(input: {
 export async function approveLeaveRequest(
   requestId: string,
   _approvedBy?: string,
+  intentId?: string,
 ): Promise<LeaveRequest> {
   const { data } = await backendApi.post<LeaveRequest>(
     `/staff/leave/requests/${requestId}/approve`,
+    intentBody(intentId),
   );
   return data;
 }
@@ -58,10 +63,11 @@ export async function rejectLeaveRequest(
   requestId: string,
   _approvedBy: string,
   reason: string,
+  intentId?: string,
 ): Promise<LeaveRequest> {
   const { data } = await backendApi.post<LeaveRequest>(
     `/staff/leave/requests/${requestId}/reject`,
-    { reason },
+    { reason, ...intentBody(intentId) },
   );
   return data;
 }

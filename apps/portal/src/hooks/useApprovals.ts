@@ -4,6 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLeaveIntent } from "@/hooks/useLeaveIntent";
 import { toast } from "sonner";
 import {
   fetchPendingAssessmentsForApproval,
@@ -86,6 +87,7 @@ export function useApproveAssessment() {
 export function useApproveLeaveRequest() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
+  const intents = useLeaveIntent();
 
   return useMutation({
     mutationFn: async (requestId: string) => {
@@ -93,7 +95,9 @@ export function useApproveLeaveRequest() {
       
       await requirePermission(profile.id, "approve", "leave_request", requestId);
 
-      const result = await approveLeaveRequest(requestId, profile.tenant_id, profile.id);
+      const key = `approve:${requestId}`;
+      const result = await approveLeaveRequest(requestId, profile.tenant_id, profile.id, intents.take(key));
+      intents.clear(key);
 
       await logAuditEvent({
         userId: profile.id,
@@ -121,6 +125,7 @@ export function useApproveLeaveRequest() {
 export function useDenyLeaveRequest() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
+  const intents = useLeaveIntent();
 
   return useMutation({
     mutationFn: async (requestId: string) => {
@@ -128,7 +133,9 @@ export function useDenyLeaveRequest() {
       
       await requirePermission(profile.id, "deny", "leave_request", requestId);
 
-      const result = await denyLeaveRequest(requestId, profile.tenant_id, profile.id);
+      const key = `deny:${requestId}`;
+      const result = await denyLeaveRequest(requestId, profile.tenant_id, profile.id, intents.take(key));
+      intents.clear(key);
 
       await logAuditEvent({
         userId: profile.id,

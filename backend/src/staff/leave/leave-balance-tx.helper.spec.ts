@@ -187,10 +187,7 @@ describe('LeaveBalanceTxHelper', () => {
       await expect(
         w.ledger.balance(w.prisma as never, T, S1, 'annual'),
       ).resolves.toEqual({ hundredths: 0, days: '0.00' });
-      expect(
-        (LeaveBalanceTxHelper as unknown as Record<string, unknown>)
-          .DEFAULT_DAYS,
-      ).toBeUndefined();
+      expect(LeaveBalanceTxHelper).not.toHaveProperty('DEFAULT_DAYS');
     });
 
     it('is the exact SUM of the ledger for one tenant, staff member and type', async () => {
@@ -528,8 +525,8 @@ describe('postLeaveEntry', () => {
         user_roles: w.prisma.user_roles,
         leave_policy_versions: w.prisma.leave_policy_versions,
         $transaction: () => Promise.reject(check),
-      },
-    } as unknown as LeaveDeps;
+      } as never,
+    };
 
     await expect(
       postLeaveEntry(

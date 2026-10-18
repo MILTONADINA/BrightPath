@@ -268,13 +268,13 @@ describe('api/principal', () => {
 
   it('approveLeaveRequest posts to /staff/leave/requests/:id/approve', async () => {
     await approveLeaveRequest('lr1');
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve');
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve', {});
   });
 
   // ---- denyLeaveRequest ----
 
   it('denyLeaveRequest posts to /staff/leave/requests/:id/deny', async () => {
     await denyLeaveRequest('lr1');
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/deny');
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/deny', {});
   });
 });

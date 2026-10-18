@@ -21,6 +21,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useLeaveIntent } from '@/hooks/useLeaveIntent';
 import { useCreateLeaveRequest, type CreateLeaveRequestInput } from '@/hooks/useLeave';
 
 const leaveSchema = z.object({
@@ -43,6 +44,8 @@ interface LeaveRequestDialogProps {
 
 export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequestDialogProps) {
     const createRequest = useCreateLeaveRequest();
+    // One intent per submission: held across re-submits, cleared on success.
+    const intents = useLeaveIntent();
 
     const form = useForm<LeaveFormData>({
         resolver: zodResolver(leaveSchema),
@@ -67,10 +70,13 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
     }, [watchedStartDate, watchedEndDate, form]);
 
     const onSubmit = async (data: LeaveFormData) => {
+        if (createRequest.isPending) return;
+        const key = JSON.stringify(data);
         try {
             // The wire body is exactly the CreateLeaveRequestDto fields the form
-            // collects; the backend rejects any other key (forbidNonWhitelisted).
-            await createRequest.mutateAsync(data as CreateLeaveRequestInput);
+            // collects plus the held intent; the backend rejects any other key.
+            await createRequest.mutateAsync({ ...data, intent_id: intents.take(key) } as CreateLeaveRequestInput);
+            intents.clear(key);
             onOpenChange(false);
             form.reset({ staff_id: staffId });
         } catch {

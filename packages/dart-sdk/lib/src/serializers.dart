@@ -831,13 +831,23 @@ import 'package:brightpath_api/src/model/transfer_assets_dto.dart';
 import 'package:brightpath_api/src/model/transfer_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/translate_text_dto.dart';
 import 'package:brightpath_api/src/model/transport_assignment_list_item_dto.dart';
+import 'package:brightpath_api/src/model/transport_assignments_controller_assign_driver_to_vehicle201_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_escalate_incident201_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_list_incidents200_response.dart';
 import 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
+import 'package:brightpath_api/src/model/transport_controller_find_all_vehicles200_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_route201_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_vehicle201_response.dart';
+import 'package:brightpath_api/src/model/transport_driver_assignment_with_vehicle_dto.dart';
+import 'package:brightpath_api/src/model/transport_driver_detail_dto.dart';
+import 'package:brightpath_api/src/model/transport_driver_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/transport_driver_page_response_dto.dart';
 import 'package:brightpath_api/src/model/transport_driver_row_dto.dart';
+import 'package:brightpath_api/src/model/transport_driver_summary_dto.dart';
+import 'package:brightpath_api/src/model/transport_driver_vehicle_assignment_row_dto.dart';
 import 'package:brightpath_api/src/model/transport_drivers_controller_create_driver201_response.dart';
+import 'package:brightpath_api/src/model/transport_drivers_controller_find_all_drivers200_response.dart';
+import 'package:brightpath_api/src/model/transport_drivers_controller_find_driver200_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_log_response_dto.dart';
@@ -850,6 +860,7 @@ import 'package:brightpath_api/src/model/transport_route_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/transport_route_page_response_dto.dart';
 import 'package:brightpath_api/src/model/transport_route_row_dto.dart';
 import 'package:brightpath_api/src/model/transport_route_stop_row_dto.dart';
+import 'package:brightpath_api/src/model/transport_route_stops_controller_add_route_stop201_response.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_list_route_versions200_response.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_publish_route201_response.dart';
 import 'package:brightpath_api/src/model/transport_routes_controller_find_all_routes200_response.dart';
@@ -866,7 +877,10 @@ import 'package:brightpath_api/src/model/transport_trips_controller_create201_re
 import 'package:brightpath_api/src/model/transport_trips_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_manifest200_response.dart';
 import 'package:brightpath_api/src/model/transport_trips_controller_resolve_handover201_response.dart';
+import 'package:brightpath_api/src/model/transport_vehicle_assignment_with_driver_dto.dart';
+import 'package:brightpath_api/src/model/transport_vehicle_list_item_dto.dart';
 import 'package:brightpath_api/src/model/transport_vehicle_records_controller_records200_response.dart';
+import 'package:brightpath_api/src/model/transport_vehicle_row_dto.dart';
 import 'package:brightpath_api/src/model/transport_vehicle_with_records_response_dto.dart';
 import 'package:brightpath_api/src/model/trigger_fee_reminders_dto.dart';
 import 'package:brightpath_api/src/model/trip_assignment_view_dto.dart';
@@ -1863,13 +1877,23 @@ part 'serializers.g.dart';
   TransferEnrollmentDto,
   TranslateTextDto,
   TransportAssignmentListItemDto,
+  TransportAssignmentsControllerAssignDriverToVehicle201Response,
   TransportAssignmentsControllerEscalateIncident201Response,
   TransportAssignmentsControllerListIncidents200Response,
   TransportAssignmentsControllerRecordIncident201Response,
+  TransportControllerFindAllVehicles200Response,
   TransportCreationControllerCreateRoute201Response,
   TransportCreationControllerCreateVehicle201Response,
+  TransportDriverAssignmentWithVehicleDto,
+  TransportDriverDetailDto,
+  TransportDriverPageMetaDto,
+  TransportDriverPageResponseDto,
   TransportDriverRowDto,
+  TransportDriverSummaryDto,
+  TransportDriverVehicleAssignmentRowDto,
   TransportDriversControllerCreateDriver201Response,
+  TransportDriversControllerFindAllDrivers200Response,
+  TransportDriversControllerFindDriver200Response,
   TransportFuelControllerCreate201Response,
   TransportFuelControllerList200Response,
   TransportFuelLogResponseDto,
@@ -1882,6 +1906,7 @@ part 'serializers.g.dart';
   TransportRoutePageResponseDto,
   TransportRouteRowDto,
   TransportRouteStopRowDto,
+  TransportRouteStopsControllerAddRouteStop201Response,
   TransportRouteStopsControllerListRouteVersions200Response,
   TransportRouteStopsControllerPublishRoute201Response,
   TransportRoutesControllerFindAllRoutes200Response,
@@ -1898,7 +1923,10 @@ part 'serializers.g.dart';
   TransportTripsControllerList200Response,
   TransportTripsControllerManifest200Response,
   TransportTripsControllerResolveHandover201Response,
+  TransportVehicleAssignmentWithDriverDto,
+  TransportVehicleListItemDto,
   TransportVehicleRecordsControllerRecords200Response,
+  TransportVehicleRowDto,
   TransportVehicleWithRecordsResponseDto,
   TriggerFeeRemindersDto,
   TripAssignmentViewDto,

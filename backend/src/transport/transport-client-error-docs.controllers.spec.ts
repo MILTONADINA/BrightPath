@@ -62,9 +62,19 @@ const BODY_ONLY: Handler[] = [
   [TransportStudentAssignmentsController.prototype, 'findAssignments', ['400']],
 ];
 
+// Query-DTO list reads.
+const LIST_QUERY: Handler[] = [
+  [TransportRoutesController.prototype, 'findAllRoutes', ['400']],
+  [
+    TransportAssignmentsController.prototype,
+    'listIncidents',
+    ['400', '403', '503'],
+  ],
+];
+
 describe('transport controllers document the client errors their handlers throw', () => {
   it.each(
-    [...BY_ID, ...BODY_ONLY].map(
+    [...BY_ID, ...BODY_ONLY, ...LIST_QUERY].map(
       ([proto, name, statuses]) =>
         [proto.constructor.name, name, statuses, proto] as const,
     ),
@@ -73,7 +83,7 @@ describe('transport controllers document the client errors their handlers throw'
     for (const status of statuses) expect(codes).toContain(status);
   });
 
-  it.each([...BY_ID, ...BODY_ONLY])(
+  it.each([...BY_ID, ...BODY_ONLY, ...LIST_QUERY])(
     'keeps a 2xx response alongside the errors on %#',
     (proto, name) => {
       expect(documented(proto, name).some((c) => c.startsWith('2'))).toBe(true);

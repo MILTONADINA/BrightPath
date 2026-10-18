@@ -28566,7 +28566,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Route page"
+          },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -29839,6 +29842,12 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
+          "403": {
+            "description": "Transport operator role required"
           },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"

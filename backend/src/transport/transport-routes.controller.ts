@@ -22,11 +22,15 @@ import {
   assertAssignedTransportId,
   requiresDriverAssignment,
 } from './transport-driver-scope.helper';
-import { TRANSPORT_ROUTE_LIST_ROLES } from './transport-read-organization-scope.helper';
+import {
+  TRANSPORT_ROUTE_DETAIL_ROLES,
+  TRANSPORT_ROUTE_LIST_ROLES,
+} from './transport-read-organization-scope.helper';
 import { TransportRouteListQueryDto } from './dto/transport-route-list-query.dto';
 import { requireTenantId } from './transport-require-tenant.helper';
 import {
   TransportRouteDetailResponse,
+  TransportRouteListResponse,
   TransportRouteUpdateResponse,
 } from './transport-read-response.swagger';
 import {
@@ -58,6 +62,7 @@ export class TransportRoutesController {
 
   @Get('routes')
   @Roles(...TRANSPORT_ROUTE_LIST_ROLES, UserRole.DRIVER)
+  @TransportRouteListResponse()
   async findAllRoutes(
     @Req() req: RoleAwareRequest,
     @Query() query: TransportRouteListQueryDto = {},
@@ -83,14 +88,7 @@ export class TransportRoutesController {
   }
 
   @Get('routes/:id')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.PARENT,
-    UserRole.TRANSPORT_OFFICER,
-    UserRole.DRIVER,
-  )
+  @Roles(...TRANSPORT_ROUTE_DETAIL_ROLES)
   @TransportRouteDetailResponse()
   async findRoute(
     @Param('id', ParseUUIDPipe) id: string,

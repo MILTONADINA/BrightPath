@@ -117,6 +117,8 @@ export class TransportAssignmentsController {
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: 'List incident reports (minimum fields, no text)' })
   @ApiOkResponse({ type: IncidentListResponseDto })
+  @TransportValidationResponse()
+  @ApiForbiddenResponse({ description: 'Transport operator role required' })
   @TransportUnavailableResponse()
   listIncidents(
     @Req() req: AuthenticatedRequest,

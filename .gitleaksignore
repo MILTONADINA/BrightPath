@@ -109,3 +109,9 @@ fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/ci-local-gates.sh:generic-api-k
 # (package + SHA-1) in Google Cloud. Keep the rule active for every other value.
 7b09c827bb94b2dbe22b834637bf7e744a55fb9c:apps/flutter/android/app/google-services.json:gcp-api-key:18
 
+# r124 stack triage (class FIXTURE, 8.24.3 only): sequential alphabet test constants
+# (32 distinct chars, a..z run) in spec/test files. gitleaks 8.24.3, the version
+# gitleaks-action installs by default, flags these; 8.30.1 does not.
+1868c5d56ad6fe75967b8a27d542e6c39d2e5921:scripts/precommit-secret-scan.test.mjs:generic-api-key:24
+2f8c2cda6aa4475b1b295e84ace5e8cc9a371673:backend/src/integrations/integrations-legacy-credentials.helper.spec.ts:generic-api-key:15
+19455010e4e71348d0f628858c96af48e3d96e6b:backend/src/integrations/integrations-credentials.service.spec.ts:generic-api-key:11

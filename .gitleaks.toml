@@ -9,7 +9,7 @@ title = "BrightPath gitleaks config"
 [extend]
 useDefault = true
 
-[[allowlists]]
+[allowlist]
 description = "Public keys, placeholders, test fixtures, build artifacts"
 paths = [
   '''(^|/)\.next/''',              # Next.js build output (per-build keys, never committed intentionally)
@@ -37,9 +37,15 @@ regexes = [
 # generic heuristic is suppressed, and only on these exact generated paths. Every
 # specific detector (AWS, GCP, Stripe, GitHub, Slack, JWT, private keys, ...) still
 # scans them.
-[[allowlists]]
+# Expressed as a rule-level allowlist on an extended generic-api-key rule (not a
+# top-level [[allowlists]] with targetRules) because gitleaks-action pins 8.24.3 by
+# default, which does not load top-level [[allowlists]] at all. The rule below only
+# appends an allowlist; the default generic-api-key regex/entropy/keywords are kept.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
 description = "generic-api-key on generated single-line reconciliation ledgers"
-targetRules = ["generic-api-key"]
 paths = [
   '''^docs/architecture/BLUEPRINT_RECONCILIATION\.json$''',
   '''^docs/product/PRODUCT_TASK_BOUNDARIES\.json$''',

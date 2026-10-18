@@ -10,6 +10,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -101,8 +102,9 @@ export function LibraryStatsResponse(): MethodDecorator {
 /**
  * Class-level tag, bearer auth plus the refusals every BPA-LIBRARY route can answer: invalid
  * input, no session, no authority in the school, an id outside the caller's
- * scope, a state conflict (stale version, duplicate, open dependants), and the
- * per-principal rate limit.
+ * scope, a state conflict (stale version, duplicate, open dependants), the
+ * per-principal rate limit, and the 503 of the circulation-mode guard or a
+ * pending migration.
  */
 export function LibraryApi(): ClassDecorator {
   const type = LibraryErrorResponseDto;
@@ -124,5 +126,10 @@ export function LibraryApi(): ClassDecorator {
       type,
     }),
     ApiTooManyRequestsResponse({ description: 'Rate limit exceeded', type }),
+    ApiServiceUnavailableResponse({
+      description:
+        'The circulation mode could not be read, or a required migration is pending',
+      type,
+    }),
   );
 }

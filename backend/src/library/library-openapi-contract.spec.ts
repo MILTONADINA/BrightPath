@@ -22,10 +22,10 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
     expect(operations.length).toBeGreaterThanOrEqual(26);
   });
 
-  it('documents the 400, 401, 403, 404, 409 and 429 refusals on every route', () => {
+  it('documents the 400, 401, 403, 404, 409, 429 and 503 refusals on every route', () => {
     const missing = operations
       .filter(({ op }) =>
-        ['400', '401', '403', '404', '409', '429'].some(
+        ['400', '401', '403', '404', '409', '429', '503'].some(
           (code) => !(code in op.responses),
         ),
       )

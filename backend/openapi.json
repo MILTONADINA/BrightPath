@@ -27571,6 +27571,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -27768,6 +27778,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -27880,6 +27900,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -28014,6 +28044,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28131,6 +28171,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28233,6 +28283,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -28352,6 +28412,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -28506,6 +28576,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28635,6 +28715,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28747,6 +28837,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -28883,6 +28983,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29002,6 +29112,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29114,6 +29234,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -29333,6 +29463,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29445,6 +29585,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -29581,6 +29731,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29693,6 +29853,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -29822,6 +29992,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -30007,6 +30187,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -30119,6 +30309,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -30265,6 +30465,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -30387,6 +30597,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -30549,6 +30769,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -30659,6 +30889,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -30795,6 +31035,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -30924,6 +31174,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -31036,6 +31296,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -31165,6 +31435,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -31351,6 +31631,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -31461,6 +31751,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -31587,6 +31887,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -31699,6 +32009,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -31828,6 +32148,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The circulation mode could not be read, or a required migration is pending",
             "content": {
               "application/json": {
                 "schema": {

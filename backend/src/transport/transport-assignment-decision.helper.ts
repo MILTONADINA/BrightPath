@@ -245,6 +245,7 @@ export function decideAssignment(
     const priorIntent = await readAssignmentIntent(
       tx,
       ctx.tenantId,
+      organizationId,
       input.intentId,
     );
     const seatsInUse = await countOccupiedSeats(tx, scope, student.id);

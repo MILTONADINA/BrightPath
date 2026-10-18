@@ -713,7 +713,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
     );
   });
 
-  it('answers an escalation that lost to nothing we can find as an intent conflict, never a TypeError', async () => {
+  it('answers an escalation that lost to an id held by another school as not found, never a TypeError', async () => {
     const db = makeDb();
     const service = serviceFor(db);
     db.incidents.push(stored(34));
@@ -725,10 +725,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         reason: 'r',
       })
       .catch((e) => e);
-    expect(refused).toBeInstanceOf(ConflictException);
-    expect(refused.getResponse()).toMatchObject({
-      code: 'TRANSPORT.INTENT.CONFLICT',
-    });
+    expect(refused).toBeInstanceOf(NotFoundException);
   });
 
   it('answers a report whose id was taken by a request we cannot find as an intent conflict, never a TypeError', async () => {

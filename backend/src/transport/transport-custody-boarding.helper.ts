@@ -197,9 +197,11 @@ export function alightOnce(
       const recorded = terminalEvent(custody.events, custody.state);
       // A new request id is a new request: a confirmed release to someone other
       // than the recorded recipient must not be answered as if it were honoured.
+      // A confirmed outcome reaches here only for an alighted learner (an open
+      // uncertain handover refuses it), so the recorded event is never uncertain.
       if (
         dto.outcome !== 'uncertain' &&
-        (recorded.kind === 'alighted' || recorded.kind === 'uncertain') &&
+        recorded.kind === 'alighted' &&
         (recorded.recipient_ref ?? null) !== (dto.recipient_ref ?? null)
       ) {
         throw releaseRecipientConflict();

@@ -859,6 +859,7 @@ describe('BPA-TRANSPORT D3', () => {
     await createTripWithLockedVehicle(
       tripDb,
       TENANT,
+      ORG,
       'veh-1',
       {
         tenant_id: TENANT,
@@ -895,6 +896,7 @@ describe('BPA-TRANSPORT D3', () => {
     await createTripWithLockedVehicle(
       tripDb,
       TENANT,
+      ORG,
       'veh-1',
       {
         tenant_id: TENANT,
@@ -982,6 +984,30 @@ describe('BPA-TRANSPORT D3', () => {
     expect(result).toMatchObject({ replayed: true, version: 1 });
   });
 
+  it('answers an intent id held by another school as not found, never a conflict', async () => {
+    const db = makeDb();
+    const service = routesFor(db);
+    db.versions.push({
+      id: 'rv-foreign',
+      tenant_id: TENANT,
+      organization_id: 'org-other',
+      route_id: 'route-9',
+      version: 1,
+      stops: [],
+      published_at: new Date(),
+      intent_id: intent(15),
+    });
+    db.transport_route_versions.create.mockRejectedValueOnce(uniqueViolation());
+    await expect(
+      service.publishRoute('route-1', TENANT, intent(15), 'u-officer'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    for (const call of db.transport_route_versions.findFirst.mock.calls) {
+      if (call[0].where.intent_id === intent(15)) {
+        expect(call[0].where.organization_id).toBe(ORG);
+      }
+    }
+  });
+
   it('refuses an intent that was used for another route or has no winner', async () => {
     const db = makeDb();
     const service = routesFor(db);
@@ -998,10 +1024,12 @@ describe('BPA-TRANSPORT D3', () => {
     await expect(
       service.publishRoute('route-1', TENANT, intent(12), 'u-officer'),
     ).rejects.toBeInstanceOf(ConflictException);
+    // A unique violation with no winner in this school means another school
+    // holds the id: a 404, never a 409 that confirms it exists.
     db.transport_route_versions.create.mockRejectedValueOnce(uniqueViolation());
     await expect(
       service.publishRoute('route-1', TENANT, intent(13), 'u-officer'),
-    ).rejects.toBeInstanceOf(ConflictException);
+    ).rejects.toBeInstanceOf(NotFoundException);
     db.transport_route_versions.create.mockRejectedValueOnce(
       new TypeError('bug'),
     );

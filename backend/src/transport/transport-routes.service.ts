@@ -7,7 +7,7 @@ import {
   findAssignedTransportRoutePage,
   type RouteListQuery,
 } from './transport-routes-read.helper';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { TransportCursorQueryDto } from './dto/transport-cursor-query.dto';
 import { MISSING_TRANSPORT_ACTOR } from './transport-read-organization-scope.helper';
 import {
   listRouteVersions,
@@ -52,7 +52,7 @@ export class TransportRoutesService {
   findAssignedRoutePage(
     tenantId: string,
     routeIds: string[],
-    query: PaginationQueryDto = {},
+    query: TransportCursorQueryDto = {},
   ) {
     return findAssignedTransportRoutePage(
       this.prisma,

@@ -173,7 +173,12 @@ export async function assignLearnerToTrip(
               student_id: input.studentId,
             },
           }),
-          readAssignmentIntent(prisma, ctx.tenantId, input.intentId),
+          readAssignmentIntent(
+            prisma,
+            ctx.tenantId,
+            vehicle.organization_id,
+            input.intentId,
+          ),
         ]);
       },
     );

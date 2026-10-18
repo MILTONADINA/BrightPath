@@ -303,11 +303,20 @@ class World {
         }
         if (text.includes('public.transport_trip_assignment_intents')) {
           // The receipt read: the append-only ledger row of this tenant's intent.
-          const [tenant, intent] = query.values ?? [];
+          // The school read binds (tenant, school, intent); the probe for an
+          // id held by another school binds (tenant, intent).
+          const [tenant, ...rest] = query.values ?? [];
+          const intent = rest[rest.length - 1];
+          const school = text.includes('organization_id') ? rest[0] : undefined;
           scope.touch('transport_trip_assignment_intents', false);
           const receipt = scope
             .rows('transport_trip_assignment_intents')
-            .find((r) => r.tenant_id === tenant && r.intent_id === intent);
+            .find(
+              (r) =>
+                r.tenant_id === tenant &&
+                r.intent_id === intent &&
+                (school === undefined || r.organization_id === school),
+            );
           return receipt ? [{ ...receipt }] : [];
         }
         return [{ id: 'locked' }];
@@ -2340,6 +2349,7 @@ describe('BPA-TRANSPORT D5', () => {
         await createTripWithLockedVehicle(
           tx,
           TENANT,
+          ORG,
           'veh-1',
           {
             tenant_id: TENANT,

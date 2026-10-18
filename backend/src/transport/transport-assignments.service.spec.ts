@@ -1130,6 +1130,7 @@ describe('BPA-TRANSPORT D3', () => {
     }));
     const intents: Row[] = assignments.map((a) => ({
       tenant_id: TENANT,
+      organization_id: ORG,
       assignment_id: a.id,
       intent_id: a.intent_id,
     }));
@@ -1339,10 +1340,18 @@ describe('BPA-TRANSPORT D3', () => {
               .join('?')
               .includes('public.transport_trip_assignment_intents')
           ) {
-            const [tenant_id, intent_id] = query.values;
+            // The school read binds (tenant, school, intent); the existence
+            // probe for another school's receipt binds only (tenant, intent).
+            const scoped = query.strings.join('?').includes('organization_id');
+            const [tenant_id, ...rest] = query.values;
+            const intent_id = rest[rest.length - 1];
+            const organization_id = scoped ? rest[0] : undefined;
             const receipt = intents.find(
               (row) =>
-                row.tenant_id === tenant_id && row.intent_id === intent_id,
+                row.tenant_id === tenant_id &&
+                row.intent_id === intent_id &&
+                (organization_id === undefined ||
+                  row.organization_id === organization_id),
             );
             return receipt ? [receipt] : [];
           }

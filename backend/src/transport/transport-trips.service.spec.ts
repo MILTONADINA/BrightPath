@@ -228,7 +228,9 @@ describe('TransportTripsService', () => {
       expect(prisma.transport_trips.create).not.toHaveBeenCalled();
       const query = prisma.$queryRaw.mock.calls[0][0];
       expect(query.sql).toContain('FOR UPDATE');
-      expect(query.values).toEqual(['v-maintenance-tag', 'tenant-1']);
+      // The lock carries the authorized school as well as the tenant.
+      expect(query.sql).toContain('organization_id IS NOT DISTINCT FROM');
+      expect(query.values).toEqual(['v-maintenance-tag', 'tenant-1', 'org-1']);
     });
 
     it('preserves trip creation for an available vehicle', async () => {
@@ -314,7 +316,11 @@ describe('TransportTripsService', () => {
         expect(prisma.transport_trips.create).not.toHaveBeenCalled();
         expect(prisma.$transaction).not.toHaveBeenCalled();
         expect(prisma.transport_trips.findFirst.mock.calls[0][0].where).toEqual(
-          { tenant_id: 'tenant-1', intent_id: INTENT },
+          {
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+            intent_id: INTENT,
+          },
         );
       });
 
@@ -349,6 +355,7 @@ describe('TransportTripsService', () => {
         prisma.transport_trips.create.mockRejectedValue(unique());
         prisma.transport_trips.findFirst
           .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(null) // the other-school probe
           .mockResolvedValueOnce({ id: 'trip-1', intent_digest: digest });
         prisma.transport_trips.findFirstOrThrow.mockResolvedValue({
           id: 'trip-1',
@@ -359,6 +366,7 @@ describe('TransportTripsService', () => {
 
         prisma.transport_trips.findFirst
           .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(null) // the other-school probe
           .mockResolvedValueOnce({ id: 'trip-1', intent_digest: 'other' });
         const refused: any = await service
           .create('u1', request())
@@ -1206,6 +1214,33 @@ describe('BPA-TRANSPORT D3', () => {
     expect(retry).toBeInstanceOf(ConflictException);
     expect(retry.getResponse()).toMatchObject({
       code: 'TRANSPORT.HANDOVER.UNCERTAIN_OPEN',
+    });
+    expect(created()).toHaveLength(2);
+
+    // An uncertain capture repeated under a new id (even naming another
+    // recipient) is a duplicate of the open one; on an already released learner
+    // it returns the recorded release. Neither is a recipient conflict.
+    const uncertainAgain = await alight({
+      event_id: uid(15),
+      student_id: STUDENT_2,
+      outcome: 'uncertain',
+      recipient_ref: 'someone-else',
+    });
+    expect(uncertainAgain).toMatchObject({
+      state: 'uncertain',
+      duplicate: true,
+      event: { id: uid(13), kind: 'uncertain' },
+    });
+    const uncertainOnReleased = await alight({
+      event_id: uid(16),
+      student_id: STUDENT,
+      outcome: 'uncertain',
+      recipient_ref: 'someone-else',
+    });
+    expect(uncertainOnReleased).toMatchObject({
+      state: 'alighted',
+      duplicate: true,
+      event: { id: uid(11), kind: 'alighted' },
     });
     expect(created()).toHaveLength(2);
     const manifest = await service.getManifest('u-officer', TRIP_ID);

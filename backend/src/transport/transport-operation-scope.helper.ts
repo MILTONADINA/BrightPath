@@ -131,4 +131,5 @@ export async function assertTransportTripOrganizations(
       'Trip vehicle, route, and driver must belong to the same school',
     );
   }
+  return { organizationId: vehicle.organization_id };
 }

@@ -191,9 +191,13 @@ describe('TransportFleetService (vehicle delete guard)', () => {
       status: true,
     });
     expect(detailSelect).toEqual(listSelect);
-    // Only the list view clamps to currently-open driver assignments.
+    // List and detail share one DTO: both clamp to open driver assignments.
     expect(
       mockPrismaService.transport_vehicles.findMany.mock.calls[0][0].include
+        .driver_vehicle_assignments.where,
+    ).toEqual({ end_date: null });
+    expect(
+      mockPrismaService.transport_vehicles.findFirst.mock.calls[0][0].include
         .driver_vehicle_assignments.where,
     ).toEqual({ end_date: null });
   });

@@ -103,7 +103,7 @@ export class TransportTripsService extends TransportCustodyOperations {
   async create(userId: string, dto: CreateTripDto) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
-    await assertTransportTripOrganizations(
+    const { organizationId } = await assertTransportTripOrganizations(
       this.prisma,
       tenantId,
       userId,
@@ -111,8 +111,7 @@ export class TransportTripsService extends TransportCustodyOperations {
       dto.route_id,
       dto.driver_id,
     );
-    // The FK alone is satisfied by any real UUID: a route/driver must ALSO
-    // belong to the caller's tenant or a trip could cross tenants.
+    // The FK alone accepts any real UUID: route/driver must be in the tenant.
     if (dto.route_id)
       await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
     if (dto.driver_id)
@@ -132,6 +131,7 @@ export class TransportTripsService extends TransportCustodyOperations {
     return createTripWithLockedVehicle(
       this.prisma,
       tenantId,
+      organizationId,
       dto.vehicle_id,
       { tenant_id: tenantId, ...payload },
       { id: dto.intent_id, digest: tripCreateDigest(payload) },

@@ -118,6 +118,9 @@ export const intentConflict = (
   message = 'This request id was already used for a different request.',
 ) => new ConflictException({ code: 'TRANSPORT.INTENT.CONFLICT', message });
 
+/** A request id owned by another school: indistinguishable from an unknown one. */
+export const foreignIntent = () => new NotFoundException('Not found');
+
 /** A new request id for a learner already released to someone else: never a silent 200. */
 export const releaseRecipientConflict = () =>
   intentConflict(

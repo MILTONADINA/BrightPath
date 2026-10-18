@@ -41,6 +41,7 @@ export interface TripIntent {
 export async function createTripWithLockedVehicle(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string | null,
   vehicleId: string,
   data: Prisma.transport_tripsUncheckedCreateInput,
   intent: TripIntent,
@@ -51,19 +52,26 @@ export async function createTripWithLockedVehicle(
     const committed = await findCommittedTrip(
       prisma,
       tenantId,
+      organizationId,
       intent.id,
       intent.digest,
     );
     if (committed) return committed;
     try {
       return await prisma.$transaction((tx) =>
-        createLockedTrip(tx, tenantId, vehicleId, data, intent),
+        createLockedTrip(tx, tenantId, organizationId, vehicleId, data, intent),
       );
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       // Another request with this intent won the race: it is the committed trip.
       return orConflict(
-        await findCommittedTrip(prisma, tenantId, intent.id, intent.digest),
+        await findCommittedTrip(
+          prisma,
+          tenantId,
+          organizationId,
+          intent.id,
+          intent.digest,
+        ),
       );
     }
   });
@@ -72,6 +80,7 @@ export async function createTripWithLockedVehicle(
 async function createLockedTrip(
   tx: Prisma.TransactionClient,
   tenantId: string,
+  organizationId: string | null,
   vehicleId: string,
   data: Prisma.transport_tripsUncheckedCreateInput,
   intent: TripIntent,
@@ -84,6 +93,7 @@ async function createLockedTrip(
       FROM public.transport_vehicles
       WHERE id = ${vehicleId}::uuid
         AND tenant_id = ${tenantId}::uuid
+        AND organization_id IS NOT DISTINCT FROM ${organizationId}::uuid
       FOR UPDATE
     `,
   );

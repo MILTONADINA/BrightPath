@@ -38,7 +38,9 @@ export async function findTransportVehicleForActor(
   const vehicle = await prisma.transport_vehicles.findFirst({
     where: { id, tenant_id: tenantId, ...transportOrganizationWhere(scope) },
     include: {
+      // The detail shares the list's DTO, so it carries open assignments only.
       driver_vehicle_assignments: {
+        where: { end_date: null },
         include: { transport_drivers: { select: DRIVER_SUMMARY_SELECT } },
       },
     },

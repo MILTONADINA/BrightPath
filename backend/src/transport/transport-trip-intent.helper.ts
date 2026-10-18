@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import {
   TRANSPORT_TRIPS_UNAPPLIED_OMIT,
+  foreignIntent,
   intentConflict,
 } from './transport.helper';
 
@@ -55,17 +56,35 @@ export function tripCreateDigest(payload: TripCreatePayload): string {
 export async function findCommittedTrip(
   db: Db,
   tenantId: string,
+  organizationId: string | null,
   intentId: string,
   digest: string,
 ) {
   const prior = await db.transport_trips.findFirst({
-    where: { tenant_id: tenantId, intent_id: intentId },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      intent_id: intentId,
+    },
     select: { id: true, intent_digest: true },
   });
-  if (!prior) return null;
+  if (!prior) {
+    // An intent held by another school answers 404, never a 409 that would
+    // confirm it exists.
+    const elsewhere = await db.transport_trips.findFirst({
+      where: { tenant_id: tenantId, intent_id: intentId },
+      select: { id: true },
+    });
+    if (elsewhere) throw foreignIntent();
+    return null;
+  }
   if (prior.intent_digest !== digest) throw intentConflict();
   return db.transport_trips.findFirstOrThrow({
-    where: { id: prior.id, tenant_id: tenantId },
+    where: {
+      id: prior.id,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     omit: TRANSPORT_TRIPS_UNAPPLIED_OMIT,
   });
 }

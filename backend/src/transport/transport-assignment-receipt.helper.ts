@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
-import { Db, intentConflict } from './transport-core.helper';
+import { Db, foreignIntent, intentConflict } from './transport-core.helper';
 
 const RECEIPT_SCHEMA = [
   'BPA-TRANSPORT assignment consent receipts',
@@ -16,14 +16,25 @@ export interface AssignmentIntentReceipt {
 export function readAssignmentIntent(
   db: Db,
   tenantId: string,
+  organizationId: string,
   intentId: string,
 ) {
   return requireAppliedSchema(...RECEIPT_SCHEMA, async () => {
     const [receipt] = await db.$queryRaw<AssignmentIntentReceipt[]>(Prisma.sql`
       SELECT assignment_id, consent_ref FROM public.transport_trip_assignment_intents
+      WHERE tenant_id = ${tenantId}::uuid
+        AND organization_id = ${organizationId}::uuid
+        AND intent_id = ${intentId}::uuid
+    `);
+    if (receipt) return receipt;
+    // Another school's receipt (and its consent_ref) is never read: only its
+    // existence is probed, and it answers 404 like an unknown id.
+    const elsewhere = await db.$queryRaw<unknown[]>(Prisma.sql`
+      SELECT 1 FROM public.transport_trip_assignment_intents
       WHERE tenant_id = ${tenantId}::uuid AND intent_id = ${intentId}::uuid
     `);
-    return receipt ?? null;
+    if (elsewhere.length > 0) throw foreignIntent();
+    return null;
   });
 }
 

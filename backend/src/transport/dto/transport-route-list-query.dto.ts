@@ -7,9 +7,9 @@ import {
   MaxLength,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { TransportCursorQueryDto } from './transport-cursor-query.dto';
 
-export class TransportRouteListQueryDto extends PaginationQueryDto {
+export class TransportRouteListQueryDto extends TransportCursorQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

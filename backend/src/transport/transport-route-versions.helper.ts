@@ -34,6 +34,7 @@ import {
   Db,
   TRANSPORT_OFFICER_ROLES,
   TRANSPORT_SCHEMA,
+  foreignIntent,
   intentConflict,
   isUniqueViolation,
   refusalException,
@@ -119,10 +120,14 @@ export async function publishRouteVersion(
         prisma,
         async (tx) => {
           await tx.$queryRaw(
-            Prisma.sql`SELECT id FROM public.transport_routes WHERE id = ${routeId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`,
+            Prisma.sql`SELECT id FROM public.transport_routes WHERE id = ${routeId}::uuid AND tenant_id = ${tenantId}::uuid AND organization_id = ${route.organization_id}::uuid FOR UPDATE`,
           );
           const replay = await tx.transport_route_versions.findFirst({
-            where: { tenant_id: tenantId, intent_id: intentId },
+            where: {
+              tenant_id: tenantId,
+              organization_id: route.organization_id,
+              intent_id: intentId,
+            },
           });
           if (replay) {
             if (replay.route_id !== routeId) throw intentConflict();
@@ -173,9 +178,15 @@ export async function publishRouteVersion(
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const winner = await prisma.transport_route_versions.findFirst({
-        where: { tenant_id: tenantId, intent_id: intentId },
+        where: {
+          tenant_id: tenantId,
+          organization_id: route.organization_id,
+          intent_id: intentId,
+        },
       });
-      if (!winner || winner.route_id !== routeId) throw intentConflict();
+      // No winner in this school: the id is held by another school (404).
+      if (!winner) throw foreignIntent();
+      if (winner.route_id !== routeId) throw intentConflict();
       return versionView(winner, true);
     }
   });

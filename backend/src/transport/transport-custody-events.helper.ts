@@ -28,6 +28,7 @@ import {
   Db,
   TRANSPORT_SCHEMA,
   TransportContext,
+  foreignIntent,
   guardOutage,
   intentConflict,
   isUniqueViolation,
@@ -133,11 +134,22 @@ export function findEventReplay(
 ) {
   return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
     const prior = await db.transport_custody_events.findFirst({
-      where: { tenant_id: ctx.tenantId, id: eventId },
+      where: {
+        ...schoolScope(ctx.tenantId, access.organizationId),
+        id: eventId,
+      },
     });
-    if (!prior) return null;
+    if (!prior) {
+      // The id is the primary key: one held by another school must not read
+      // as a 409 (which would confirm it exists) - it answers 404.
+      const elsewhere = await db.transport_custody_events.findFirst({
+        where: { tenant_id: ctx.tenantId, id: eventId },
+        select: { id: true },
+      });
+      if (elsewhere) throw foreignIntent();
+      return null;
+    }
     const same =
-      prior.organization_id === access.organizationId &&
       prior.trip_id === access.trip.id &&
       prior.student_id === studentId &&
       isCustodyEventKind(prior.kind) &&

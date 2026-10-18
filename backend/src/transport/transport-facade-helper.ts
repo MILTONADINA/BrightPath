@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { TransportCursorQueryDto } from './dto/transport-cursor-query.dto';
 import type { AssignmentFilters } from './transport-assignment-scope.helper';
 import { TransportAssignmentsService } from './transport-assignments.service';
 import { TransportFleetService } from './transport-fleet.service';
@@ -34,7 +34,7 @@ export class TransportFacadeHelper {
 
   createRoute(data: Prisma.transport_routesUncheckedCreateInput, actor: string) { return this.routes.createRoute(data, actor); } // prettier-ignore
   findAllRoutes(tenant: string, actor: string, query: RouteListQuery = {}) { return this.routes.findAllRoutes(tenant, actor, query); } // prettier-ignore
-  findAssignedRoutePage(tenant: string, ids: string[], query: PaginationQueryDto = {}) { return this.routes.findAssignedRoutePage(tenant, ids, query); } // prettier-ignore
+  findAssignedRoutePage(tenant: string, ids: string[], query: TransportCursorQueryDto = {}) { return this.routes.findAssignedRoutePage(tenant, ids, query); } // prettier-ignore
   findRouteById(id: string, tenant: string, roster: boolean, actor: string) { return this.routes.findRouteById(id, tenant, roster, actor); } // prettier-ignore
   updateRoute(id: string, tenant: string, data: Prisma.transport_routesUncheckedUpdateInput, actor: string) { return this.routes.updateRoute(id, tenant, data, actor); } // prettier-ignore
   deleteRoute(id: string, tenant: string, actor: string) { return this.routes.deleteRoute(id, tenant, actor); } // prettier-ignore

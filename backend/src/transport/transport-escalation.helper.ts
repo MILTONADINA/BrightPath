@@ -10,6 +10,7 @@ import {
 } from './transport-access.helper';
 import {
   TRANSPORT_SCHEMA,
+  foreignIntent,
   intentConflict,
   isUniqueViolation,
   orConflict,
@@ -163,7 +164,9 @@ export function escalateIncident(
           incident.id,
           dto.intent_id,
         );
-        return replayed(orConflict(winner));
+        // No winner in this school: the intent id is held by another school.
+        if (!winner) throw foreignIntent();
+        return replayed(winner);
       }
     }),
   );

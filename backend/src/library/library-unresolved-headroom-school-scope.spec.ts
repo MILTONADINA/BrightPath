@@ -1,5 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { unresolvedLedgerMinor } from './library-fine-ledger.helper';
+import { double } from '../../test/support/test-double';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL_A = '33333333-3333-4333-8333-333333333333';
@@ -26,7 +27,7 @@ function fakePrisma(stored: Stored[]) {
       amount_minor: 700,
     },
   };
-  return {
+  return double<PrismaService>({
     audit_logs: { findMany: jest.fn(async () => [pending]) },
     library_fine_obligations: {
       findMany: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
@@ -39,7 +40,7 @@ function fakePrisma(stored: Stored[]) {
         ),
       ),
     },
-  } as unknown as PrismaService;
+  });
 }
 
 const scope = {

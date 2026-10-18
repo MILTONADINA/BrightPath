@@ -1,3 +1,6 @@
+import type { RecordLibraryLossDto } from './dto/library.dto';
+import { double, present, viewAs } from '../../test/support/test-double';
+import { libraryFakeClock } from '../../test/support/library-fake-clock';
 import { Test, TestingModule } from '@nestjs/testing';
 import type { ExecutionContext } from '@nestjs/common';
 import { lastValueFrom, of } from 'rxjs';
@@ -34,6 +37,10 @@ import {
 // PENDING-MIGRATION-COVERAGE: library_fine_obligations @ 20261009002300_bpa_library.sql
 // PENDING-MIGRATION-COVERAGE: library_fine_appeals @ 20261009002300_bpa_library.sql
 // PENDING-MIGRATION-COVERAGE: library_intents @ 20261009002300_bpa_library.sql
+
+type CreateBookInput = Parameters<LibraryService['createBook']>[0];
+type CasCopy = Parameters<typeof casCopyTransition>[2]['copy'];
+type CasFrom = Parameters<typeof casCopyTransition>[2]['from'];
 
 describe('LibraryService', () => {
   let service: LibraryService;
@@ -305,7 +312,10 @@ describe('LibraryService', () => {
       });
       mockPrismaService.library_books.create.mockResolvedValue(expected);
 
-      const result = await service.createBook(data as any, 'actor-1');
+      const result = await service.createBook(
+        double<CreateBookInput>(data),
+        'actor-1',
+      );
 
       expect(result).toEqual(expected);
       expect(mockPrismaService.library_books.create).toHaveBeenCalledWith({
@@ -334,7 +344,7 @@ describe('LibraryService', () => {
         ...data,
       });
 
-      await service.createBook(data as any, 'actor-1');
+      await service.createBook(double<CreateBookInput>(data), 'actor-1');
 
       expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
         where: {
@@ -357,9 +367,10 @@ describe('LibraryService', () => {
         service.createBook(
           {
             title: 'Math 101',
+            category: 'general',
             tenant_id: 'tenant-1',
             organization_id: '22222222-2222-4222-8222-222222222222',
-          } as any,
+          },
           'actor-1',
         ),
       ).rejects.toThrow(NotFoundException);
@@ -437,7 +448,7 @@ describe('LibraryService', () => {
 
       const result = await service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
         title: 'New Title',
-      } as any);
+      });
 
       expect(result.title).toBe('New Title');
     });
@@ -448,7 +459,7 @@ describe('LibraryService', () => {
       await expect(
         service.updateBook('bad-id', 'tenant-1', ACTOR_ID, {
           title: 'X',
-        } as any),
+        }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -462,9 +473,9 @@ describe('LibraryService', () => {
         ({ data }: { data: Record<string, unknown> }) =>
           Promise.resolve({ id: 'b-1', ...data }),
       );
-      const result = (await service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
+      const result = await service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
         total_copies: 5,
-      } as any)) as any;
+      });
       expect(result.available_copies).toBe(3);
     });
 
@@ -477,9 +488,9 @@ describe('LibraryService', () => {
         ({ data }: { data: Record<string, unknown> }) =>
           Promise.resolve({ id: 'b-1', ...data }),
       );
-      const result = (await service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
+      const result = await service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
         total_copies: 2,
-      } as any)) as any;
+      });
       expect(result.available_copies).toBe(2);
     });
   });
@@ -1118,7 +1129,7 @@ describe('LibraryService', () => {
         (await service.borrowBook?.('u1', {
           book_id: 'b1',
           student_id: 's1',
-        } as any)) ?? true;
+        })) ?? true;
       } catch (_) {}
     });
 
@@ -1142,17 +1153,19 @@ describe('LibraryService', () => {
   // ====================================================================
   describe('borrowBook — null available_copies', () => {
     it('should throw when available_copies is null (capacity 0, L93)', async () => {
-      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) => {
-        const tx = {
-          library_books: {
-            findFirst: jest.fn().mockResolvedValue({
-              id: 'b1',
-              available_copies: null,
-              organization_id: ORGANIZATION_ID,
-            }),
-          },
-        };
-        return fn(tx);
+      Object.assign(mockPrismaService, {
+        $transaction: jest.fn(async (fn: (tx: object) => unknown) => {
+          const tx = {
+            library_books: {
+              findFirst: jest.fn().mockResolvedValue({
+                id: 'b1',
+                available_copies: null,
+                organization_id: ORGANIZATION_ID,
+              }),
+            },
+          };
+          return fn(tx);
+        }),
       });
       try {
         await service.borrowBook({
@@ -1171,21 +1184,27 @@ describe('LibraryService', () => {
 
   describe('returnBook — null due_date', () => {
     it('should handle null due_date when checking overdue (L146)', async () => {
-      (mockPrismaService as any).library_borrowings = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'br1',
-          due_date: null,
-          returned_date: null,
-          library_books: { id: 'b1' },
-        }),
-        update: jest.fn().mockResolvedValue({}),
-      };
-      (mockPrismaService as any).library_books = {
-        update: jest.fn().mockResolvedValue({}),
-      };
-      (mockPrismaService as any).library_fines = {
-        create: jest.fn().mockResolvedValue({}),
-      };
+      Object.assign(mockPrismaService, {
+        library_borrowings: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'br1',
+            due_date: null,
+            returned_date: null,
+            library_books: { id: 'b1' },
+          }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      });
+      Object.assign(mockPrismaService, {
+        library_books: {
+          update: jest.fn().mockResolvedValue({}),
+        },
+      });
+      Object.assign(mockPrismaService, {
+        library_fines: {
+          create: jest.fn().mockResolvedValue({}),
+        },
+      });
 
       try {
         await service.returnBook('br1', 'tn1', ACTOR_ID);
@@ -1214,13 +1233,15 @@ describe('LibraryService', () => {
       try {
         mockPrismaService.library_books.count.mockResolvedValue(10);
         mockPrismaService.library_borrowings.count.mockResolvedValue(3);
-        (mockPrismaService as any).library_fines = {
-          count: jest.fn().mockResolvedValue(0),
-          _count: 0,
-          aggregate: jest
-            .fn()
-            .mockResolvedValue({ _count: 0, _sum: { amount: null } }),
-        };
+        Object.assign(mockPrismaService, {
+          library_fines: {
+            count: jest.fn().mockResolvedValue(0),
+            _count: 0,
+            aggregate: jest
+              .fn()
+              .mockResolvedValue({ _count: 0, _sum: { amount: null } }),
+          },
+        });
         const result = await service.getLibraryStats('t1', ACTOR_ID);
         expect(result).toBeDefined();
       } catch (_) {}
@@ -1231,41 +1252,47 @@ describe('LibraryService', () => {
   describe('getLibraryStats — null pending fines amount', () => {
     it('should default to 0 when pending fines sum is null', async () => {
       // Restore mocks that may have been reassigned by prior tests
-      (mockPrismaService as any).library_books = {
-        findMany: jest.fn(),
-        findFirst: jest.fn(),
-        findUnique: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
-        updateMany: jest.fn(),
-        delete: jest.fn(),
-        deleteMany: jest.fn(),
-        count: jest.fn().mockResolvedValue(100),
-        aggregate: jest.fn().mockResolvedValue({
-          _sum: { total_copies: 0, available_copies: 0 },
-        }),
-      };
-      (mockPrismaService as any).library_fines = {
-        findMany: jest.fn(),
-        findFirst: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
-        aggregate: jest
-          .fn()
-          .mockResolvedValue({ _count: 0, _sum: { amount: null } }),
-      };
-      (mockPrismaService as any).library_borrowings = {
-        findMany: jest.fn(),
-        findFirst: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
-        count: jest
-          .fn()
-          .mockResolvedValueOnce(10)
-          .mockResolvedValueOnce(2)
-          .mockResolvedValueOnce(12),
-        groupBy: jest.fn().mockResolvedValue([]),
-      };
+      Object.assign(mockPrismaService, {
+        library_books: {
+          findMany: jest.fn(),
+          findFirst: jest.fn(),
+          findUnique: jest.fn(),
+          create: jest.fn(),
+          update: jest.fn(),
+          updateMany: jest.fn(),
+          delete: jest.fn(),
+          deleteMany: jest.fn(),
+          count: jest.fn().mockResolvedValue(100),
+          aggregate: jest.fn().mockResolvedValue({
+            _sum: { total_copies: 0, available_copies: 0 },
+          }),
+        },
+      });
+      Object.assign(mockPrismaService, {
+        library_fines: {
+          findMany: jest.fn(),
+          findFirst: jest.fn(),
+          create: jest.fn(),
+          update: jest.fn(),
+          aggregate: jest
+            .fn()
+            .mockResolvedValue({ _count: 0, _sum: { amount: null } }),
+        },
+      });
+      Object.assign(mockPrismaService, {
+        library_borrowings: {
+          findMany: jest.fn(),
+          findFirst: jest.fn(),
+          create: jest.fn(),
+          update: jest.fn(),
+          count: jest
+            .fn()
+            .mockResolvedValueOnce(10)
+            .mockResolvedValueOnce(2)
+            .mockResolvedValueOnce(12),
+          groupBy: jest.fn().mockResolvedValue([]),
+        },
+      });
       const result = await service.getLibraryStats('t1', ACTOR_ID);
       expect(result.pendingFinesAmount).toBe('0.00');
     });
@@ -1316,19 +1343,7 @@ describe('Library D4 joined journey', () => {
   const learnerB = { tenantId: TENANT_B, userId: LEARNER_B_USER };
   const START = new Date('2026-05-04T08:00:00.000Z');
   // Only the clock is faked; promises, timers and nextTick stay real.
-  const CLOCK = {
-    now: START,
-    doNotFake: [
-      'nextTick',
-      'setImmediate',
-      'clearImmediate',
-      'setTimeout',
-      'clearTimeout',
-      'setInterval',
-      'clearInterval',
-      'queueMicrotask',
-    ],
-  } as const;
+  const CLOCK = libraryFakeClock(START);
 
   let db: ReturnType<typeof createFakeLibraryDb>;
   let service: LibraryService;
@@ -1354,7 +1369,7 @@ describe('Library D4 joined journey', () => {
   }
 
   beforeEach(async () => {
-    jest.useFakeTimers(CLOCK as any);
+    jest.useFakeTimers(CLOCK);
     counter = 0;
     const role = (
       user_id: string,
@@ -1456,13 +1471,13 @@ describe('Library D4 joined journey', () => {
       title: 'Things Fall Apart',
       category: 'fiction',
       ...overrides,
-    } as any);
+    });
   const newCopy = (titleId: string, identifier: string, actor = librarian) =>
     service.registerCopy(actor, {
       intent_id: intent(),
       title_id: titleId,
       copy_identifier: identifier,
-    } as any);
+    });
   const lend = (
     copyId: string,
     borrowerId = LEARNER,
@@ -1475,10 +1490,10 @@ describe('Library D4 joined journey', () => {
       borrower_id: borrowerId,
       due_on: '2026-05-18',
       ...extra,
-    } as any);
+    });
   const hold = (
     actor: any,
-    targetKind: string,
+    targetKind: 'COPY' | 'LICENCE',
     targetId: string,
     extra: Record<string, unknown> = {},
   ) =>
@@ -1488,12 +1503,15 @@ describe('Library D4 joined journey', () => {
       target_id: targetId,
       expires_at: '2026-05-06T08:00:00.000Z',
       ...extra,
-    } as any);
+    });
   const rowsOf = (
     table: keyof ReturnType<typeof createFakeLibraryDb>['tables'],
   ) => db.tables[table].rows;
   const copyRow = (id: string) =>
-    rowsOf('library_copies').find((r) => r.id === id) as any;
+    present(
+      rowsOf('library_copies').find((r) => r.id === id),
+      `copy ${id}`,
+    );
   const moves = (copyId: string, outcome = 'COMMITTED') =>
     rowsOf('library_custody_transitions').filter(
       (r) => r.target_id === copyId && r.outcome === outcome,
@@ -1509,7 +1527,7 @@ describe('Library D4 joined journey', () => {
       borrower_id: LEARNER2,
     });
     const shelf = async () =>
-      (await service.listTitles(librarian, {} as any)).data[0].availability;
+      (await service.listTitles(librarian, {})).data[0].availability;
     const before = await shelf();
     expect(before).toMatchObject({ available: 0, reserved: 1, on_loan: 1 });
     const movesBefore = rowsOf('library_custody_transitions').length;
@@ -1519,7 +1537,7 @@ describe('Library D4 joined journey', () => {
       expected_version: 1,
       title: 'Things Fall Apart (second edition)',
       author: 'Chinua Achebe',
-    } as any);
+    });
 
     expect(revised).toMatchObject({
       version: 2,
@@ -1548,7 +1566,7 @@ describe('Library D4 joined journey', () => {
         intent_id: intent(),
         expected_version: 1,
         title: 'Overwritten',
-      } as any),
+      }),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(rowsOf('library_titles')[0].title).toBe(
       'Things Fall Apart (second edition)',
@@ -1560,7 +1578,7 @@ describe('Library D4 joined journey', () => {
     const copy = await newCopy(title.id, 'C-001');
     const foreignTitle = await newTitle({ title: 'Foreign' }, librarianS2);
     const shelf = async () =>
-      (await service.listTitles(librarian, {} as any)).data[0].availability;
+      (await service.listTitles(librarian, {})).data[0].availability;
     expect(await shelf()).toMatchObject({ available: 1 });
 
     await expect(newCopy(title.id, 'c-001')).rejects.toMatchObject({
@@ -1573,7 +1591,7 @@ describe('Library D4 joined journey', () => {
         title_id: title.id,
         copy_identifier: 'C-002',
         organization_id: S2,
-      } as any),
+      }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(newCopy(foreignTitle.id, 'C-003')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -1588,7 +1606,7 @@ describe('Library D4 joined journey', () => {
         intent_id: intent(),
         expected_version: 2,
         reason: 'worn out',
-      } as any),
+      }),
     ).rejects.toMatchObject({ response: { code: 'LIBRARY.COPY.OPEN_LOAN' } });
     expect(rowsOf('library_loans')[0]).toMatchObject({
       id: loan.id,
@@ -1599,12 +1617,12 @@ describe('Library D4 joined journey', () => {
     // After the return the copy retires; loan and custody history survive it.
     await service.recordReturn(librarian, loan.id, {
       intent_id: intent(),
-    } as any);
+    });
     const retired = await service.retireCopy(librarian, copy.id, {
       intent_id: intent(),
       expected_version: 3,
       reason: 'worn out',
-    } as any);
+    });
     expect(retired).toMatchObject({ custody_state: 'RETIRED' });
     expect(moves(copy.id).map((m) => m.event)).toEqual([
       'REGISTER',
@@ -1657,7 +1675,7 @@ describe('Library D4 joined journey', () => {
     await expect(
       service.recordReturn(librarian, winner.id, {
         intent_id: intent(),
-      } as any),
+      }),
     ).resolves.toMatchObject({ returned_at: expect.any(String) });
     expect(copyRow(copy.id).custody_state).toBe('AVAILABLE');
 
@@ -1668,7 +1686,7 @@ describe('Library D4 joined journey', () => {
       entitlement_ref: 'pub-1',
       concurrency_limit: 1,
       expires_at: '2026-12-31T00:00:00.000Z',
-    } as any);
+    });
     const seatClaim = (borrowerId: string) =>
       hold(librarian, 'LICENCE', licence.id, {
         borrower_type: 'student',
@@ -1701,7 +1719,7 @@ describe('Library D4 joined journey', () => {
       entitlement_ref: 'pub-1',
       concurrency_limit: 2,
       expires_at: '2026-06-01T00:00:00.000Z',
-    } as any);
+    });
     const first = await hold(learner, 'LICENCE', licence.id);
     await hold(teacher, 'LICENCE', licence.id);
     // The third use is denied and the attempt is kept.
@@ -1771,7 +1789,7 @@ describe('Library D4 joined journey', () => {
       entitlement_ref: 'pub-1',
       concurrency_limit: 1,
       expires_at: '2026-12-31T00:00:00.000Z',
-    } as any);
+    });
     const seat = await hold(learner, 'LICENCE', licence.id);
     await expect(
       lend(other.id, LEARNER, { reservation_id: seat.id }),
@@ -1805,16 +1823,16 @@ describe('Library D4 joined journey', () => {
       loan_id: loan.id,
       kind: 'LOST',
       notes: 'Borrower reports it lost',
-    } as any);
+    });
     expect(loss).toMatchObject({ latest_version: 1, state: 'RECORDED' });
     expect(copyRow(copy.id).custody_state).toBe('LOST');
     await expect(
       service.reviewLoss(librarian, loss.id, {
         intent_id: intent(),
         expected_version: 1,
-        decision: 'CONFIRM',
+        decision: 'CONFIRM' as const,
         notes: 'ok',
-      } as any),
+      }),
     ).rejects.toBeInstanceOf(ForbiddenException);
 
     // A distinct reviewer corrects it: both versions and the earlier evidence remain.
@@ -1824,7 +1842,7 @@ describe('Library D4 joined journey', () => {
       decision: 'CORRECT',
       corrected_kind: 'DAMAGED',
       notes: 'Found, water damaged',
-    } as any);
+    });
     expect(
       reviewed.versions.map((v: any) => [v.version, v.kind, v.reviewed_by]),
     ).toEqual([
@@ -1861,9 +1879,10 @@ describe('Library D4 joined journey', () => {
     expect(copyRow(copy.id).custody_state).toBe('RESERVED');
 
     // Cancel replayed under new intents releases the copy once.
-    const reservation = rowsOf('library_reservations').find(
-      (r) => r.status === 'active',
-    ) as any;
+    const reservation = present(
+      rowsOf('library_reservations').find((r) => r.status === 'active'),
+      'active reservation',
+    );
     const winner = reservation.student_id ? learner : teacher;
     await service.cancelReservation(winner, reservation.id, intent());
     await service.cancelReservation(winner, reservation.id, intent());
@@ -1911,7 +1930,7 @@ describe('Library D4 joined journey', () => {
       condition: 'fair',
       condition_disputed: true,
       condition_note: 'cover torn',
-    } as any);
+    });
     // The return is recorded and the disputed condition is a separate fact.
     expect(first).toMatchObject({
       returned_at: expect.any(String),
@@ -1929,7 +1948,7 @@ describe('Library D4 joined journey', () => {
     // A double scan replays the first result and releases availability once.
     const second = await service.recordReturn(librarian, loan.id, {
       intent_id: intent(),
-    } as any);
+    });
     expect(second).toMatchObject({
       id: loan.id,
       duplicate: true,
@@ -1945,20 +1964,33 @@ describe('Library D4 joined journey', () => {
   // exact rule that moved.
   // -------------------------------------------------------------------------
   const NO_SUCH_ID = 'f0000000-0000-4000-8000-0000000000aa';
-  const licenceFor = (titleId: string, extra: Record<string, unknown> = {}) =>
-    ({
-      intent_id: intent(),
-      title_id: titleId,
-      entitlement_ref: 'pub-1',
-      concurrency_limit: 2,
-      expires_at: '2026-12-31T00:00:00.000Z',
-      ...extra,
-    }) as any;
-  const refusalOf = async (promise: Promise<unknown>) =>
-    (await promise.then(
+  const licenceFor = (
+    titleId: string,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    intent_id: intent(),
+    title_id: titleId,
+    entitlement_ref: 'pub-1',
+    concurrency_limit: 2,
+    expires_at: '2026-12-31T00:00:00.000Z',
+    ...extra,
+  });
+  // What a refused operation rejects with: an HttpException-shaped error.
+  type Refusal = Error & {
+    response: { code?: string };
+    getStatus: () => number;
+  };
+  const isRefusal = (value: unknown): value is Refusal =>
+    value instanceof Error;
+  const refusalOf = async (promise: Promise<unknown>): Promise<Refusal> => {
+    const outcome = await promise.then(
       () => null,
-      (error) => error,
-    )) as any;
+      (error: unknown) => error,
+    );
+    if (!isRefusal(outcome))
+      throw new Error('expected the operation to be refused');
+    return outcome;
+  };
 
   describe('intent protocol and catalogue refusals', () => {
     it('a reused intent with a different request conflicts and changes nothing', async () => {
@@ -1980,9 +2012,10 @@ describe('Library D4 joined journey', () => {
     it('an intent whose first attempt left no result answers in-progress instead of guessing', async () => {
       const intentId = intent();
       await newTitle({ intent_id: intentId });
-      const stored = rowsOf('library_intents').find(
-        (row) => row.intent_id === intentId,
-      ) as any;
+      const stored = present(
+        rowsOf('library_intents').find((row) => row.intent_id === intentId),
+        'intent row',
+      );
       stored.result_ref = null;
       const refused = await refusalOf(newTitle({ intent_id: intentId }));
       expect(refused).toBeInstanceOf(ConflictException);
@@ -1991,7 +2024,7 @@ describe('Library D4 joined journey', () => {
     });
 
     it('an empty shelf lists no titles', async () => {
-      const page = await service.listTitles(librarian, {} as any);
+      const page = await service.listTitles(librarian, {});
       expect(page.data).toEqual([]);
     });
 
@@ -2003,7 +2036,7 @@ describe('Library D4 joined journey', () => {
             intent_id: intent(),
             expected_version: 1,
             ...patch,
-          } as any),
+          }),
         );
       const smuggled = await revise({
         title: 'Renamed',
@@ -2038,7 +2071,7 @@ describe('Library D4 joined journey', () => {
         intent_id: intent(),
         title_id: title.id,
         copy_identifier: 'C-001',
-      } as any;
+      };
       const first = await service.registerCopy(librarian, request);
       const again = await service.registerCopy(librarian, request);
       expect(again.id).toBe(first.id);
@@ -2069,7 +2102,7 @@ describe('Library D4 joined journey', () => {
         title_id: title.id,
         copy_identifier: 'C-001',
         organization_id: S1,
-      } as any);
+      });
       expect(copy.organization_id).toBe(S1);
     });
 
@@ -2079,7 +2112,7 @@ describe('Library D4 joined journey', () => {
           intent_id: intent(),
           expected_version: 1,
           reason: 'worn out',
-        } as any),
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -2091,7 +2124,7 @@ describe('Library D4 joined journey', () => {
           intent_id: intent(),
           expected_version: 9,
           reason: 'worn out',
-        } as any),
+        }),
       );
       expect(refused).toBeInstanceOf(ConflictException);
       expect(refused.response.code).toBe('LIBRARY.CUSTODY.VERSION_STALE');
@@ -2147,7 +2180,7 @@ describe('Library D4 joined journey', () => {
         concurrency_limit: 5,
         entitlement_ref: ' pub-2 ',
         expires_at: '2027-01-31T00:00:00.000Z',
-      } as any;
+      };
       const changed = await service.changeLicence(
         librarian,
         licence.id,
@@ -2182,13 +2215,13 @@ describe('Library D4 joined journey', () => {
             intent_id: intent(),
             expected_version: 1,
             ...patch,
-          } as any),
+          }),
         );
       await service.changeLicence(librarian, licence.id, {
         intent_id: intent(),
         expected_version: 1,
         concurrency_limit: 3,
-      } as any);
+      });
 
       const stale = await edit({ concurrency_limit: 9 });
       expect(stale).toBeInstanceOf(ConflictException);
@@ -2198,7 +2231,7 @@ describe('Library D4 joined journey', () => {
           intent_id: intent(),
           expected_version: 2,
           concurrency_limit: 0,
-        } as any),
+        }),
       );
       expect(invalid.getStatus()).toBe(422);
       expect(invalid.response.code).toBe('LIBRARY.LICENCE.LIMIT_NOT_POSITIVE');
@@ -2211,13 +2244,15 @@ describe('Library D4 joined journey', () => {
   });
 
   describe('loss recording and review refusals', () => {
-    const report = (extra: Record<string, unknown> = {}) =>
-      ({
-        intent_id: intent(),
-        kind: 'LOST',
-        notes: 'Borrower reports it lost',
-        ...extra,
-      }) as any;
+    const report = (
+      extra: Pick<RecordLibraryLossDto, 'copy_id'> &
+        Partial<RecordLibraryLossDto>,
+    ) => ({
+      intent_id: intent(),
+      kind: 'LOST' as const,
+      notes: 'Borrower reports it lost',
+      ...extra,
+    });
 
     it('refuses an unknown copy or loan, and a copy that is held for someone', async () => {
       const title = await newTitle();
@@ -2271,7 +2306,7 @@ describe('Library D4 joined journey', () => {
             decision: 'CONFIRM',
             notes: 'Checked at the desk',
             ...patch,
-          } as any),
+          }),
         );
       expect(await review(NO_SUCH_ID, {})).toBeInstanceOf(NotFoundException);
       const stale = await review(loss.id, { expected_version: 5 });
@@ -2296,7 +2331,7 @@ describe('Library D4 joined journey', () => {
             expected_version: 1,
             decision: 'CONFIRM',
             notes: 'Checked at the desk',
-          } as any),
+          }),
         ),
       );
       expect(outcome.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
@@ -2330,9 +2365,9 @@ describe('Library D4 joined journey', () => {
       const reviewed = await service.reviewLoss(head, loss.id, {
         intent_id: intent(),
         expected_version: 130,
-        decision: 'CONFIRM',
+        decision: 'CONFIRM' as const,
         notes: 'Checked at the desk',
-      } as any);
+      });
 
       expect(reviewed.latest_version).toBe(131);
       expect(reviewed.versions).toHaveLength(100);
@@ -2418,10 +2453,10 @@ describe('Library D4 joined journey', () => {
       const request = {
         intent_id: intent(),
         copy_id: copy.id,
-        borrower_type: 'student',
+        borrower_type: 'student' as const,
         borrower_id: LEARNER,
         due_on: '2026-05-04',
-      } as any;
+      };
       const loan = await service.commitLoan(librarian, request);
       // The acknowledgement was lost; by the retry the due day is behind us.
       jest.setSystemTime(new Date('2026-05-06T08:00:00.000Z'));
@@ -2492,16 +2527,16 @@ describe('Library D4 joined journey', () => {
       await expect(
         service.recordReturn(librarian, NO_SUCH_ID, {
           intent_id: intent(),
-        } as any),
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
       const loan = await lend(copy.id);
-      const request = { intent_id: intent() } as any;
+      const request = { intent_id: intent() };
       const first = await service.recordReturn(librarian, loan.id, request);
       const again = await service.recordReturn(librarian, loan.id, request);
       expect(again).toEqual(first);
       expect(first.duplicate).toBe(false);
       // A second scan under a new intent is a duplicate, and so is its own retry.
-      const scan = { intent_id: intent() } as any;
+      const scan = { intent_id: intent() };
       const second = await service.recordReturn(librarian, loan.id, scan);
       expect(second.duplicate).toBe(true);
       expect(await service.recordReturn(librarian, loan.id, scan)).toEqual(
@@ -2526,7 +2561,7 @@ describe('Library D4 joined journey', () => {
       const refused = await refusalOf(
         service.recordReturn(librarian, loan.id, {
           intent_id: intent(),
-        } as any),
+        }),
       ).finally(() => {
         table.api = original;
       });
@@ -2538,7 +2573,7 @@ describe('Library D4 joined journey', () => {
       await expect(
         service.recordReturn(librarian, loan.id, {
           intent_id: intent(),
-        } as any),
+        }),
       ).resolves.toMatchObject({ returned_at: expect.any(String) });
     });
   });
@@ -2601,7 +2636,7 @@ describe('Library D4 joined journey', () => {
         intent_id: intent(),
         expected_version: 1,
         reason: 'worn out',
-      } as any;
+      };
       const retired = await service.retireCopy(librarian, copy.id, retire);
       expect(await service.retireCopy(librarian, copy.id, retire)).toEqual(
         retired,
@@ -2616,13 +2651,13 @@ describe('Library D4 joined journey', () => {
         copy_id: other.id,
         kind: 'LOST',
         notes: 'Reported missing',
-      } as any);
+      });
       const review = {
         intent_id: intent(),
         expected_version: 1,
-        decision: 'CONFIRM',
+        decision: 'CONFIRM' as const,
         notes: 'Checked at the desk',
-      } as any;
+      };
       const reviewed = await service.reviewLoss(head, loss.id, review);
       expect(await service.reviewLoss(head, loss.id, review)).toEqual(reviewed);
       expect(rowsOf('library_loss_versions')).toHaveLength(2);
@@ -2655,7 +2690,7 @@ describe('Library D4 joined journey', () => {
       async (kind, table) => {
         const title = await newTitle();
         const copy = await newCopy(title.id, 'C-001');
-        const request = { intent_id: intent() } as any;
+        const request = { intent_id: intent() };
         const run: Record<string, () => Promise<unknown>> = {
           title: () =>
             service.createTitle(librarian, {
@@ -2720,36 +2755,36 @@ describe('Library D4 joined journey', () => {
           borrower_type: 'student',
           borrower_id: LEARNER,
           due_on: '2026-05-18',
-        } as any),
+        }),
         service.recordReturn(stranger, loan.id, {
           intent_id: intent(),
-        } as any),
+        }),
         service.retireCopy(stranger, copy.id, {
           intent_id: intent(),
           expected_version: 2,
           reason: 'worn out',
-        } as any),
+        }),
         service.recordLoss(stranger, {
           intent_id: intent(),
           copy_id: copy.id,
           kind: 'LOST',
           notes: 'Reported missing',
-        } as any),
+        }),
         service.registerCopy(stranger, {
           intent_id: intent(),
           title_id: title.id,
           copy_identifier: 'X-1',
-        } as any),
+        }),
         service.reviseTitle(stranger, title.id, {
           intent_id: intent(),
           expected_version: 1,
           title: 'Hijacked',
-        } as any),
+        }),
         service.changeLicence(stranger, licence.id, {
           intent_id: intent(),
           expected_version: 1,
           concurrency_limit: 99,
-        } as any),
+        }),
       ]);
       for (const attempt of attempts) {
         expect(attempt.status).toBe('rejected');
@@ -2809,13 +2844,13 @@ describe('Library D4 joined journey', () => {
       intent_id: intent(),
       title: 'Things Fall Apart',
       category: 'fiction',
-    } as any);
+    });
     const copy = (identifier: string) =>
       service.registerCopy(desk, {
         intent_id: intent(),
         title_id: title.id,
         copy_identifier: identifier,
-      } as any);
+      });
     const free = await copy('F-1');
     const loaned = await copy('L-1');
     const held = await copy('H-1');
@@ -2825,13 +2860,13 @@ describe('Library D4 joined journey', () => {
       borrower_type: 'student',
       borrower_id: borrowerId,
       due_on: '2026-05-18',
-    } as any);
+    });
     const reservation = await service.reserve(holder, {
       intent_id: intent(),
       target_kind: 'COPY',
       target_id: held.id,
       expires_at: '2026-05-06T08:00:00.000Z',
-    } as any);
+    });
     const licence = await service.registerLicence(desk, licenceFor(title.id));
     const loss = await service.recordLoss(desk, {
       intent_id: intent(),
@@ -2839,7 +2874,7 @@ describe('Library D4 joined journey', () => {
       loan_id: loan.id,
       kind: 'LOST',
       notes: 'Borrower reports it lost',
-    } as any);
+    });
     return {
       titleId: title.id,
       freeCopyId: free.id,
@@ -2865,31 +2900,31 @@ describe('Library D4 joined journey', () => {
         borrower_type: 'student',
         borrower_id: ids.borrowerId,
         due_on: '2026-05-18',
-      } as any),
+      }),
     'record a return': () =>
       service.recordReturn(who.desk, ids.loanId, {
         intent_id: intent(),
-      } as any),
+      }),
     'retire a copy': () =>
       service.retireCopy(who.desk, ids.freeCopyId, {
         intent_id: intent(),
         expected_version: 1,
         reason: 'worn out',
-      } as any),
+      }),
     'report a loss': () =>
       service.recordLoss(who.desk, {
         intent_id: intent(),
         copy_id: ids.freeCopyId,
         kind: 'LOST',
         notes: 'Reported missing',
-      } as any),
+      }),
     'review a loss': () =>
       service.reviewLoss(who.head, ids.lossId, {
         intent_id: intent(),
         expected_version: 1,
-        decision: 'CONFIRM',
+        decision: 'CONFIRM' as const,
         notes: 'Confirmed at the desk',
-      } as any),
+      }),
     'reserve a copy': () =>
       service.reserve(who.desk, {
         intent_id: intent(),
@@ -2898,7 +2933,7 @@ describe('Library D4 joined journey', () => {
         borrower_type: 'student',
         borrower_id: ids.borrowerId,
         expires_at: '2026-05-06T08:00:00.000Z',
-      } as any),
+      }),
     'reserve a licence seat': () =>
       service.reserve(who.desk, {
         intent_id: intent(),
@@ -2907,7 +2942,7 @@ describe('Library D4 joined journey', () => {
         borrower_type: 'student',
         borrower_id: ids.borrowerId,
         expires_at: '2026-05-06T08:00:00.000Z',
-      } as any),
+      }),
     'cancel a reservation': () =>
       service.cancelReservation(who.desk, ids.reservationId, intent()),
     'register a copy under a title': () =>
@@ -2917,13 +2952,13 @@ describe('Library D4 joined journey', () => {
         copy_identifier: 'X-1',
         // A tenant-wide caller of a multi-school tenant must name the school it files under.
         ...(who.school ? { organization_id: who.school } : {}),
-      } as any),
+      }),
     'revise a title': () =>
       service.reviseTitle(who.desk, ids.titleId, {
         intent_id: intent(),
         expected_version: 1,
         title: 'Hijacked',
-      } as any),
+      }),
     'register a licence under a title': () =>
       service.registerLicence(
         who.desk,
@@ -2937,7 +2972,7 @@ describe('Library D4 joined journey', () => {
         intent_id: intent(),
         expected_version: 1,
         concurrency_limit: 99,
-      } as any),
+      }),
   });
 
   describe('isolation: sibling school and foreign tenant', () => {
@@ -3029,15 +3064,18 @@ describe('Library D4 joined journey', () => {
       // not-found; it never reads the foreign row, whatever school it names.
       const intents = db.tables.library_intents.rows;
       const repoint = (intentId: string, resultRef: string) => {
-        const row = intents.find((r) => r.intent_id === intentId);
-        (row as any).result_ref = resultRef;
+        const row = present(
+          intents.find((r) => r.intent_id === intentId),
+          'intent row',
+        );
+        row.result_ref = resultRef;
       };
       const title = {
         intent_id: intent(),
         title: 'Replayed',
         category: 'fiction',
       };
-      const made = await service.createTitle(librarian, title as any);
+      const made = await service.createTitle(librarian, title);
       const foreignTitle = await db.prisma.library_titles.create({
         data: {
           tenant_id: TENANT_B,
@@ -3048,11 +3086,11 @@ describe('Library D4 joined journey', () => {
       });
       repoint(title.intent_id, foreignTitle.id);
       await expect(
-        service.createTitle(librarian, title as any),
+        service.createTitle(librarian, title),
       ).rejects.toBeInstanceOf(NotFoundException);
       repoint(title.intent_id, made.id);
       await expect(
-        service.createTitle(librarian, title as any),
+        service.createTitle(librarian, title),
       ).resolves.toMatchObject({ id: made.id });
 
       const registration = {
@@ -3060,10 +3098,7 @@ describe('Library D4 joined journey', () => {
         title_id: made.id,
         copy_identifier: 'C-001',
       };
-      const registered = await service.registerCopy(
-        librarian,
-        registration as any,
-      );
+      const registered = await service.registerCopy(librarian, registration);
       const foreignCopy = await db.prisma.library_copies.create({
         data: {
           tenant_id: TENANT_B,
@@ -3074,24 +3109,22 @@ describe('Library D4 joined journey', () => {
       });
       repoint(registration.intent_id, foreignCopy.id);
       await expect(
-        service.registerCopy(librarian, registration as any),
+        service.registerCopy(librarian, registration),
       ).rejects.toBeInstanceOf(NotFoundException);
       repoint(registration.intent_id, registered.id);
       await expect(
-        service.registerCopy(librarian, registration as any),
+        service.registerCopy(librarian, registration),
       ).resolves.toMatchObject({ id: registered.id });
     });
 
     it('reads never cross a school or a tenant', async () => {
       // A school with no records sees none; a tenant-wide caller sees its own tenant only.
-      expect((await service.listTitles(librarianS2, {} as any)).data).toEqual(
-        [],
-      );
-      const wide = (await service.listTitles(librarianTW, {} as any)).data;
+      expect((await service.listTitles(librarianS2, {})).data).toEqual([]);
+      const wide = (await service.listTitles(librarianTW, {})).data;
       expect(wide.map((t: any) => t.id)).toEqual([own.titleId]);
       const holds = (id: string, user: string) =>
         service
-          .findReservations(id, user, {} as any)
+          .findReservations(id, user, {})
           .then((page: any) => page.data.map((r: any) => r.id));
       expect(await holds(TENANT, LIBRARIAN_S2)).toEqual([]);
       expect(await holds(TENANT, LIBRARIAN_TW)).toEqual([own.reservationId]);
@@ -3105,7 +3138,7 @@ describe('Library D4 joined journey', () => {
       // this school but another tenant, are not integrity the database would allow
       // (the composite keys forbid both); the counts must not rely on that alone.
       const shelf = async () =>
-        (await service.listTitles(librarian, {} as any)).data[0].availability;
+        (await service.listTitles(librarian, {})).data[0].availability;
       const before = await shelf();
       for (const [tenant, school] of [
         [TENANT, S2],
@@ -3137,15 +3170,19 @@ describe('Library D4 joined journey', () => {
       });
       const attempt = (
         ctx: ReturnType<typeof ctxFor>,
-        patch: Record<string, unknown> = {},
-        from: string[] = ['AVAILABLE'],
+        patch: Partial<typeof row> = {},
+        from: CasFrom = ['AVAILABLE'],
       ) =>
-        casCopyTransition(db.prisma as any, ctx, {
-          copy: { ...row, ...patch },
-          event: 'LOAN',
-          from: from as any,
-          to: 'ON_LOAN',
-        });
+        casCopyTransition(
+          viewAs<Parameters<typeof casCopyTransition>[0]>(db.prisma),
+          ctx,
+          {
+            copy: double<CasCopy>({ ...row, ...patch }),
+            event: 'LOAN',
+            from,
+            to: 'ON_LOAN',
+          },
+        );
       const before = snapshot();
       // Another tenant that happens to name this copy's id and school.
       expect(await attempt(ctxFor(TENANT_B, S1))).toBe(false);
@@ -3256,7 +3293,7 @@ describe('Library D4 joined journey', () => {
         intent_id: id.title,
         title: 'Things Fall Apart',
         category: 'fiction',
-      } as any);
+      });
       expectOneFact(
         title.id,
         'library.title.revised',
@@ -3269,7 +3306,7 @@ describe('Library D4 joined journey', () => {
         intent_id: id.revise,
         expected_version: 1,
         title: 'Things Fall Apart (2nd ed.)',
-      } as any);
+      });
       expectOneFact(
         title.id,
         'library.title.revised',
@@ -3282,7 +3319,7 @@ describe('Library D4 joined journey', () => {
         intent_id: id.copy,
         title_id: title.id,
         copy_identifier: 'C-001',
-      } as any);
+      });
       expectOneFact(
         copy.id,
         'library.copy.registered',
@@ -3305,7 +3342,7 @@ describe('Library D4 joined journey', () => {
         intent_id: id.change,
         expected_version: 1,
         concurrency_limit: 3,
-      } as any);
+      });
       expectOneFact(
         licence.id,
         'library.licence.changed',
@@ -3318,7 +3355,7 @@ describe('Library D4 joined journey', () => {
         target_kind: 'COPY',
         target_id: copy.id,
         expires_at: '2026-05-06T08:00:00.000Z',
-      } as any);
+      });
       expectOneFact(
         reservation.id,
         'library.reservation.created',
@@ -3341,7 +3378,7 @@ describe('Library D4 joined journey', () => {
         borrower_type: 'student',
         borrower_id: LEARNER,
         due_on: '2026-05-18',
-      } as any);
+      });
       expectOneFact(
         loan.id,
         'library.loan.committed',
@@ -3355,7 +3392,7 @@ describe('Library D4 joined journey', () => {
         loan_id: loan.id,
         kind: 'LOST',
         notes: 'Borrower reports it lost',
-      } as any);
+      });
       expectOneFact(
         loss.id,
         'library.loss.recorded',
@@ -3366,9 +3403,9 @@ describe('Library D4 joined journey', () => {
       await service.reviewLoss(head, loss.id, {
         intent_id: id.confirm,
         expected_version: 1,
-        decision: 'CONFIRM',
+        decision: 'CONFIRM' as const,
         notes: 'Confirmed at the desk',
-      } as any);
+      });
       expectOneFact(
         loss.id,
         'library.loss.reviewed',
@@ -3382,7 +3419,7 @@ describe('Library D4 joined journey', () => {
         decision: 'CORRECT',
         corrected_kind: 'DAMAGED',
         notes: 'It was damaged, not lost',
-      } as any);
+      });
       expectOneFact(
         loss.id,
         'library.loss.corrected',
@@ -3392,7 +3429,7 @@ describe('Library D4 joined journey', () => {
       );
       await service.recordReturn(librarian, loan.id, {
         intent_id: id.return,
-      } as any);
+      });
       expectOneFact(
         loan.id,
         'library.return.recorded',
@@ -3404,7 +3441,7 @@ describe('Library D4 joined journey', () => {
         intent_id: id.retire,
         expected_version: rowsOf('library_copies')[0].version,
         reason: 'worn out',
-      } as any);
+      });
       expectOneFact(
         copy.id,
         'library.copy.retired',
@@ -3417,13 +3454,13 @@ describe('Library D4 joined journey', () => {
       const facts = rowsOf('audit_logs').length;
       await service.recordReturn(librarian, loan.id, {
         intent_id: id.return,
-      } as any);
+      });
       await refusalOf(
         service.retireCopy(librarian, copy.id, {
           intent_id: intent(),
           expected_version: 1,
           reason: 'again',
-        } as any),
+        }),
       );
       expect(rowsOf('audit_logs')).toHaveLength(facts);
     });
@@ -3463,7 +3500,7 @@ describe('Library D4 joined journey', () => {
           [1, 2].map(() =>
             service.recordReturn(librarian, loan.id, {
               intent_id: intent(),
-            } as any),
+            }),
           ),
         );
         FAKE_HOOKS.yieldOps = false;
@@ -3555,7 +3592,7 @@ describe('Library D4 joined journey', () => {
         success: true,
         data: [expect.objectContaining({ target_kind: 'COPY' })],
       });
-      const titles = await wire(await service.listTitles(librarian, {} as any));
+      const titles = await wire(await service.listTitles(librarian, {}));
       expect(titles).toMatchObject({
         success: true,
         data: [expect.objectContaining({ id: title.id })],
@@ -3589,14 +3626,17 @@ describe('Library D4 joined journey', () => {
     });
 
     it('passes a learner borrowings read through to the borrowings service', async () => {
-      const borrowings = (service as any).borrowingsService;
+      const borrowings = service['borrowingsService'];
+      const page = double<
+        Awaited<ReturnType<typeof borrowings.findStudentBorrowings>>
+      >({ data: [] });
       const read = jest
         .spyOn(borrowings, 'findStudentBorrowings')
-        .mockResolvedValue([]);
+        .mockResolvedValue(page);
       const roleRows = [{ role: 'student', organization_id: S1 }];
       await expect(
         service.findStudentBorrowings(TENANT, LEARNER_USER, LEARNER, roleRows),
-      ).resolves.toEqual([]);
+      ).resolves.toBe(page);
       expect(read).toHaveBeenCalledWith(
         TENANT,
         LEARNER_USER,
@@ -3630,8 +3670,8 @@ describe('Library D4 joined journey', () => {
         delegate[method] = original;
       };
     };
-    const vanish = (table: string) => () => {
-      rowsOf(table as any).length = 0;
+    const vanish = (table: Parameters<typeof rowsOf>[0]) => () => {
+      rowsOf(table).length = 0;
     };
 
     it('a stale hold is released by the next claim on the same copy', async () => {
@@ -3695,8 +3735,9 @@ describe('Library D4 joined journey', () => {
         licenceFor(title.id, { entitlement_ref: 'pub-2' }),
       );
       restore = afterFirstRead('library_licences', 'findFirst', () => {
-        (
-          rowsOf('library_licences').find((r) => r.id === lapsing.id) as any
+        present(
+          rowsOf('library_licences').find((r) => r.id === lapsing.id),
+          'licence row',
         ).expires_at = new Date('2026-05-01T00:00:00.000Z');
       });
       const lapsed = await refusalOf(
@@ -3709,7 +3750,7 @@ describe('Library D4 joined journey', () => {
     it('a copy that vanishes before the loan, loss or retirement commits nothing', async () => {
       const title = await newTitle();
       const copy = await newCopy(title.id, 'C-001');
-      const ahead = (table: string) =>
+      const ahead = (table: Parameters<typeof rowsOf>[0]) =>
         afterFirstRead(table, 'findFirst', vanish(table));
       let restore = ahead('library_copies');
       await expect(lend(copy.id).finally(restore)).rejects.toBeInstanceOf(
@@ -3726,7 +3767,7 @@ describe('Library D4 joined journey', () => {
             copy_id: second.id,
             kind: 'LOST',
             notes: 'Reported missing',
-          } as any)
+          })
           .finally(restore),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(rowsOf('library_losses')).toHaveLength(0);
@@ -3739,7 +3780,7 @@ describe('Library D4 joined journey', () => {
             intent_id: intent(),
             expected_version: 1,
             reason: 'worn out',
-          } as any)
+          })
           .finally(restore),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
@@ -3755,7 +3796,7 @@ describe('Library D4 joined journey', () => {
       );
       await expect(
         service
-          .recordReturn(librarian, loan.id, { intent_id: intent() } as any)
+          .recordReturn(librarian, loan.id, { intent_id: intent() })
           .finally(restore),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(copyRow(copy.id).custody_state).toBe('ON_LOAN');
@@ -3770,7 +3811,7 @@ describe('Library D4 joined journey', () => {
       await expect(
         service.recordReturn(librarian, loan.id, {
           intent_id: intent(),
-        } as any),
+        }),
       ).resolves.toMatchObject({ returned_at: expect.any(String) });
       expect(copyRow(copy.id)).toMatchObject({
         custody_state: 'AVAILABLE',

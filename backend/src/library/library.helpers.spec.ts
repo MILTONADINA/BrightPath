@@ -6,6 +6,7 @@ import {
   lockLiveLibraryBorrower,
   normalizeBookStockOnCreate,
 } from './library.helpers';
+import { double } from '../../test/support/test-double';
 
 describe('library.helpers — new-book stock normalization', () => {
   const base = {
@@ -42,10 +43,10 @@ describe('library.helpers — borrower guard is tenant and school scoped (R9-05)
   } {
     const studentsFindFirst = jest.fn();
     const staffFindFirst = jest.fn();
-    const client = {
+    const client = double<BorrowerClient>({
       students: { findFirst: studentsFindFirst },
       staff: { findFirst: staffFindFirst },
-    } as unknown as BorrowerClient;
+    });
     return { client, studentsFindFirst, staffFindFirst };
   }
 
@@ -136,10 +137,10 @@ describe('library.helpers — race-safe copy allocation', () => {
   it('locks stock through the decrement before checking for an open duplicate', async () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 1 });
     const findFirst = jest.fn().mockResolvedValue(null);
-    const client = {
+    const client = double<Parameters<typeof allocateLibraryBookCopy>[0]>({
       library_books: { updateMany },
       library_borrowings: { findFirst },
-    } as any;
+    });
 
     await allocateLibraryBookCopy(
       client,
@@ -165,14 +166,14 @@ describe('library.helpers — race-safe copy allocation', () => {
   });
 
   it('rejects the second open loan after acquiring the title lock', async () => {
-    const client = {
+    const client = double<Parameters<typeof allocateLibraryBookCopy>[0]>({
       library_books: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       library_borrowings: {
         findFirst: jest.fn().mockResolvedValue({ id: 'loan-1' }),
       },
-    } as any;
+    });
 
     await expect(
       allocateLibraryBookCopy(
@@ -193,7 +194,9 @@ describe('library.helpers — live borrower row lock', () => {
         ? Promise.resolve([{ id: 'staff-1' }])
         : Promise.resolve([]),
     );
-    const client = { $queryRaw: queryRaw } as any;
+    const client = double<Parameters<typeof lockLiveLibraryBorrower>[0]>({
+      $queryRaw: queryRaw,
+    });
 
     await expect(
       lockLiveLibraryBorrower(client, 'staff-1', 'tenant-1', 'staff', 'org-1'),

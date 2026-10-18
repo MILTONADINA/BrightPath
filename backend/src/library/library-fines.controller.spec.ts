@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import type { Request } from 'express';
+import { double } from '../../test/support/test-double';
 import { LibraryFinesController } from './library-fines.controller';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -7,6 +9,7 @@ import { ROLES_KEY } from '../auth/roles.decorator';
 import {
   BadRequestException,
   ForbiddenException,
+  Type,
   ValidationPipe,
 } from '@nestjs/common';
 import { DECORATORS } from '@nestjs/swagger';
@@ -31,9 +34,9 @@ describe('LibraryFinesController', () => {
     reviewLoss: jest.fn(),
   };
 
-  const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
-  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
-  const reqNoUser = () => ({}) as any;
+  const req = double<Request>({ user: { tenant_id: 't1', sub: 'u1' } });
+  const noTenantReq = () => double<Request>({ user: { sub: 'u1' } });
+  const reqNoUser = () => double<Request>({});
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -55,7 +58,8 @@ describe('LibraryFinesController', () => {
     expect(controller).toBeDefined();
   });
 
-  const getSvc = () => controller['libraryService'] as any;
+  // The module provides `mockService` as the controller's LibraryService.
+  const getSvc = () => mockService;
 
   describe('fines', () => {
     it('should list fines with filters', async () => {
@@ -157,17 +161,19 @@ describe('LibraryFinesController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
   it('findFines — user absent', async () => {
     try {
-      await controller.findFines({} as any);
+      await controller.findFines(reqNoUser());
     } catch (_) {}
   });
   it('findFines — falsy tenant/sub', async () => {
     try {
-      await controller.findFines({ user: { sub: '', tenant_id: '' } } as any);
+      await controller.findFines(
+        double<Request>({ user: { sub: '', tenant_id: '' } }),
+      );
     } catch (_) {}
   });
   it('findFines null', async () => {
     try {
-      await controller.findFines({} as any);
+      await controller.findFines(reqNoUser());
     } catch {}
   });
 });
@@ -179,7 +185,9 @@ describe('LibraryFinesController', () => {
 describe('Library D3 server primitive', () => {
   const UUID = 'a0000000-0000-4000-8000-0000000000aa';
   const INTENT = 'e0000000-0000-4000-8000-000000000001';
-  const req: any = { user: { tenant_id: 'tenant-1', sub: 'user-1' } };
+  const req = double<Request>({
+    user: { tenant_id: 'tenant-1', sub: 'user-1' },
+  });
   const actor = { tenantId: 'tenant-1', userId: 'user-1' };
   const service = {
     findFines: jest.fn(),
@@ -195,12 +203,13 @@ describe('Library D3 server primitive', () => {
     forbidNonWhitelisted: true,
     transform: true,
   });
-  const check = (metatype: any, value: any) =>
+  const check = (metatype: Type<unknown>, value: unknown) =>
     pipe.transform(value, { type: 'body', metatype });
-  const rejects = (metatype: any, value: any) =>
+  const rejects = (metatype: Type<unknown>, value: unknown) =>
     expect(check(metatype, value)).rejects.toBeInstanceOf(BadRequestException);
   const route = (handler: string) => {
-    const fn = (LibraryFinesController.prototype as any)[handler];
+    const fn: unknown = Reflect.get(LibraryFinesController.prototype, handler);
+    if (typeof fn !== 'function') throw new Error(`no handler ${handler}`);
     return {
       path: Reflect.getMetadata('path', fn),
       roles: Reflect.getMetadata(ROLES_KEY, fn),
@@ -251,7 +260,12 @@ describe('Library D3 server primitive', () => {
       await rejects(AssessLibraryFineDto, { ...body, ...bad });
     }
     // A loss record has no money field at all.
-    const loss = { intent_id: INTENT, copy_id: UUID, kind: 'LOST', notes: 'x' };
+    const loss = {
+      intent_id: INTENT,
+      copy_id: UUID,
+      kind: 'LOST' as const,
+      notes: 'x',
+    };
     await check(RecordLibraryLossDto, loss);
     for (const money of [
       'amount_minor',
@@ -264,7 +278,10 @@ describe('Library D3 server primitive', () => {
     }
     // Recording a loss never reaches the fine operation.
     service.recordLoss.mockResolvedValue({ id: 'loss-1' });
-    await controller.recordLoss(loss as any, req);
+    await controller.recordLoss(
+      Object.assign(new RecordLibraryLossDto(), loss),
+      req,
+    );
     expect(service.recordLoss).toHaveBeenCalledWith(actor, loss);
     expect(service.assessFine).not.toHaveBeenCalled();
     // Assessment is its own operation: the assess capability, a stricter rate bucket.

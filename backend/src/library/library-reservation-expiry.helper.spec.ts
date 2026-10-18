@@ -1,3 +1,4 @@
+import { double } from '../../test/support/test-double';
 import { expireLibraryReservations } from './library-reservation-expiry.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -13,12 +14,12 @@ describe('expireLibraryReservations school predicate', () => {
   function sweepWith() {
     const groupBy = jest.fn().mockResolvedValue([{ tenant_id: TENANT }]);
     const findMany = jest.fn().mockResolvedValue([]);
-    const prisma = {
+    const prisma = double<PrismaService>({
       library_reservations: { groupBy, findMany },
       $transaction: jest.fn(),
       // requireAppliedSchema probes nothing here: the helper under test is the
       // sweep's own queries.
-    } as Partial<PrismaService> as PrismaService;
+    });
     return { prisma, groupBy, findMany };
   }
 

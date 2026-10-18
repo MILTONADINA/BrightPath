@@ -20,9 +20,9 @@
 # usage: bash scripts/run-r23-library-postgres-proof.sh postgresql://postgres@127.0.0.1:5432/postgres
 #        bash scripts/run-r23-library-postgres-proof.sh --selftest
 #
-# NOT part of the canonical battery yet: nothing runs it until the orchestrator wires
-# it next to scripts/run-r124-finance-postgres-regression.sh (which owns a PostgreSQL
-# 17 container lifecycle this script deliberately does not duplicate).
+# The default battery runs it through scripts/run-r23-library-postgres-container.sh,
+# invoked by scripts/run-migration-regression-gate.sh next to the finance proof;
+# that wrapper owns the disposable PostgreSQL 17 container lifecycle.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 

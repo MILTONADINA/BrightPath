@@ -1,3 +1,5 @@
+import type { ReviewLibraryLossDto } from './dto/library.dto';
+import { libraryFakeClock } from '../../test/support/library-fake-clock';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ConflictException,
@@ -42,11 +44,6 @@ import {
  * corrected loss, a transaction re-run after a deadlock, and the redacted
  * denial / outcome signals.
  */
-interface StudentRow {
-  id: string;
-  deleted_at: Date | null;
-}
-
 describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATION — NOT DEPLOYED: library_copies] [PENDING MIGRATION — NOT DEPLOYED: library_licences] [PENDING MIGRATION — NOT DEPLOYED: library_custody_transitions] [PENDING MIGRATION — NOT DEPLOYED: library_loans] [PENDING MIGRATION — NOT DEPLOYED: library_losses] [PENDING MIGRATION — NOT DEPLOYED: library_loss_versions] [PENDING MIGRATION — NOT DEPLOYED: library_intents] Library lifecycle', () => {
   const TENANT = 'a0000000-0000-4000-8000-000000000001';
   const TENANT2 = 'b0000000-0000-4000-8000-000000000001';
@@ -74,19 +71,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
   const learnerT2 = { tenantId: TENANT2, userId: LEARNER_T2_USER };
   const START = new Date('2026-05-04T08:00:00.000Z');
   const DAY = 86_400_000;
-  const CLOCK = {
-    now: START,
-    doNotFake: [
-      'nextTick',
-      'setImmediate',
-      'clearImmediate',
-      'setTimeout',
-      'clearTimeout',
-      'setInterval',
-      'clearInterval',
-      'queueMicrotask',
-    ],
-  } as const;
+  const CLOCK = libraryFakeClock(START);
   const at = (ms: number) => new Date(START.getTime() + ms).toISOString();
 
   let db: ReturnType<typeof createFakeLibraryDb>;
@@ -99,15 +84,27 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
   const rows = (
     table: keyof ReturnType<typeof createFakeLibraryDb>['tables'],
   ) => db.tables[table].rows;
+  const whereTenant = (args: unknown): unknown => {
+    const where: unknown =
+      typeof args === 'object' && args !== null
+        ? Reflect.get(args, 'where')
+        : undefined;
+    return typeof where === 'object' && where !== null
+      ? Reflect.get(where, 'tenant_id')
+      : undefined;
+  };
+  const missing = (what: string, id: string): never => {
+    throw new Error(`${what} ${id} is not in the fake database`);
+  };
   const copyRow = (id: string) =>
-    rows('library_copies').find((row) => row.id === id) as any;
+    rows('library_copies').find((row) => row.id === id) ?? missing('copy', id);
   const moves = (copyId: string) =>
     rows('library_custody_transitions').filter(
       (row) => row.target_id === copyId && row.outcome === 'COMMITTED',
     );
 
   beforeEach(async () => {
-    jest.useFakeTimers(CLOCK as any);
+    jest.useFakeTimers(CLOCK);
     counter = 0;
     FAKE_HOOKS.yieldOps = false;
     FAKE_STATS.deadlocks = 0;
@@ -194,16 +191,16 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       intent_id: intent(),
       title: 'Things Fall Apart',
       category: 'fiction',
-    } as any);
+    });
   const newCopy = (titleId: string, identifier: string, actor = librarian) =>
     service.registerCopy(actor, {
       intent_id: intent(),
       title_id: titleId,
       copy_identifier: identifier,
-    } as any);
+    });
   const hold = (
     actor: any,
-    targetKind: string,
+    targetKind: 'COPY' | 'LICENCE',
     targetId: string,
     extra: Record<string, unknown> = {},
   ) =>
@@ -213,7 +210,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       target_id: targetId,
       expires_at: at(2 * DAY),
       ...extra,
-    } as any);
+    });
   const lend = (
     copyId: string,
     borrowerId = LEARNER,
@@ -227,7 +224,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       borrower_id: borrowerId,
       due_on: '2026-05-18',
       ...extra,
-    } as any);
+    });
   const refusalOf = async (work: Promise<unknown>): Promise<any> => {
     try {
       await work;
@@ -254,7 +251,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       const copy = await newCopy(title.id, 'C-001');
       const reservation = await hold(learner, 'COPY', copy.id);
       const shelf = async () =>
-        (await service.listTitles(librarian, {} as any)).data[0].availability;
+        (await service.listTitles(librarian, {})).data[0].availability;
       expect(await shelf()).toMatchObject({ available: 0, reserved: 1 });
 
       jest.setSystemTime(START.getTime() + 3 * DAY); // the hold lapsed; no sweep ran
@@ -341,7 +338,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
         intent_id: intent(),
         expected_version: 1,
         reason: 'Withdrawn from the shelf',
-      } as any);
+      });
       expect(copyRow(copy.id).custody_state).toBe('RETIRED');
 
       const refused = await refusalOf(hold(learner, 'COPY', copy.id));
@@ -386,7 +383,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
         });
       }
       return async () =>
-        (await service.listTitles(librarian, {} as any)).data[0].availability;
+        (await service.listTitles(librarian, {})).data[0].availability;
     }
 
     it('counts lapsed holds on every page when one title has more reserved copies than a page', async () => {
@@ -427,6 +424,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       const stored = rows('library_reservations').find(
         (r) => r.id === reservation.id,
       );
+      if (!stored) throw new Error('reservation row missing');
       stored.target_id = null;
 
       const refused = await refusalOf(
@@ -446,7 +444,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       expect(refused).toBeInstanceOf(ConflictException);
       expect(refused.response.code).toBe('LIBRARY.CUSTODY.RESERVED_FOR_OTHER');
       expect(
-        (await service.listTitles(librarian, {} as any)).data[0].availability,
+        (await service.listTitles(librarian, {})).data[0].availability,
       ).toMatchObject({ available: 0, reserved: 1 });
     });
 
@@ -459,9 +457,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       jest
         .spyOn(lendingKernel, 'planReservationTerms')
         .mockImplementation((input) => {
-          const student: StudentRow | undefined = rows('students').find(
-            (r) => r.id === LEARNER,
-          );
+          const student = rows('students').find((r) => r.id === LEARNER);
           if (!student) throw new Error('learner row missing');
           student.deleted_at = new Date(START.getTime());
           return original(input);
@@ -526,7 +522,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       expect(groupBy.mock.calls[0][0]).toMatchObject({ by: ['tenant_id'] });
       expect(findMany.mock.calls.length).toBeGreaterThanOrEqual(2);
       for (const [args] of findMany.mock.calls) {
-        expect([TENANT, TENANT2]).toContain((args as any).where.tenant_id);
+        expect([TENANT, TENANT2]).toContain(whereTenant(args));
       }
       expect(copyRow(c1.id).custody_state).toBe('AVAILABLE');
       expect(copyRow(c2.id).custody_state).toBe('AVAILABLE');
@@ -571,7 +567,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
           target_id: targetId,
           expires_at: at(days * DAY),
           ...extra,
-        } as any),
+        }),
       );
 
     it('applies the self-service ceiling to a borrower holding for themselves', async () => {
@@ -589,7 +585,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
           target_kind: 'COPY',
           target_id: copy.id,
           expires_at: at(ceiling * DAY),
-        } as any),
+        }),
       ).resolves.toMatchObject({ status: 'active' });
     });
 
@@ -598,7 +594,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       const copy = await newCopy(title.id, 'C-001');
       const other = await newCopy(title.id, 'C-002');
       const forLearner = {
-        borrower_type: 'student',
+        borrower_type: 'student' as const,
         borrower_id: LEARNER,
       };
       const desk = kernel.LIBRARY_HOLD_CEILING_DAYS.DESK;
@@ -609,7 +605,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
           target_id: copy.id,
           expires_at: at(desk * DAY),
           ...forLearner,
-        } as any),
+        }),
       ).resolves.toMatchObject({ status: 'active' });
       const tooFar = await refuse(desk + 1, librarian, other.id, forLearner);
       expect(tooFar.response.code).toBe('LIBRARY.RESERVATION.EXPIRY_TOO_FAR');
@@ -626,14 +622,18 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
         kind: 'LOST',
         notes: 'Missing at the stock check',
         ...extra,
-      } as any);
-    const review = (lossId: string, extra: Record<string, unknown>) =>
+      });
+    const review = (
+      lossId: string,
+      extra: Pick<ReviewLibraryLossDto, 'decision'> &
+        Partial<ReviewLibraryLossDto>,
+    ) =>
       service.reviewLoss(head, lossId, {
         intent_id: intent(),
         expected_version: 1,
         notes: 'Investigated',
         ...extra,
-      } as any);
+      });
 
     it('returns a shelf copy to circulation when the loss is corrected to damage', async () => {
       const title = await newTitle();
@@ -695,7 +695,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
 
       await service.recordReturn(librarian, loan.id, {
         intent_id: intent(),
-      } as any);
+      });
       expect(copyRow(copy.id).custody_state).toBe('AVAILABLE');
     });
 
@@ -740,7 +740,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
         intent_id: intent(),
         expected_version: 2,
         reason: 'Confirmed lost',
-      } as any);
+      });
       expect(retired).toMatchObject({ custody_state: 'RETIRED' });
     });
   });
@@ -760,7 +760,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
           copy_id: copy.id,
           kind: 'LOST',
           notes: 'x',
-        } as any),
+        }),
       );
       expect(refused).toBeInstanceOf(ForbiddenException);
       expect(refused.response.code).toBe(
@@ -871,7 +871,7 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
             intent_id: intent(),
             expected_version: 1,
             reason: 'x',
-          } as any),
+          }),
         );
       const sibling = await retire(librarianS2, copy.id);
       const unknown = await retire(
@@ -914,14 +914,14 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
         copy_id: copy.id,
         kind: 'DAMAGED',
         notes: 'x',
-      } as any);
+      });
       const refused = await refusalOf(
         service.reviewLoss(dual, loss.id, {
           intent_id: intent(),
           expected_version: 1,
           decision: 'CONFIRM',
           notes: 'x',
-        } as any),
+        }),
       );
       expect(refused).toBeInstanceOf(ForbiddenException);
       expect(refused.response.code).toBe('LIBRARY.LOSS.REVIEWER_CONFLICT');
@@ -946,10 +946,10 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       ).rejects.toBeInstanceOf(ConflictException);
       await service.recordReturn(librarian, loan.id, {
         intent_id: intent(),
-      } as any);
+      });
       await service.recordReturn(librarian, loan.id, {
         intent_id: intent(),
-      } as any);
+      });
       await hold(learner, 'COPY', copy.id);
 
       const signals = operations()

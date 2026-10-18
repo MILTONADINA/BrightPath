@@ -15,19 +15,22 @@ import {
   LibraryCustodyCirculationGuard,
   LibraryLegacyCirculationGuard,
 } from './library-circulation-mode.guard';
+import { double } from '../../test/support/test-double';
 
 const TENANT = '7f1c9a2e-4b6d-4f8a-9c21-2a5e6d7b8c90';
 
 const contextFor = (user?: { tenant_id?: string }) =>
-  ({
+  double<ExecutionContext>({
     switchToHttp: () => ({ getRequest: () => ({ user }) }),
-  }) as unknown as ExecutionContext;
+  });
 
 describe('LibraryLegacyCirculationGuard (rollout step 4: one source of truth per tenant)', () => {
   const isEnabled = jest.fn();
-  const guard = new LibraryLegacyCirculationGuard({
-    isEnabled,
-  } as unknown as FeatureFlagsService);
+  const guard = new LibraryLegacyCirculationGuard(
+    double<FeatureFlagsService>({
+      isEnabled,
+    }),
+  );
 
   beforeEach(() => isEnabled.mockReset());
 
@@ -111,7 +114,7 @@ describe('LibraryCustodyCirculationGuard (the complement: custody writes need th
 
   it('gates exactly the custody loan and return writes, so the two modes never both write', () => {
     const proto = LibraryCirculationController.prototype;
-    const guardsOf = (handler: () => unknown) =>
+    const guardsOf = (handler: (...args: never[]) => unknown) =>
       (Reflect.getMetadata(GUARDS_METADATA, handler) ?? []) as unknown[];
     for (const handler of [proto.commitLoan, proto.recordReturn]) {
       expect(guardsOf(handler)).toContain(LibraryCustodyCirculationGuard);

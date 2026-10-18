@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { Request } from 'express';
+import { double } from '../../test/support/test-double';
 import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryService } from './library.service';
 
@@ -10,7 +11,7 @@ describe('legacy library circulation requires a tenant', () => {
     findBorrowings: jest.fn(),
   };
   const controller = new LibraryCirculationController(
-    service as LibraryService,
+    double<LibraryService>(service),
   );
   const borrow = {
     bookId: 'book-1',
@@ -27,7 +28,7 @@ describe('legacy library circulation requires a tenant', () => {
     ['null tenant', { user: { sub: 'u1', tenant_id: null } }],
     ['empty tenant', { user: { sub: 'u1', tenant_id: '' } }],
   ])('%s', (_label, request) => {
-    const req = request as Request;
+    const req = Object.assign(double<Request>({}), request);
     it.each([
       ['borrow', () => controller.borrowBook(borrow, req)],
       ['return', () => controller.returnBook('loan-1', req)],
@@ -49,7 +50,7 @@ describe('legacy library circulation requires a tenant', () => {
   });
 
   it('forwards a present tenant unchanged', () => {
-    const req = { user: { sub: 'u1', tenant_id: 't1' } } as Request;
+    const req = double<Request>({ user: { sub: 'u1', tenant_id: 't1' } });
     controller.borrowBook(borrow, req);
     controller.returnBook('loan-1', req);
     controller.findBorrowings(req);

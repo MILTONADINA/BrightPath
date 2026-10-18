@@ -1,5 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { callLedger } from './library-fine-ledger.helper';
+import { double } from '../../test/support/test-double';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
@@ -24,7 +25,7 @@ function journalPrisma(rows: Row[]) {
       (json === undefined || row.changes[json.path[0]] === json.equals)
     );
   };
-  return {
+  return double<PrismaService>({
     audit_logs: {
       create: jest.fn(async ({ data }: { data: Row }) => {
         rows.push(data);
@@ -34,7 +35,7 @@ function journalPrisma(rows: Row[]) {
         rows.filter((row) => matches(row, where)),
       ),
     },
-  } as unknown as PrismaService;
+  });
 }
 
 const ctx = (organizationId: string) => ({

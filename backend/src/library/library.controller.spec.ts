@@ -1,9 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import type { Request } from 'express';
+import { double } from '../../test/support/test-double';
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
   RequestMethod,
+  Type,
   ValidationPipe,
 } from '@nestjs/common';
 import { DECORATORS } from '@nestjs/swagger';
@@ -27,6 +30,7 @@ import {
   CancelReservationQueryDto,
   ChangeLibraryLicenceDto,
   CommitLibraryLoanDto,
+  CreateBookDto,
   CreateLibraryTitleDto,
   CreateReservationDto,
   RecordLibraryLossDto,
@@ -66,7 +70,7 @@ describe('LibraryController', () => {
     },
   };
 
-  const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
+  const req = double<Request>({ user: { tenant_id: 't1', sub: 'u1' } });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -123,7 +127,11 @@ describe('LibraryController', () => {
   describe('createBook', () => {
     it('should create book with tenant_id from request', async () => {
       service.createBook.mockResolvedValue({ id: 'b1', title: 'Test' });
-      const dto: any = { title: 'Test', author: 'Author', isbn: '123' };
+      const dto = double<CreateBookDto>({
+        title: 'Test',
+        author: 'Author',
+        isbn: '123',
+      });
       const result = await controller.createBook(dto, req);
       expect(result).toEqual({ id: 'b1', title: 'Test' });
       // The school is derived by the service from the caller's role rows (see
@@ -137,7 +145,10 @@ describe('LibraryController', () => {
 
     it('should use a client-supplied organization_id when present', async () => {
       service.createBook.mockResolvedValue({ id: 'b2' });
-      const dto: any = { title: 'Test', organization_id: 'org-explicit' };
+      const dto = double<CreateBookDto>({
+        title: 'Test',
+        organization_id: 'org-explicit',
+      });
       await controller.createBook(dto, req);
       expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
       expect(service.createBook).toHaveBeenCalledWith(
@@ -147,8 +158,10 @@ describe('LibraryController', () => {
     });
 
     it('should throw when tenant_id is missing', async () => {
-      const noTenantReq: any = { user: { tenant_id: '', sub: 'u1' } };
-      const dto: any = { title: 'Test' };
+      const noTenantReq = double<Request>({
+        user: { tenant_id: '', sub: 'u1' },
+      });
+      const dto = double<CreateBookDto>({ title: 'Test' });
       await expect(controller.createBook(dto, noTenantReq)).rejects.toThrow(
         'Tenant context required',
       );
@@ -169,7 +182,7 @@ describe('LibraryController', () => {
       service.updateBook.mockResolvedValue({ id: 'b1', title: 'Updated' });
       const result = await controller.updateBook(
         'b1',
-        { title: 'Updated' } as any,
+        { title: 'Updated' },
         req,
       );
       expect(result.title).toBe('Updated');
@@ -182,14 +195,15 @@ describe('LibraryController', () => {
   // =========================================================================
   // BRANCH COVERAGE — null/undefined tenant_id
   // =========================================================================
-  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
-  const reqNoUser = () => ({}) as any;
-  const getSvc = () => controller['libraryService'] as any;
+  const noTenantReq = () => double<Request>({ user: { sub: 'u1' } });
+  const reqNoUser = () => double<Request>({});
+  // The module provides `mockService` as the controller's LibraryService.
+  const getSvc = () => mockService;
 
   describe('branch: createBook with no tenant_id', () => {
     it('should throw Forbidden when tenant_id is empty', async () => {
       await expect(
-        controller.createBook({} as any, noTenantReq()),
+        controller.createBook(double<CreateBookDto>({}), noTenantReq()),
       ).rejects.toThrow('Tenant context required');
     });
   });
@@ -207,9 +221,12 @@ describe('LibraryController', () => {
   describe('branch: findAllBooks available ternary', () => {
     it('should pass true when available=true', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      await controller.findAllBooks({ user: { tenant_id: 't1' } } as any, {
-        available: 'true',
-      });
+      await controller.findAllBooks(
+        double<Request>({ user: { tenant_id: 't1' } }),
+        {
+          available: 'true',
+        },
+      );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         '',
@@ -219,9 +236,12 @@ describe('LibraryController', () => {
 
     it('should pass false when available=false', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      await controller.findAllBooks({ user: { tenant_id: 't1' } } as any, {
-        available: 'false',
-      });
+      await controller.findAllBooks(
+        double<Request>({ user: { tenant_id: 't1' } }),
+        {
+          available: 'false',
+        },
+      );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         '',
@@ -232,8 +252,8 @@ describe('LibraryController', () => {
     it('should pass undefined when available is other string', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
-        { user: { tenant_id: 't1' } } as any,
-        { available: 'maybe' } as any,
+        double<Request>({ user: { tenant_id: 't1' } }),
+        { available: 'maybe' },
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
@@ -256,9 +276,9 @@ describe('LibraryController', () => {
   describe('branch: updateBook with no tenant_id', () => {
     it('should refuse with 403 instead of coercing to empty string', () => {
       getSvc().updateBook = jest.fn().mockResolvedValue({});
-      expect(() =>
-        controller.updateBook('b1', {} as any, noTenantReq()),
-      ).toThrow(ForbiddenException);
+      expect(() => controller.updateBook('b1', {}, noTenantReq())).toThrow(
+        ForbiddenException,
+      );
       expect(getSvc().updateBook).not.toHaveBeenCalled();
     });
   });
@@ -285,9 +305,9 @@ describe('LibraryController', () => {
 
   // Branch coverage — req.user undefined
   it('createBook with undefined req.user is refused', async () => {
-    await expect(controller.createBook({} as any, reqNoUser())).rejects.toThrow(
-      'Tenant context required',
-    );
+    await expect(
+      controller.createBook(double<CreateBookDto>({}), reqNoUser()),
+    ).rejects.toThrow('Tenant context required');
   });
 
   it('findAllBooks with undefined req.user', () => {
@@ -308,7 +328,7 @@ describe('LibraryController', () => {
 
   it('updateBook with undefined req.user', () => {
     getSvc().updateBook = jest.fn().mockResolvedValue({});
-    expect(() => controller.updateBook('b1', {} as any, reqNoUser())).toThrow(
+    expect(() => controller.updateBook('b1', {}, reqNoUser())).toThrow(
       ForbiddenException,
     );
     expect(getSvc().updateBook).not.toHaveBeenCalled();
@@ -364,7 +384,7 @@ describe('LibraryController', () => {
 
     it('available=other resolves to undefined', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      controller.findAllBooks(req, { available: 'yes' } as any);
+      controller.findAllBooks(req, { available: 'yes' });
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         'u1',
@@ -418,7 +438,10 @@ describe('LibraryController', () => {
   describe('branch coverage — createBook with valid tenantId', () => {
     it('should not throw when tenantId is present', async () => {
       getSvc().createBook = jest.fn().mockResolvedValue({ id: 'b1' });
-      const result = await controller.createBook({ title: 'Book' } as any, req);
+      const result = await controller.createBook(
+        double<CreateBookDto>({ title: 'Book' }),
+        req,
+      );
       expect(result).toEqual({ id: 'b1' });
     });
   });
@@ -443,50 +466,60 @@ describe('LibraryController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
   it('createBook — user absent', async () => {
     try {
-      await controller.createBook({} as any, {} as any);
+      await controller.createBook(
+        double<CreateBookDto>({}),
+        double<Request>({}),
+      );
     } catch (_) {}
   });
   it('createBook — falsy tenant/sub', async () => {
     try {
       await controller.createBook(
-        {} as any,
-        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        double<CreateBookDto>({}),
+        Object.assign(double<Request>({}), {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        }),
       );
     } catch (_) {}
   });
   it('findAllBooks — user absent', async () => {
     try {
-      await controller.findAllBooks({} as any);
+      await controller.findAllBooks(double<Request>({}));
     } catch (_) {}
   });
   it('findAllBooks — falsy tenant/sub', async () => {
     try {
-      await controller.findAllBooks({
-        user: { sub: '', tenant_id: '' },
-      } as any);
+      await controller.findAllBooks(
+        double<Request>({
+          user: { sub: '', tenant_id: '' },
+        }),
+      );
     } catch (_) {}
   });
   it('findBook — user absent', async () => {
     try {
       await controller.findBook(
         '00000000-0000-0000-0000-000000000001',
-        {} as any,
+        double<Request>({}),
       );
     } catch (_) {}
   });
   it('findBook — falsy tenant/sub', async () => {
     try {
-      await controller.findBook('00000000-0000-0000-0000-000000000001', {
-        user: { sub: '', tenant_id: '' },
-      } as any);
+      await controller.findBook(
+        '00000000-0000-0000-0000-000000000001',
+        double<Request>({
+          user: { sub: '', tenant_id: '' },
+        }),
+      );
     } catch (_) {}
   });
   it('updateBook — user absent', async () => {
     try {
       await controller.updateBook(
         '00000000-0000-0000-0000-000000000001',
-        {} as any,
-        {} as any,
+        {},
+        double<Request>({}),
       );
     } catch (_) {}
   });
@@ -494,8 +527,8 @@ describe('LibraryController', () => {
     try {
       await controller.updateBook(
         '00000000-0000-0000-0000-000000000001',
-        {} as any,
-        { user: { sub: '', tenant_id: '' } } as any,
+        {},
+        double<Request>({ user: { sub: '', tenant_id: '' } }),
       );
     } catch (_) {}
   });
@@ -503,85 +536,96 @@ describe('LibraryController', () => {
     try {
       await controller.deleteBook(
         '00000000-0000-0000-0000-000000000001',
-        {} as any,
+        double<Request>({}),
       );
     } catch (_) {}
   });
   it('deleteBook — falsy tenant/sub', async () => {
     try {
-      await controller.deleteBook('00000000-0000-0000-0000-000000000001', {
-        user: { sub: '', tenant_id: '' },
-      } as any);
+      await controller.deleteBook(
+        '00000000-0000-0000-0000-000000000001',
+        double<Request>({
+          user: { sub: '', tenant_id: '' },
+        }),
+      );
     } catch (_) {}
   });
   it('getStats — user absent', async () => {
     try {
-      await controller.getStats({} as any);
+      await controller.getStats(double<Request>({}));
     } catch (_) {}
   });
   it('getStats — falsy tenant/sub', async () => {
     try {
-      await controller.getStats({ user: { sub: '', tenant_id: '' } } as any);
+      await controller.getStats(
+        double<Request>({ user: { sub: '', tenant_id: '' } }),
+      );
     } catch (_) {}
   });
   it('createBook null', async () => {
     try {
-      await controller.createBook({} as any, {} as any);
+      await controller.createBook(
+        double<CreateBookDto>({}),
+        double<Request>({}),
+      );
     } catch {}
   });
   it('createBook user-empty', async () => {
     try {
-      await controller.createBook({} as any, { user: {} } as any);
+      await controller.createBook(
+        double<CreateBookDto>({}),
+        double<Request>({ user: {} }),
+      );
     } catch {}
   });
   it('findAllBooks null', async () => {
     try {
-      await controller.findAllBooks({} as any);
+      await controller.findAllBooks(double<Request>({}));
     } catch {}
   });
   it('findAllBooks user-empty', async () => {
     try {
-      await controller.findAllBooks({ user: {} } as any);
+      await controller.findAllBooks(double<Request>({ user: {} }));
     } catch {}
   });
   it('findBook null', async () => {
     try {
-      await controller.findBook('id1', {} as any);
+      await controller.findBook('id1', double<Request>({}));
     } catch {}
   });
   it('findBook user-empty', async () => {
     try {
-      await controller.findBook('id1', { user: {} } as any);
+      await controller.findBook('id1', double<Request>({ user: {} }));
     } catch {}
   });
   it('updateBook null', async () => {
     try {
-      await controller.updateBook('id1', {} as any, {} as any);
+      await controller.updateBook('id1', {}, double<Request>({}));
     } catch {}
   });
   it('updateBook user-empty', async () => {
     try {
-      await controller.updateBook('id1', {} as any, { user: {} } as any);
+      await controller.updateBook('id1', {}, double<Request>({ user: {} }));
     } catch {}
   });
   it('deleteBook null', async () => {
     try {
-      await controller.deleteBook('id1', {} as any);
+      await controller.deleteBook('id1', double<Request>({}));
     } catch {}
   });
   it('deleteBook user-empty', async () => {
     try {
-      await controller.deleteBook('id1', { user: {} } as any);
+      await controller.deleteBook('id1', double<Request>({ user: {} }));
     } catch {}
   });
   it('getStats null', async () => {
     try {
-      await controller.getStats({} as any);
+      await controller.getStats(double<Request>({}));
     } catch {}
   });
   it('getStats user-empty', async () => {
     try {
-      await controller.getStats({ user: {} } as any);
+      await controller.getStats(double<Request>({ user: {} }));
     } catch {}
   });
 });
@@ -597,7 +641,9 @@ describe('LibraryController', () => {
 describe('Library D3 server primitive', () => {
   const UUID = 'a0000000-0000-4000-8000-0000000000aa';
   const INTENT = 'e0000000-0000-4000-8000-000000000001';
-  const req: any = { user: { tenant_id: 'tenant-1', sub: 'user-1' } };
+  const req = double<Request>({
+    user: { tenant_id: 'tenant-1', sub: 'user-1' },
+  });
   const actor = { tenantId: 'tenant-1', userId: 'user-1' };
   const service: Record<string, jest.Mock> = {};
   const names = [
@@ -626,18 +672,22 @@ describe('Library D3 server primitive', () => {
     forbidNonWhitelisted: true,
     transform: true,
   });
-  const check = (metatype: any, value: any, type: 'body' | 'query' = 'body') =>
-    pipe.transform(value, { type, metatype });
+  const check = (
+    metatype: Type<unknown>,
+    value: unknown,
+    type: 'body' | 'query' = 'body',
+  ) => pipe.transform(value, { type, metatype });
   const rejects = (
-    metatype: any,
-    value: any,
+    metatype: Type<unknown>,
+    value: unknown,
     type: 'body' | 'query' = 'body',
   ) =>
     expect(check(metatype, value, type)).rejects.toBeInstanceOf(
       BadRequestException,
     );
-  const route = (controller: { prototype: any }, handler: string) => {
-    const fn = controller.prototype[handler];
+  const route = (controller: { prototype: object }, handler: string) => {
+    const fn: unknown = Reflect.get(controller.prototype, handler);
+    if (typeof fn !== 'function') throw new Error(`no handler ${handler}`);
     return {
       method: Reflect.getMetadata('method', fn),
       path: Reflect.getMetadata('path', fn),
@@ -788,7 +838,7 @@ describe('Library D3 server primitive', () => {
     service.retireCopy.mockResolvedValue({ id: 'copy-1' });
     await books.retireCopy(
       'copy-1',
-      { intent_id: INTENT, expected_version: 2, reason: 'worn out' } as any,
+      { intent_id: INTENT, expected_version: 2, reason: 'worn out' },
       req,
     );
     expect(service.retireCopy).toHaveBeenCalledWith(
@@ -839,7 +889,7 @@ describe('Library D3 server primitive', () => {
     });
     // A return is a separate route that takes no fine, loss or conflict input.
     service.recordReturn.mockResolvedValue({ id: 'loan-1' });
-    await circulation.recordReturn('loan-1', { intent_id: INTENT } as any, req);
+    await circulation.recordReturn('loan-1', { intent_id: INTENT }, req);
     expect(service.recordReturn).toHaveBeenCalledWith(actor, 'loan-1', {
       intent_id: INTENT,
     });
@@ -997,7 +1047,12 @@ describe('Library D3 server primitive', () => {
       LibraryFinesController,
     ].flatMap((c) =>
       Object.getOwnPropertyNames(c.prototype)
-        .map((h) => Reflect.getMetadata('path', c.prototype[h]))
+        .map((h) => {
+          const fn: unknown = Reflect.get(c.prototype, h);
+          return typeof fn === 'function'
+            ? Reflect.getMetadata('path', fn)
+            : undefined;
+        })
         .filter(Boolean),
     );
     expect(routes.filter((p: string) => /loss/.test(p))).toEqual([
@@ -1049,7 +1104,7 @@ describe('Library D3 server primitive', () => {
     expect(service.reserve).toHaveBeenCalledWith(actor, dto);
     await borrower.cancelReservation(
       'reservation-1',
-      { intent_id: INTENT } as any,
+      { intent_id: INTENT },
       req,
     );
     expect(service.cancelReservation).toHaveBeenCalledWith(
@@ -1131,10 +1186,15 @@ describe('Library D3 server primitive', () => {
       tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
       $transaction: jest.fn(async (fn: (t: unknown) => unknown) => fn(tx)),
     };
-    const result = await returnLibraryBook(prisma as any, 'b1', 'tenant-1', {
-      tenantWide: true,
-      organizationIds: [],
-    });
+    const result = await returnLibraryBook(
+      double<Parameters<typeof returnLibraryBook>[0]>(prisma),
+      'b1',
+      'tenant-1',
+      {
+        tenantWide: true,
+        organizationIds: [],
+      },
+    );
     expect(tx.library_fines.create).not.toHaveBeenCalled();
     expect(tx.library_borrowings.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: { returned_date: expect.any(String) } }),

@@ -5,6 +5,7 @@ import { LibraryBooksService } from './library-books.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { LibraryCirculationService } from './library-circulation.service';
 import { assertBorrowerInBookOrganization } from './library-organization-scope.helper';
+import { double } from '../../test/support/test-double';
 
 // PENDING-MIGRATION-COVERAGE: library_copies @ 20261009002300_bpa_library.sql
 // PENDING-MIGRATION-COVERAGE: library_loans @ 20261009002300_bpa_library.sql
@@ -37,10 +38,10 @@ describe('library school isolation (INV-TENANCY-002)', () => {
   it('composes actor school scope into complete catalogue and direct reads', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const findFirst = jest.fn().mockResolvedValue(null);
-    const prisma = {
+    const prisma = double<PrismaService>({
       user_roles: roleRows(),
       library_books: { findMany, findFirst },
-    } as unknown as PrismaService;
+    });
     const service = new LibraryBooksService(prisma);
 
     await service.findAllBooks(TENANT, ACTOR, { search: 'river' });
@@ -77,10 +78,12 @@ describe('library school isolation (INV-TENANCY-002)', () => {
       ]),
       library_books: { update, deleteMany },
     };
-    const prisma = {
+    const prisma = double<PrismaService>({
       user_roles: roleRows(),
-      $transaction: jest.fn(async (callback) => callback(tx)),
-    } as unknown as PrismaService;
+      $transaction: jest.fn(async (callback: (tx: object) => unknown) =>
+        callback(tx),
+      ),
+    });
     const service = new LibraryBooksService(prisma);
 
     await expect(
@@ -104,7 +107,7 @@ describe('library school isolation (INV-TENANCY-002)', () => {
       .fn()
       .mockResolvedValue({ _sum: { total_copies: 2, available_copies: 1 } });
     const groupBy = jest.fn().mockResolvedValue([]);
-    const prisma = {
+    const prisma = double<PrismaService>({
       user_roles: roleRows(),
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
@@ -112,7 +115,7 @@ describe('library school isolation (INV-TENANCY-002)', () => {
       library_books: { count: booksCount, aggregate: booksAggregate },
       library_borrowings: { count: borrowingsCount, groupBy },
       library_fines: { aggregate: finesAggregate },
-    } as unknown as PrismaService;
+    });
 
     await new LibraryBooksService(prisma).getLibraryStats(TENANT, ACTOR);
     expect(booksCount).toHaveBeenCalledWith({
@@ -154,11 +157,13 @@ describe('library school isolation (INV-TENANCY-002)', () => {
       staff: { findFirst: jest.fn() },
       library_borrowings: { create },
     };
-    const prisma = {
+    const prisma = double<PrismaService>({
       user_roles: roleRows(),
       tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-      $transaction: jest.fn(async (callback) => callback(tx)),
-    } as unknown as PrismaService;
+      $transaction: jest.fn(async (callback: (tx: object) => unknown) =>
+        callback(tx),
+      ),
+    });
 
     await expect(
       new LibraryBorrowingsService(prisma).borrowBook({
@@ -186,12 +191,14 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     const rootFindMany = jest.fn().mockResolvedValue([]);
     const txFindFirst = jest.fn().mockResolvedValue(null);
     const tx = { library_borrowings: { findFirst: txFindFirst } };
-    const prisma = {
+    const prisma = double<PrismaService>({
       user_roles: roleRows(),
       tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
       library_borrowings: { findMany: rootFindMany },
-      $transaction: jest.fn(async (callback) => callback(tx)),
-    } as unknown as PrismaService;
+      $transaction: jest.fn(async (callback: (tx: object) => unknown) =>
+        callback(tx),
+      ),
+    });
     const service = new LibraryBorrowingsService(prisma);
 
     await service.findBorrowings(TENANT, ACTOR);
@@ -213,14 +220,14 @@ describe('library school isolation (INV-TENANCY-002)', () => {
   it('scopes claim and fine lists to the caller school', async () => {
     const reservationFindMany = jest.fn().mockResolvedValue([]);
     const fineFindMany = jest.fn().mockResolvedValue([]);
-    const prisma = {
+    const prisma = double<PrismaService>({
       user_roles: roleRows(),
       library_reservations: {
         findMany: reservationFindMany,
         count: jest.fn().mockResolvedValue(0),
       },
       library_fines: { findMany: fineFindMany },
-    } as unknown as PrismaService;
+    });
     const service = new LibraryCirculationService(prisma);
 
     await service.findReservations(TENANT, ACTOR);
@@ -264,15 +271,17 @@ describe('library school isolation (INV-TENANCY-002)', () => {
         findFirst: reservationFindFirst,
       },
     };
-    const prisma = {
+    const prisma = double<PrismaService>({
       user_roles: roleRows(),
       students: { findFirst: studentFindFirst },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
       library_copies: { findFirst: copyFindFirst },
       library_intents: { findFirst: jest.fn().mockResolvedValue(null) },
       library_reservations: { findFirst: reservationFindFirst },
-      $transaction: jest.fn(async (callback) => callback(tx)),
-    } as unknown as PrismaService;
+      $transaction: jest.fn(async (callback: (tx: object) => unknown) =>
+        callback(tx),
+      ),
+    });
     const service = new LibraryCirculationService(prisma);
     const actor = { tenantId: TENANT, userId: ACTOR };
 
@@ -326,7 +335,7 @@ describe('library school isolation (INV-TENANCY-002)', () => {
   it('reads fine sources and decides appeals only inside the actor schools', async () => {
     const loanFindFirst = jest.fn().mockResolvedValue(null);
     const fineFindFirst = jest.fn().mockResolvedValue(null);
-    const prisma = {
+    const prisma = double<PrismaService>({
       user_roles: {
         findMany: jest.fn().mockResolvedValue([
           { role: 'librarian', organization_id: SCHOOL_A },
@@ -335,7 +344,7 @@ describe('library school isolation (INV-TENANCY-002)', () => {
       },
       library_loans: { findFirst: loanFindFirst },
       library_fine_obligations: { findFirst: fineFindFirst },
-    } as unknown as PrismaService;
+    });
     const service = new LibraryCirculationService(prisma);
     const actor = { tenantId: TENANT, userId: ACTOR };
 
@@ -367,10 +376,10 @@ describe('library school isolation (INV-TENANCY-002)', () => {
 
   it('refuses a desk role the decide-appeal capability before reading any fine', async () => {
     const fineFindFirst = jest.fn();
-    const prisma = {
+    const prisma = double<PrismaService>({
       user_roles: roleRows(), // librarian in school A only
       library_fine_obligations: { findFirst: fineFindFirst },
-    } as unknown as PrismaService;
+    });
     const service = new LibraryCirculationService(prisma);
 
     await expect(

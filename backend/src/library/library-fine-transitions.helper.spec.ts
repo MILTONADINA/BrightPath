@@ -1,3 +1,4 @@
+import { libraryFakeClock } from '../../test/support/library-fake-clock';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -14,9 +15,15 @@ import {
   decideLibraryFineAppeal,
   fileLibraryFineAppeal,
 } from './library-fine-transitions.helper';
+import type { RecordLibraryLossDto } from './dto/library.dto';
+import type { LibraryFineLedgerPort } from './library-fine-ledger.helper';
 import { recordLibraryLoss, reviewLibraryLoss } from './library.helper';
 import { recordLibraryReturn } from './library-return.helper';
-import { createFakeLibraryDb } from '../../test/support/library-fake-db';
+import {
+  createFakeLibraryDb,
+  type FakeRow,
+} from '../../test/support/library-fake-db';
+import { viewAs } from '../../test/support/test-double';
 
 // PENDING-MIGRATION-COVERAGE: library_titles @ 20261009002300_bpa_library.sql
 // PENDING-MIGRATION-COVERAGE: library_copies @ 20261009002300_bpa_library.sql
@@ -73,19 +80,7 @@ describe('Library D4 joined journey', () => {
   const headB = { tenantId: TENANT_B, userId: HEAD_B };
   const learnerB = { tenantId: TENANT_B, userId: LEARNER_B_USER };
   const START = new Date('2026-05-04T08:00:00.000Z');
-  const CLOCK = {
-    now: START,
-    doNotFake: [
-      'nextTick',
-      'setImmediate',
-      'clearImmediate',
-      'setTimeout',
-      'clearTimeout',
-      'setInterval',
-      'clearInterval',
-      'queueMicrotask',
-    ],
-  } as const;
+  const CLOCK = libraryFakeClock(START);
 
   let db: ReturnType<typeof createFakeLibraryDb>;
   let prisma: PrismaService;
@@ -94,24 +89,38 @@ describe('Library D4 joined journey', () => {
   const intent = () =>
     `e0000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`;
 
+  type LedgerPostInput = Parameters<LibraryFineLedgerPort['postObligation']>[0];
+  type LedgerReverseInput = Parameters<
+    LibraryFineLedgerPort['reverseObligation']
+  >[0];
+
+  type Actor = { tenantId: string; userId: string };
+  // What a refused operation rejects with: an HttpException-shaped error.
+  type Refusal = Error & {
+    response: { code?: string };
+    getStatus: () => number;
+  };
+  const isRefusal = (value: unknown): value is Refusal =>
+    value instanceof Error;
+
   function makeLedger() {
     const refs = new Map<string, string>();
     return {
-      postObligation: jest.fn(async (input: any) => {
+      postObligation: jest.fn(async (input: LedgerPostInput) => {
         if (!refs.has(input.idempotencyKey))
           refs.set(input.idempotencyKey, `LED-${refs.size + 1}`);
         return { ledgerRef: refs.get(input.idempotencyKey) as string };
       }),
       holdCollection: jest.fn(async () => undefined),
       releaseHold: jest.fn(async () => undefined),
-      reverseObligation: jest.fn(async (input: any) => ({
+      reverseObligation: jest.fn(async (input: LedgerReverseInput) => ({
         correctionRef: `REV-${input.ledgerRef}`,
       })),
     };
   }
 
-  let loan: any;
-  let copy: any;
+  let loan: FakeRow;
+  let copy: FakeRow;
   const policyRow = (overrides: Record<string, unknown> = {}) => ({
     tenant_id: TENANT,
     organization_id: S1,
@@ -129,7 +138,7 @@ describe('Library D4 joined journey', () => {
   ) => db.tables[table].rows;
 
   beforeEach(async () => {
-    jest.useFakeTimers(CLOCK as any);
+    jest.useFakeTimers(CLOCK);
     counter = 0;
     const role = (
       user_id: string,
@@ -202,7 +211,7 @@ describe('Library D4 joined journey', () => {
         }),
       ],
     });
-    prisma = db.prisma as unknown as PrismaService;
+    prisma = viewAs<PrismaService>(db.prisma);
     ledger = makeLedger();
     const title = await db.prisma.library_titles.create({
       data: {
@@ -238,41 +247,45 @@ describe('Library D4 joined journey', () => {
 
   afterEach(() => jest.useRealTimers());
 
-  const assess = (actor: any, extra: Record<string, unknown> = {}) =>
-    assessLibraryFine(prisma, ledger as any, actor, {
+  const assess = (actor: Actor, extra: Record<string, unknown> = {}) =>
+    assessLibraryFine(prisma, ledger, actor, {
       intent_id: intent(),
-      source_kind: 'LOAN',
+      source_kind: 'LOAN' as const,
       source_id: loan.id,
       amount_minor: 3000,
       currency: 'KES',
       policy_version: '2026-T1',
       ...extra,
-    } as any);
+    });
   const appeal = (
-    actor: any,
+    actor: Actor,
     fineId: string,
     reasoning = 'I returned it on time',
   ) =>
-    fileLibraryFineAppeal(prisma, ledger as any, actor, fineId, {
+    fileLibraryFineAppeal(prisma, ledger, actor, fineId, {
       intent_id: intent(),
       reasoning,
-    } as any);
+    });
   const decide = (
-    actor: any,
+    actor: Actor,
     fineId: string,
     decision: 'UPHOLD' | 'REVERSE',
     reasoning = 'Reviewed the desk record',
   ) =>
-    decideLibraryFineAppeal(prisma, ledger as any, actor, fineId, {
+    decideLibraryFineAppeal(prisma, ledger, actor, fineId, {
       intent_id: intent(),
       decision,
       reasoning,
-    } as any);
-  const refusal = async (promise: Promise<unknown>) =>
-    (await promise.then(
+    });
+  const refusal = async (promise: Promise<unknown>): Promise<Refusal> => {
+    const outcome = await promise.then(
       () => null,
-      (e) => e,
-    )) as any;
+      (e: unknown) => e,
+    );
+    if (!isRefusal(outcome))
+      throw new Error('expected the operation to be refused');
+    return outcome;
+  };
 
   it('BP-LIBRARY-FINE-ASSESS-AC-001 a loss record cannot directly mutate balance', async () => {
     // Recording a loss is a custody fact: no obligation, no ledger call, no balance.
@@ -282,7 +295,7 @@ describe('Library D4 joined journey', () => {
       loan_id: loan.id,
       kind: 'LOST',
       notes: 'Borrower reports it lost',
-    } as any);
+    });
     expect(rowsOf('library_fine_obligations')).toHaveLength(0);
     expect(ledger.postObligation).not.toHaveBeenCalled();
 
@@ -296,7 +309,7 @@ describe('Library D4 joined journey', () => {
       expected_version: 1,
       decision: 'CONFIRM',
       notes: 'Confirmed at the desk',
-    } as any);
+    });
 
     // No approved policy version, a currency mismatch and no headroom all refuse (422).
     for (const [extra, code] of [
@@ -375,7 +388,7 @@ describe('Library D4 joined journey', () => {
     await expect(
       recordLibraryReturn(prisma, librarian, loan.id, {
         intent_id: intent(),
-      } as any),
+      }),
     ).resolves.toMatchObject({ returned_at: expect.any(String) });
   });
 
@@ -517,7 +530,7 @@ describe('Library D4 joined journey', () => {
     const delegate = db.prisma[tableName];
     const original = delegate[method];
     let fired = false;
-    delegate[method] = async (...args: any[]) => {
+    delegate[method] = async (...args: unknown[]) => {
       const seen = await original(...args);
       if (!fired) {
         fired = true;
@@ -533,14 +546,14 @@ describe('Library D4 joined journey', () => {
   it('the unbound ledger fails closed and leaves no obligation or intent behind', async () => {
     const closed = new UnavailableLibraryFineLedger();
     const refused = await refusal(
-      assessLibraryFine(prisma, closed as any, librarian, {
+      assessLibraryFine(prisma, closed, librarian, {
         intent_id: intent(),
         source_kind: 'LOAN',
         source_id: loan.id,
         amount_minor: 3000,
         currency: 'KES',
         policy_version: '2026-T1',
-      } as any),
+      }),
     );
     expect(refused).toBeInstanceOf(ServiceUnavailableException);
     expect(refused.response.code).toBe('LIBRARY.FINE.LEDGER_UNAVAILABLE');
@@ -568,13 +581,13 @@ describe('Library D4 joined journey', () => {
       copy_id: copy.id,
       kind: 'LOST',
       notes: 'Reported missing at inventory',
-    } as any);
+    });
     await reviewLibraryLoss(prisma, head, loss.id, {
       intent_id: intent(),
       expected_version: 1,
       decision: 'CONFIRM',
       notes: 'Confirmed at the desk',
-    } as any);
+    });
     const refused = await refusal(
       assess(librarian, { source_kind: 'LOSS', source_id: loss.id }),
     );
@@ -590,13 +603,13 @@ describe('Library D4 joined journey', () => {
       loan_id: loan.id,
       kind: 'LOST',
       notes: 'Borrower reports it lost',
-    } as any);
+    });
     await reviewLibraryLoss(prisma, head, loss.id, {
       intent_id: intent(),
       expected_version: 1,
       decision: 'CONFIRM',
       notes: 'Confirmed at the desk',
-    } as any);
+    });
     for (const version of rowsOf('library_loss_versions')) {
       if (version.loss_id === loss.id) version.organization_id = S2;
     }
@@ -645,17 +658,17 @@ describe('Library D4 joined journey', () => {
     const filing = { intent_id: intent(), reasoning: 'I returned it on time' };
     const filed = await fileLibraryFineAppeal(
       prisma,
-      ledger as any,
+      ledger,
       learner,
       fine.id,
-      filing as any,
+      filing,
     );
     const filedAgain = await fileLibraryFineAppeal(
       prisma,
-      ledger as any,
+      ledger,
       learner,
       fine.id,
-      filing as any,
+      filing,
     );
     expect(filedAgain.id).toBe(filed.id);
     expect(ledger.holdCollection).toHaveBeenCalledTimes(1);
@@ -663,32 +676,32 @@ describe('Library D4 joined journey', () => {
     jest.setSystemTime(new Date('2026-07-30T08:00:00.000Z'));
     const filedLate = await fileLibraryFineAppeal(
       prisma,
-      ledger as any,
+      ledger,
       learner,
       fine.id,
-      filing as any,
+      filing,
     );
     expect(filedLate.id).toBe(filed.id);
     jest.setSystemTime(START);
 
     const decision = {
       intent_id: intent(),
-      decision: 'REVERSE',
+      decision: 'REVERSE' as const,
       reasoning: 'The return was recorded on time',
     };
     const decided = await decideLibraryFineAppeal(
       prisma,
-      ledger as any,
+      ledger,
       head,
       fine.id,
-      decision as any,
+      decision,
     );
     const decidedAgain = await decideLibraryFineAppeal(
       prisma,
-      ledger as any,
+      ledger,
       head,
       fine.id,
-      decision as any,
+      decision,
     );
     expect(decidedAgain).toEqual(decided);
     expect(ledger.reverseObligation).toHaveBeenCalledTimes(1);
@@ -735,10 +748,12 @@ describe('Library D4 joined journey', () => {
     const fine = await assess(librarian);
     await appeal(learner, fine.id);
     const stateWhenLedgerCalled: string[] = [];
-    ledger.reverseObligation.mockImplementationOnce(async (input: any) => {
-      stateWhenLedgerCalled.push(rowsOf('library_fine_appeals')[0].state);
-      return { correctionRef: `REV-${input.ledgerRef}` };
-    });
+    ledger.reverseObligation.mockImplementationOnce(
+      async (input: LedgerReverseInput) => {
+        stateWhenLedgerCalled.push(rowsOf('library_fine_appeals')[0].state);
+        return { correctionRef: `REV-${input.ledgerRef}` };
+      },
+    );
     await decide(head, fine.id, 'REVERSE');
     // The ledger is called while the appeal is still OPEN under its row lock;
     // DECIDED is then written once, with the correction reference in it.
@@ -780,69 +795,42 @@ describe('Library D4 joined journey', () => {
   it('a retried assessment or appeal whose result has since disappeared is a not-found, never a server error', async () => {
     const assessment = {
       intent_id: intent(),
-      source_kind: 'LOAN',
+      source_kind: 'LOAN' as const,
       source_id: loan.id,
       amount_minor: 3000,
       currency: 'KES',
       policy_version: '2026-T1',
-    } as any;
-    const fine = await assessLibraryFine(
-      prisma,
-      ledger as any,
-      librarian,
-      assessment,
-    );
+    };
+    const fine = await assessLibraryFine(prisma, ledger, librarian, assessment);
     const filing = { intent_id: intent(), reasoning: 'I returned it on time' };
-    await fileLibraryFineAppeal(
-      prisma,
-      ledger as any,
-      learner,
-      fine.id,
-      filing as any,
-    );
+    await fileLibraryFineAppeal(prisma, ledger, learner, fine.id, filing);
 
     rowsOf('library_fine_appeals').length = 0;
     await expect(
-      fileLibraryFineAppeal(
-        prisma,
-        ledger as any,
-        learner,
-        fine.id,
-        filing as any,
-      ),
+      fileLibraryFineAppeal(prisma, ledger, learner, fine.id, filing),
     ).rejects.toBeInstanceOf(NotFoundException);
     rowsOf('library_fine_obligations').length = 0;
     await expect(
-      assessLibraryFine(prisma, ledger as any, librarian, assessment),
+      assessLibraryFine(prisma, ledger, librarian, assessment),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('a retried assessment returns the first obligation even though it consumed the whole headroom', async () => {
     const request = {
       intent_id: intent(),
-      source_kind: 'LOAN',
+      source_kind: 'LOAN' as const,
       source_id: loan.id,
       amount_minor: 50000,
       currency: 'KES',
       policy_version: '2026-T1',
-    } as any;
-    const first = await assessLibraryFine(
-      prisma,
-      ledger as any,
-      librarian,
-      request,
-    );
+    };
+    const first = await assessLibraryFine(prisma, ledger, librarian, request);
     // The cap is spent; a fresh request for any amount is now refused...
     expect(
       (await refusal(assess(librarian, { amount_minor: 1 }))).response.code,
     ).toBe('LIBRARY.FINE.NO_HEADROOM');
     // ...but the retry of the request that spent it still resolves to its obligation.
-    const again = await assessLibraryFine(
-      prisma,
-      ledger as any,
-      librarian,
-      request,
-    );
+    const again = await assessLibraryFine(prisma, ledger, librarian, request);
     expect(again.id).toBe(first.id);
     expect(rowsOf('library_fine_obligations')).toHaveLength(1);
     expect(ledger.postObligation).toHaveBeenCalledTimes(1);
@@ -856,10 +844,10 @@ describe('Library D4 joined journey', () => {
     const filing = { intent_id: intent(), reasoning: 'I returned it on time' };
     const filed = await fileLibraryFineAppeal(
       prisma,
-      ledger as any,
+      ledger,
       learner,
       fine.id,
-      filing as any,
+      filing,
     );
     jest.setSystemTime(new Date('2026-07-30T08:00:00.000Z'));
     // A new request is now refused by the policy's own rule...
@@ -868,10 +856,10 @@ describe('Library D4 joined journey', () => {
     // ...yet the retry of the one that was filed in time resolves to it.
     const again = await fileLibraryFineAppeal(
       prisma,
-      ledger as any,
+      ledger,
       learner,
       fine.id,
-      filing as any,
+      filing,
     );
     expect(again.id).toBe(filed.id);
     expect(rowsOf('library_fine_appeals')).toHaveLength(1);
@@ -909,17 +897,20 @@ describe('Library D4 joined journey', () => {
       desk: { tenantId: string; userId: string },
       reviewer: { tenantId: string; userId: string },
       borrower: { tenantId: string; userId: string },
-      loanRow: { id: string; copy_id: string },
+      loanRow: FakeRow,
       currency: string,
       organizationId: string,
     ): Promise<FineWorld> {
-      const record = (extra: Record<string, unknown>) =>
+      const record = (
+        extra: Pick<RecordLibraryLossDto, 'copy_id'> &
+          Partial<RecordLibraryLossDto>,
+      ) =>
         recordLibraryLoss(prisma, desk, {
           intent_id: intent(),
-          kind: 'LOST',
+          kind: 'LOST' as const,
           notes: 'Borrower reports it lost',
           ...extra,
-        } as any);
+        });
       const reviewed = await record({
         copy_id: loanRow.copy_id,
         loan_id: loanRow.id,
@@ -929,7 +920,7 @@ describe('Library D4 joined journey', () => {
         expected_version: 1,
         decision: 'CONFIRM',
         notes: 'Confirmed at the desk',
-      } as any);
+      });
       // A second copy on loan whose loss is still waiting for review.
       const spare = await db.prisma.library_copies.create({
         data: {
@@ -942,18 +933,18 @@ describe('Library D4 joined journey', () => {
         },
       });
       const fresh = await record({ copy_id: spare.id });
-      const fine = await assessLibraryFine(prisma, ledger as any, desk, {
+      const fine = await assessLibraryFine(prisma, ledger, desk, {
         intent_id: intent(),
         source_kind: 'LOSS',
         source_id: reviewed.id,
         amount_minor: 3000,
         currency,
         policy_version: '2026-T1',
-      } as any);
-      await fileLibraryFineAppeal(prisma, ledger as any, borrower, fine.id, {
+      });
+      await fileLibraryFineAppeal(prisma, ledger, borrower, fine.id, {
         intent_id: intent(),
         reasoning: 'I returned it on time',
-      } as any);
+      });
       return {
         loanId: loanRow.id,
         lossId: reviewed.id,
@@ -1030,32 +1021,32 @@ describe('Library D4 joined journey', () => {
     };
 
     const attacks = (
-      who: { desk: any; head: any; borrower: any },
+      who: { desk: Actor; head: Actor; borrower: Actor },
       ids: FineWorld,
       currency: string,
     ): Record<string, [() => Promise<unknown>, string]> => ({
       'assess a fine on a loan': [
         () =>
-          assessLibraryFine(prisma, ledger as any, who.desk, {
+          assessLibraryFine(prisma, ledger, who.desk, {
             intent_id: intent(),
             source_kind: 'LOAN',
             source_id: ids.loanId,
             amount_minor: 1000,
             currency,
             policy_version: '2026-T1',
-          } as any),
+          }),
         'library.fine.assess',
       ],
       'assess a fine on a reviewed loss': [
         () =>
-          assessLibraryFine(prisma, ledger as any, who.desk, {
+          assessLibraryFine(prisma, ledger, who.desk, {
             intent_id: intent(),
             source_kind: 'LOSS',
             source_id: ids.lossId,
             amount_minor: 1000,
             currency,
             policy_version: '2026-T1',
-          } as any),
+          }),
         'library.fine.assess',
       ],
       'review a loss': [
@@ -1065,16 +1056,16 @@ describe('Library D4 joined journey', () => {
             expected_version: 1,
             decision: 'CONFIRM',
             notes: 'Confirmed at the desk',
-          } as any),
+          }),
         'library.loss.review',
       ],
       'decide an appeal': [
         () =>
-          decideLibraryFineAppeal(prisma, ledger as any, who.head, ids.fineId, {
+          decideLibraryFineAppeal(prisma, ledger, who.head, ids.fineId, {
             intent_id: intent(),
-            decision: 'REVERSE',
+            decision: 'REVERSE' as const,
             reasoning: 'Reviewed the desk record',
-          } as any),
+          }),
         'library.appeal.decide',
       ],
     });
@@ -1107,16 +1098,10 @@ describe('Library D4 joined journey', () => {
         ...attacks(outsider, own, 'KES'),
         'file an appeal on a fine': [
           () =>
-            fileLibraryFineAppeal(
-              prisma,
-              ledger as any,
-              learnerS2,
-              own.fineId,
-              {
-                intent_id: intent(),
-                reasoning: 'It was mine',
-              } as any,
-            ),
+            fileLibraryFineAppeal(prisma, ledger, learnerS2, own.fineId, {
+              intent_id: intent(),
+              reasoning: 'It was mine',
+            }),
           'library.appeal.file',
         ],
       });
@@ -1140,16 +1125,10 @@ describe('Library D4 joined journey', () => {
         ...attacks(outsider, foreign, 'UGX'),
         'file an appeal on a fine': [
           () =>
-            fileLibraryFineAppeal(
-              prisma,
-              ledger as any,
-              learner,
-              foreign.fineId,
-              {
-                intent_id: intent(),
-                reasoning: 'It was mine',
-              } as any,
-            ),
+            fileLibraryFineAppeal(prisma, ledger, learner, foreign.fineId, {
+              intent_id: intent(),
+              reasoning: 'It was mine',
+            }),
           'library.appeal.file',
         ],
       });
@@ -1169,7 +1148,7 @@ describe('Library D4 joined journey', () => {
       const source = rowsOf('library_fine_obligations').find(
         (row) => row.id === foreign.fineId,
       );
-      const planted = await (prisma as any).library_fine_obligations.create({
+      const planted = await db.prisma.library_fine_obligations.create({
         data: {
           ...source,
           id: 'f0000000-0000-4000-8000-0000000000f1',
@@ -1514,6 +1493,7 @@ describe('Library D4 joined journey', () => {
         'aggregate',
         () => {
           const student = rowsOf('students').find((r) => r.id === LEARNER);
+          if (!student) throw new Error('missing learner row');
           student.deleted_at = START;
         },
       );

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { runLibraryIntent } from './library-core.helper';
+import { double } from '../../test/support/test-double';
 
 // PENDING-MIGRATION-COVERAGE: library_intents @ 20261009002300_bpa_library.sql
 
@@ -16,10 +17,12 @@ describe('library intent ledger is keyed by school (INV-TENANCY-002)', () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 1 });
     const findFirst = jest.fn().mockResolvedValue(null);
     const tx = { library_intents: { create, updateMany } };
-    const prisma = {
+    const prisma = double<PrismaService>({
       library_intents: { findFirst },
-      $transaction: jest.fn(async (callback) => callback(tx)),
-    } as unknown as PrismaService;
+      $transaction: jest.fn(async (callback: (tx: object) => unknown) =>
+        callback(tx),
+      ),
+    });
 
     await runLibraryIntent(
       prisma,
@@ -55,11 +58,11 @@ describe('library intent key gate (INV-CONTRACT-008)', () => {
       code: 'P2002',
       clientVersion: 'test',
     });
-    const prisma = {
+    const prisma = double<PrismaService>({
       library_intents: { findFirst: jest.fn().mockResolvedValue(null) },
       $queryRaw: jest.fn().mockResolvedValue(probeRows),
       $transaction: jest.fn().mockRejectedValue(unique),
-    } as unknown as PrismaService;
+    });
     return {
       prisma,
       result: runLibraryIntent(

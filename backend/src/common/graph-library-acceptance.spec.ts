@@ -38,6 +38,8 @@ import {
   FAKE_HOOKS,
   createFakeLibraryDb,
 } from '../../test/support/library-fake-db';
+import { libraryFakeClock } from '../../test/support/library-fake-clock';
+import { double, present } from '../../test/support/test-double';
 
 // PENDING-MIGRATION-COVERAGE: library_titles @ 20261009002300_bpa_library.sql
 // PENDING-MIGRATION-COVERAGE: library_copies @ 20261009002300_bpa_library.sql
@@ -87,19 +89,7 @@ const HEAD_B = 'c2000000-0000-4000-8000-0000000000b1';
 const LEARNER_B_USER = 'c3000000-0000-4000-8000-0000000000b1';
 const LEARNER_B = '51000000-0000-4000-8000-0000000000b1';
 const START = new Date('2026-05-04T08:00:00.000Z');
-const CLOCK = {
-  now: START,
-  doNotFake: [
-    'nextTick',
-    'setImmediate',
-    'clearImmediate',
-    'setTimeout',
-    'clearTimeout',
-    'setInterval',
-    'clearInterval',
-    'queueMicrotask',
-  ],
-} as const;
+const CLOCK = libraryFakeClock(START);
 
 class AcceptanceAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
@@ -221,6 +211,13 @@ function seedDatabase() {
   });
 }
 
+type LegacyBorrowResult = Awaited<
+  ReturnType<LibraryBorrowingsService['borrowBook']>
+>;
+type LegacyReturnResult = Awaited<
+  ReturnType<LibraryBorrowingsService['returnBook']>
+>;
+
 describe('Library acceptance', () => {
   let app: INestApplication;
   let db: ReturnType<typeof createFakeLibraryDb>;
@@ -275,7 +272,7 @@ describe('Library acceptance', () => {
   beforeEach(async () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    jest.useFakeTimers(CLOCK as any);
+    jest.useFakeTimers(CLOCK);
     counter = 0;
     FAKE_HOOKS.yieldOps = false;
     await boot();
@@ -365,7 +362,10 @@ describe('Library acceptance', () => {
   const shelf = async (user = LIBRARIAN) =>
     ok(await as(user).get('/library/titles'), 200).data;
   const copyRow = (id: string) =>
-    rowsOf('library_copies').find((r) => r.id === id) as any;
+    present(
+      rowsOf('library_copies').find((r) => r.id === id),
+      `copy ${id}`,
+    );
   const moves = (targetId: string, outcome = 'COMMITTED') =>
     rowsOf('library_custody_transitions').filter(
       (r) => r.target_id === targetId && r.outcome === outcome,
@@ -937,9 +937,10 @@ describe('Library acceptance', () => {
       ).toHaveLength(1);
       expect(moves(copy.id, 'CONFLICTED')).toHaveLength(2);
       // A delayed acknowledgement of the winning request resolves the same loan identity.
-      const stored = rowsOf('library_loans').find(
-        (l) => l.copy_id === copy.id,
-      ) as any;
+      const stored = present(
+        rowsOf('library_loans').find((l) => l.copy_id === copy.id),
+        'loan row',
+      );
       const again = await as(LIBRARIAN).post(
         '/library/loans',
         lendBody(copy.id, stored.borrower_id, { intent_id: stored.intent_id }),
@@ -1204,10 +1205,14 @@ describe('Library acceptance', () => {
   it('refuses the legacy counter-based circulation once the tenant runs on custody transitions', async () => {
     const borrowBook = jest
       .spyOn(LibraryBorrowingsService.prototype, 'borrowBook')
-      .mockResolvedValue({ id: 'legacy-borrowing' } as any);
+      .mockResolvedValue(
+        double<LegacyBorrowResult>({ id: 'legacy-borrowing' }),
+      );
     const returnBook = jest
       .spyOn(LibraryBorrowingsService.prototype, 'returnBook')
-      .mockResolvedValue({ id: 'legacy-borrowing' } as any);
+      .mockResolvedValue(
+        double<LegacyReturnResult>({ id: 'legacy-borrowing' }),
+      );
     const legacyBody = {
       bookId: LEARNERS[1],
       borrowerId: LEARNERS[0],
@@ -1614,10 +1619,10 @@ describe('Library acceptance gates', () => {
     }
     // The global ReleaseAdmissionGuard refuses a library handler in a deployed runtime.
     const guard = new ReleaseAdmissionGuard(new Reflector());
-    const context = {
+    const context = double<ExecutionContext>({
       getHandler: () => LibraryCirculationController.prototype.commitLoan,
       getClass: () => LibraryCirculationController,
-    } as unknown as ExecutionContext;
+    });
     const saved = { ...process.env };
     process.env.VERCEL = '1';
     try {
@@ -1636,7 +1641,7 @@ describe('Library acceptance gates', () => {
       .mockImplementation((message: unknown) => {
         lines.push(String(message));
       });
-    jest.useFakeTimers(CLOCK as any);
+    jest.useFakeTimers(CLOCK);
     const db = seedDatabase();
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -1653,19 +1658,19 @@ describe('Library acceptance gates', () => {
       intent_id: 'e0000000-0000-4000-8000-0000000000f1',
       title: 'Secret reading history',
       category: 'fiction',
-    } as any);
+    });
     const copy = await library.registerCopy(librarian, {
       intent_id: 'e0000000-0000-4000-8000-0000000000f2',
       title_id: title.id,
       copy_identifier: 'C-1',
-    } as any);
+    });
     await library.commitLoan(librarian, {
       intent_id: 'e0000000-0000-4000-8000-0000000000f3',
       copy_id: copy.id,
       borrower_type: 'student',
       borrower_id: LEARNERS[0],
       due_on: '2026-05-18',
-    } as any);
+    });
     jest.useRealTimers();
     const operational = lines.filter((line) => line.startsWith('{'));
     expect(operational.length).toBeGreaterThanOrEqual(3);

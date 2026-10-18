@@ -2,6 +2,7 @@ import { allocateLibraryBookCopy } from './library.helpers';
 import { ownBorrowerFineWhere } from './library-own-fine-scope.helper';
 import { LibraryResourcesService } from './library-resources.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import { double } from '../../test/support/test-double';
 
 /**
  * INV-VERIFY-013 sweep: queries that read or write a school-scoped record must
@@ -14,10 +15,10 @@ const SCHOOL_A = 'school-a';
 describe('duplicate open-loan probe is confined to the book school', () => {
   it('filters library_borrowings by the parent book organization', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
-    const client = {
+    const client = double<Parameters<typeof allocateLibraryBookCopy>[0]>({
       library_books: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       library_borrowings: { findFirst },
-    } as unknown as Parameters<typeof allocateLibraryBookCopy>[0];
+    });
 
     await allocateLibraryBookCopy(client, 'book-1', 's-1', TENANT, SCHOOL_A);
 
@@ -35,7 +36,7 @@ describe('duplicate open-loan probe is confined to the book school', () => {
 
 describe('own-fine lookup carries the borrower school', () => {
   it('adds organization_id derived from the caller own borrower rows', async () => {
-    const prisma = {
+    const prisma = double<PrismaService>({
       students: {
         findMany: jest.fn().mockResolvedValue([
           { id: 'st-1', organization_id: SCHOOL_A },
@@ -47,7 +48,7 @@ describe('own-fine lookup carries the borrower school', () => {
           .fn()
           .mockResolvedValue([{ id: 'sf-1', organization_id: 'school-b' }]),
       },
-    } as unknown as PrismaService;
+    });
 
     const where = await ownBorrowerFineWhere(prisma, {
       tenantId: TENANT,
@@ -58,10 +59,10 @@ describe('own-fine lookup carries the borrower school', () => {
   });
 
   it('matches no school for a caller with no borrower rows', async () => {
-    const prisma = {
+    const prisma = double<PrismaService>({
       students: { findMany: jest.fn().mockResolvedValue([]) },
       staff: { findMany: jest.fn().mockResolvedValue([]) },
-    } as unknown as PrismaService;
+    });
     const where = await ownBorrowerFineWhere(prisma, {
       tenantId: TENANT,
       userId: 'user-1',
@@ -90,9 +91,7 @@ describe('shared-resource writes repeat the authorized tenant and school', () =>
         update: jest.fn().mockResolvedValue({ id: 'perm-1' }),
       },
     };
-    const service = new LibraryResourcesService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new LibraryResourcesService(double<PrismaService>(prisma));
     return { prisma, service };
   }
 

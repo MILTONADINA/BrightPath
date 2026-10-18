@@ -1,10 +1,20 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import type { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { double } from '../../test/support/test-double';
+import {
+  CancelReservationQueryDto,
+  ListLibraryReservationsQueryDto,
+} from './dto/library.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { LibraryStudentController } from './library-student.controller';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+
+// The routes take the plain Express request or the role-scoped one.
+type TestRequest = Request & RoleScopedRequest;
 
 describe('LibraryStudentController', () => {
   let controller: LibraryStudentController;
@@ -16,9 +26,11 @@ describe('LibraryStudentController', () => {
     findReservations: jest.fn(),
   };
 
-  const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
-  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
-  const reqNoUser = () => ({}) as any;
+  const req = double<TestRequest>({
+    user: { tenant_id: 't1', sub: 'u1' },
+  });
+  const noTenantReq = () => double<TestRequest>({ user: { sub: 'u1' } });
+  const reqNoUser = () => double<TestRequest>({});
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -89,11 +101,7 @@ describe('LibraryStudentController', () => {
 
     it('cancels a reservation as the verified principal with the client intent', async () => {
       mockService.cancelReservation.mockResolvedValue({ id: 'r1' });
-      await controller.cancelReservation(
-        'r1',
-        { intent_id: 'intent-1' } as any,
-        req,
-      );
+      await controller.cancelReservation('r1', { intent_id: 'intent-1' }, req);
       expect(mockService.cancelReservation).toHaveBeenCalledWith(
         { tenantId: 't1', userId: 'u1' },
         'r1',
@@ -105,7 +113,11 @@ describe('LibraryStudentController', () => {
       mockService.cancelReservation.mockResolvedValue({ id: 'r1' });
       await controller.cancelReservation(
         'r1',
-        { intent_id: 'intent-1', tenant_id: 'evil', user_id: 'evil' } as any,
+        Object.assign(new CancelReservationQueryDto(), {
+          intent_id: 'intent-1',
+          tenant_id: 'evil',
+          user_id: 'evil',
+        }),
         req,
       );
       expect(mockService.cancelReservation).toHaveBeenCalledWith(
@@ -117,14 +129,18 @@ describe('LibraryStudentController', () => {
 
     it('lists reservations for the caller tenant with the validated cursor query', async () => {
       mockService.findReservations.mockResolvedValue({ data: [], meta: {} });
-      const query = { studentId: 's1', limit: 10, cursor: 'c1' };
-      await controller.findReservations(query as any, req);
+      const query: ListLibraryReservationsQueryDto = {
+        studentId: 's1',
+        limit: 10,
+        cursor: 'c1',
+      };
+      await controller.findReservations(query, req);
       expect(mockService.findReservations).toHaveBeenCalledWith(
         't1',
         'u1',
         query,
       );
-      await controller.findReservations({} as any, req);
+      await controller.findReservations({}, req);
       expect(mockService.findReservations).toHaveBeenLastCalledWith(
         't1',
         'u1',
@@ -134,7 +150,7 @@ describe('LibraryStudentController', () => {
 
     it('refuses with 403 when req.user is absent', () => {
       mockService.findReservations.mockResolvedValue({ data: [], meta: {} });
-      expect(() => controller.findReservations({} as any, reqNoUser())).toThrow(
+      expect(() => controller.findReservations({}, reqNoUser())).toThrow(
         ForbiddenException,
       );
       expect(mockService.findReservations).not.toHaveBeenCalled();

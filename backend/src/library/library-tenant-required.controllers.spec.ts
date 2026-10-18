@@ -1,5 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { double, emptyDouble } from '../../test/support/test-double';
 import { LibraryController } from './library.controller';
 import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryFinesController } from './library-fines.controller';
@@ -10,6 +12,9 @@ import { LibraryService } from './library.service';
  * A missing tenant must be a 403 on every library controller route that reads
  * it: never coerced to '' and forwarded to a service-role Prisma query.
  */
+// The routes take the plain Express request or the role-scoped one.
+type TestRequest = Request & RoleScopedRequest;
+
 describe('library controllers require a tenant', () => {
   const service = new Proxy(
     {},
@@ -21,9 +26,9 @@ describe('library controllers require a tenant', () => {
   const student = new LibraryStudentController(service);
 
   const uuid = 'a0000000-0000-4000-8000-0000000000aa';
-  const body = <T>(): T => ({}) as T;
+  const body = <T extends object>(): T => emptyDouble<T>();
 
-  const routes = (req: Request): Array<[string, () => unknown]> => [
+  const routes = (req: TestRequest): Array<[string, () => unknown]> => [
     ['books.create', () => books.createBook(body(), req)],
     ['books.list', () => books.findAllBooks(req)],
     ['books.get', () => books.findBook(uuid, req)],
@@ -63,7 +68,7 @@ describe('library controllers require a tenant', () => {
     ['null tenant', { user: { sub: 'u1', tenant_id: null } }],
     ['empty tenant', { user: { sub: 'u1', tenant_id: '' } }],
   ])('%s', (_label, request) => {
-    const req = request as Request;
+    const req = Object.assign(double<TestRequest>({}), request);
     it.each(routes(req))('%s is refused with 403', async (_route, invoke) => {
       let thrown: unknown;
       try {

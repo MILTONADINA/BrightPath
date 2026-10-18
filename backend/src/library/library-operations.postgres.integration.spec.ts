@@ -10,6 +10,8 @@ import {
 } from '@nestjs/common';
 import { Pool } from 'pg';
 import type { PrismaService } from '../prisma/prisma.service';
+import { viewAs } from '../../test/support/test-double';
+import type { LibraryFineLedgerPort } from './library-fine-ledger.helper';
 import {
   isTransientTransactionConflict,
   pgSqlState,
@@ -128,20 +130,35 @@ describePg(
     let ledger: ReturnType<typeof makeLedger>;
     let retried = 0;
     const intent = () => randomUUID();
+    // The root cause under test: Prisma refuses a null filter on a required
+    // column. The wire shape is built from JSON so no type can launder it.
+    const nullOrganization = (): Prisma.library_copiesWhereInput => {
+      const parsed: unknown = JSON.parse('{"organization_id":null}');
+      if (typeof parsed !== 'object' || parsed === null)
+        throw new Error('unreachable');
+      return viewAs<Prisma.library_copiesWhereInput>(parsed);
+    };
     const q = (text: string, values: unknown[] = []) =>
       admin.query(text, values);
+
+    type LedgerPostInput = Parameters<
+      LibraryFineLedgerPort['postObligation']
+    >[0];
+    type LedgerReverseInput = Parameters<
+      LibraryFineLedgerPort['reverseObligation']
+    >[0];
 
     function makeLedger() {
       const refs = new Map<string, string>();
       return {
-        postObligation: async (input: any) => {
+        postObligation: async (input: LedgerPostInput) => {
           if (!refs.has(input.idempotencyKey))
             refs.set(input.idempotencyKey, `LED-${refs.size + 1}`);
           return { ledgerRef: refs.get(input.idempotencyKey) as string };
         },
         holdCollection: async () => undefined,
         releaseHold: async () => undefined,
-        reverseObligation: async (input: any) => ({
+        reverseObligation: async (input: LedgerReverseInput) => ({
           correctionRef: `REV-${input.ledgerRef}`,
         }),
       };
@@ -322,13 +339,13 @@ describePg(
       await seed();
       ledger = makeLedger();
       const circulation = new LibraryCirculationService(
-        prisma as unknown as PrismaService,
-        ledger as any,
+        viewAs<PrismaService>(prisma),
+        ledger,
       );
       service = new LibraryService(
-        new LibraryBooksService(prisma as unknown as PrismaService),
+        new LibraryBooksService(viewAs<PrismaService>(prisma)),
         circulation,
-        new LibraryBorrowingsService(prisma as unknown as PrismaService),
+        new LibraryBorrowingsService(viewAs<PrismaService>(prisma)),
       );
     }, 120_000);
 
@@ -350,13 +367,13 @@ describePg(
         title: 'Things Fall Apart',
         category: 'fiction',
         ...extra,
-      } as any);
+      });
     const newCopy = (titleId: string, ident: string, who = actor(U.lib)) =>
       service.registerCopy(who, {
         intent_id: intent(),
         title_id: titleId,
         copy_identifier: ident,
-      } as any);
+      });
     const lend = (
       copyId: string,
       borrower: string,
@@ -370,15 +387,20 @@ describePg(
         borrower_id: borrower,
         due_on: dueOn(),
         ...extra,
-      } as any);
-    const hold = (who: any, kind: string, target: string, extra: object = {}) =>
+      });
+    const hold = (
+      who: any,
+      kind: 'COPY' | 'LICENCE',
+      target: string,
+      extra: object = {},
+    ) =>
       service.reserve(who, {
         intent_id: intent(),
         target_kind: kind,
         target_id: target,
         expires_at: inDays(2),
         ...extra,
-      } as any);
+      });
     const refusal = async (work: Promise<unknown>): Promise<any> => {
       try {
         await work;
@@ -484,12 +506,16 @@ describePg(
         const loan = await lend(copy.id, L[0]);
         await service.recordReturn(actor(U.lib), loan.id, {
           intent_id: intent(),
-        } as any);
+        });
         const fails = async (sql: string, values: unknown[] = []) => {
           try {
             await q(sql, values);
-          } catch (error: any) {
-            return error.code as string;
+          } catch (error) {
+            return typeof error === 'object' &&
+              error !== null &&
+              'code' in error
+              ? String(error.code)
+              : 'unknown error';
           }
           return 'no error';
         };
@@ -563,7 +589,7 @@ describePg(
             intent_id: intent(),
             expected_version: 1,
             title: 'Revised',
-          } as any);
+          });
           expect(revised).toMatchObject({ version: 2, title: 'Revised' });
 
           const retireMe = await newCopy(title.id, 'RET-1', ctx.lib);
@@ -571,7 +597,7 @@ describePg(
             intent_id: intent(),
             expected_version: 1,
             reason: 'worn',
-          } as any);
+          });
           expect(retired).toMatchObject({ custody_state: 'RETIRED' });
 
           const licence = await service.registerLicence(ctx.lib, {
@@ -580,13 +606,13 @@ describePg(
             entitlement_ref: 'publisher-ref',
             concurrency_limit: 2,
             expires_at: inDays(40),
-          } as any);
+          });
           expect(
             await service.changeLicence(ctx.lib, licence.id, {
               intent_id: intent(),
               expected_version: 1,
               concurrency_limit: 3,
-            } as any),
+            }),
           ).toMatchObject({ version: 2, concurrency_limit: 3 });
 
           const resCopy = await newCopy(title.id, 'RES-1', ctx.lib);
@@ -607,7 +633,7 @@ describePg(
               intent(),
             ),
           ).toMatchObject({ status: 'cancelled' });
-          const shelf = await service.listTitles(ctx.lib, {} as any);
+          const shelf = await service.listTitles(ctx.lib, {});
           expect(shelf.data[0].availability).toMatchObject({
             available: 1,
             retired: 1,
@@ -618,7 +644,7 @@ describePg(
           expect(loan).toMatchObject({ returned_at: null });
           const returned = await service.recordReturn(ctx.lib, loan.id, {
             intent_id: intent(),
-          } as any);
+          });
           expect(returned.returned_at).not.toBeNull();
 
           const lostCopy = await newCopy(title.id, 'LOSS-1', ctx.lib);
@@ -627,14 +653,14 @@ describePg(
             copy_id: lostCopy.id,
             kind: 'DAMAGED',
             notes: 'torn',
-          } as any);
+          });
           expect(
             await service.reviewLoss(ctx.head, loss.id, {
               intent_id: intent(),
               expected_version: 1,
               decision: 'CONFIRM',
               notes: 'seen',
-            } as any),
+            }),
           ).toMatchObject({ latest_version: 2, state: 'REVIEWED' });
 
           const fineCopy = await newCopy(title.id, 'FINE-1', ctx.lib);
@@ -651,18 +677,18 @@ describePg(
             amount_minor: 3000,
             currency: ctx.currency,
             policy_version: ctx.policy,
-          } as any);
+          });
           expect(fine).toMatchObject({ state: 'ASSESSED', amount_minor: 3000 });
           await service.fileAppeal(ctx.learner, fine.id, {
             intent_id: intent(),
             reasoning: 'returned on time',
-          } as any);
+          });
           expect(
             await service.decideAppeal(ctx.head, fine.id, {
               intent_id: intent(),
               decision: 'REVERSE',
               reasoning: 'the desk record agrees',
-            } as any),
+            }),
           ).toMatchObject({ decision: 'REVERSED' });
           const { rows } = await q(
             `SELECT state FROM library_fine_obligations WHERE id = $1`,
@@ -691,6 +717,7 @@ describePg(
     describe('the legacy catalogue reads work for a school-bound caller', () => {
       it('findAllBooks, getLibraryStats, findBorrowings and findFines no longer fail on a null school arm', async () => {
         await expect(service.findAllBooks(T1, U.lib)).resolves.toEqual({
+          success: true,
           data: expect.any(Array),
           meta: expect.objectContaining({ page: 1, hasMore: false }),
         });
@@ -700,10 +727,12 @@ describePg(
           },
         );
         await expect(service.findBorrowings(T1, U.lib)).resolves.toEqual({
+          success: true,
           data: expect.any(Array),
           meta: expect.objectContaining({ page: 1, hasMore: false }),
         });
         await expect(service.findFines(T1, U.lib)).resolves.toEqual({
+          success: true,
           data: expect.any(Array),
           meta: expect.objectContaining({ page: 1, hasMore: false }),
         });
@@ -712,7 +741,7 @@ describePg(
       it('documents the root cause on the real client: a null filter on a required column is a validation error', async () => {
         await expect(
           prisma.library_copies.findFirst({
-            where: { organization_id: null as any },
+            where: nullOrganization(),
           }),
         ).rejects.toBeInstanceOf(Prisma.PrismaClientValidationError);
         await expect(
@@ -720,10 +749,7 @@ describePg(
             where: {
               AND: [
                 {
-                  OR: [
-                    { organization_id: { in: [S1] } },
-                    { organization_id: null as any },
-                  ],
+                  OR: [{ organization_id: { in: [S1] } }, nullOrganization()],
                 },
               ],
             },
@@ -764,7 +790,7 @@ describePg(
           entitlement_ref: 'ref',
           concurrency_limit: 2,
           expires_at: inDays(30),
-        } as any);
+        });
         const reservation = await hold(actor(U.learner), 'COPY', heldCopy.id);
         const loan = await lend(loanCopy.id, L[1]);
         const loss = await service.recordLoss(actor(U.lib), {
@@ -772,7 +798,7 @@ describePg(
           copy_id: copy.id,
           kind: 'DAMAGED',
           notes: 'x',
-        } as any);
+        });
         const fine = await service.assessFine(actor(U.lib), {
           intent_id: intent(),
           source_kind: 'LOAN',
@@ -780,7 +806,7 @@ describePg(
           amount_minor: 1000,
           currency: 'KES',
           policy_version: POLICY.T1,
-        } as any);
+        });
         const before = await snapshot();
 
         const siblingLib = actor(U.libS2);
@@ -802,7 +828,7 @@ describePg(
                   intent_id: intent(),
                   expected_version: 1,
                   title: 'pwn',
-                } as any),
+                }),
             ],
             [
               `${tag}: register copy on the title`,
@@ -815,7 +841,7 @@ describePg(
                   intent_id: intent(),
                   expected_version: 1,
                   reason: 'x',
-                } as any),
+                }),
             ],
             [
               `${tag}: register licence on the title`,
@@ -826,7 +852,7 @@ describePg(
                   entitlement_ref: 'r',
                   concurrency_limit: 1,
                   expires_at: inDays(5),
-                } as any),
+                }),
             ],
             [
               `${tag}: change licence`,
@@ -835,7 +861,7 @@ describePg(
                   intent_id: intent(),
                   expected_version: 1,
                   concurrency_limit: 9,
-                } as any),
+                }),
             ],
             [
               `${tag}: reserve a copy`,
@@ -863,7 +889,7 @@ describePg(
               () =>
                 service.recordReturn(who, loan.id, {
                   intent_id: intent(),
-                } as any),
+                }),
             ],
             [
               `${tag}: record a loss`,
@@ -873,7 +899,7 @@ describePg(
                   copy_id: copy.id,
                   kind: 'DAMAGED',
                   notes: 'x',
-                } as any),
+                }),
             ],
             [
               `${tag}: review a loss`,
@@ -883,7 +909,7 @@ describePg(
                   expected_version: 1,
                   decision: 'CONFIRM',
                   notes: 'x',
-                } as any),
+                }),
             ],
             [
               `${tag}: assess a fine`,
@@ -895,7 +921,7 @@ describePg(
                   amount_minor: 100,
                   currency: 'KES',
                   policy_version: POLICY.T1,
-                } as any),
+                }),
             ],
             [
               `${tag}: appeal a fine`,
@@ -903,7 +929,7 @@ describePg(
                 service.fileAppeal(learner, fine.id, {
                   intent_id: intent(),
                   reasoning: 'x',
-                } as any),
+                }),
             ],
             [
               `${tag}: decide an appeal`,
@@ -912,7 +938,7 @@ describePg(
                   intent_id: intent(),
                   decision: 'REVERSE',
                   reasoning: 'x',
-                } as any),
+                }),
             ],
           );
         }
@@ -976,17 +1002,21 @@ describePg(
         const body = {
           intent_id: intent(),
           copy_id: copy.id,
-          borrower_type: 'student',
+          borrower_type: 'student' as const,
           borrower_id: L[0],
           due_on: dueOn(),
         };
         const settled = await Promise.allSettled(
-          [1, 2, 3, 4, 5, 6].map(() =>
-            service.commitLoan(actor(U.lib), body as any),
-          ),
+          [1, 2, 3, 4, 5, 6].map(() => service.commitLoan(actor(U.lib), body)),
         );
         expect(settled.every((r) => r.status === 'fulfilled')).toBe(true);
-        expect(new Set(settled.map((r: any) => r.value.id)).size).toBe(1);
+        expect(
+          new Set(
+            settled.flatMap((r) =>
+              r.status === 'fulfilled' ? [r.value.id] : [],
+            ),
+          ).size,
+        ).toBe(1);
         const { rows } = await q(
           `SELECT count(*)::int AS n FROM library_loans WHERE copy_id = $1`,
           [copy.id],
@@ -1013,7 +1043,7 @@ describePg(
           entitlement_ref: 'ref',
           concurrency_limit: 1,
           expires_at: inDays(30),
-        } as any);
+        });
         const seats = await Promise.allSettled([
           hold(actor(U.learner), 'LICENCE', licence.id, {
             expected_version: 1,
@@ -1043,7 +1073,7 @@ describePg(
           [1, 2, 3, 4].map(() =>
             service.recordReturn(actor(U.lib), loan.id, {
               intent_id: intent(),
-            } as any),
+            }),
           ),
         );
         expect(settled.every((r) => r.status === 'fulfilled')).toBe(true);
@@ -1054,7 +1084,9 @@ describePg(
         );
         expect(rows[0].n).toBe(1);
         expect(
-          settled.filter((r: any) => r.value.duplicate === true),
+          settled.filter(
+            (r) => r.status === 'fulfilled' && r.value.duplicate === true,
+          ),
         ).toHaveLength(3);
       });
 
@@ -1141,7 +1173,7 @@ describePg(
           expires_at: new Date(Date.now() + 1500).toISOString(),
         });
         await sleep(1900); // the hold has lapsed; no sweep has run
-        const shelf = await service.listTitles(actor(U.lib), {} as any);
+        const shelf = await service.listTitles(actor(U.lib), {});
         expect(shelf.data[0].availability).toMatchObject({
           available: 1,
           reserved: 0,
@@ -1218,7 +1250,7 @@ describePg(
           copy_id: copy.id,
           kind: 'LOST',
           notes: 'missing',
-        } as any);
+        });
         expect(
           (
             await q(`SELECT custody_state FROM library_copies WHERE id = $1`, [
@@ -1232,7 +1264,7 @@ describePg(
           decision: 'CORRECT',
           corrected_kind: 'DAMAGED',
           notes: 'found on the shelf',
-        } as any);
+        });
         const { rows } = await q(
           `SELECT custody_state FROM library_copies WHERE id = $1`,
           [copy.id],
@@ -1264,9 +1296,9 @@ describePg(
         const copy = await newCopy(title.id, 'LED-1');
         const loan = await lend(copy.id, L[0]);
         const closed = new LibraryService(
-          new LibraryBooksService(prisma as unknown as PrismaService),
-          new LibraryCirculationService(prisma as unknown as PrismaService),
-          new LibraryBorrowingsService(prisma as unknown as PrismaService),
+          new LibraryBooksService(viewAs<PrismaService>(prisma)),
+          new LibraryCirculationService(viewAs<PrismaService>(prisma)),
+          new LibraryBorrowingsService(viewAs<PrismaService>(prisma)),
         );
         const refused = await refusal(
           closed.assessFine(actor(U.lib), {
@@ -1276,7 +1308,7 @@ describePg(
             amount_minor: 100,
             currency: 'KES',
             policy_version: POLICY.T1,
-          } as any),
+          }),
         );
         expect(refused).toBeInstanceOf(ServiceUnavailableException);
         expect(
@@ -1431,7 +1463,7 @@ describePg(
               amount_minor: 1,
               currency: 'KES',
               policy_version: POLICY.T1,
-            } as any),
+            }),
           ),
         ).toBeInstanceOf(ForbiddenException);
       });

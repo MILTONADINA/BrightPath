@@ -3,6 +3,7 @@ import {
   callLedger,
   unresolvedLedgerMinor,
 } from './library-fine-ledger.helper';
+import { double } from '../../test/support/test-double';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
@@ -39,7 +40,7 @@ function matches(row: Row, where: Where): boolean {
 /** In-memory journal honouring predicates, id ordering, cursor, skip and take. */
 function journalPrisma(rows: Row[], stored: string[] = []) {
   let seq = 0;
-  return {
+  return double<PrismaService>({
     audit_logs: {
       create: jest.fn(async ({ data }: { data: Omit<Row, 'id'> }) => {
         seq += 1;
@@ -79,7 +80,7 @@ function journalPrisma(rows: Row[], stored: string[] = []) {
             .map((intent_id) => ({ intent_id })),
       ),
     },
-  } as unknown as PrismaService;
+  });
 }
 
 const ctx = (intentId: string) => ({

@@ -148,6 +148,19 @@ if [ "$postgres_selftest_status" -eq 0 ]; then
   postgres_status=$?
 fi
 
+# INV-VERIFY-001/002/014 (BPA-LIBRARY): the library operations spec is a no-op
+# under plain jest, so the real-PostgreSQL proof runs here, in its own disposable
+# container, under test-count floors owned by the proof runner.
+library_selftest_output=$(bash \
+  scripts/run-r23-library-postgres-container.sh --selftest 2>&1)
+library_selftest_status=$?
+library_output=""
+library_status=1
+if [ "$library_selftest_status" -eq 0 ]; then
+  library_output=$(bash scripts/run-r23-library-postgres-container.sh 2>&1)
+  library_status=$?
+fi
+
 failed=0
 if [ "${#migration_files[@]}" -lt "$MINIMUM_MIGRATION_FILES" ]; then
   echo "FAIL: discovered ${#migration_files[@]} migration test files; minimum is $MINIMUM_MIGRATION_FILES"
@@ -219,6 +232,16 @@ if [ "$postgres_status" -ne 0 ]; then
   printf '%s\n' "$postgres_output"
   failed=1
 fi
+if [ "$library_selftest_status" -ne 0 ]; then
+  echo "FAIL: library real-PostgreSQL runner selftest exited $library_selftest_status"
+  printf '%s\n' "$library_selftest_output"
+  failed=1
+fi
+if [ "$library_status" -ne 0 ]; then
+  echo "FAIL: mandatory library real-PostgreSQL proof exited $library_status"
+  printf '%s\n' "$library_output"
+  failed=1
+fi
 
 if [ "$failed" -ne 0 ]; then
   exit 1
@@ -226,4 +249,6 @@ fi
 
 printf '%s\n' "$postgres_selftest_output"
 printf '%s\n' "$postgres_output"
+printf '%s\n' "$library_selftest_output"
+printf '%s\n' "$library_output"
 echo "PASS: migration regressions (${#migration_files[@]} files, $migration_passes/$migration_tests portable/PGlite tests; real PostgreSQL separately floored)"

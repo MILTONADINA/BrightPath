@@ -3,6 +3,7 @@ import {
   OWN_BORROWER_ROW_CEILING,
   ownBorrowerFineWhere,
 } from './library-own-fine-scope.helper';
+import { double } from '../../test/support/test-double';
 
 type FindMany = (args: {
   where: unknown;
@@ -36,10 +37,10 @@ const actor = { tenantId: 'tenant-1', userId: 'user-1' };
 function prismaWith(students: string[], staff: string[]) {
   const studentTable = table(students);
   const staffTable = table(staff);
-  const prisma = {
+  const prisma = double<PrismaService>({
     students: studentTable,
     staff: staffTable,
-  } as unknown as PrismaService;
+  });
   return { prisma, studentTable, staffTable };
 }
 

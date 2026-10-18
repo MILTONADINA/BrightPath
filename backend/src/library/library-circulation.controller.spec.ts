@@ -1,4 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import type { Request } from 'express';
+import { double } from '../../test/support/test-double';
+import {
+  BorrowBookDto,
+  ChangeLibraryLicenceDto,
+  CommitLibraryLoanDto,
+  RecordLibraryReturnDto,
+  RegisterLibraryLicenceDto,
+} from './dto/library.dto';
 import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -32,9 +41,9 @@ describe('LibraryCirculationController', () => {
     changeLicence: jest.fn(),
   };
 
-  const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
-  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
-  const reqNoUser = () => ({}) as any;
+  const req = double<Request>({ user: { tenant_id: 't1', sub: 'u1' } });
+  const noTenantReq = () => double<Request>({ user: { sub: 'u1' } });
+  const reqNoUser = () => double<Request>({});
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -62,16 +71,17 @@ describe('LibraryCirculationController', () => {
     expect(controller).toBeDefined();
   });
 
-  const getSvc = () => controller['libraryService'] as any;
+  // The module provides `mockService` as the controller's LibraryService.
+  const getSvc = () => mockService;
 
   describe('borrowings', () => {
     it('should borrow a book', () => {
       mockService.borrowBook.mockResolvedValue({ id: 'br1' });
-      const dto: any = {
+      const dto = double<BorrowBookDto>({
         bookId: 'b1',
         borrowerId: 's1',
         dueDate: '2026-05-01',
-      };
+      });
       expect(controller.borrowBook(dto, req)).resolves.toEqual({ id: 'br1' });
       expect(mockService.borrowBook).toHaveBeenCalledWith(
         expect.objectContaining({ dueDate: '2026-05-01' }),
@@ -228,7 +238,10 @@ describe('LibraryCirculationController', () => {
   // branch coverage — borrowBook with valid user
   it('should pass sub and tenant_id when present', () => {
     getSvc().borrowBook = jest.fn().mockResolvedValue({});
-    controller.borrowBook({ dueDate: '2024-12-31' } as any, req);
+    controller.borrowBook(
+      double<BorrowBookDto>({ dueDate: '2024-12-31' }),
+      req,
+    );
     expect(getSvc().borrowBook).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: 't1', issuedBy: 'u1' }),
     );
@@ -254,14 +267,14 @@ describe('LibraryCirculationController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
   it('borrowBook — user absent', async () => {
     try {
-      await controller.borrowBook({} as any, {} as any);
+      await controller.borrowBook(double<BorrowBookDto>({}), reqNoUser());
     } catch (_) {}
   });
   it('borrowBook — falsy tenant/sub', async () => {
     try {
       await controller.borrowBook(
-        {} as any,
-        { user: { sub: '', tenant_id: '' } } as any,
+        double<BorrowBookDto>({}),
+        double<Request>({ user: { sub: '', tenant_id: '' } }),
       );
     } catch (_) {}
   });
@@ -269,42 +282,43 @@ describe('LibraryCirculationController', () => {
     try {
       await controller.returnBook(
         '00000000-0000-0000-0000-000000000001',
-        {} as any,
+        reqNoUser(),
       );
     } catch (_) {}
   });
   it('returnBook — falsy tenant/sub', async () => {
     try {
-      await controller.returnBook('00000000-0000-0000-0000-000000000001', {
-        user: { sub: '', tenant_id: '' },
-      } as any);
+      await controller.returnBook(
+        '00000000-0000-0000-0000-000000000001',
+        double<Request>({ user: { sub: '', tenant_id: '' } }),
+      );
     } catch (_) {}
   });
   it('findBorrowings — user absent', async () => {
     try {
-      await controller.findBorrowings({} as any);
+      await controller.findBorrowings(reqNoUser());
     } catch (_) {}
   });
   it('findBorrowings — falsy tenant/sub', async () => {
     try {
-      await controller.findBorrowings({
-        user: { sub: '', tenant_id: '' },
-      } as any);
+      await controller.findBorrowings(
+        double<Request>({ user: { sub: '', tenant_id: '' } }),
+      );
     } catch (_) {}
   });
   it('borrowBook null', async () => {
     try {
-      await controller.borrowBook({} as any, {} as any);
+      await controller.borrowBook(double<BorrowBookDto>({}), reqNoUser());
     } catch {}
   });
   it('returnBook null', async () => {
     try {
-      await controller.returnBook('id1', {} as any);
+      await controller.returnBook('id1', reqNoUser());
     } catch {}
   });
   it('findBorrowings null', async () => {
     try {
-      await controller.findBorrowings({} as any);
+      await controller.findBorrowings(reqNoUser());
     } catch {}
   });
 
@@ -316,21 +330,35 @@ describe('LibraryCirculationController', () => {
       mockService.recordReturn.mockResolvedValue({ id: 'loan-1' });
       mockService.registerLicence.mockResolvedValue({ id: 'licence-1' });
       mockService.changeLicence.mockResolvedValue({ id: 'licence-1' });
-      const loan: any = { intent_id: 'i1', tenant_id: 'evil' };
-      const licence: any = { intent_id: 'i2' };
+      const loan = Object.assign(new CommitLibraryLoanDto(), {
+        intent_id: 'i1',
+        tenant_id: 'evil',
+      });
+      const returned = Object.assign(new RecordLibraryReturnDto(), {
+        intent_id: 'i2',
+      });
+      const registered = Object.assign(new RegisterLibraryLicenceDto(), {
+        intent_id: 'i2',
+      });
+      const licence = Object.assign(new ChangeLibraryLicenceDto(), {
+        intent_id: 'i2',
+      });
 
       await controller.commitLoan(loan, req);
-      await controller.recordReturn('loan-1', licence, req);
-      await controller.registerLicence(licence, req);
+      await controller.recordReturn('loan-1', returned, req);
+      await controller.registerLicence(registered, req);
       await controller.changeLicence('licence-1', licence, req);
 
       expect(mockService.commitLoan).toHaveBeenCalledWith(actor, loan);
       expect(mockService.recordReturn).toHaveBeenCalledWith(
         actor,
         'loan-1',
-        licence,
+        returned,
       );
-      expect(mockService.registerLicence).toHaveBeenCalledWith(actor, licence);
+      expect(mockService.registerLicence).toHaveBeenCalledWith(
+        actor,
+        registered,
+      );
       expect(mockService.changeLicence).toHaveBeenCalledWith(
         actor,
         'licence-1',
@@ -340,7 +368,11 @@ describe('LibraryCirculationController', () => {
 
     it('refuse a tenantless principal with 403 before any service call', () => {
       expect(() =>
-        controller.changeLicence('licence-1', {} as any, reqNoUser()),
+        controller.changeLicence(
+          'licence-1',
+          new ChangeLibraryLicenceDto(),
+          reqNoUser(),
+        ),
       ).toThrow(ForbiddenException);
       expect(mockService.changeLicence).not.toHaveBeenCalled();
     });

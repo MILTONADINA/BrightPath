@@ -1,6 +1,6 @@
 /**
  * Inventory Hooks
- * 
+ *
  * React Query hooks for inventory management
  */
 
@@ -39,9 +39,9 @@ export function useCreateInventoryItem() {
     return useMutation({
         mutationFn: async (item: NewInventoryItem) => {
             if (!profile?.tenant_id || !profile?.id) throw new Error('Not authenticated');
-            
+
             await requirePermission(profile.id, "create", "inventory_item");
-            
+
             const result = await createInventoryItem(item, profile.tenant_id);
 
             await logAuditEvent({
@@ -56,8 +56,8 @@ export function useCreateInventoryItem() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
             toast.success('Item added successfully');
+            return queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
         },
         onError: (error: Error) => {
             toast.error(`Error adding item: ${error.message}`);
@@ -89,8 +89,8 @@ export function useUpdateInventoryItem() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
             toast.success('Item updated successfully');
+            return queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
         },
         onError: (error: Error) => {
             toast.error(`Error updating item: ${error.message}`);
@@ -121,8 +121,8 @@ export function useDeleteInventoryItem() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
             toast.success('Item deleted successfully');
+            return queryClient.invalidateQueries({ queryKey: ['inventory-items'] });
         },
         onError: (error: Error) => {
             toast.error(`Error deleting item: ${error.message}`);

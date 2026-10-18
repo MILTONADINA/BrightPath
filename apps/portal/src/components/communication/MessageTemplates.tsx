@@ -50,8 +50,8 @@ export function MessageTemplates() {
 
   const createMutation = useMutation({
     mutationFn: createMessageTemplate,
-    onSuccess: () => {
-      invalidate();
+    onSuccess: async () => {
+      await invalidate();
       toast({ title: "Template created", description: "Your message template has been saved" });
     },
     onError: (error: Error) =>
@@ -61,8 +61,8 @@ export function MessageTemplates() {
   const updateMutation = useMutation({
     mutationFn: ({ id, updates }: { id: string; updates: Partial<ApiMessageTemplate> }) =>
       updateMessageTemplate(id, updates),
-    onSuccess: () => {
-      invalidate();
+    onSuccess: async () => {
+      await invalidate();
       toast({ title: "Template updated", description: "Your message template has been updated" });
     },
     onError: (error: Error) =>
@@ -71,8 +71,8 @@ export function MessageTemplates() {
 
   const deleteMutation = useMutation({
     mutationFn: deleteMessageTemplate,
-    onSuccess: () => {
-      invalidate();
+    onSuccess: async () => {
+      await invalidate();
       toast({ title: "Template deleted", description: "The message template has been removed" });
     },
     onError: (error: Error) =>

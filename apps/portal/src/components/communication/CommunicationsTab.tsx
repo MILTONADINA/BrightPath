@@ -1,3 +1,4 @@
+import { prodConsole } from "@/lib/production-logger";
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import ChatIcon from "@mui/icons-material/Chat";
@@ -44,8 +45,8 @@ export function CommunicationsTab() {
   const communications = data?.pages.flatMap((page) => page.data) ?? [];
   const sendMutation = useSendCommunication();
 
-  const handleSend = async (id: string) => {
-    await sendMutation.mutateAsync(id);
+  const handleSend = (id: string) => {
+    sendMutation.mutate(id);
   };
 
   const handleDeleteClick = (id: string) => {
@@ -59,11 +60,9 @@ export function CommunicationsTab() {
       await deleteCommunication(deleteConfirmation.id);
 
       toast.success("Communication deleted successfully");
-      queryClient.invalidateQueries({ queryKey: ["communications"] });
+      await queryClient.invalidateQueries({ queryKey: ["communications"] });
     } catch (error) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Failed to delete communication:', error);
-      });
+      prodConsole.error('Failed to delete communication:', error);
       toast.error("Failed to delete communication");
     }
   };

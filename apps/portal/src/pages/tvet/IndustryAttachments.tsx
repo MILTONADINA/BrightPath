@@ -242,7 +242,7 @@ export default function IndustryAttachments() {
                       variant="outline"
                       size="sm"
                       sx={{ flex: 1 }}
-                      onClick={() => navigate(`/tvet/attachments/${attachment.id}/logbook`)}
+                      onClick={() => { void navigate(`/tvet/attachments/${attachment.id}/logbook`); }}
                     >
                       <DescriptionIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                       Logbook

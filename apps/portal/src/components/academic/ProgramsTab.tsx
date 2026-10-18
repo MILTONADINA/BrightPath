@@ -80,17 +80,19 @@ export function ProgramsTab() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (editingProgram) {
-      await updateMutation.mutateAsync({
-        id: editingProgram.id,
-        data: formData,
-      });
-    } else {
-      await createMutation.mutateAsync(formData);
+    try {
+      if (editingProgram) {
+        await updateMutation.mutateAsync({
+          id: editingProgram.id,
+          data: formData,
+        });
+      } else {
+        await createMutation.mutateAsync(formData);
+      }
+      setIsDialogOpen(false);
+    } catch {
+      // useCreateProgram / useUpdateProgram onError already toasts the failure; keep the dialog open
     }
-
-    setIsDialogOpen(false);
   };
 
   const handleDelete = async (id: string) => {
@@ -175,7 +177,7 @@ export function ProgramsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDelete(program.id)}
+                          onClick={() => { void handleDelete(program.id); /* handleDelete catches its own errors */ }}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
                           aria-label={`Delete ${program.name}`}
                         >
@@ -204,7 +206,7 @@ export function ProgramsTab() {
                 : "Create a new academic program (e.g., Form 1, Grade 8)"}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="name">Program Name *</Label>

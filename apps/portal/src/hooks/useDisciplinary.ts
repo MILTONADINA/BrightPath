@@ -57,8 +57,8 @@ export function useCreateIncident() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
       toast.success("Incident reported successfully");
     },
     onError: (error: Error) => {
@@ -90,8 +90,8 @@ export function useUpdateIncident() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
       toast.success("Incident updated successfully");
     },
     onError: (error: Error) => {

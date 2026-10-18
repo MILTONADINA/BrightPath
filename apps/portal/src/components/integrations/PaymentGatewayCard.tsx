@@ -67,8 +67,8 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
         is_sandbox: (is_sandbox as boolean) ?? true,
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["payment-gateway"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["payment-gateway"] });
       toast.success(`${gateway.name} settings saved successfully`);
       setIsConfiguring(false);
     },
@@ -77,8 +77,8 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
     },
   });
 
-  const handleToggle = async (enabled: boolean) => {
-    await saveMutation.mutateAsync({ config: formData, is_enabled: enabled });
+  const handleToggle = (enabled: boolean) => {
+    saveMutation.mutate({ config: formData, is_enabled: enabled });
   };
 
   const handleSave = () => {
@@ -182,7 +182,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
             {gateway.key !== 'bank_transfer' && (
               <Switch
                 checked={settings?.is_enabled ?? false}
-                onCheckedChange={handleToggle}
+                onCheckedChange={(e) => handleToggle(e)}
                 disabled={!isConfigured || saveMutation.isPending}
               />
             )}

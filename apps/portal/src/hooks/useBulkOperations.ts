@@ -30,9 +30,9 @@ export function useBulkEnrollStudents() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
       if (data.failed > 0) toast.warning(`${data.success} enrolled; ${data.failed} need attention`);
       else toast.success(`Successfully enrolled ${data.success} students`);
+      return queryClient.invalidateQueries({ queryKey: ["enrollments"] });
     },
     onError: (error: Error) => { toast.error(`Bulk enrollment failed: ${error.message}`); },
   });
@@ -64,9 +64,9 @@ export function useBulkGenerateInvoices() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
       if (data.failed > 0) toast.warning(`${data.success} invoices generated; ${data.failed} need attention`);
       else toast.success(`Successfully generated ${data.success} invoices`);
+      return queryClient.invalidateQueries({ queryKey: ["invoices"] });
     },
     onError: (error: Error) => { toast.error(`Bulk invoice generation failed: ${error.message}`); },
   });
@@ -100,8 +100,8 @@ export function useBulkUpdateGrades() {
       return result;
     },
     onSuccess: ({ success }) => {
-      queryClient.invalidateQueries({ queryKey: ["grades"] });
       toast.success(`Successfully saved ${success} grades`);
+      return queryClient.invalidateQueries({ queryKey: ["grades"] });
     },
     onError: (error: Error) => { toast.error(`Bulk grade update failed: ${error.message}`); },
   });
@@ -130,9 +130,9 @@ export function useBulkPromoteStudents() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
       if (data.failed > 0) toast.warning(`${data.success} promoted; ${data.failed} need attention`);
       else toast.success(`Successfully promoted ${data.success} students`);
+      return queryClient.invalidateQueries({ queryKey: ["enrollments"] });
     },
     onError: (error: Error) => { toast.error(`Bulk promotion failed: ${error.message}`); },
   });

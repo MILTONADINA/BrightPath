@@ -131,8 +131,8 @@ export function useCreateScheduleEntry(timetableId?: string) {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["timetable-entries"] });
       toast.success("Schedule entry created successfully");
+      return queryClient.invalidateQueries({ queryKey: ["timetable-entries"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to create entry: ${error.message}`);

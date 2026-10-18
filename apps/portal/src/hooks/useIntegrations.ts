@@ -1,6 +1,6 @@
 /**
  * Integrations/M-Pesa Hooks
- * 
+ *
  * React Query hooks for M-Pesa configuration
  */
 
@@ -41,7 +41,7 @@ export function useSaveMpesaSettings() {
     return useMutation({
         mutationFn: async (params: { formData: MpesaFormData; existingId?: string }) => {
             if (!profile?.tenant_id || !profile?.id) throw new Error('Tenant information not found');
-            
+
             await requirePermission(profile.id, "update", "mpesa_settings");
 
             await saveMpesaSettings(profile.tenant_id, params.formData, params.existingId);
@@ -55,8 +55,8 @@ export function useSaveMpesaSettings() {
                 details: { shortcode: params.formData.shortcode }
             });
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['mpesa-settings'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['mpesa-settings'] });
             toast.success('M-Pesa configuration saved successfully');
         },
         onError: (error: Error) => {
@@ -120,9 +120,9 @@ export function useSaveBankAccountSettings() {
         mutationFn: async (data: BankAccountSettings) => {
              if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
              await requirePermission(profile.id, "update", "bank_account_settings");
-             
+
              await saveBankAccountSettings({ ...data, tenant_id: profile.tenant_id });
-             
+
              await logAuditEvent({
                 userId: profile.id,
                 tenantId: profile.tenant_id,
@@ -132,8 +132,8 @@ export function useSaveBankAccountSettings() {
                 details: { bankName: data.bank_name }
              });
         },
-        onSuccess: () => {
-             queryClient.invalidateQueries({ queryKey: ['bank-account-settings'] });
+        onSuccess: async () => {
+             await queryClient.invalidateQueries({ queryKey: ['bank-account-settings'] });
              toast.success('Bank account settings saved');
         },
         onError: (error: Error) => {
@@ -168,8 +168,8 @@ export function useSyncClassroomCourses() {
             if (!profile?.tenant_id) throw new Error('Tenant ID not found');
             await syncClassroomCourses(courses, profile.tenant_id);
         },
-        onSuccess: () => {
-             queryClient.invalidateQueries({ queryKey: ['classes'] });
+        onSuccess: async () => {
+             await queryClient.invalidateQueries({ queryKey: ['classes'] });
         }
     });
 }

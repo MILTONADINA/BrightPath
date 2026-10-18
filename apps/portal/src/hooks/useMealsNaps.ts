@@ -126,9 +126,9 @@ export function useLogMeal(
       });
       return result;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Meal logged successfully!");
-      queryClient.invalidateQueries({ queryKey: ["feeding-logs"] });
+      await queryClient.invalidateQueries({ queryKey: ["feeding-logs"] });
       resetForm();
     },
     onError: (error: Error) => {
@@ -173,9 +173,9 @@ export function useLogNap(
       });
       return result;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Nap logged successfully!");
-      queryClient.invalidateQueries({ queryKey: ["nap-logs"] });
+      await queryClient.invalidateQueries({ queryKey: ["nap-logs"] });
       resetForm();
     },
     onError: (error: Error) => {

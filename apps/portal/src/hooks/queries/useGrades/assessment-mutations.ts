@@ -39,8 +39,8 @@ export function useCreateAssessment() {
 
             return result;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: assessmentKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: assessmentKeys.all });
             toast.success("Assessment created successfully");
         },
         onError: (error: Error) => {
@@ -74,9 +74,11 @@ export function useUpdateAssessment() {
 
             return result;
         },
-        onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({ queryKey: assessmentKeys.all });
-            queryClient.invalidateQueries({ queryKey: assessmentKeys.detail(variables.id) });
+        onSuccess: async (_, variables) => {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: assessmentKeys.all }),
+              queryClient.invalidateQueries({ queryKey: assessmentKeys.detail(variables.id) }),
+            ]);
             toast.success("Assessment updated");
         },
         onError: (error: Error) => {
@@ -110,9 +112,11 @@ export function useUpdateAssessmentStatus() {
 
             return result;
         },
-        onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({ queryKey: assessmentKeys.all });
-            queryClient.invalidateQueries({ queryKey: assessmentKeys.detail(variables.id) });
+        onSuccess: async (_, variables) => {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: assessmentKeys.all }),
+              queryClient.invalidateQueries({ queryKey: assessmentKeys.detail(variables.id) }),
+            ]);
             toast.success("Assessment status updated");
         },
         onError: (error: Error) => {
@@ -144,8 +148,8 @@ export function useDeleteAssessment() {
 
             return result;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: assessmentKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: assessmentKeys.all });
             toast.success("Assessment deleted");
         },
         onError: (error: Error) => {

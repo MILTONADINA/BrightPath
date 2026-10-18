@@ -36,10 +36,10 @@ export function useInitiateMpesaPayment() {
 
       return result;
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({ queryKey: ["payments"] });
+      await queryClient.invalidateQueries({ queryKey: ["invoices"] });
+
       if (data?.status === "initiated" || data?.status === "pending") {
         toast.success("M-Pesa prompt sent! Please check your phone.");
       } else {

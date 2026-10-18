@@ -84,8 +84,8 @@ export function usePaymentPlans(studentId?: string) {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["payment-plans"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["payment-plans"] });
       toast({
         title: "Payment plan created",
         description: "Installment schedule has been set up successfully.",

@@ -26,7 +26,7 @@ export const useSystemNotifications = (tenantId?: string) => {
       return notificationsApi.markSystemNotificationAsRead(notificationId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["system-notifications"] });
+      return queryClient.invalidateQueries({ queryKey: ["system-notifications"] });
     },
     onError: (error: Error) => {
       toast({ title: "Error", description: `Failed to mark notification as read: ${error.message}`, variant: "destructive" });

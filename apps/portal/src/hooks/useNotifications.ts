@@ -70,11 +70,13 @@ export function useMarkNotificationAsRead() {
     mutationFn: async (notificationId: string) => {
       return notificationsApi.markAsRead(notificationId);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
-      });
+      }),
+      ]);
     },
     onError: (error: Error) => {
       toast.error(`Failed to mark notification as read: ${error.message}`);
@@ -91,11 +93,13 @@ export function useMarkAllNotificationsAsRead() {
       if (!profile?.id) throw new Error("Not authenticated");
       return notificationsApi.markAllAsRead(profile.id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
-      });
+      }),
+      ]);
       toast.success("All notifications marked as read");
     },
     onError: (error: Error) => {
@@ -112,11 +116,13 @@ export function useDeleteNotification() {
     mutationFn: async (notificationId: string) => {
       return notificationsApi.deleteNotification(notificationId);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        queryClient.invalidateQueries({
         queryKey: ["notifications_unread_count"],
-      });
+      }),
+      ]);
       toast.success("Notification deleted");
     },
     onError: (error: Error) => {

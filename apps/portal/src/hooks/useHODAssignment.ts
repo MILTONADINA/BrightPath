@@ -40,10 +40,12 @@ export function useAssignHOD() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["departments"] });
-      queryClient.invalidateQueries({ queryKey: ["hod-assignments"] });
-      queryClient.invalidateQueries({ queryKey: ["user-roles"] });
       toast.success("HOD assigned successfully");
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["departments"] }),
+        queryClient.invalidateQueries({ queryKey: ["hod-assignments"] }),
+        queryClient.invalidateQueries({ queryKey: ["user-roles"] }),
+      ]);
     },
     onError: (error: Error) => {
       toast.error("Failed to assign HOD", {

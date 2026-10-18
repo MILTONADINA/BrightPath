@@ -116,7 +116,7 @@ export function RolesInvitesStep({
                 sentCount={sentCount}
                 sendError={sendError}
                 onRemoveInvite={removeInvite}
-                onSendInvites={sendInvites}
+                onSendInvites={() => { void sendInvites(); }}
               />
             </>
           ) : (

@@ -61,8 +61,8 @@ export function useUploadDocument() {
       });
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: documentKeys.lists() });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: documentKeys.lists() });
     },
   });
 }
@@ -85,9 +85,11 @@ export function useUpdateDocument() {
       });
       return result;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: documentKeys.detail(variables.id) });
-      queryClient.invalidateQueries({ queryKey: documentKeys.lists() });
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: documentKeys.detail(variables.id) }),
+        queryClient.invalidateQueries({ queryKey: documentKeys.lists() }),
+      ]);
     },
   });
 }
@@ -110,8 +112,8 @@ export function useDeleteDocument() {
       });
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: documentKeys.all });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: documentKeys.all });
     },
   });
 }

@@ -1,6 +1,6 @@
 /**
  * React Query Hooks for Attendance Management
- * 
+ *
  * Uses backend API for data operations (consistent with use-attendance.ts pattern)
  */
 
@@ -172,8 +172,8 @@ export function useCreateAttendance() {
 
             return response.data;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance marked successfully');
         },
         onError: (error: Error) => {
@@ -209,8 +209,8 @@ export function useBulkUpsertAttendance() {
 
             return response.data;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance entries saved');
         },
         onError: (error: Error) => {
@@ -247,8 +247,8 @@ export function useUpdateAttendance() {
 
             return response.data;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance updated');
         },
         onError: (error: Error) => {
@@ -280,8 +280,8 @@ export function useDeleteAttendance() {
                 details: { deleted: true },
             });
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance deleted');
         },
         onError: (error: Error) => {

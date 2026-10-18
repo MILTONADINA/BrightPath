@@ -66,8 +66,8 @@ export function useGrantConsent() {
       }
       return grantConsent(profile.id, profile.tenant_id, studentId, consentType, granted);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['consent-records'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['consent-records'] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to update consent: ${error.message}`);
@@ -96,8 +96,8 @@ export function useSubmitConsents() {
         }))
       );
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['consent-records'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['consent-records'] });
       toast.success('Consent preferences saved');
     },
     onError: (error: Error) => {

@@ -59,10 +59,12 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
     mutationFn: (input: Partial<Staff>) => updateStaff(id!, input),
     onSuccess: () => {
       toast.success("Staff member updated");
-      queryClient.invalidateQueries({ queryKey: ["staff-details", id] });
-      queryClient.invalidateQueries({ queryKey: ["staff"] });
       setEditing(false);
       setDraft({});
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["staff-details", id] }),
+        queryClient.invalidateQueries({ queryKey: ["staff"] }),
+      ]);
     },
     onError: (e) => toast.error((e as Error)?.message || "Could not save changes"),
   });
@@ -75,7 +77,7 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
     <DashboardLayout>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Button variant="ghost" size="icon" onClick={() => navigate("/staff")} aria-label="Back to staff directory">
+          <Button variant="ghost" size="icon" onClick={() => { void navigate("/staff"); /* navigate result is handled by the router */ }} aria-label="Back to staff directory">
             <ArrowBackIcon sx={{ height: 16, width: 16 }} />
           </Button>
           <Box sx={{ flex: 1 }}>
@@ -108,7 +110,7 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
             <CardContent sx={{ p: 4, textAlign: "center", color: "error.main" }}>
               Could not load this staff member. {(staffQuery.error as Error)?.message || "They may not exist or you may not have access."}
               <Box sx={{ mt: 2 }}>
-                <Button variant="outline" onClick={() => staffQuery.refetch()}>Retry</Button>
+                <Button variant="outline" onClick={() => { void staffQuery.refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}>Retry</Button>
               </Box>
             </CardContent>
           </Card>

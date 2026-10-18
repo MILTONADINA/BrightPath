@@ -82,8 +82,8 @@ const ParentProfile = () => {
         phone: data.phone,
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent-profile"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["parent-profile"] });
       toast.success("Profile updated successfully");
     },
     onError: (error) => {
@@ -103,8 +103,8 @@ const ParentProfile = () => {
         data_sharing_consent: prefs.data_sharing_consent,
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent-preferences"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["parent-preferences"] });
       toast.success("Preferences updated successfully");
     },
     onError: (error) => {

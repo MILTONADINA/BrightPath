@@ -28,7 +28,7 @@ const PracticalAssessments: React.FC = () => {
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedAssessment, setSelectedAssessment] = useState<JSSPracticalAssessment | null>(null);
-  
+
   // Form state
   const [newAssessment, setNewAssessment] = useState({
     subject: '',
@@ -74,8 +74,8 @@ const PracticalAssessments: React.FC = () => {
       assessment_date: newAssessment.assessment_date,
       created_by: profile?.id || ''
     }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['jss-practical-assessments'] });
+    onSuccess:async  () => {
+     await  queryClient.invalidateQueries({ queryKey: ['jss-practical-assessments'] });
       toast.success('Assessment created successfully');
       setIsCreateDialogOpen(false);
       setNewAssessment({
@@ -217,8 +217,8 @@ const PracticalAssessments: React.FC = () => {
                       </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      <Button 
-                        variant="outline" 
+                      <Button
+                        variant="outline"
                         size="sm"
                         onClick={() => setSelectedAssessment(assessment)}
                       >

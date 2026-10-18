@@ -66,7 +66,7 @@ export function APIKeysTab() {
                     <Button
                       size="sm"
                       variant="destructive"
-                      onClick={() => revokeAPIKey(key.id)}
+                      onClick={() => { revokeAPIKey(key.id).catch(() => { /* useAPIKeys onError already shows the failure toast */ }); }}
                       disabled={!key.is_active}
                     >
                       <DeleteIcon sx={{ height: '1rem', width: '1rem' }} />

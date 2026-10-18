@@ -50,7 +50,7 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
   const [editForm, setEditForm] = useState<{ code: string; name: string; credits: string }>({ code: "", name: "", credits: "" });
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [searchQuery]);
-  
+
   const { data: coursePage, isLoading, error } = useQuery({
     queryKey: ["course-page", profile?.tenant_id, searchQuery.trim(), page],
     queryFn: async () => {
@@ -69,8 +69,8 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
     mutationFn: async (id: string) => {
       await deleteCourse(id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course deleted successfully");
     },
     onError: () => {
@@ -82,8 +82,8 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
     mutationFn: async (input: { id: string; code: string; name: string; credits: number | null }) => {
       await updateCourse(input.id, { code: input.code, name: input.name, credits: input.credits });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course updated successfully");
       setEditCourse(null);
     },

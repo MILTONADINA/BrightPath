@@ -49,12 +49,12 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
   const navigate = useNavigate();
 
   const handleViewGrade = (assessmentId: string) => {
-    navigate(`/grades/assessment/${assessmentId}`);
+    void navigate(`/grades/assessment/${assessmentId}`); // navigate result is handled by the router
   };
 
   const handleEditGrade = (gradeId: string) => {
     toast.info("Opening grade editor...");
-    navigate(`/teacher/grade-entry?gradeId=${gradeId}`);
+    void navigate(`/teacher/grade-entry?gradeId=${gradeId}`); // navigate result is handled by the router
   };
 
   const { data: grades, isLoading, error, refetch } = useQuery({

@@ -58,7 +58,7 @@ export function useCreateAssessment(resetForm: () => void, closeDialog: () => vo
   return useMutation({
     mutationFn: async (data: AssessmentFormData) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "create", "assessment");
 
       const result = await createAssessment(profile.tenant_id, data);
@@ -74,8 +74,8 @@ export function useCreateAssessment(resetForm: () => void, closeDialog: () => vo
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
       closeDialog();
       resetForm();
       toast.success("Assessment created successfully");
@@ -116,8 +116,8 @@ export function useUpdateAssessment(
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
       closeDialog();
       clearEditing();
       resetForm();
@@ -154,8 +154,8 @@ export function useDeleteAssessment() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
       toast.success("Assessment deleted");
     },
     onError: (err: Error) => {
@@ -191,8 +191,8 @@ export function useBulkPublishAssessments(clearSelection: () => void) {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
       clearSelection();
       toast.success("Assessments published successfully");
     },

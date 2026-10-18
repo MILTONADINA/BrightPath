@@ -105,8 +105,8 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
         is_enabled: oauthFormData.is_enabled,
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sso-settings"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["sso-settings"] });
       toast.success("OAuth SSO settings saved successfully");
       onOpenChange(false);
     },
@@ -133,8 +133,8 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
         is_enabled: samlFormData.is_enabled,
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sso-settings"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["sso-settings"] });
       toast.success("SAML SSO settings saved successfully");
       onOpenChange(false);
     },
@@ -205,7 +205,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
           {activeTab === "oauth" && (
             <>
               {(oauthFormData.provider === "google" || oauthFormData.provider === "microsoft") && (
-                <Button variant="outline" onClick={handleTestOAuth} disabled={isTesting}>
+                <Button variant="outline" onClick={() => { void handleTestOAuth(); }} disabled={isTesting}>
                   {isTesting ? (
                     <><CircularProgress size={16} sx={{ mr: 1 }} />Testing...</>
                   ) : (

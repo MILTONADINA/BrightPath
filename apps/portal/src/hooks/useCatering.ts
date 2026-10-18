@@ -64,9 +64,11 @@ export function useCreateMealPlan() {
       });
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["meal-plans"] });
-      queryClient.invalidateQueries({ queryKey: ["catering-stats"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["meal-plans"] }),
+        queryClient.invalidateQueries({ queryKey: ["catering-stats"] }),
+      ]);
       toast.success("Menu created successfully");
     },
     onError: (error: Error) => toast.error(`Failed to create menu: ${error.message}`),

@@ -59,9 +59,9 @@ export function useKCPEPrep(
         is_complete: status === "completed",
         progress_percentage: status === "completed" ? 100 : 0,
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["kcpe-progress"] });
-      queryClient.invalidateQueries({ queryKey: ["kcpe-stats"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["kcpe-progress"] });
+      await queryClient.invalidateQueries({ queryKey: ["kcpe-stats"] });
       toast.success("Progress updated");
     },
     onError: () => {

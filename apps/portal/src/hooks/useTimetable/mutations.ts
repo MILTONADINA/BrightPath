@@ -57,11 +57,13 @@ export function useCreateTimetableSlot() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["timetable_entries"] });
-      queryClient.invalidateQueries({ queryKey: ["class_timetable"] });
-      queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] });
-      queryClient.invalidateQueries({ queryKey: ["student_timetable"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["timetable_entries"] }),
+        queryClient.invalidateQueries({ queryKey: ["class_timetable"] }),
+        queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] }),
+        queryClient.invalidateQueries({ queryKey: ["student_timetable"] }),
+      ]);
       toast.success("Timetable entry created");
     },
     onError: (error: Error) => {
@@ -125,11 +127,13 @@ export function useUpdateTimetableSlot() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["timetable_entries"] });
-      queryClient.invalidateQueries({ queryKey: ["class_timetable"] });
-      queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] });
-      queryClient.invalidateQueries({ queryKey: ["student_timetable"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["timetable_entries"] }),
+        queryClient.invalidateQueries({ queryKey: ["class_timetable"] }),
+        queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] }),
+        queryClient.invalidateQueries({ queryKey: ["student_timetable"] }),
+      ]);
       toast.success("Timetable entry updated");
     },
     onError: (error: Error) => {
@@ -149,11 +153,13 @@ export function useDeleteTimetableSlot() {
       }
       return timetableApi.deleteTimetableEntry(id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["timetable_entries"] });
-      queryClient.invalidateQueries({ queryKey: ["class_timetable"] });
-      queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] });
-      queryClient.invalidateQueries({ queryKey: ["student_timetable"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["timetable_entries"] }),
+        queryClient.invalidateQueries({ queryKey: ["class_timetable"] }),
+        queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] }),
+        queryClient.invalidateQueries({ queryKey: ["student_timetable"] }),
+      ]);
       toast.success("Timetable entry deleted");
     },
     onError: (error: Error) => {
@@ -211,11 +217,13 @@ export function useBulkCreateTimetableSlots() {
 
       return results;
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["timetable_entries"] });
-      queryClient.invalidateQueries({ queryKey: ["class_timetable"] });
-      queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] });
-      queryClient.invalidateQueries({ queryKey: ["student_timetable"] });
+    onSuccess: async (data) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["timetable_entries"] }),
+        queryClient.invalidateQueries({ queryKey: ["class_timetable"] }),
+        queryClient.invalidateQueries({ queryKey: ["teacher_timetable"] }),
+        queryClient.invalidateQueries({ queryKey: ["student_timetable"] }),
+      ]);
       toast.success(`${data.length} timetable entries created`);
     },
     onError: (error: Error) => {

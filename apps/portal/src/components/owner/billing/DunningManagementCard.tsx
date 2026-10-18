@@ -63,8 +63,8 @@ export function DunningManagementCard() {
         autoSuspendDays: clampDays(settings.autoSuspendDays),
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dunning-settings"] });
       toast.success("Dunning settings saved");
+      return queryClient.invalidateQueries({ queryKey: ["dunning-settings"] });
     },
     onError: (error: Error) => {
       toast.error(error.message || "Failed to save dunning settings");
@@ -125,7 +125,7 @@ export function DunningManagementCard() {
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reminder Schedule</Box>
-          
+
           <Box sx={{ display: 'grid', gap: 2 }}>
             <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="first-reminder">
@@ -213,7 +213,7 @@ export function DunningManagementCard() {
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Notification Channels</Box>
-          
+
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <MailIcon sx={{ height: 16, width: 16 }} />

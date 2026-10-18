@@ -112,8 +112,8 @@ export function useCreateProgram() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program created successfully");
+      return queryClient.invalidateQueries({ queryKey: ["programs"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -156,8 +156,8 @@ export function useUpdateProgram() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program updated successfully");
+      return queryClient.invalidateQueries({ queryKey: ["programs"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -188,8 +188,8 @@ export function useDeleteProgram() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program deleted successfully");
+      return queryClient.invalidateQueries({ queryKey: ["programs"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;

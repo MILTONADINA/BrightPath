@@ -57,9 +57,11 @@ export function useInitiateStripePayment() {
         currency: data.currency,
       };
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    onSuccess: async (data) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["payments"] }),
+        queryClient.invalidateQueries({ queryKey: ["invoices"] }),
+      ]);
 
       if (data?.success) {
         toast.success("Payment intent created. Please complete the payment.");

@@ -80,7 +80,6 @@ export default function InventoryManagement() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["inventory-items"] });
       toast({ title: "Item added successfully" });
       setIsDialogOpen(false);
       setNewItem({
@@ -91,6 +90,7 @@ export default function InventoryManagement() {
         reorder_level: 10,
         unit_price: "",
       });
+      return queryClient.invalidateQueries({ queryKey: ["inventory-items"] });
     },
     onError: (error: Error) => {
       toast({ title: "Error adding item", description: error.message, variant: "destructive" });
@@ -107,7 +107,7 @@ export default function InventoryManagement() {
         title="Inventory Management"
         description="Track and manage school inventory items"
       />
-      
+
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>

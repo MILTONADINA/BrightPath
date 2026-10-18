@@ -1,7 +1,7 @@
 /**
  * Principal Approvals Page
  * Workflow for reviewing and approving items pending principal action
- * 
+ *
  * Pending items include:
  * - Assessments awaiting verification (submitted by teachers)
  * - Staff leave requests
@@ -62,8 +62,8 @@ const Approvals = () => {
       if (!profile?.tenant_id) throw new Error("Not authenticated");
       return principalPortalService.approveAssessment(profile.tenant_id, assessmentId);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
       toast.success("Assessment verified successfully");
     },
     onError: (err: Error) => {
@@ -77,8 +77,8 @@ const Approvals = () => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
       return principalPortalService.approveLeaveRequest(profile.tenant_id, requestId, profile.id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
       toast.success("Leave request approved");
     },
     onError: (err: Error) => {
@@ -92,8 +92,8 @@ const Approvals = () => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
       return principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id, reason);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
       toast.success("Leave request denied");
     },
     onError: (err: Error) => {

@@ -42,16 +42,18 @@ export function useEnterGrade() {
 
             return result;
         },
-        onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({
+        onSuccess: async (_, variables) => {
+            await Promise.all([
+              queryClient.invalidateQueries({
                 queryKey: gradeKeys.studentGrades(variables.student_id, variables.term_id)
-            });
-            queryClient.invalidateQueries({
+            }),
+              queryClient.invalidateQueries({
                 queryKey: gradeKeys.classGrades(variables.class_id, variables.subject_id, variables.assessment_id)
-            });
-            queryClient.invalidateQueries({
+            }),
+              queryClient.invalidateQueries({
                 queryKey: gradeKeys.statistics(variables.class_id, variables.subject_id, variables.assessment_id)
-            });
+            }),
+            ]);
             toast.success("Grade entered successfully");
         },
         onError: (error: Error) => {
@@ -82,8 +84,8 @@ export function useBulkEnterGrades() {
 
             return result;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: gradeKeys.all });
             toast.success("Grades entered successfully");
         },
         onError: (error: Error) => {
@@ -115,8 +117,8 @@ export function useUpdateGrade() {
 
             return result;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: gradeKeys.all });
             toast.success("Grade updated successfully");
         },
         onError: (error: Error) => {
@@ -148,11 +150,13 @@ export function useUpsertGrade() {
 
             return result;
         },
-        onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
-            queryClient.invalidateQueries({
+        onSuccess: async (_, variables) => {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: gradeKeys.all }),
+              queryClient.invalidateQueries({
                 queryKey: gradeKeys.assessmentGrades(variables.assessment_id)
-            });
+            }),
+            ]);
             toast.success("Grade saved successfully");
         },
         onError: (error: Error) => {
@@ -186,8 +190,8 @@ export function useBulkUpsertGrades() {
 
             return result;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: gradeKeys.all });
             toast.success("Grades saved successfully");
         },
         onError: (error: Error) => {
@@ -219,8 +223,8 @@ export function useVerifyGrade() {
 
             return result;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: gradeKeys.all });
             toast.success("Grade verified");
         },
         onError: (error: Error) => {
@@ -252,8 +256,8 @@ export function useDeleteGrade() {
 
             return result;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: gradeKeys.all });
             toast.success("Grade deleted");
         },
         onError: (error: Error) => {

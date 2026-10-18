@@ -192,7 +192,7 @@ export default function CustomReportBuilder() {
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                        <Button size="sm" onClick={() => runReport(report)} disabled={reportsUnavailable}>
+                        <Button size="sm" onClick={() => { void runReport(report); /* runReport catches its own errors */ }} disabled={reportsUnavailable}>
                           <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Run
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => { setEditing(report); setDialogOpen(true); }} disabled={reportsUnavailable}>

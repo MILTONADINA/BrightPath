@@ -59,9 +59,9 @@ export default function DepartmentChairDashboard() {
     mutationFn: async ({ sectionId, instructorId }: { sectionId: string; instructorId: string }) => {
       await assignInstructorToSection(sectionId, instructorId);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dept-chair-courses"] });
-      queryClient.invalidateQueries({ queryKey: ["dept-chair-stats"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["dept-chair-courses"] });
+      await queryClient.invalidateQueries({ queryKey: ["dept-chair-stats"] });
       toast({
         title: "Instructor Assigned",
         description: "The instructor has been assigned to the course section.",
@@ -91,9 +91,9 @@ export default function DepartmentChairDashboard() {
         status: "open",
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dept-chair-courses"] });
-      queryClient.invalidateQueries({ queryKey: ["dept-chair-stats"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["dept-chair-courses"] });
+      await queryClient.invalidateQueries({ queryKey: ["dept-chair-stats"] });
       toast({
         title: "Section Created",
         description: "New course section has been created.",

@@ -187,7 +187,7 @@ export function StaffDirectoryTab({
                     key={member.id}
                     member={member}
                     onEdit={handleEdit}
-                    onDelete={handleDelete}
+                    onDelete={(a0) => { void handleDelete(a0); /* handleDelete catches its own errors */ }}
                   />
                 ))}
               </TableBody>

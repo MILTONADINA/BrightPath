@@ -1,6 +1,6 @@
 /**
  * Finance Hooks
- * 
+ *
  * React Query hooks for finance dashboard and related operations
  * Follows: Page Component → Custom Hook → API Function → Service Layer → Supabase
  */
@@ -44,13 +44,13 @@ export function useFinanceStats() {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const { locale, isLoading: configLoading } = useTenantConfig();
-  
+
   // INV-TIME-001: finance summary ranges filter invoice/payment DATE columns;
   // anchor the last-30-day window on the tenant calendar, never the device day.
   const { startDate, endDate } = configLoading
     ? { startDate: '', endDate: '' }
     : financeDateRange(locale.timezone);
-  
+
   return useQuery({
     queryKey: [FINANCE_STATS_KEY, tenantId, startDate, endDate],
     queryFn: () => fetchFinanceSummary(tenantId!, startDate, endDate),
@@ -65,7 +65,7 @@ export function useFinanceStats() {
 export function useRecentInvoices(limit = 10) {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
-  
+
   return useQuery<RecentInvoice[]>({
     queryKey: [RECENT_INVOICES_KEY, tenantId, limit],
     queryFn: () => fetchRecentInvoices(tenantId!, limit),
@@ -80,7 +80,7 @@ export function useRecentInvoices(limit = 10) {
 export function useRecentPayments(limit = 10) {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
-  
+
   return useQuery<RecentPayment[]>({
     queryKey: [RECENT_PAYMENTS_KEY, tenantId, limit],
     queryFn: () => fetchRecentPayments(tenantId!, limit),
@@ -123,9 +123,9 @@ export function useReconcilePayment() {
 
       return reconcilePaymentApi(paymentId, receiptNumber);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [RECENT_PAYMENTS_KEY] });
-      queryClient.invalidateQueries({ queryKey: ['payments'] }); 
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: [RECENT_PAYMENTS_KEY] });
+      await queryClient.invalidateQueries({ queryKey: ['payments'] });
       toast.success("Payment reconciled successfully");
     },
     onError: (error: Error) => {
@@ -135,7 +135,7 @@ export function useReconcilePayment() {
 }
 
 /**
- * Hook for payments general query 
+ * Hook for payments general query
  */
 export function usePayments(options?: { status?: string, method?: string; limit?: number }) {
   const { profile, roles, user } = useAuth();

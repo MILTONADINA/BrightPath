@@ -13,6 +13,7 @@ import { exportNetworkData } from "@/components/owner/ExcelExportButton";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
 import { ComparisonTab, AggregatedTab, ResourcesTab } from "./NetworkAnalyticsTabs";
+import { prodConsole } from "@/lib/production-logger";
 
 export default function NetworkAnalytics() {
   const {
@@ -33,14 +34,19 @@ export default function NetworkAnalytics() {
   } = useNetworkAnalyticsPage();
 
   const handleExport = async (type: "comparison" | "report") => {
-    // INV-TRUTH-001: never write a workbook from data that failed to load —
-    // the toast is gone long before the operator opens the file.
-    const failed = type === "comparison" ? comparisonError : reportError;
-    if (failed) {
-      toast.error("Cannot export: this data failed to load. Retry the load first.");
-      return;
+    try {
+      // INV-TRUTH-001: never write a workbook from data that failed to load —
+      // the toast is gone long before the operator opens the file.
+      const failed = type === "comparison" ? comparisonError : reportError;
+      if (failed) {
+        toast.error("Cannot export: this data failed to load. Retry the load first.");
+        return;
+      }
+      await exportNetworkData({ type, schoolComparison, aggregatedReport });
+    } catch (error: unknown) {
+      prodConsole.error("[NetworkAnalytics] Export failed:", error);
+      toast.error("Failed to export network data. Please try again.");
     }
-    await exportNetworkData({ type, schoolComparison, aggregatedReport });
   };
 
   return (
@@ -93,7 +99,7 @@ export default function NetworkAnalytics() {
         <ComparisonTab
           isLoading={isLoading}
           schoolComparison={schoolComparison}
-          onExport={() => handleExport("comparison")}
+          onExport={() => { void handleExport("comparison"); }}
           error={comparisonError}
           onRetry={() => void refetchComparison()}
         />
@@ -102,7 +108,7 @@ export default function NetworkAnalytics() {
           isLoading={isLoading}
           aggregatedReport={aggregatedReport}
           dateRange={dateRange}
-          onExport={() => handleExport("report")}
+          onExport={() => { void handleExport("report"); }}
           error={reportError}
           onRetry={() => void refetchReport()}
         />

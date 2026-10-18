@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
+import { toast } from "sonner";
 
 const getMenuItems = (): Array<{
   title: string;
@@ -99,13 +101,18 @@ export function FloatingMenu() {
   });
 
   const handleItemClick = async (item: typeof menuItems[0]) => {
-    if (item.isLogout) {
-      await signOut();
-      navigate("/auth");
-    } else {
-      navigate(item.url);
+    try {
+      if (item.isLogout) {
+        await signOut();
+        void navigate("/auth"); // void: router navigation does not reject unhandled
+      } else {
+        void navigate(item.url); // void: router navigation does not reject unhandled
+      }
+      setOpen(false);
+    } catch (error: unknown) {
+      prodConsole.error("[FloatingMenu] Navigation action failed:", error);
+      toast.error("Something went wrong. Please try again.");
     }
-    setOpen(false);
   };
 
   return (
@@ -147,7 +154,7 @@ export function FloatingMenu() {
                     key={item.title}
                     variant={isActive ? "secondary" : "ghost"}
                     sx={{ width: '100%', justifyContent: 'flex-start', gap: { lg: 1.5 }, height: { lg: 48 }, minHeight: { lg: '48px' }, fontSize: { lg: '0.875rem' } }}
-                    onClick={() => handleItemClick(item)}
+                    onClick={() => { void handleItemClick(item); }}
                   >
                     <Icon sx={{ height: { lg: 20 }, width: { lg: 20 }, flexShrink: 0 }} />
                     <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</Box>

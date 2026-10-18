@@ -58,8 +58,8 @@ export function WhatsAppIntegrationCard() {
       };
       return upsertWhatsappSettings(payload);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["whatsapp-settings"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["whatsapp-settings"] });
       toast.success("WhatsApp settings saved successfully");
     },
     onError: (error: Error) => {
@@ -67,8 +67,8 @@ export function WhatsAppIntegrationCard() {
     },
   });
 
-  const handleToggle = async (enabled: boolean) => {
-    await saveMutation.mutateAsync({ ...formData, is_active: enabled });
+  const handleToggle = (enabled: boolean) => {
+    saveMutation.mutate({ ...formData, is_active: enabled });
   };
 
   const handleSave = () => {
@@ -130,7 +130,7 @@ export function WhatsAppIntegrationCard() {
             )}
             <Switch
               checked={settings?.is_active ?? false}
-              onCheckedChange={handleToggle}
+              onCheckedChange={(e) => handleToggle(e)}
               disabled={!isConfigured || saveMutation.isPending}
             />
           </Box>

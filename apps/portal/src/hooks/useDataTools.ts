@@ -38,15 +38,15 @@ export function useStaffImport() {
     mutationFn: async (data: Record<string, unknown>[]) => {
       if (!profile?.id || !profile?.tenant_id || !profile?.school_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "staff_imports");
-      
+
       const context = {
         userId: profile.id,
         tenantId: profile.tenant_id,
         schoolId: profile.school_id
       };
-      
+
       const result = await bulkImportStaff(data, context);
-      
+
       try {
         await dataOps.logImportExecution({
            action: 'log_history',
@@ -63,7 +63,7 @@ export function useStaffImport() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "staff.bulk_imported", entityType: "staff_import", details: { total: data.length, success: result.success, failed: result.failed } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["import-history"] }); queryClient.invalidateQueries({ queryKey: ["staff"] }); },
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["import-history"] }), queryClient.invalidateQueries({ queryKey: ["staff"] })]),
   });
 }
 
@@ -77,7 +77,7 @@ export function useStudentsImport() {
       if (!profile?.id || !profile?.tenant_id || !profile?.school_id) throw new Error("Not authenticated");
       if (isTenantConfigLoading) throw new Error("Tenant calendar configuration is still loading");
       await requirePermission(profile.id, "create", "student_imports");
-      
+
       const context = {
         userId: profile.id,
         tenantId: profile.tenant_id,
@@ -86,25 +86,25 @@ export function useStudentsImport() {
         // in this batch receives the same tenant day (INV-TIME-001/003).
         tenantDay: tenantToday(locale.timezone),
       };
-      
+
       const result = await bulkImportStudents(data, context);
-      
+
       try {
          await dataOps.logImportExecution({
-            action: 'log_history', 
-            import_type: 'students', 
-            file_name: 'Manual Import', 
-            records_total: data.length, 
-            records_success: result.success, 
-            records_failed: result.failed 
+            action: 'log_history',
+            import_type: 'students',
+            file_name: 'Manual Import',
+            records_total: data.length,
+            records_success: result.success,
+            records_failed: result.failed
          });
       } catch (err) {
         prodConsole.warn("Failed to log import history:", err);
       }
-      
+
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "students.bulk_imported", entityType: "student_import", details: { total: data.length, success: result.success, failed: result.failed } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["import-history"] }); queryClient.invalidateQueries({ queryKey: ["students"] }); },
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["import-history"] }), queryClient.invalidateQueries({ queryKey: ["students"] })]),
   });
 }

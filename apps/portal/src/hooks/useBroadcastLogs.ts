@@ -28,7 +28,7 @@ export function useBroadcastLogs() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "broadcast.created", entityType: "broadcast_log", entityId: result?.id, details: { type: broadcastData.broadcastType, recipientCount: broadcastData.recipientCount } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["broadcast-logs"] }); },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["broadcast-logs"] }),
   });
 
   // INV-TRUTH-001: the zero-log fallback is safe only when consumers can

@@ -79,7 +79,7 @@ export default function InboxMessages() {
             <CardHeader><CardTitle>Inbox</CardTitle><CardDescription>{typedInbox.length} messages</CardDescription></CardHeader>
             <CardContent>
               {inboxError ? (
-                <ErrorState title="Couldn't load your inbox" message="We couldn't load your messages. Please try again." retry={() => refetchInbox()} />
+                <ErrorState title="Couldn't load your inbox" message="We couldn't load your messages. Please try again." retry={() => void refetchInbox()} />
               ) : typedInbox.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>From</TableHead><TableHead>Subject</TableHead><TableHead>Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow></TableHeader>
@@ -106,7 +106,7 @@ export default function InboxMessages() {
                   title="No messages"
                   description="Your inbox is empty. Start a conversation with a teacher, parent or colleague."
                   actionLabel="Compose message"
-                  onAction={() => navigate("/communication")}
+                  onAction={() => void navigate("/communication")}
                 />
               )}
             </CardContent>
@@ -118,7 +118,7 @@ export default function InboxMessages() {
             <CardHeader><CardTitle>Sent Messages</CardTitle><CardDescription>{typedSent.length} messages</CardDescription></CardHeader>
             <CardContent>
               {sentError ? (
-                <ErrorState title="Couldn't load sent messages" message="We couldn't load your sent messages. Please try again." retry={() => refetchSent()} />
+                <ErrorState title="Couldn't load sent messages" message="We couldn't load your sent messages. Please try again." retry={() => void refetchSent()} />
               ) : typedSent.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>To</TableHead><TableHead>Subject</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>

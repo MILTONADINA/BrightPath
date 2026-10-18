@@ -61,7 +61,7 @@ export function useUpdateWelfareStatus() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: `welfare.${status}`, entityType: "welfare_record", entityId: recordId });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["welfare-records"] }); queryClient.invalidateQueries({ queryKey: ["matron-stats"] }); toast.success("Status updated"); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["welfare-records"] }); await queryClient.invalidateQueries({ queryKey: ["matron-stats"] }); toast.success("Status updated"); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }
@@ -77,7 +77,7 @@ export function useCreateWelfareRecord() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "welfare.created", entityType: "welfare_record", entityId: result?.id });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["welfare-records"] }); queryClient.invalidateQueries({ queryKey: ["matron-stats"] }); toast.success("Welfare record created"); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["welfare-records"] }); await queryClient.invalidateQueries({ queryKey: ["matron-stats"] }); toast.success("Welfare record created"); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }

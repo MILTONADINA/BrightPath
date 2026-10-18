@@ -42,8 +42,8 @@ export function useSavePlatformSettingsArrayItem<T extends { id: string }>() {
       });
     },
     onSuccess: (_, { key }) => {
-      queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
       toast.success("Saved");
+      return queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to save: ${error.message}`);
@@ -74,8 +74,8 @@ export function useDeletePlatformSettingsArrayItem<T extends { id: string }>() {
       });
     },
     onSuccess: (_, { key }) => {
-      queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
       toast.success("Deleted");
+      return queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to delete: ${error.message}`);
@@ -108,8 +108,6 @@ export function useTestPlatformWebhook() {
       return result;
     },
     onSuccess: (result) => {
-      // last_status / last_triggered_at were persisted server-side — refresh.
-      queryClient.invalidateQueries({ queryKey: ["platform-settings", "webhooks"] });
       if (result.ok) {
         toast.success("Test successful", {
           description: `Webhook responded with ${result.status} in ${result.latencyMs}ms`,
@@ -119,6 +117,7 @@ export function useTestPlatformWebhook() {
           description: result.error ?? `Webhook responded with ${result.status ?? "no status"}`,
         });
       }
+      return queryClient.invalidateQueries({ queryKey: ["platform-settings", "webhooks"] });
     },
     onError: (error: Error) => {
       toast.error("Test failed", { description: error.message });
@@ -148,7 +147,7 @@ export function useSavePlatformSettingsValue() {
       });
     },
     onSuccess: (_, { key }) => {
-      queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
+      return queryClient.invalidateQueries({ queryKey: ["platform-settings", key] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to save: ${error.message}`);

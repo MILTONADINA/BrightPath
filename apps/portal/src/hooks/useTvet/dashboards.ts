@@ -162,9 +162,9 @@ export function useTVETAssignInstructor() {
       if (!profile?.tenant_id) throw new Error('Not authenticated');
       await assignInstructorToUnit(profile.tenant_id, unitId, instructorId);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tvet-competency-units'] });
-      queryClient.invalidateQueries({ queryKey: ['instructor-workload'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['tvet-competency-units'] });
+      await queryClient.invalidateQueries({ queryKey: ['instructor-workload'] });
       toast({
         title: 'Instructor Assigned',
         description: 'The instructor has been assigned to the unit.',
@@ -242,9 +242,9 @@ export function useUpdateEquipmentStatus() {
         details: { status }
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['workshop-equipment'] });
-      queryClient.invalidateQueries({ queryKey: ['workshop-stats'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['workshop-equipment'] });
+      await queryClient.invalidateQueries({ queryKey: ['workshop-stats'] });
       toast({ title: 'Status Updated', description: 'Equipment status has been updated.' });
     },
     onError: (error: Error) => {
@@ -272,10 +272,10 @@ export function useLogEquipmentMaintenance() {
         details: { notes }
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['workshop-equipment'] });
-      queryClient.invalidateQueries({ queryKey: ['maintenance-due'] });
-      queryClient.invalidateQueries({ queryKey: ['workshop-stats'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['workshop-equipment'] });
+      await queryClient.invalidateQueries({ queryKey: ['maintenance-due'] });
+      await queryClient.invalidateQueries({ queryKey: ['workshop-stats'] });
       toast({ title: 'Maintenance Logged', description: 'Equipment maintenance has been recorded.' });
     },
     onError: (error: Error) => {

@@ -40,7 +40,7 @@ export function useSendMessage() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "message.sent", entityType: "message", entityId: result?.id, details: { recipientCount: input.recipient_ids?.length || 0 } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.sent(user?.id || '') }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: communicationKeys.sent(user?.id || '') }); },
   });
 }
 
@@ -53,7 +53,7 @@ export function useMarkMessageRead() {
       await requirePermission(profile.id, "update", "messages", messageId);
       return markMessageRead(messageId);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.inbox(user?.id || '') }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: communicationKeys.inbox(user?.id || '') }); },
   });
 }
 
@@ -68,7 +68,7 @@ export function useDeleteMessage() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "message.deleted", entityType: "message", entityId: messageId, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.inbox(user?.id || '') }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: communicationKeys.inbox(user?.id || '') }); },
   });
 }
 
@@ -83,7 +83,7 @@ export function useCreateAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.created", entityType: "announcement", entityId: result?.id, details: { title: input.title } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
   });
 }
 
@@ -98,7 +98,7 @@ export function useUpdateAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.updated", entityType: "announcement", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
   });
 }
 
@@ -113,7 +113,7 @@ export function useDeleteAnnouncement() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "announcement.deleted", entityType: "announcement", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: communicationKeys.all }); },
   });
 }
 
@@ -126,7 +126,7 @@ export function useMarkNotificationRead() {
       await requirePermission(profile.id, "update", "notifications", notificationId);
       return markNotificationRead(notificationId);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.notifications(user?.id || '') }); queryClient.invalidateQueries({ queryKey: communicationKeys.unreadCount(user?.id || '') }); },
+    onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: communicationKeys.notifications(user?.id || '') }), queryClient.invalidateQueries({ queryKey: communicationKeys.unreadCount(user?.id || '') })]); },
   });
 }
 
@@ -141,6 +141,6 @@ export function useMarkAllNotificationsRead() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "notifications.marked_all_read", entityType: "notification", details: { all: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: communicationKeys.notifications(user?.id || '') }); queryClient.invalidateQueries({ queryKey: communicationKeys.unreadCount(user?.id || '') }); },
+    onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: communicationKeys.notifications(user?.id || '') }), queryClient.invalidateQueries({ queryKey: communicationKeys.unreadCount(user?.id || '') })]); },
   });
 }

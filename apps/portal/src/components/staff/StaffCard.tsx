@@ -212,7 +212,7 @@ export const StaffCard = React.memo(function StaffCard({
             size="sm"
             variant="outline"
             sx={{ flex: 1, minHeight: '44px', touchAction: 'manipulation' }}
-            onClick={() => navigate(`/staff/${member.id}`)}
+            onClick={() => { void navigate(`/staff/${member.id}`); /* navigate result is handled by the router */ }}
             disabled={member.isPending}
           >
             <VisibilityIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />
@@ -224,7 +224,7 @@ export const StaffCard = React.memo(function StaffCard({
             size="sm"
             variant="outline"
             sx={{ flex: 1, minHeight: '44px', touchAction: 'manipulation' }}
-            onClick={() => navigate(`/staff/${member.id}/edit`)}
+            onClick={() => { void navigate(`/staff/${member.id}/edit`); /* navigate result is handled by the router */ }}
             disabled={member.isPending}
           >
             <EditIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />

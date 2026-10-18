@@ -37,7 +37,7 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
 
   const handleSetupLater = () => {
     // Navigate to the academic structure setup page
-    navigate("/admin/academic-structure");
+    void navigate("/admin/academic-structure"); // void: router navigation does not reject unhandled
     onNext();
   };
 

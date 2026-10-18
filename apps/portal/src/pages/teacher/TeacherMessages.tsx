@@ -19,7 +19,7 @@ export default function TeacherMessages() {
 
   // INV-TRUTH-001: a failed sent-message read is not an empty history; keep
   // the composer/history view hidden until the real mailbox can be retried.
-  if (logic.messagesError) return <ErrorState error={logic.messagesError} retry={() => logic.refetchMessages()} />;
+  if (logic.messagesError) return <ErrorState error={logic.messagesError} retry={() => { void logic.refetchMessages(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

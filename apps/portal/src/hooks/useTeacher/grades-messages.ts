@@ -86,9 +86,11 @@ export function useSaveGrades() {
       });
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['grade-roster'] });
-      queryClient.invalidateQueries({ queryKey: ['grade-status'] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['grade-roster'] }),
+        queryClient.invalidateQueries({ queryKey: ['grade-status'] }),
+      ]);
       toast.success("Grades saved");
     },
     onError: (error: Error) => toast.error(error.message),

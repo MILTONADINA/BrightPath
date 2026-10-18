@@ -57,7 +57,7 @@ export function BulkInvoiceGenerationDialog({
   const generateBulkInvoices = useMutation({
     mutationFn: async () => {
       const results = [];
-      
+
       for (const instanceId of selectedInstances) {
         try {
           const data = await generatePlanInvoice({
@@ -78,16 +78,15 @@ export function BulkInvoiceGenerationDialog({
     onSuccess: (results) => {
       const successCount = results.filter(r => r.success).length;
       const failCount = results.filter(r => !r.success).length;
-      
+
       if (failCount === 0) {
         toast.success(`Successfully generated ${successCount} invoices`);
       } else {
         toast.warning(`Generated ${successCount} invoices, ${failCount} failed`);
       }
-      
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
       onOpenChange(false);
       setSelectedInstances([]);
+      return queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to generate invoices: ${error.message}`);
@@ -184,8 +183,8 @@ export function BulkInvoiceGenerationDialog({
               sx={{ flex: 1 }}
             >
               {generateBulkInvoices.isPending && <CircularProgress size={16} sx={{ mr: 1 }} />}
-              {generateBulkInvoices.isPending 
-                ? `Generating ${selectedInstances.length} Invoices...` 
+              {generateBulkInvoices.isPending
+                ? `Generating ${selectedInstances.length} Invoices...`
                 : `Generate ${selectedInstances.length} Invoices`}
             </Button>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

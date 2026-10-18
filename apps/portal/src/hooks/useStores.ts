@@ -12,8 +12,8 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 
 // Re-export types from API
-export type { 
-  StoreItem, 
+export type {
+  StoreItem,
   StoreTransaction,
   StoreRequisition,
   StoresStats,
@@ -135,10 +135,12 @@ export function useAdjustStock() {
 
       return result;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["store-items"] });
-      queryClient.invalidateQueries({ queryKey: ["store-transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["stores-stats"] });
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["store-items"] }),
+        queryClient.invalidateQueries({ queryKey: ["store-transactions"] }),
+        queryClient.invalidateQueries({ queryKey: ["stores-stats"] }),
+      ]);
       toast.success(variables.action === 'in' ? "Stock added successfully" : "Stock issued successfully");
     },
     onError: (error: Error) => {
@@ -188,9 +190,11 @@ export function useProcessRequisition() {
 
       return result;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["store-requisitions"] });
-      queryClient.invalidateQueries({ queryKey: ["stores-stats"] });
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["store-requisitions"] }),
+        queryClient.invalidateQueries({ queryKey: ["stores-stats"] }),
+      ]);
       toast.success(`Requisition ${variables.status}`);
     },
     onError: (error: Error) => {

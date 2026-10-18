@@ -80,8 +80,8 @@ export default function CreateEventDialog() {
         reminder_enabled: false,
         reminder_hours_before: null,
       });
-      queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
-      queryClient.invalidateQueries({ queryKey: ["events-list"] });
+      await queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
+      await queryClient.invalidateQueries({ queryKey: ["events-list"] });
       toast({ title: "Event created successfully" });
       setOpen(false);
       form.reset();
@@ -108,7 +108,7 @@ export default function CreateEventDialog() {
         </DialogHeader>
         <Form {...form}>
           <Box component="form"
-            onSubmit={form.handleSubmit(handleSubmit)}
+            onSubmit={(e) => { void form.handleSubmit(handleSubmit)(e); }}
             sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
           >
             <FormField

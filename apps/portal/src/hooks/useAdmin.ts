@@ -1,6 +1,6 @@
 /**
  * Admin Dashboard Hooks
- * 
+ *
  * React Query hooks for admin-facing pages
  */
 
@@ -50,10 +50,10 @@ export function useSchoolProfile(schoolId: string | undefined) {
 export function useUpdateSchoolProfile() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ schoolId, data }: { schoolId: string; data: Partial<SchoolProfileData> }) => 
+    mutationFn: ({ schoolId, data }: { schoolId: string; data: Partial<SchoolProfileData> }) =>
       updateSchoolProfile(schoolId, data),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['school-profile', variables.schoolId] });
+    onSuccess: async (_data, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ['school-profile', variables.schoolId] });
       // Also invalidate tenant-level school settings if needed
     },
   });
@@ -73,8 +73,8 @@ export function useUpdateCommunicationSettings() {
   return useMutation({
     mutationFn: ({ tenantId, settings }: { tenantId: string; settings: CommunicationSettings }) =>
       saveCommunicationSettings(tenantId, settings),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['communication-settings', variables.tenantId] });
+    onSuccess: async (_data, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ['communication-settings', variables.tenantId] });
     },
   });
 }
@@ -93,8 +93,8 @@ export function useUpdateTenantConfig() {
   return useMutation({
     mutationFn: ({ tenantId, config }: { tenantId: string; config: Record<string, unknown> }) =>
       saveTenantConfig(tenantId, config),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['tenant-config', variables.tenantId] });
+    onSuccess: async (_data, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ['tenant-config', variables.tenantId] });
     },
   });
 }

@@ -40,7 +40,7 @@ export function useOfflinePacks(classId?: string) {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "offline_pack.created", entityType: "offline_pack", entityId: result?.id, details: { name: packData.name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["offline-packs"] }); toast({ title: "Offline pack created", description: "Content is now available for offline download." }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["offline-packs"] }); toast({ title: "Offline pack created", description: "Content is now available for offline download." }); },
     onError: (error: unknown) => { toast({ title: "Failed to create offline pack", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" }); },
   });
 
@@ -52,7 +52,7 @@ export function useOfflinePacks(classId?: string) {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "offline_pack.downloaded", entityType: "offline_pack", entityId: packId, details: { deviceInfo } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["offline-packs"] }); toast({ title: "Download started", description: "Offline pack is being downloaded to your device." }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["offline-packs"] }); toast({ title: "Download started", description: "Offline pack is being downloaded to your device." }); },
     onError: (error: unknown) => { toast({ title: "Download failed", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" }); },
   });
 
@@ -112,8 +112,8 @@ export function useCreatePackForPage(
     // derives tenant from the JWT server-side. Passing tenant_id as a leading
     // arg shifted `data` off the end, dropping name/description/courseId.
     mutationFn: (data: PackFormData) => createPackForPage(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["offline-packs"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["offline-packs"] });
       toast({ title: "Offline pack created successfully" });
       closeDialog();
       resetForm();

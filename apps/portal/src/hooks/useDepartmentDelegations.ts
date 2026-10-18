@@ -84,9 +84,9 @@ export function useRevokeDelegation() {
   return useMutation({
     mutationFn: async (delegationId: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "revoke", "delegation", delegationId);
-      
+
       const result = await revokeDelegationById(delegationId);
 
       await logAuditEvent({
@@ -99,8 +99,8 @@ export function useRevokeDelegation() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
       toast({
         title: "Delegation revoked",
         description: "Permission has been removed successfully.",

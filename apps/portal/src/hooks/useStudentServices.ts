@@ -33,6 +33,6 @@ export const useCreateCounselingSession = () => {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "counseling_session.created", entityType: "counseling_session", entityId: result?.id, details: { studentId: session.student_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['counseling-sessions'] }); toast.success('Session recorded'); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['counseling-sessions'] }); toast.success('Session recorded'); },
   });
 };

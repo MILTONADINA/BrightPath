@@ -133,7 +133,7 @@ export function QuotaGate({
             <Button
               onClick={() => {
                 try {
-                  navigate("/settings/billing");
+                  void navigate("/settings/billing"); // void: router navigation does not reject unhandled
                 } catch (error) {
                   import("@/lib/production-logger")
                     .then(({ prodConsole }) => {
@@ -151,7 +151,7 @@ export function QuotaGate({
               variant="outline"
               onClick={() => {
                 try {
-                  navigate("/help");
+                  void navigate("/help"); // void: router navigation does not reject unhandled
                 } catch (error) {
                   import("@/lib/production-logger")
                     .then(({ prodConsole }) => {

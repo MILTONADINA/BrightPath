@@ -77,9 +77,11 @@ export default function SubscriptionPlans() {
     },
     onSuccess: (_d, form) => {
       toast({ title: "Success", description: form.id ? "Plan updated" : "Plan created" });
-      queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
-      queryClient.invalidateQueries({ queryKey: ["plan-features"] });
       setDialogOpen(false);
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["plan-catalog"] }),
+        queryClient.invalidateQueries({ queryKey: ["plan-features"] }),
+      ]);
     },
     onError: (error: Error) => {
       toast({ title: "Error", description: `Failed to save plan: ${error.message}`, variant: "destructive" });
@@ -100,7 +102,7 @@ export default function SubscriptionPlans() {
     mutationFn: (planId: string) => deletePlanCatalogItem(planId),
     onSuccess: () => {
       toast({ title: "Success", description: "Plan deleted successfully" });
-      queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
+      return queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
     },
     onError: (error: Error) => {
       toast({

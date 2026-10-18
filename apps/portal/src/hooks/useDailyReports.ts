@@ -99,10 +99,10 @@ export function useSaveDailyReport(studentId: string, reportDay: string) {
 
       return result;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Report saved!");
-      queryClient.invalidateQueries({ queryKey: ["daily-reports"] });
-      queryClient.invalidateQueries({ queryKey: ["child-report"] });
+      await queryClient.invalidateQueries({ queryKey: ["daily-reports"] });
+      await queryClient.invalidateQueries({ queryKey: ["child-report"] });
     },
     onError: () => {
       toast.error("Failed to save report");
@@ -128,10 +128,10 @@ export function useSendReportToParent(studentId: string, reportDay: string) {
       });
       return sendDailyReportToParent(studentId, reportDay);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Report sent to parent!");
-      queryClient.invalidateQueries({ queryKey: ["daily-reports"] });
-      queryClient.invalidateQueries({ queryKey: ["child-report"] });
+      await queryClient.invalidateQueries({ queryKey: ["daily-reports"] });
+      await queryClient.invalidateQueries({ queryKey: ["child-report"] });
     },
     onError: () => {
       toast.error("Failed to send report");

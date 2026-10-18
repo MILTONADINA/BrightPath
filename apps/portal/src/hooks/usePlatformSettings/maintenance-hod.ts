@@ -74,9 +74,10 @@ export function useBulkAssignHODs() {
       if (failCount > 0) {
         toast.error(`${failCount} assignment(s) failed`);
       }
-
-      queryClient.invalidateQueries({ queryKey: ["orphaned-hods"] });
-      queryClient.invalidateQueries({ queryKey: ["departments"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["orphaned-hods"] }),
+        queryClient.invalidateQueries({ queryKey: ["departments"] }),
+      ]);
     },
     onError: (error: Error) => {
       toast.error(`Bulk assignment failed: ${error.message}`);

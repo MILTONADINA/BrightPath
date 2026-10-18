@@ -43,8 +43,8 @@ export function AssessmentsTable({
       await deleteAssessment(id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments"] });
       toast({ title: "Assessment deleted successfully" });
+      return queryClient.invalidateQueries({ queryKey: ["assessments"] });
     },
     onError: () => {
       toast({
@@ -124,7 +124,7 @@ export function AssessmentsTable({
                   variant="ghost"
                   size="sm"
                   aria-label={`View ${assessment.name}`}
-                  onClick={() => navigate(`/grades/assessment/${assessment.id}`)}
+                  onClick={() => { void navigate(`/grades/assessment/${assessment.id}`); /* navigate result is handled by the router */ }}
                 >
                   <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                 </Button>
@@ -132,7 +132,7 @@ export function AssessmentsTable({
                   variant="ghost"
                   size="sm"
                   aria-label={`Edit ${assessment.name}`}
-                  onClick={() => navigate(`/grades/assessment/${assessment.id}`)}
+                  onClick={() => { void navigate(`/grades/assessment/${assessment.id}`); /* navigate result is handled by the router */ }}
                 >
                   <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                 </Button>

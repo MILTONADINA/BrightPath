@@ -77,23 +77,22 @@ function AcademicYearsManager() {
   };
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.start_date && formData.end_date) {
-      const startDate = dbDateLabel(formData.start_date);
-      const endDate = dbDateLabel(formData.end_date);
-      if (!startDate || !endDate || endDate <= startDate) {
-        toast.error("End date must be after start date");
-        return;
+    try {
+      if (formData.start_date && formData.end_date) {
+        const startDate = dbDateLabel(formData.start_date);
+        const endDate = dbDateLabel(formData.end_date);
+        if (!startDate || !endDate || endDate <= startDate) {
+          toast.error("End date must be after start date");
+          return;
+        }
       }
-    }
-    if (editingYear) {
-      await updateMutation.mutateAsync({
-        id: editingYear.id,
-        data: formData,
-      });
-    } else {
-      await createMutation.mutateAsync(formData);
-    }
-    setIsDialogOpen(false);
+      if (editingYear) {
+        await updateMutation.mutateAsync({ id: editingYear.id, data: formData });
+      } else {
+        await createMutation.mutateAsync(formData);
+      }
+      setIsDialogOpen(false);
+    } catch { /* useCreateAcademicYear / useUpdateAcademicYear onError already toasts the failure; keep the dialog open */ }
   };
   const handleDelete = async (id: string) => {
     setDeleteConfirmation({ open: true, id });
@@ -178,7 +177,7 @@ function AcademicYearsManager() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDelete(year.id)}
+                          onClick={() => { void handleDelete(year.id); /* handleDelete catches its own errors */ }}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
                           aria-label={`Delete ${year.name}`}
                         >
@@ -207,7 +206,7 @@ function AcademicYearsManager() {
                 : "Create a new academic year for your school"}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="name">Name</Label>

@@ -60,9 +60,9 @@ export function ReceiptVerificationDialog({
         verifiedBy: profile?.id || undefined,
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["payment-receipts"] });
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["payment-receipts"] });
+      await queryClient.invalidateQueries({ queryKey: ["payments"] });
       toast.success("Receipt verification updated");
       onOpenChange(false);
     },

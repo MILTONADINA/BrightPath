@@ -87,8 +87,8 @@ export function useSaveExamSlot(termId?: string, isEditing = false) {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
       toast.success(isEditing ? "Exam updated successfully" : "Exam added successfully");
     },
     onError: (error: Error) => {
@@ -122,8 +122,8 @@ export function useDeleteExamSlot() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
       toast.success("Exam deleted successfully");
     },
     onError: (error: Error) => {

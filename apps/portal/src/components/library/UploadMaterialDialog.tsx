@@ -62,40 +62,40 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!file) {
-      toast.error("Please select a file to upload");
-      return;
+    try {
+      if (!file) {
+        toast.error("Please select a file to upload");
+        return;
+      }
+      if (!formData.class_id) {
+        toast.error("Please select a class");
+        return;
+      }
+      await uploadMutation.mutateAsync({
+        file,
+        metadata: {
+          title: formData.title,
+          description: formData.description || null,
+          category: formData.category,
+          course_id: formData.course_id || null,
+          class_id: formData.class_id,
+          is_published: formData.is_published,
+        },
+      });
+      // Reset form
+      setFormData({
+        title: "",
+        description: "",
+        category: "document",
+        course_id: "",
+        class_id: "",
+        is_published: false,
+      });
+      setFile(null);
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(`Upload failed: ${error instanceof Error ? error.message : String(error)}`);
     }
-
-    if (!formData.class_id) {
-      toast.error("Please select a class");
-      return;
-    }
-
-    await uploadMutation.mutateAsync({
-      file,
-      metadata: {
-        title: formData.title,
-        description: formData.description || null,
-        category: formData.category,
-        course_id: formData.course_id || null,
-        class_id: formData.class_id,
-        is_published: formData.is_published,
-      },
-    });
-
-    // Reset form
-    setFormData({
-      title: "",
-      description: "",
-      category: "document",
-      course_id: "",
-      class_id: "",
-      is_published: false,
-    });
-    setFile(null);
-    onOpenChange(false);
   };
 
   const getFileIcon = (fileName: string) => {
@@ -127,7 +127,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
           </DialogDescription>
         </DialogHeader>
 
-        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="file">File *</Label>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>

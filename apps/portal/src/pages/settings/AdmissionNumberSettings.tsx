@@ -53,8 +53,8 @@ export default function AdmissionNumberSettings() {
         format_pattern: formatPattern,
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admission-format"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["admission-format"] });
       toast({ title: "Format saved successfully" });
     },
     onError: (error: Error) => {

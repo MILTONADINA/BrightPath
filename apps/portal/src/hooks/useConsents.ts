@@ -50,8 +50,8 @@ export function useConsents() {
         await consentService.revokeConsent(user.id, channel);
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["consents"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["consents"] });
       toast.success("Preferences updated");
     },
     onError: (err) => {

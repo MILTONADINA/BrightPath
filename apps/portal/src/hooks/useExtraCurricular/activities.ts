@@ -83,9 +83,11 @@ export function useCreateActivity() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Activity created successfully" });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to create activity", variant: "destructive" }); },
   });
@@ -109,9 +111,11 @@ export function useUpdateActivity() {
       return response.data?.data ?? response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Activity updated successfully" });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to update activity", variant: "destructive" }); },
   });
@@ -149,10 +153,12 @@ export function useEnrollInActivity() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activity-participation"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Student enrolled successfully" });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activity-participation"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to enroll student", variant: "destructive" }); },
   });
@@ -176,10 +182,12 @@ export function useUnenrollFromActivity() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activity-participation"] });
-      queryClient.invalidateQueries({ queryKey: ["activities"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Student unenrolled" });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activity-participation"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to unenroll student", variant: "destructive" }); },
   });

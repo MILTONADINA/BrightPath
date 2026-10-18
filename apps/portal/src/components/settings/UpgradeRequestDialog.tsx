@@ -78,12 +78,12 @@ export function UpgradeRequestDialog({
         reason,
       });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast({
         title: 'Request submitted',
         description: 'Your upgrade request has been sent to the vendor for review',
       });
-      queryClient.invalidateQueries({ queryKey: ['upgrade-requests'] });
+      await queryClient.invalidateQueries({ queryKey: ['upgrade-requests'] });
       onOpenChange(false);
       setSelectedTemplate('');
       setReason('');

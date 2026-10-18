@@ -72,7 +72,7 @@ export function TradeList() {
       const payload: CreateTradePayload = { name: data.name.trim(), code: data.code.trim().toUpperCase(), trade_category: data.trade_category.trim() || undefined };
       return createTrade(payload);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tvet-trades", tenantId] }); toast.success("Trade created successfully"); closeDialog(); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["tvet-trades", tenantId] }); toast.success("Trade created successfully"); closeDialog(); },
     onError: (error: Error) => { prodConsole.error("Error creating trade:", error); toast.error(error.message.includes("duplicate") || error.message.includes("already exists") ? "A trade with this code already exists" : "Failed to create trade. Please try again."); },
   });
 
@@ -82,13 +82,13 @@ export function TradeList() {
       const payload: UpdateTradePayload = { name: data.name.trim(), code: data.code.trim().toUpperCase(), trade_category: data.trade_category.trim() || undefined };
       return updateTrade(id, payload);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tvet-trades", tenantId] }); toast.success("Trade updated successfully"); closeDialog(); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["tvet-trades", tenantId] }); toast.success("Trade updated successfully"); closeDialog(); },
     onError: (error: Error) => { prodConsole.error("Error updating trade:", error); toast.error(error.message.includes("duplicate") || error.message.includes("already exists") ? "A trade with this code already exists" : "Failed to update trade. Please try again."); },
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => { if (!tenantId) throw new Error("No tenant context"); return deleteTrade(id); },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tvet-trades", tenantId] }); toast.success("Trade deleted successfully"); setDeleteDialogOpen(false); setPendingDeleteId(null); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["tvet-trades", tenantId] }); toast.success("Trade deleted successfully"); setDeleteDialogOpen(false); setPendingDeleteId(null); },
     onError: (error: Error) => { prodConsole.error("Error deleting trade:", error); toast.error(error.message.includes("placements") ? "Cannot delete trade with active placements. Remove them first." : "Failed to delete trade. Please try again."); },
   });
 

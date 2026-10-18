@@ -52,9 +52,9 @@ export function useSuspendTenant() {
   return useMutation({
     mutationFn: async (tenantId: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "suspend", "tenant", tenantId);
-      
+
       const result = await suspendTenant(tenantId);
 
       await logAuditEvent({
@@ -67,8 +67,8 @@ export function useSuspendTenant() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
       toast({
         title: "Tenant suspended",
         description: "The tenant has been suspended successfully",
@@ -95,9 +95,9 @@ export function useActivateTenant() {
   return useMutation({
     mutationFn: async (tenantId: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "activate", "tenant", tenantId);
-      
+
       const result = await activateTenant(tenantId);
 
       await logAuditEvent({
@@ -110,8 +110,8 @@ export function useActivateTenant() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
       toast({
         title: "Tenant activated",
         description: "The tenant has been activated successfully",
@@ -137,11 +137,11 @@ export function useTenantPrincipal() {
        if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
        // Check if user is allowed to impersonate or get principal
        // await requirePermission(profile.id, "impersonate", "tenant", tenantId);
-       // Leaving requirePermission commented out if not strictly defined for this yet, 
+       // Leaving requirePermission commented out if not strictly defined for this yet,
        // but logAuditEvent is a must.
-       
+
        const result = await fetchTenantPrincipal(tenantId);
-       
+
        await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,

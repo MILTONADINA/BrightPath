@@ -87,8 +87,8 @@ const GradeRelease = () => {
       if (!profile?.tenant_id) throw new Error("Not authenticated");
       return principalPortalService.publishAssessments(profile.tenant_id, assessmentIds);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["term-assessments-release"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["term-assessments-release"] });
       setSelectedAssessments(new Set());
       toast.success("Grades released successfully");
     },

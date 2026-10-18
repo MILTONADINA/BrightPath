@@ -93,8 +93,8 @@ export function useCreateCalendarEvent() {
         reminder_hours_before: event.reminder_hours_before || null,
       } satisfies CalendarEvent;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
       toast.success('Event created successfully');
     },
     onError: (error: Error) =>
@@ -149,8 +149,8 @@ export function useUpdateCalendarEvent() {
         details: { updates: Object.keys(updates) },
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
       toast.success('Event updated successfully');
     },
     onError: (error: Error) =>
@@ -176,8 +176,8 @@ export function useDeleteCalendarEvent() {
         details: { deleted: true },
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['calendar_events'] });
       toast.success('Event deleted successfully');
     },
     onError: (error: Error) =>

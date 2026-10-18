@@ -1,3 +1,4 @@
+import { prodConsole } from "@/lib/production-logger";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import ChatIcon from "@mui/icons-material/Chat";
@@ -101,9 +102,7 @@ export function NotificationSettings() {
       await saveNotificationPreferences({ ...toBackendPreferences(preferences) });
       toast.success("Notification settings saved successfully");
     } catch (error) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Failed to save notification settings:', error);
-      });
+      prodConsole.error('Failed to save notification settings:', error);
       toast.error("Failed to save settings");
     }
   };
@@ -156,7 +155,7 @@ export function NotificationSettings() {
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: { sm: 2 }, bgcolor: 'background.paper' }}>
         <Button
-          onClick={handleSave}
+          onClick={() => { void handleSave(); }}
           disabled={preferencesUnread}
           sx={{ touchAction: 'manipulation', width: { sm: 'auto' }, height: { md: 40 }, fontSize: { sm: '1rem' } }}
         >

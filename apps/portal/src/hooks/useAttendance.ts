@@ -106,8 +106,8 @@ export function useAttendance(
 
             return response.data;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['attendance'] });
             toast.success('Attendance session created successfully');
         },
         onError: (error: Error) => {
@@ -133,8 +133,8 @@ export function useAttendance(
 
             return response.data;
         },
-        onSuccess: (_result, variables) => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        onSuccess: async (_result, variables) => {
+            await queryClient.invalidateQueries({ queryKey: ['attendance'] });
             // SG-8 product funnel: attendance was marked (bulk entry path).
             trackEvent('attendance_marked', {
                 class_id: variables[0]?.attendance_record_id ?? null,
@@ -166,8 +166,8 @@ export function useAttendance(
 
             return response.data;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['attendance'] });
             toast.success('Attendance updated successfully');
         },
         onError: (error: Error) => {
@@ -192,8 +192,8 @@ export function useAttendance(
                 details: { deleted: true },
             });
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['attendance'] });
             toast.success('Attendance session deleted successfully');
         },
         onError: (error: Error) => {

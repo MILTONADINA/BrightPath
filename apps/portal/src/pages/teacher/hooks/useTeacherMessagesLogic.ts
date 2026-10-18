@@ -245,7 +245,7 @@ export function useTeacherMessagesLogic() {
         return;
       }
 
-      queryClient.invalidateQueries({ queryKey: ["sent-notifications"] });
+      await queryClient.invalidateQueries({ queryKey: ["sent-notifications"] });
       setSubject(""); setBody(""); setSelectedClassId(""); setSelectedRecipients([]); setSelectedTemplate("");
     } catch (error: unknown) {
       toast.error(`Failed to send message: ${error instanceof Error ? error.message : String(error)}`);

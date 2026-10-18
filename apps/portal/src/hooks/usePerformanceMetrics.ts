@@ -23,7 +23,7 @@ export const usePerformanceMetrics = (tenantId?: string) => {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "performance_metric.recorded", entityType: "performance_metric", details: { metric_name: metric.metric_name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["performance-metrics"] }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["performance-metrics"] }); },
   });
 
   return { metrics, isLoading, recordMetric: recordMetric.mutate };

@@ -117,7 +117,7 @@ export function UsageOverageManager() {
     },
     onSuccess: () => {
       toast.success("Overage invoice generated successfully");
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      return queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to generate invoice: ${error.message}`);

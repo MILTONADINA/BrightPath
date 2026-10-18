@@ -1,6 +1,6 @@
 /**
  * Platform Dashboard Hooks
- * 
+ *
  * React Query hooks for platform (super admin) pages
  */
 
@@ -234,15 +234,15 @@ export function useCustomReportMutations() {
 
   const saveReport = useMutation({
     mutationFn: (report: ReportDefinition) => saveCustomReport(report),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
     },
   });
 
   const deleteReport = useMutation({
     mutationFn: (reportId: string) => deleteCustomReport(reportId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
     },
   });
 

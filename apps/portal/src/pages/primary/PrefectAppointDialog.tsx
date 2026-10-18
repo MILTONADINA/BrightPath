@@ -63,9 +63,9 @@ export const PrefectAppointDialog: React.FC<PrefectAppointDialogProps> = ({
         appointed_by: profile?.id || '',
         is_active: true,
       }),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success('Prefect appointed');
-      queryClient.invalidateQueries({ queryKey: ['prefects'] });
+      await queryClient.invalidateQueries({ queryKey: ['prefects'] });
       onOpenChange(false);
       reset();
     },

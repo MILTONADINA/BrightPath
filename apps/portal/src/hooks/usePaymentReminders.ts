@@ -30,9 +30,9 @@ export function usePaymentReminders() {
 
       return result;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Payment reminder sent successfully");
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      await queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to send reminder: ${error.message}`);
@@ -81,9 +81,9 @@ export function usePaymentReminders() {
 
       return result;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Reminder scheduled successfully");
-      queryClient.invalidateQueries({ queryKey: ["reminder-schedule"] });
+      await queryClient.invalidateQueries({ queryKey: ["reminder-schedule"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to schedule reminder: ${error.message}`);
@@ -111,9 +111,9 @@ export function usePaymentReminders() {
 
       return { success: true };
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Reminder cancelled");
-      queryClient.invalidateQueries({ queryKey: ["reminder-schedule"] });
+      await queryClient.invalidateQueries({ queryKey: ["reminder-schedule"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to cancel reminder: ${error.message}`);

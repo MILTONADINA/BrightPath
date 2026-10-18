@@ -73,7 +73,7 @@ export function CleanupTestUsers() {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleCleanup}
+            onClick={() => { void handleCleanup(); }}
             disabled={isLoading}
             color="error"
           >

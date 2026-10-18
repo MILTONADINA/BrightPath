@@ -24,8 +24,8 @@ export function usePracticalAssessments(tenantId?: string, selectedAssessmentId?
   const createMutation = useMutation({
     mutationFn: (input: Parameters<typeof createJSSPracticalAssessment>[1]) =>
       createJSSPracticalAssessment(tenantId!, input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["jss-practical-assessments"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["jss-practical-assessments"] });
       toast.success("Assessment created successfully");
     },
     onError: () => {

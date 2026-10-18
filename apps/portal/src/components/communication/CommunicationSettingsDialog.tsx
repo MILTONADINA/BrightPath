@@ -75,7 +75,11 @@ export function CommunicationSettingsDialog({
   }, [settings]);
 
   const handleSaveGlobal = async () => {
-    await updateSettings.mutateAsync(globalSettings);
+    try {
+      await updateSettings.mutateAsync(globalSettings);
+    } catch {
+      // useUpdateCommunicationSettings onError already shows the failure toast.
+    }
   };
 
   const roleLabels: Record<string, string> = {
@@ -114,7 +118,7 @@ export function CommunicationSettingsDialog({
       can_broadcast?: boolean | null;
       requires_approval?: boolean | null;
     }
-    
+
     return permissions?.find(
       (p: PermissionRecord) => p.role === role && p.channel === "email"
     );
@@ -270,7 +274,7 @@ export function CommunicationSettingsDialog({
             Close
           </Button>
           <Button
-            onClick={handleSaveGlobal}
+            onClick={() => { void handleSaveGlobal(); }}
             disabled={updateSettings.isPending || isReadLoading || !!readError || !settings}
           >
             {updateSettings.isPending && (

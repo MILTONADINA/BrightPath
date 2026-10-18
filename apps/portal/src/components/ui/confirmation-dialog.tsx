@@ -5,6 +5,7 @@
 
 import { Button } from "@/components/ui/button";
 import WarningIcon from "@mui/icons-material/Warning";
+import { reportActionError } from "@/components/shared/guardAction";
 import {
   Dialog,
   DialogContent,
@@ -36,8 +37,12 @@ export function ConfirmationDialog({
   onConfirm,
 }: ConfirmationDialogProps) {
   const handleConfirm = async () => {
-    await onConfirm();
-    onOpenChange(false);
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } catch (error) {
+      reportActionError(error);
+    }
   };
 
   return (
@@ -70,7 +75,7 @@ export function ConfirmationDialog({
           <Button
             type="button"
             variant={variant === "destructive" ? "destructive" : "default"}
-            onClick={handleConfirm}
+            onClick={() => { void handleConfirm(); /* handleConfirm catches its own errors */ }}
           >
             {confirmText}
           </Button>

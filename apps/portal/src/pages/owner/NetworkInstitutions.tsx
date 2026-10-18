@@ -50,9 +50,9 @@ export default function NetworkInstitutions() {
         email: "",
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["owner-institutions"] });
-      queryClient.invalidateQueries({ queryKey: ["owner-organization"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["owner-institutions"] });
+      await queryClient.invalidateQueries({ queryKey: ["owner-organization"] });
       toast({ title: "Institution created successfully" });
       setOpen(false);
       setFormData({ name: "", type: "" });
@@ -72,7 +72,7 @@ export default function NetworkInstitutions() {
         <div>
           <Button
             variant="ghost"
-            onClick={() => navigate(-1)}
+            onClick={() => { void navigate(-1); /* void: router navigation does not reject unhandled */ }}
             sx={{ mb: 2 }}
           >
             <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />

@@ -71,10 +71,10 @@ const PrefectBoard: React.FC = () => {
       appointed_by: profile?.id
     }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['prefect-board'] });
       toast.success('Prefect appointed successfully');
       setIsAppointDialogOpen(false);
       setNewAppointment(emptyPrefectForm(tenantToday(locale.timezone)));
+      return queryClient.invalidateQueries({ queryKey: ['prefect-board'] });
     },
     onError: () => {
       toast.error('Failed to appoint prefect');
@@ -84,8 +84,8 @@ const PrefectBoard: React.FC = () => {
   const removeMutation = useMutation({
     mutationFn: (id: string) => removePrefectBoardMember(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['prefect-board'] });
       toast.success('Prefect removed from board');
+      return queryClient.invalidateQueries({ queryKey: ['prefect-board'] });
     },
     onError: () => {
       toast.error('Failed to remove prefect');

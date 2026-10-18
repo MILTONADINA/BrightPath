@@ -45,9 +45,11 @@ export const useAssignAsset = () => {
 
             return response.data;
         },
-        onSuccess: (result) => {
-            queryClient.invalidateQueries({ queryKey: ['assets'] });
-            queryClient.invalidateQueries({ queryKey: ['asset', result.id] });
+        onSuccess: async (result) => {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['assets'] }),
+              queryClient.invalidateQueries({ queryKey: ['asset', result.id] }),
+            ]);
             toast.success('Asset assigned successfully');
         },
         onError: (error: Error) => {
@@ -79,9 +81,11 @@ export const useUnassignAsset = () => {
 
             return response.data;
         },
-        onSuccess: (result) => {
-            queryClient.invalidateQueries({ queryKey: ['assets'] });
-            queryClient.invalidateQueries({ queryKey: ['asset', result.id] });
+        onSuccess: async (result) => {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['assets'] }),
+              queryClient.invalidateQueries({ queryKey: ['asset', result.id] }),
+            ]);
             toast.success('Asset unassigned successfully');
         },
         onError: (error: Error) => {
@@ -116,8 +120,8 @@ export const useTransferAssets = () => {
 
             return response.data;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['assets'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['assets'] });
             toast.success('Assets transferred successfully');
         },
         onError: (error: Error) => {

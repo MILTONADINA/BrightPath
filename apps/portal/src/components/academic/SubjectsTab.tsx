@@ -69,18 +69,20 @@ export function SubjectsTab() {
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
+      e.preventDefault();
+      try {
         if (editingSubject) {
-            await updateMutation.mutateAsync({
-                id: editingSubject.id,
-                data: formData,
-            });
-        } else {
-            await createMutation.mutateAsync(formData);
-        }
-
+              await updateMutation.mutateAsync({
+                  id: editingSubject.id,
+                  data: formData,
+              });
+          } else {
+              await createMutation.mutateAsync(formData);
+          }
         setIsDialogOpen(false);
+      } catch {
+        // useCreateSubject / useUpdateSubject onError already toasts the failure; keep the dialog open
+      }
     };
 
     const handleDelete = async (id: string) => {
@@ -187,7 +189,7 @@ export function SubjectsTab() {
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
-                                                    onClick={() => handleDelete(subject.id)}
+                                                    onClick={() => { void handleDelete(subject.id); /* handleDelete catches its own errors */ }}
                                                     sx={{ height: { md: 36 }, width: { md: 36 } }}
                                                     aria-label={`Delete ${subject.name}`}
                                                 >
@@ -209,7 +211,7 @@ export function SubjectsTab() {
                 editing={!!editingSubject}
                 formData={formData}
                 onFormDataChange={setFormData}
-                onSubmit={handleSubmit}
+                onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}
                 isPending={createMutation.isPending || updateMutation.isPending}
             />
 

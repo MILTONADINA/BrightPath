@@ -129,12 +129,16 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
         };
         const max = max_participants || undefined;
 
-        if (isEditMode && activity) {
-            await updateMutation.mutateAsync({ id: activity.id, data: { ...base, max_members: max } });
-        } else {
-            await createMutation.mutateAsync({ ...base, max_participants: max });
+        try {
+            if (isEditMode && activity) {
+                await updateMutation.mutateAsync({ id: activity.id, data: { ...base, max_members: max } });
+            } else {
+                await createMutation.mutateAsync({ ...base, max_participants: max });
+            }
+            onOpenChange(false);
+        } catch {
+            // Keep the dialog open; the mutation's onError already toasted the failure
         }
-        onOpenChange(false);
     };
 
     const isSubmitting = createMutation.isPending || updateMutation.isPending;
@@ -156,7 +160,7 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                         </DialogDescription>
                     </DialogHeader>
 
-                    <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <Box sx={{ display: 'grid', gap: 2 }}>
                             {/* Activity Name */}
                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

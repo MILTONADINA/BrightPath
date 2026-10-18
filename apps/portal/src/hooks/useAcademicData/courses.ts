@@ -80,8 +80,8 @@ export function useCreateCourse() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course created successfully");
+      return queryClient.invalidateQueries({ queryKey: ["courses"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -114,8 +114,8 @@ export function useUpdateCourse() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course updated successfully");
+      return queryClient.invalidateQueries({ queryKey: ["courses"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -146,8 +146,8 @@ export function useDeleteCourse() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course deleted successfully");
+      return queryClient.invalidateQueries({ queryKey: ["courses"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Unknown error';

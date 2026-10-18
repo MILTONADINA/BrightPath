@@ -70,8 +70,8 @@ export default function ComposeMessageDialog() {
         recipientType: data.recipient_type,
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["messages"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["messages"] });
       toast({
         title: "Message sent",
         description: "Your message has been sent successfully",
@@ -88,7 +88,7 @@ export default function ComposeMessageDialog() {
     },
   });
 
-  const onSubmit = async (values: MessageFormData) => {
+  const onSubmit = (values: MessageFormData) => {
     createMutation.mutate(values);
   };
 
@@ -106,7 +106,7 @@ export default function ComposeMessageDialog() {
         </DialogHeader>
         <Form {...form}>
           <Box component="form"
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }}
             sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
           >
             <FormField

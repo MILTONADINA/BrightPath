@@ -65,8 +65,8 @@ export function useCreateAcademicYear() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["academic_years"] });
       toast.success("Academic year created successfully");
+      return queryClient.invalidateQueries({ queryKey: ["academic_years"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -99,8 +99,8 @@ export function useUpdateAcademicYear() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["academic_years"] });
       toast.success("Academic year updated successfully");
+      return queryClient.invalidateQueries({ queryKey: ["academic_years"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -131,8 +131,8 @@ export function useDeleteAcademicYear() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["academic_years"] });
       toast.success("Academic year deleted successfully");
+      return queryClient.invalidateQueries({ queryKey: ["academic_years"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;

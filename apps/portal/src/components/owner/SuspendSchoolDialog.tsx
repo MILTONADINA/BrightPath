@@ -88,8 +88,8 @@ export function SuspendSchoolDialog({
         });
       }
 
-      queryClient.invalidateQueries({ queryKey: ["schools"] });
-      queryClient.invalidateQueries({ queryKey: ["owner-dashboard"] });
+      await queryClient.invalidateQueries({ queryKey: ["schools"] });
+      await queryClient.invalidateQueries({ queryKey: ["owner-dashboard"] });
 
       toast({
         title: isSuspended ? "School reactivated" : "School suspended",
@@ -164,7 +164,7 @@ export function SuspendSchoolDialog({
             Cancel
           </Button>
           <Button
-            onClick={handleAction}
+            onClick={() => { void handleAction(); /* handleAction catches its own errors */ }}
             disabled={(!isSuspended && !reason.trim()) || isSubmitting}
             variant={isSuspended ? "default" : "destructive"}
           >

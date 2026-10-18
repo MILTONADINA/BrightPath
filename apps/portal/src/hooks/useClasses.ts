@@ -116,8 +116,8 @@ export function useClasses() {
 
             return response.data;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['classes'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['classes'] });
             toast.success('Class created successfully');
         },
         onError: (error: Error) => {
@@ -144,8 +144,8 @@ export function useClasses() {
 
             return response.data;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['classes'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['classes'] });
             toast.success('Class updated successfully');
         },
         onError: (error: Error) => {
@@ -170,8 +170,8 @@ export function useClasses() {
                 details: { deleted: true },
             });
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['classes'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['classes'] });
             toast.success('Class deleted successfully');
         },
         onError: (error: Error) => {

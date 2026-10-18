@@ -19,7 +19,7 @@ export const useStudents = (params: StudentsListParams = {}) => {
       const result = await fetchStudents(params);
       return result.students;
     },
-    // Remove enabled check or verify if organizationId/tenantId is required. 
+    // Remove enabled check or verify if organizationId/tenantId is required.
     // fetchStudents handles empty params safely.
   });
 };
@@ -45,8 +45,8 @@ export const useCreateStudent = () => {
       if (!created) throw new Error('Failed to create student');
       return created;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['students'] });
     },
   });
 };
@@ -60,9 +60,11 @@ export const useUpdateStudent = () => {
       if (!updated) throw new Error('Failed to update student');
       return updated;
     },
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-      queryClient.invalidateQueries({ queryKey: ['students', variables.id] });
+    onSuccess: async (_data, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['students'] }),
+        queryClient.invalidateQueries({ queryKey: ['students', variables.id] }),
+      ]);
     },
   });
 };
@@ -74,8 +76,8 @@ export const useDeleteStudent = () => {
       const { error } = await api.students.delete(id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['students'] });
     },
   });
 };

@@ -91,7 +91,7 @@ export function BottomNavigation() {
               key={item.id}
               onClick={() => {
                 try {
-                  navigate(item.path);
+                  void navigate(item.path); // navigate result is handled by the router
                 } catch (error) {
                   import("@/lib/production-logger")
                     .then(({ prodConsole }) => {

@@ -220,7 +220,7 @@ export function ClassSectionsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDelete(cls.id)}
+                          onClick={() => { void handleDelete(cls.id); /* handleDelete catches its own errors */ }}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
                           aria-label={`Delete ${cls.name}`}
                         >
@@ -248,7 +248,7 @@ export function ClassSectionsTab() {
         academicYears={academicYears}
         isCreating={isCreating}
         isUpdating={isUpdating}
-        onSubmit={handleSubmit}
+        onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}
       />
 
       <ConfirmationDialog

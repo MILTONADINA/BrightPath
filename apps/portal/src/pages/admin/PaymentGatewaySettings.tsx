@@ -209,12 +209,12 @@ export default function PaymentGatewaySettings() {
               </Box>
 
               <Box sx={{ display: 'flex', gap: 2 }}>
-                <Button onClick={handleSaveMpesa} disabled={isSaving}>
+                <Button onClick={() => { void handleSaveMpesa(); /* saveMpesaSettings catches its own errors */ }} disabled={isSaving}>
                   {isSaving ? "Saving..." : "Save M-Pesa Settings"}
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => testMpesaConnection()}
+                  onClick={() => { void testMpesaConnection(); /* testMpesaConnection catches its own errors */ }}
                   disabled={isTesting === "mpesa" || !mpesaConfigured}
                 >
                   {isTesting === "mpesa" ? "Testing..." : "Test Connection"}
@@ -229,8 +229,8 @@ export default function PaymentGatewaySettings() {
           <StripeSettingsTab
             stripeSettings={stripeSettings}
             setStripeSettings={setStripeSettings}
-            onSave={handleSaveStripe}
-            onTest={() => testStripeConnection()}
+            onSave={() => { void handleSaveStripe(); /* saveStripeSettings catches its own errors */ }}
+            onTest={() => { void testStripeConnection(); /* testStripeConnection catches its own errors */ }}
             isSaving={isSaving}
             isTesting={isTesting}
             stripeConfigured={stripeConfigured}

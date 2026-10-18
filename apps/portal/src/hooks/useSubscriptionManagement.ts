@@ -49,8 +49,8 @@ export function useCreateSubscriptionPlan() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
       toast.success("Subscription plan created successfully");
+      return queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to create plan';
@@ -85,8 +85,8 @@ export function useUpdateSubscriptionPlan() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
       toast.success("Plan updated successfully");
+      return queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to update plan';
@@ -121,8 +121,8 @@ export function useDeleteSubscriptionPlan() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
       toast.success("Plan deleted successfully");
+      return queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to delete plan';
@@ -169,8 +169,8 @@ export function useAssignInstitutionToOrg() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
       toast.success("Institution assigned successfully");
+      return queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to assign institution';
@@ -205,8 +205,8 @@ export function useRemoveInstitutionFromOrg() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
       toast.success("Institution removed successfully");
+      return queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to remove institution';
@@ -251,8 +251,8 @@ export function useCreateAddon() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-addons"] });
       toast.success("Add-on created successfully");
+      return queryClient.invalidateQueries({ queryKey: ["subscription-addons"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to create add-on';
@@ -276,7 +276,7 @@ export function useAvailableTenants(organizationId?: string) {
 // Get current user's organization
 export function useUserOrganization() {
   const { user } = useAuth();
-  
+
   return useQuery({
     queryKey: ["user-organization", user?.id],
     queryFn: async () => {

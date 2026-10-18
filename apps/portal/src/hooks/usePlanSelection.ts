@@ -1,6 +1,6 @@
 /**
  * Plan Selection Hooks
- * 
+ *
  * Hooks for plan selection page
  */
 
@@ -9,8 +9,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { 
-  fetchPlanDefinitions, 
+import {
+  fetchPlanDefinitions,
   upgradeTenantPlan,
   type PlanDefinition,
   type PlanEntitlement
@@ -91,14 +91,14 @@ export function useUpgradePlan(_currentPlanId?: string | undefined) {
 
       return change;
     },
-    onSuccess: (change) => {
-      queryClient.invalidateQueries({ queryKey: ["tenant-plan"] });
-      queryClient.invalidateQueries({ queryKey: ["entitlements"] });
+    onSuccess: async (change) => {
+      await queryClient.invalidateQueries({ queryKey: ["tenant-plan"] });
+      await queryClient.invalidateQueries({ queryKey: ["entitlements"] });
       if (change.kind === "checkout") {
         toast.info("Complete payment to activate this plan");
       } else {
         toast.success("Plan updated successfully");
-        navigate("/");
+        void navigate("/"); // void: navigate does not reject
       }
     },
     onError: (error: Error) => {

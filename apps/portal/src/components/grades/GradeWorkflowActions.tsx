@@ -87,11 +87,13 @@ export function GradeWorkflowActions({
         title: "Status Updated",
         description: `Assessment moved to ${nextAction?.label}`,
       });
-      queryClient.invalidateQueries({ queryKey: ["assessments"] });
-      queryClient.invalidateQueries({ queryKey: ["assessment", assessmentId] });
       setDialogOpen(false);
       setComments("");
       onStatusChange?.();
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["assessments"] }),
+        queryClient.invalidateQueries({ queryKey: ["assessment", assessmentId] }),
+      ]);
     },
     onError: (error: unknown) => {
       toast({
@@ -214,7 +216,7 @@ export function GradeWorkflowActions({
         onClose={() => setRejectionDialogOpen(false)}
         assessmentId={assessmentId}
         onReject={() => {
-          queryClient.invalidateQueries({ queryKey: ["assessments"] });
+          void queryClient.invalidateQueries({ queryKey: ["assessments"] }); // invalidateQueries does not reject by default
           onStatusChange?.();
         }}
       />

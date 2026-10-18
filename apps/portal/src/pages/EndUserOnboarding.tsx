@@ -46,7 +46,7 @@ export default function EndUserOnboarding() {
                 } = await supabase.auth.getUser();
                 if (authError) throw authError;
                 if (!user) {
-                    navigate("/auth");
+                    await navigate("/auth");
                     return;
                 }
 
@@ -56,7 +56,7 @@ export default function EndUserOnboarding() {
 
                     if (existingState?.completed_at) {
                         // Already completed, redirect to dashboard
-                        navigate("/dashboard", { replace: true });
+                        await navigate("/dashboard", { replace: true });
                         return;
                     }
                 } catch {
@@ -67,11 +67,11 @@ export default function EndUserOnboarding() {
             } catch (error) {
                 const { prodConsole } = await import("@/lib/production-logger");
                 prodConsole.error("Error checking onboarding status:", error);
-                navigate("/auth");
+                await navigate("/auth");
             }
         };
 
-        checkOnboardingCompletion();
+        void checkOnboardingCompletion(); // checkOnboardingCompletion catches its own errors
     }, [navigate]);
 
     if (isChecking) {

@@ -60,8 +60,8 @@ export function useCreateClinicVisit() {
 
             return result;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['clinic-visits'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['clinic-visits'] });
             toast.success('Visit logged successfully');
         },
         onError: (error: unknown) => {

@@ -48,9 +48,11 @@ export function useCreateActivitySession() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activity-sessions"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Session scheduled successfully" });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activity-sessions"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to schedule session", variant: "destructive" }); },
   });
@@ -74,9 +76,11 @@ export function useCancelSession() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activity-sessions"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Session cancelled" });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activity-sessions"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to cancel session", variant: "destructive" }); },
   });
@@ -100,9 +104,11 @@ export function useRecordSessionAttendance() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["activity-sessions"] });
-      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Attendance recorded" });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["activity-sessions"] }),
+        queryClient.invalidateQueries({ queryKey: ["activities-stats"] }),
+      ]);
     },
     onError: () => { toast({ title: "Failed to record attendance", variant: "destructive" }); },
   });

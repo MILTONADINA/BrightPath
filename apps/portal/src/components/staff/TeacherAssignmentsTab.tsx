@@ -181,7 +181,7 @@ export function TeacherAssignmentsTab() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => handleDelete(assignment.id)}
+                        onClick={() => { void handleDelete(assignment.id); /* handleDelete catches its own errors */ }}
                         aria-label="Delete assignment"
                       >
                         <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />

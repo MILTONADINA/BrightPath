@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Box } from "@mui/material";
+import { guardSubmit } from "./guardAction";
 
 interface EntityFormProps<TFormValues extends FieldValues> {
   form: UseFormReturn<TFormValues>;
@@ -48,10 +49,11 @@ export function EntityForm<TFormValues extends FieldValues = FieldValues>({
     );
   }
 
+  const submitForm = form.handleSubmit(guardSubmit(onSubmit));
   return (
     <Card className={className}>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form onSubmit={(e) => { void submitForm(e); /* guardSubmit reports failures */ }}>
           <CardHeader>
             <CardTitle>{title}</CardTitle>
             {description && <CardDescription>{description}</CardDescription>}
@@ -111,9 +113,10 @@ export function InlineEntityForm<TFormValues extends FieldValues = FieldValues>(
   isSubmitting,
   className = "",
 }: InlineFormProps<TFormValues>) {
+  const submitForm2 = form.handleSubmit(guardSubmit(onSubmit));
   return (
     <Form {...form}>
-      <Box component="form" onSubmit={form.handleSubmit(onSubmit)} className={className} sx={{ '& > * + *': { mt: 2 } }}>
+      <Box component="form" onSubmit={(e) => { void submitForm2(e); /* guardSubmit reports failures */ }} className={className} sx={{ '& > * + *': { mt: 2 } }}>
         {children}
 
         <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
@@ -167,10 +170,11 @@ export function MultiStepEntityForm<TFormValues extends FieldValues = FieldValue
 }: MultiStepFormProps<TFormValues>) {
   const isLastStep = currentStep === totalSteps - 1;
 
+  const submitForm3 = form.handleSubmit(guardSubmit(onSubmit));
   return (
     <Card className={className}>
       <Form {...form}>
-        <form onSubmit={isLastStep ? form.handleSubmit(onSubmit) : (e) => { e.preventDefault(); onNext(); }}>
+        <form onSubmit={isLastStep ? (e) => { void submitForm3(e); /* guardSubmit reports failures */ } : (e) => { e.preventDefault(); onNext(); }}>
           <CardHeader>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
               <CardTitle>{title}</CardTitle>

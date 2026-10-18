@@ -95,9 +95,11 @@ export function useCreateAlumni() {
       });
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: alumniKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: alumniKeys.stats() });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: alumniKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: alumniKeys.stats() }),
+      ]);
     },
   });
 }
@@ -120,9 +122,11 @@ export function useUpdateAlumni() {
       });
       return result;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: alumniKeys.detail(variables.id) });
-      queryClient.invalidateQueries({ queryKey: alumniKeys.lists() });
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: alumniKeys.detail(variables.id) }),
+        queryClient.invalidateQueries({ queryKey: alumniKeys.lists() }),
+      ]);
     },
   });
 }
@@ -145,8 +149,8 @@ export function useAddAlumniEmployment() {
       });
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: alumniKeys.all });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: alumniKeys.all });
     },
   });
 }
@@ -169,9 +173,11 @@ export function useRecordAlumniDonation() {
       });
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: alumniKeys.donations({}) });
-      queryClient.invalidateQueries({ queryKey: [...alumniKeys.all, 'donation-stats'] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: alumniKeys.donations({}) }),
+        queryClient.invalidateQueries({ queryKey: [...alumniKeys.all, 'donation-stats'] }),
+      ]);
     },
   });
 }
@@ -194,8 +200,8 @@ export function useCreateAlumniEvent() {
       });
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: alumniKeys.events({}) });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: alumniKeys.events({}) });
     },
   });
 }

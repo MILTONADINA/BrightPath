@@ -14,6 +14,8 @@ import EventBusyIcon from '@mui/icons-material/EventBusy';
 import SchoolIcon from '@mui/icons-material/School';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import { backendApi } from '@/lib/api/backend-api-client';
+import { prodConsole } from "@/lib/production-logger";
+import { toast } from "sonner";
 
 interface Insight {
   category: 'attendance' | 'academic' | 'finance';
@@ -48,8 +50,13 @@ export function InsightsPanel() {
   });
 
   const handleRefresh = async () => {
-    await backendApi.post('/analytics/insights/refresh');
-    queryClient.invalidateQueries({ queryKey: ['ai-insights'] });
+    try {
+      await backendApi.post('/analytics/insights/refresh');
+      await queryClient.invalidateQueries({ queryKey: ['ai-insights'] });
+    } catch (error: unknown) {
+      prodConsole.error("[InsightsPanel] Failed to refresh insights:", error);
+      toast.error("Failed to refresh insights. Please try again.");
+    }
   };
 
   const insights = (data as { insights?: Insight[] })?.insights ?? [];
@@ -63,7 +70,7 @@ export function InsightsPanel() {
             <Typography variant="h6" fontWeight={600}>AI Insights</Typography>
             {insights.length > 0 && <Chip label={insights.length} size="small" color="primary" />}
           </Box>
-          <IconButton onClick={handleRefresh} size="small" title="Refresh insights">
+          <IconButton onClick={() => { void handleRefresh(); }} size="small" title="Refresh insights">
             <RefreshIcon />
           </IconButton>
         </Box>
@@ -75,7 +82,7 @@ export function InsightsPanel() {
         )}
 
         {error && (
-          <Alert severity="error" action={<Button size="small" onClick={handleRefresh}>Retry</Button>}>
+          <Alert severity="error" action={<Button size="small" onClick={() => { void handleRefresh(); }}>Retry</Button>}>
             Failed to load insights
           </Alert>
         )}

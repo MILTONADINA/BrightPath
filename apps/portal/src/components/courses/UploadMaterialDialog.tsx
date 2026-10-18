@@ -133,11 +133,11 @@ export function UploadMaterialDialog({
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       // The materials list (CourseMaterialsTable via useCourseMaterials) is keyed
       // ["course_materials", tenant_id] (UNDERSCORE). The previous hyphenated key
       // invalidated nothing, so an uploaded material never appeared on /courses.
-      queryClient.invalidateQueries({ queryKey: ["course_materials"] });
+      await queryClient.invalidateQueries({ queryKey: ["course_materials"] });
       toast.success("Material uploaded successfully");
       form.reset();
       setSelectedFile(null);
@@ -163,7 +163,7 @@ export function UploadMaterialDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="title"

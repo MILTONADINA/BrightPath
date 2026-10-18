@@ -58,7 +58,7 @@ export function useLocale() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "locale_preference.updated", entityType: "locale_preference", details: { locale: preferences.locale_code } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["locale-preference"] }); toast({ title: "Preferences updated", description: "Your locale preferences have been saved." }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["locale-preference"] }); toast({ title: "Preferences updated", description: "Your locale preferences have been saved." }); },
     onError: (error: unknown) => { toast({ title: "Failed to update preferences", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" }); },
   });
 

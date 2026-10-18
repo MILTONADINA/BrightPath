@@ -39,7 +39,7 @@ export function AcceptInvitationError({ error }: AcceptInvitationErrorProps) {
               <Button
                 variant="outline"
                 sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
-                onClick={() => navigate("/contact")}
+                onClick={() => { void navigate("/contact"); /* void: router navigation does not reject unhandled */ }}
               >
                 Contact Support
               </Button>
@@ -48,7 +48,7 @@ export function AcceptInvitationError({ error }: AcceptInvitationErrorProps) {
 
           <Button
             sx={{ width: '100%', mt: 2, minHeight: '44px' }}
-            onClick={() => navigate("/auth")}
+            onClick={() => { void navigate("/auth"); /* void: router navigation does not reject unhandled */ }}
           >
             Go to sign in
           </Button>

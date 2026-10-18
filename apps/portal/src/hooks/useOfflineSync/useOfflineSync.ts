@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { offlineQueue, type QueuedOperation, type ConflictResolutionStrategy } from "@/lib/offline/offlineQueue";
 import { isOffline } from "@/lib/offlineMode";
+import { prodConsole } from "@/lib/production-logger";
 import { processSingleOperation, applyConflictChoice, recoverInterruptedOperations, runWithTenantSyncLock, loadVisibleQueuedOperations } from "./helpers";
 
 export interface QueueOperationOptions {
@@ -228,7 +229,9 @@ export function useOfflineSync() {
       ]);
       setCounts({ pending, failed, conflicted });
     };
-    updateCounts();
+    updateCounts().catch((error: unknown) => {
+      prodConsole.error("Failed to update offline queue counts:", error);
+    });
   }, [queuedOperations, profile?.tenant_id]);
 
   const handleConflictResolution = async (choice: "client" | "server" | "merge") => {
@@ -253,17 +256,27 @@ export function useOfflineSync() {
     resolveConflict: handleConflictResolution,
     clearConflictDialog: () => setConflictDialog(null),
     retryFailed: async () => {
-      const failedOps = await offlineQueue.getOperationsByStatus("failed", profile?.tenant_id);
-      for (const op of failedOps) {
-        await offlineQueue.updateOperationStatus(op.id, "pending");
-        op.retries = 0;
+      try {
+        const failedOps = await offlineQueue.getOperationsByStatus("failed", profile?.tenant_id);
+        for (const op of failedOps) {
+          await offlineQueue.updateOperationStatus(op.id, "pending");
+          op.retries = 0;
+        }
+        await loadQueuedOperations();
+        await syncQueue();
+      } catch (error) {
+        prodConsole.error("Failed to retry failed operations:", error);
+        toast({ title: "Retry Failed", description: "Couldn't retry the failed operations. Please try again.", variant: "destructive" });
       }
-      await loadQueuedOperations();
-      syncQueue();
     },
     clearQueue: async () => {
-      await offlineQueue.clearAll(profile?.tenant_id);
-      await loadQueuedOperations();
+      try {
+        await offlineQueue.clearAll(profile?.tenant_id);
+        await loadQueuedOperations();
+      } catch (error) {
+        prodConsole.error("Failed to clear the offline queue:", error);
+        toast({ title: "Clear Failed", description: "Couldn't clear the offline queue. Please try again.", variant: "destructive" });
+      }
     },
     resolveConflictManually: async (operationId: string, resolution: "server-wins" | "client-wins") => {
       try {

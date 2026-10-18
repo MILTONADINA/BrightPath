@@ -1,6 +1,6 @@
 /**
  * Messages Hooks
- * 
+ *
  * React Query hooks for messaging operations
  */
 
@@ -66,7 +66,7 @@ export function useMessages(options: UseMessagesOptions = {}) {
   useEffect(() => {
     setPage(1);
   }, [folder, limit, search]);
-  
+
   const messagesQuery = useQuery({
     queryKey: [MESSAGES_KEY, userId, folder, page, limit, search],
     queryFn: () => fetchMessages(userId!, folder, page, limit, search),
@@ -79,7 +79,7 @@ export function useMessages(options: UseMessagesOptions = {}) {
     limit,
     hasMore: false,
   };
-  
+
   const sendMutation = useMutation({
     mutationFn: async (input: SendMessageInput) => {
         if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
@@ -97,8 +97,8 @@ export function useMessages(options: UseMessagesOptions = {}) {
         return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
       toast.success("Message sent");
+      return queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
     },
     onError: (error) => toast.error(`Failed to send message: ${error.message}`),
   });
@@ -109,9 +109,11 @@ export function useMessages(options: UseMessagesOptions = {}) {
   const deleteMutation = useMutation({
     mutationFn: (messageId: string) => deleteMessage(messageId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
-      queryClient.invalidateQueries({ queryKey: [UNREAD_COUNT_KEY] });
       toast.success("Message deleted");
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [UNREAD_COUNT_KEY] }),
+      ]);
     },
     onError: (error) => toast.error(`Failed to delete: ${error.message}`),
   });
@@ -141,7 +143,7 @@ export function useMessages(options: UseMessagesOptions = {}) {
 export function useUnreadMessageCount() {
   const { profile } = useAuth();
   const userId = profile?.id;
-  
+
   return useQuery({
     queryKey: [UNREAD_COUNT_KEY, userId],
     queryFn: () => getUnreadCount(userId!),
@@ -155,12 +157,14 @@ export function useUnreadMessageCount() {
  */
 export function useMarkMessageAsRead() {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: (messageId: string) => markAsRead(messageId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
-      queryClient.invalidateQueries({ queryKey: [UNREAD_COUNT_KEY] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [UNREAD_COUNT_KEY] }),
+      ]);
     },
     onError: (error) => toast.error(`Failed to mark read: ${error.message}`),
   });
@@ -171,11 +175,11 @@ export function useMarkMessageAsRead() {
  */
 export function useArchiveMessage() {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: (messageId: string) => archiveMessage(messageId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
+      return queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
     },
   });
 }
@@ -185,13 +189,15 @@ export function useArchiveMessage() {
  */
 export function useDeleteMessage() {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: (messageId: string) => deleteMessage(messageId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
-      queryClient.invalidateQueries({ queryKey: [UNREAD_COUNT_KEY] });
       toast.success("Message deleted");
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [UNREAD_COUNT_KEY] }),
+      ]);
     },
     onError: (error) => toast.error(`Failed to delete: ${error.message}`),
   });

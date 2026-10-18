@@ -29,8 +29,6 @@ export function useInitiateMTNPayment() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
       if (data?.success) {
         toast.success("MTN Mobile Money payment request sent! Please check your phone.");
       } else {
@@ -42,6 +40,10 @@ export function useInitiateMTNPayment() {
         // renamed message impossible to swallow.
         toast.error(data?.error_message ?? "Payment request failed. Please try again.");
       }
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["payments"] }),
+        queryClient.invalidateQueries({ queryKey: ["invoices"] }),
+      ]);
     },
     onError: (error: unknown) => {
       const errorMessage = getErrorMessage(error);

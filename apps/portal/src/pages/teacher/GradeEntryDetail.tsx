@@ -168,9 +168,9 @@ export default function GradeEntryDetail() {
                 }))
             );
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["grade-roster"] });
-            queryClient.invalidateQueries({ queryKey: ["grade-status"] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ["grade-roster"] });
+            await queryClient.invalidateQueries({ queryKey: ["grade-status"] });
             toast.success("Grades saved successfully");
 
             // Reset modified flags
@@ -197,7 +197,7 @@ export default function GradeEntryDetail() {
                         Missing required parameters. Please go back and select class and subject.
                     </AlertDescription>
                 </Alert>
-                <Button onClick={() => navigate("/teacher/grade-entry")}>
+                <Button onClick={() => { void navigate("/teacher/grade-entry"); }}>
                     <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} /> Back to Grade Entry
                 </Button>
             </Box>
@@ -222,7 +222,7 @@ export default function GradeEntryDetail() {
                     <ErrorIcon sx={{ height: 16, width: 16 }} />
                     <AlertDescription>{errorMessage}</AlertDescription>
                 </Alert>
-                <Button onClick={() => navigate("/teacher/grade-entry")}>
+                <Button onClick={() => { void navigate("/teacher/grade-entry"); }}>
                     <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} /> Back to Grade Entry
                 </Button>
             </Box>
@@ -239,7 +239,7 @@ export default function GradeEntryDetail() {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pb: 10 }}>
             {/* Header */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Button variant="ghost" size="icon" aria-label="Back" onClick={() => navigate("/teacher/grade-entry")}>
+                <Button variant="ghost" size="icon" aria-label="Back" onClick={() => { void navigate("/teacher/grade-entry"); }}>
                     <ArrowBackIcon sx={{ height: 20, width: 20 }} />
                 </Button>
                 <Box sx={{ flex: 1 }}>

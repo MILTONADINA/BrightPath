@@ -38,9 +38,8 @@ export function useCountryPreset(tenantId?: string) {
 
       setPreset(presetData);
     } catch (error: unknown) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error("Error loading country preset:", error);
-      });
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error loading country preset:", error);
       const message = error instanceof Error ? error.message : "Unknown error";
       setError(error);
       toastRef.current({
@@ -54,7 +53,7 @@ export function useCountryPreset(tenantId?: string) {
   }, [tenantId]);
 
   useEffect(() => {
-    loadCountryPreset();
+    void loadCountryPreset(); // void: loadCountryPreset catches, logs and toasts its own errors
   }, [loadCountryPreset]);
 
   const formatCurrency = (amount: unknown): string => {

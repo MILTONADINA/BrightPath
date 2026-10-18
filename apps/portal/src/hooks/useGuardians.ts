@@ -141,8 +141,8 @@ export function useCreateGuardian() {
 
             return guardian;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['guardians'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian created successfully');
         },
         onError: (error: unknown) => {
@@ -175,8 +175,8 @@ export function useUpdateGuardian() {
 
             return (((res as unknown) as { data?: Guardian })?.data ?? res) as Guardian;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['guardians'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian updated successfully');
         },
         onError: (error: unknown) => {
@@ -207,8 +207,8 @@ export function useDeleteGuardian() {
                 details: { deleted: true },
             });
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['guardians'] });
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian deleted successfully');
         },
         onError: (error: unknown) => {
@@ -242,9 +242,11 @@ export function useLinkGuardianToStudent() {
 
             return link;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['guardians'] });
-            queryClient.invalidateQueries({ queryKey: ['students'] });
+        onSuccess: async () => {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['guardians'] }),
+              queryClient.invalidateQueries({ queryKey: ['students'] }),
+            ]);
             toast.success('Guardian linked to student successfully');
         },
         onError: (error: unknown) => {
@@ -274,9 +276,11 @@ export function useUnlinkGuardianFromStudent() {
                 details: { studentId, guardianId },
             });
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['guardians'] });
-            queryClient.invalidateQueries({ queryKey: ['students'] });
+        onSuccess: async () => {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['guardians'] }),
+              queryClient.invalidateQueries({ queryKey: ['students'] }),
+            ]);
             toast.success('Guardian unlinked from student');
         },
         onError: (error: unknown) => {

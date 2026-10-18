@@ -32,20 +32,25 @@ export function PrincipalTransferSection() {
   const [reason, setReason] = useState("");
   const [cancelConfirmation, setCancelConfirmation] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEmail.trim()) return;
 
-    await createMutation.mutateAsync({
-      newEmail: newEmail.trim(),
-      reason: reason.trim() || undefined,
-    });
-
-    setNewEmail("");
-    setReason("");
+    createMutation.mutate(
+      {
+        newEmail: newEmail.trim(),
+        reason: reason.trim() || undefined,
+      },
+      {
+        onSuccess: () => {
+          setNewEmail("");
+          setReason("");
+        },
+      },
+    );
   };
 
-  const handleCancel = async () => {
+  const handleCancel = () => {
     if (!currentRequest?.id) return;
     setCancelConfirmation(true);
   };

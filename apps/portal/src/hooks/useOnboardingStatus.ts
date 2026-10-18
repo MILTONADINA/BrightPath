@@ -18,10 +18,10 @@ interface OnboardingStatus {
 export function useOnboardingStatus() {
   const { user } = useAuth();
   const location = useLocation();
-  
+
   // CRITICAL FIX: If already on an onboarding route, don't redirect
   const isOnOnboardingRoute = location.pathname.startsWith('/onboarding') || location.pathname.startsWith('/setup-required');
-  
+
   const [status, setStatus] = useState<OnboardingStatus>({
     isLoading: true,
     isComplete: false,
@@ -87,11 +87,11 @@ export function useOnboardingStatus() {
       // BLUEPRINT section 4.2: Only school_owner/school_admin need onboarding
       // Teachers, parents, students are "invited" users who skip onboarding
       const roles = await analyticsApi.fetchUserRoles(user!.id);
-      
+
       // Check if user has a role that requires onboarding
       const rolesNeedingOnboarding = ['school_owner', 'school_admin'];
       const needsOnboarding = roles.some(r => rolesNeedingOnboarding.includes(r));
-      
+
       // If user has a role that doesn't need onboarding (teacher, parent, student)
       // they can go directly to their dashboard
       if (!needsOnboarding && roles.length > 0) {
@@ -188,7 +188,7 @@ export function useOnboardingStatus() {
   // spinner with an explicit retryable error, never an invented access fact.
   useEffect(() => {
     if (!status.isLoading) return;
-    
+
     const timeoutId = setTimeout(() => {
       const error = new Error('Onboarding status verification timed out');
       prodConsole.warn('[useOnboardingStatus] Timeout reached (10s)', error);
@@ -201,7 +201,7 @@ export function useOnboardingStatus() {
         error,
       });
     }, 10000); // 10 second timeout
-    
+
     return () => clearTimeout(timeoutId);
   }, [status.isLoading]);
 
@@ -217,7 +217,7 @@ export function useOnboardingStatus() {
       return;
     }
 
-    checkOnboardingStatus();
+    void checkOnboardingStatus(); // checkOnboardingStatus catches its own errors
   }, [user, checkOnboardingStatus]);
 
   const refetch = React.useCallback(() => {

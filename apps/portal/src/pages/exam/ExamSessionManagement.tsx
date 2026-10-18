@@ -58,8 +58,8 @@ export default function ExamSessionManagement() {
       const { data } = await backendApi.post("/exams/sessions", payload);
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: examKeys.all });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: examKeys.all });
       toast({ title: "Exam session created" });
       setIsCreateOpen(false);
       setForm({ name: "", academic_year_id: "", start_date: "", end_date: "" });

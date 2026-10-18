@@ -66,31 +66,31 @@ export default function HODDashboardNew() {
   }
 
   const statCards = [
-    { 
-      label: "Department Staff", 
+    {
+      label: "Department Staff",
       value: stats?.staffCount ?? 0,
-      icon: PeopleIcon, 
+      icon: PeopleIcon,
       color: "text-primary",
-      action: () => navigate("/hod/department-staff")
+      action: () => { void navigate("/hod/department-staff"); }
     },
-    { 
-      label: "Active Courses", 
+    {
+      label: "Active Courses",
       value: stats?.coursesCount ?? 0,
-      icon: MenuBookIcon, 
+      icon: MenuBookIcon,
       color: "text-accent",
-      action: () => navigate("/hod/department-courses")
+      action: () => { void navigate("/hod/department-courses"); }
     },
-    { 
-      label: "Pending Verification", 
+    {
+      label: "Pending Verification",
       value: stats?.pendingGrades ?? 0,
-      icon: ErrorIcon, 
+      icon: ErrorIcon,
       color: "text-warning",
-      action: () => navigate("/hod/department-grades")
+      action: () => { void navigate("/hod/department-grades"); }
     },
-    { 
-      label: "Pass Rate", 
+    {
+      label: "Pass Rate",
       value: `${stats?.passRate ?? 0}%`,
-      icon: TrendingUpIcon, 
+      icon: TrendingUpIcon,
       color: "text-success"
     },
   ];
@@ -104,10 +104,10 @@ export default function HODDashboardNew() {
 
       <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat, index) => (
-          <Card 
-            key={index} 
+          <Card
+            key={index}
             sx={stat.action ? { cursor: 'pointer', transition: 'border-color 150ms', '&:hover': { borderColor: 'primary.main' } } : {}}
-            onClick={stat.action} role="button" tabIndex={0} onKeyDown={onActivate(() => stat.action())}>
+            onClick={() => stat.action?.()} role="button" tabIndex={0} onKeyDown={onActivate(() => stat.action?.())}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                 {stat.label}
@@ -133,7 +133,7 @@ export default function HODDashboardNew() {
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Manage courses, syllabi, and teaching assignments for {department.name}
             </Box>
-            <Button onClick={() => navigate("/hod/department-courses")} sx={{ width: '100%' }}>
+            <Button onClick={() => { void navigate("/hod/department-courses"); }} sx={{ width: '100%' }}>
               View Courses
             </Button>
           </CardContent>
@@ -150,8 +150,8 @@ export default function HODDashboardNew() {
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {stats?.pendingGrades ?? 0} grade records awaiting HOD verification
             </Box>
-            <Button 
-              onClick={() => navigate("/hod/department-grades")} 
+            <Button
+              onClick={() => { void navigate("/hod/department-grades"); }}
               sx={{ width: '100%' }}
               variant={stats?.pendingGrades ? "default" : "outline"}
             >
@@ -171,7 +171,7 @@ export default function HODDashboardNew() {
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Send announcements and messages to department staff and students
             </Box>
-            <Button onClick={() => navigate("/hod/department-communications")} sx={{ width: '100%' }}>
+            <Button onClick={() => { void navigate("/hod/department-communications"); }} sx={{ width: '100%' }}>
               Communications
             </Button>
           </CardContent>
@@ -188,7 +188,7 @@ export default function HODDashboardNew() {
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Grant permissions to other staff when you're unavailable
             </Box>
-            <Button onClick={() => navigate("/hod/delegations")} sx={{ width: '100%' }} variant="outline">
+            <Button onClick={() => { void navigate("/hod/delegations"); }} sx={{ width: '100%' }} variant="outline">
               Manage Delegations
             </Button>
           </CardContent>

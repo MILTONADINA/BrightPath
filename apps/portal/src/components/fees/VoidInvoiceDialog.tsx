@@ -75,8 +75,8 @@ export function VoidInvoiceDialog({
         prodConsole.error("Failed to record void-invoice audit log:", auditError);
       }
 
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["invoice", invoiceId] });
+      await queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      await queryClient.invalidateQueries({ queryKey: ["invoice", invoiceId] });
 
       toast({
         title: "Invoice voided",
@@ -140,7 +140,7 @@ export function VoidInvoiceDialog({
             Cancel
           </Button>
           <Button
-            onClick={handleVoid}
+            onClick={() => { void handleVoid(); }}
             disabled={!reason.trim() || isSubmitting}
             variant="destructive"
           >

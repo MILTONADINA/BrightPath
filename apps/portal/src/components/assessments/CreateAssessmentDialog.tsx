@@ -101,10 +101,10 @@ export default function CreateAssessmentDialog() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments"] });
       toast({ title: "Assessment created successfully" });
       setOpen(false);
       form.reset();
+      return queryClient.invalidateQueries({ queryKey: ["assessments"] });
     },
     onError: () => {
       toast({
@@ -114,6 +114,7 @@ export default function CreateAssessmentDialog() {
     },
   });
 
+  const submitForm = form.handleSubmit((data) => createMutation.mutate(data));
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -128,7 +129,7 @@ export default function CreateAssessmentDialog() {
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit((data) => createMutation.mutate(data))}
+            onSubmit={(e) => { void submitForm(e); /* mutate reports failures through onError */ }}
             style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
           >
             <AssessmentFormFields form={form} classes={classes} courses={courses} terms={terms} />

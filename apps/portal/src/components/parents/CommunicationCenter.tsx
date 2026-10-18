@@ -97,7 +97,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
       toast.success("Message sent successfully. The school will respond soon.");
       setNewMessage("");
 
-      queryClient.invalidateQueries({ queryKey: ["communication-messages"] });
+      await queryClient.invalidateQueries({ queryKey: ["communication-messages"] });
     } catch {
       toast.error("Unable to send message at this time.");
     }
@@ -183,7 +183,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
                 />
               </Box>
               <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button onClick={handleSendMessage} disabled={!newMessage.trim()}>
+                <Button onClick={() => { void handleSendMessage(); /* handleSendMessage catches its own errors */ }} disabled={!newMessage.trim()}>
                   <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Send Message
                 </Button>

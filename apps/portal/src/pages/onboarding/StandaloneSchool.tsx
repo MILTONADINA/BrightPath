@@ -118,7 +118,7 @@ export default function StandaloneSchool() {
       });
 
       // Navigate to dashboard or setup checklist
-      navigate("/dashboard");
+      void navigate("/dashboard"); // void: navigate does not reject
     } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error creating school:", error);
@@ -137,7 +137,7 @@ export default function StandaloneSchool() {
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', p: { xs: 2, md: 4 } }}>
       <Box sx={{ maxWidth: '48rem', mx: 'auto' }}>
-        <Button variant="ghost" onClick={() => navigate("/onboarding/welcome")} sx={{ mb: 3 }}>
+        <Button variant="ghost" onClick={() => { void navigate("/onboarding/welcome"); }} sx={{ mb: 3 }}>
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Back
         </Button>
@@ -153,7 +153,7 @@ export default function StandaloneSchool() {
             <CardDescription>Enter your school's basic information to get started</CardDescription>
           </CardHeader>
           <CardContent>
-            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box component="form" onSubmit={(e) => { void handleSubmit(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="schoolName">School name *</Label>
                 <Input
@@ -228,7 +228,7 @@ export default function StandaloneSchool() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate("/onboarding/welcome")}
+                  onClick={() => { void navigate("/onboarding/welcome"); }}
                   sx={{ flex: 1 }}
                 >
                   Cancel

@@ -59,8 +59,8 @@ export function ConnectBankAccountDialog({
         currency: manualFormData.currency,
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bank-accounts", profile?.tenant_id] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["bank-accounts", profile?.tenant_id] });
       toast.success("Bank account added successfully");
       onOpenChange(false);
       setManualFormData({

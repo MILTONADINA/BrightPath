@@ -57,7 +57,7 @@ export function useSendMessage() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "message.sent", entityType: "message", entityId: result?.id, details: { recipientCount: input.recipient_ids?.length || 0 } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['messages'] }); toast.success('Message sent'); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['messages'] }); toast.success('Message sent'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to send message'); },
   });
 }
@@ -72,7 +72,7 @@ export function useMarkAsRead() {
       await requirePermission(profile.id, "update", "messages", messageId);
       return messagesApi.markAsRead(messageId);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['messages'] }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['messages'] }); },
   });
 }
 
@@ -86,7 +86,7 @@ export function useMarkAsUnread() {
       await requirePermission(profile.id, "update", "messages", messageId);
       return messagesApi.markAsUnread(messageId);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['messages'] }); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['messages'] }); },
   });
 }
 
@@ -102,7 +102,7 @@ export function useArchiveMessage() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "message.archived", entityType: "message", entityId: messageId, details: { archived: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['messages'] }); toast.success('Message archived'); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['messages'] }); toast.success('Message archived'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to archive message'); },
   });
 }
@@ -119,7 +119,7 @@ export function useDeleteMessage() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "message.deleted", entityType: "message", entityId: messageId, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['messages'] }); toast.success('Message deleted'); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['messages'] }); toast.success('Message deleted'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to delete message'); },
   });
 }

@@ -25,7 +25,7 @@ import { staffKeys } from './keys';
 function invalidateStaffPageStats(queryClient: QueryClient) {
   // The mounted Staff page uses this legacy key; omitting it leaves its four
   // summary cards unchanged after the directory creates or deletes a member.
-  queryClient.invalidateQueries({ queryKey: ['staff-stats'] });
+  return queryClient.invalidateQueries({ queryKey: ['staff-stats'] });
 }
 
 export function useStaff(params: StaffListParams = {}) {
@@ -87,10 +87,12 @@ export function useCreateStaff() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: staffKeys.stats() });
-      invalidateStaffPageStats(queryClient);
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: staffKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: staffKeys.stats() }),
+      ]);
+      await invalidateStaffPageStats(queryClient);
       toast.success('Staff member created successfully');
     },
     onError: (error: Error) => {
@@ -122,9 +124,11 @@ export function useUpdateStaff() {
 
       return result;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.detail(variables.id) });
-      queryClient.invalidateQueries({ queryKey: staffKeys.lists() });
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: staffKeys.detail(variables.id) }),
+        queryClient.invalidateQueries({ queryKey: staffKeys.lists() }),
+      ]);
       toast.success('Staff member updated successfully');
     },
     onError: (error: Error) => {
@@ -156,9 +160,9 @@ export function useDeleteStaff() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: staffKeys.all });
-      invalidateStaffPageStats(queryClient);
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: staffKeys.all });
+      await invalidateStaffPageStats(queryClient);
       toast.success('Staff member deleted successfully');
     },
     onError: (error: Error) => {

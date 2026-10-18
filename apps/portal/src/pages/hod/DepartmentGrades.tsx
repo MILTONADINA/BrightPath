@@ -49,8 +49,8 @@ const DepartmentGrades = () => {
       }
       return verifyGradesApi(gradeIds);
     },
-    onSuccess: (count) => {
-      queryClient.invalidateQueries({ queryKey: ["department-pending-grades"] });
+    onSuccess: async (count) => {
+      await queryClient.invalidateQueries({ queryKey: ["department-pending-grades"] });
       toast.success(`${count} grade(s) verified successfully`);
       setSelectedGrades(new Set());
     },
@@ -130,7 +130,7 @@ const DepartmentGrades = () => {
   // unassigned HOD. Must precede the `!department` copy below, which otherwise
   // renders "No department assigned" for every outage, to an assigned HOD.
   if (deptError) {
-    return <ErrorState error={deptError} retry={() => refetchDepartment()} />;
+    return <ErrorState error={deptError} retry={() => { void refetchDepartment(); }} />;
   }
 
   if (!department) {
@@ -193,7 +193,7 @@ const DepartmentGrades = () => {
         // INV-TRUTH-001: a rejected pending-grades read must not render the
         // all-clear alert below — "All department grades are up to date!" is a
         // sign-off, and an outage is not evidence that nothing is pending.
-        <ErrorState error={gradesError} retry={() => refetchGrades()} />
+        <ErrorState error={gradesError} retry={() => { void refetchGrades(); }} />
       ) : !pendingGrades || pendingGrades.length === 0 ? (
         <Alert>
           <CheckCircleIcon sx={{ height: 16, width: 16 }} />

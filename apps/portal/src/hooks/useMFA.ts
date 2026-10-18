@@ -40,8 +40,8 @@ export function useMFA() {
 
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
       toast({ title: "MFA method added", description: "Please verify your MFA method to activate it." });
     },
     onError: (error: unknown) => {
@@ -63,8 +63,8 @@ export function useMFA() {
         details: { verified: true },
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
       toast({ title: "MFA verified", description: "Your MFA method is now active." });
     },
     onError: (error: unknown) => {
@@ -85,8 +85,8 @@ export function useMFA() {
         details: { removed: true },
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
       toast({ title: "MFA method removed" });
     },
     onError: (error: unknown) => {

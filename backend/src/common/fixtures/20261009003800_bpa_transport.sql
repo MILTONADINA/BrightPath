@@ -239,12 +239,37 @@ CREATE TABLE public.transport_trip_assignments (
     CHECK (btrim(consent_ref) <> ''),
   CONSTRAINT transport_trip_assignments_trip_student_key
     UNIQUE (tenant_id, trip_id, student_id),
-  CONSTRAINT transport_trip_assignments_intent_key UNIQUE (tenant_id, intent_id)
+  CONSTRAINT transport_trip_assignments_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT transport_trip_assignments_scope_key
+    UNIQUE (tenant_id, organization_id, id)
 );
 CREATE INDEX transport_trip_assignments_trip_idx
   ON public.transport_trip_assignments (tenant_id, organization_id, trip_id, status);
 CREATE INDEX transport_trip_assignments_student_idx
   ON public.transport_trip_assignments (tenant_id, organization_id, student_id);
+
+-- Every client intent that created or re-seated an assignment, append-only. The
+-- assignment row keeps the intent it was CREATED under; a later re-seat of an
+-- ended seat records its own intent here, so a replay of ANY earlier intent is
+-- still recognised as that seat's request instead of being taken for a new one.
+CREATE TABLE public.transport_trip_assignment_intents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  assignment_id UUID NOT NULL,
+  intent_id UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT transport_trip_assignment_intents_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT transport_trip_assignment_intents_assignment_fkey
+    FOREIGN KEY (tenant_id, organization_id, assignment_id)
+    REFERENCES public.transport_trip_assignments(tenant_id, organization_id, id)
+    ON DELETE NO ACTION,
+  CONSTRAINT transport_trip_assignment_intents_intent_key
+    UNIQUE (tenant_id, intent_id)
+);
+CREATE INDEX transport_trip_assignment_intents_assignment_idx
+  ON public.transport_trip_assignment_intents (tenant_id, assignment_id);
 
 -- ---------------------------------------------------------------------------
 -- Handover authorities: the ONLY source of release authority. A legacy
@@ -464,6 +489,9 @@ REVOKE ALL ON FUNCTION public.bpa_transport_reject_change() FROM PUBLIC;
 CREATE TRIGGER transport_route_versions_immutable
 BEFORE UPDATE OR DELETE ON public.transport_route_versions
 FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_reject_change();
+CREATE TRIGGER transport_trip_assignment_intents_immutable
+BEFORE UPDATE OR DELETE ON public.transport_trip_assignment_intents
+FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_reject_change();
 CREATE TRIGGER transport_custody_events_immutable
 BEFORE UPDATE OR DELETE ON public.transport_custody_events
 FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_reject_change();
@@ -590,6 +618,7 @@ FOR EACH ROW EXECUTE FUNCTION public.bpa_transport_enforce_custody_transition();
 ALTER TABLE public.transport_route_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transport_vehicle_evidence ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transport_trip_assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.transport_trip_assignment_intents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transport_handover_authorities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transport_custody_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transport_incidents ENABLE ROW LEVEL SECURITY;
@@ -598,6 +627,7 @@ ALTER TABLE public.transport_incident_escalations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.transport_route_versions FROM anon, authenticated;
 REVOKE ALL ON TABLE public.transport_vehicle_evidence FROM anon, authenticated;
 REVOKE ALL ON TABLE public.transport_trip_assignments FROM anon, authenticated;
+REVOKE ALL ON TABLE public.transport_trip_assignment_intents FROM anon, authenticated;
 REVOKE ALL ON TABLE public.transport_handover_authorities FROM anon, authenticated;
 REVOKE ALL ON TABLE public.transport_custody_events FROM anon, authenticated;
 REVOKE ALL ON TABLE public.transport_incidents FROM anon, authenticated;
@@ -606,6 +636,7 @@ REVOKE ALL ON TABLE public.transport_incident_escalations FROM anon, authenticat
 GRANT SELECT, INSERT, DELETE ON TABLE public.transport_route_versions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.transport_vehicle_evidence TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.transport_trip_assignments TO service_role;
+GRANT SELECT, INSERT, DELETE ON TABLE public.transport_trip_assignment_intents TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.transport_handover_authorities TO service_role;
 GRANT SELECT, INSERT, DELETE ON TABLE public.transport_custody_events TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.transport_incidents TO service_role;

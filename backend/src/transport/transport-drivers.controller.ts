@@ -27,6 +27,7 @@ import { CreateDriverDto, UpdateDriverDto } from './dto/transport.dto';
 import { ListTransportDriversQueryDto } from './dto/list-transport-drivers-query.dto';
 import { TRANSPORT_DRIVER_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
+import { TransportDeleteResponse } from './transport-conflict-response.swagger';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -105,7 +106,7 @@ export class TransportDriversController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete a driver' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Driver deleted' })
+  @TransportDeleteResponse('Driver deleted', 'driverHasHistory')
   deleteDriver(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteDriver(

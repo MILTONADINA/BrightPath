@@ -30,6 +30,7 @@ import {
   TransportRouteDetailResponse,
   TransportRouteUpdateResponse,
 } from './transport-read-response.swagger';
+import { TransportDeleteResponse } from './transport-conflict-response.swagger';
 
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
 
@@ -132,6 +133,7 @@ export class TransportRoutesController {
 
   @Delete('routes/:id')
   @Roles(UserRole.ADMIN)
+  @TransportDeleteResponse('Route deleted', 'routeHasAssignments')
   deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteRoute(id, tenantId, req.user?.sub ?? '');

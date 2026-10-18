@@ -46,6 +46,9 @@ const UNIQUES: Record<string, Array<(r: Row) => string | null>> = {
     (r) => `${r.tenant_id}|${r.trip_id}|${r.student_id}`,
     (r) => `${r.tenant_id}|intent|${r.intent_id}`,
   ],
+  transport_trip_assignment_intents: [
+    (r) => `${r.tenant_id}|intent|${r.intent_id}`,
+  ],
   transport_custody_events: [
     // The client uuid is unique PER TENANT (primary key (tenant_id, id)).
     (r) => `${r.tenant_id}|id|${r.id}`,
@@ -87,6 +90,7 @@ const TABLE_NAMES = [
   'guardians',
   'student_guardians',
   'transport_trip_assignments',
+  'transport_trip_assignment_intents',
   'transport_custody_events',
   'transport_handover_authorities',
   'transport_incidents',
@@ -258,7 +262,19 @@ class World {
     return this.tables[table];
   }
   insert(table: string, row: Row) {
-    this.tables[table].push({ id: `${table}-${++this.seq}`, ...row });
+    const seeded = { id: `${table}-${++this.seq}`, ...row };
+    this.tables[table].push(seeded);
+    if (table === 'transport_trip_assignments') {
+      // A seat created through the service records its intent; a seeded one
+      // is given the same row so the double matches what the service leaves.
+      this.tables.transport_trip_assignment_intents.push({
+        id: `intent-${++this.seq}`,
+        tenant_id: seeded.tenant_id,
+        organization_id: seeded.organization_id,
+        assignment_id: seeded.id,
+        intent_id: seeded.intent_id,
+      });
+    }
   }
 
   private client(scope: Scope) {

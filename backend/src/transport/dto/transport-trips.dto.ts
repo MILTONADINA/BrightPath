@@ -1,3 +1,4 @@
+import { applyDecorators } from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiOkResponse,
@@ -27,6 +28,7 @@ import {
   Min,
 } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+import { TransportConflictResponse } from '../transport-conflict-response.swagger';
 
 export const TRIP_STATUSES = [
   'scheduled',
@@ -715,7 +717,10 @@ export class RouteVersionsResponseDto {
 
 /** Concrete 2xx schemas for the route-version endpoints (colocated with their DTOs). */
 export const RoutePublishResponse = () =>
-  ApiCreatedResponse({ type: RoutePublicationDto });
+  applyDecorators(
+    ApiCreatedResponse({ type: RoutePublicationDto }),
+    TransportConflictResponse('intent', 'concurrentWrite'),
+  );
 export const RouteVersionsResponse = () =>
   ApiOkResponse({ type: RouteVersionsResponseDto });
 

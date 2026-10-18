@@ -1121,6 +1121,11 @@ describe('BPA-TRANSPORT D3', () => {
       intent_id: uid(800 + i),
       status: 'assigned',
     }));
+    const intents: Row[] = assignments.map((a) => ({
+      tenant_id: TENANT,
+      assignment_id: a.id,
+      intent_id: a.intent_id,
+    }));
     const events: Row[] = [];
     const authorities: Row[] = [];
     const roles: Record<string, Row[]> = {
@@ -1136,6 +1141,7 @@ describe('BPA-TRANSPORT D3', () => {
     let version = 0;
     const db: any = {
       assignments,
+      intents,
       events,
       authorities,
       roles,
@@ -1144,8 +1150,27 @@ describe('BPA-TRANSPORT D3', () => {
       $transaction: jest.fn(async (work: (tx: unknown) => unknown) => {
         const startVersion = version;
         const staged: Row[] = [];
+        const stagedIntents: Row[] = [];
         const tx = {
           ...db,
+          transport_trip_assignment_intents: {
+            ...db.transport_trip_assignment_intents,
+            create: jest.fn(async ({ data }: Row) => {
+              if (
+                intents
+                  .concat(stagedIntents)
+                  .some(
+                    (i) =>
+                      i.tenant_id === data.tenant_id &&
+                      i.intent_id === data.intent_id,
+                  )
+              ) {
+                throw uniqueViolation();
+              }
+              stagedIntents.push(data);
+              return data;
+            }),
+          },
           transport_trip_assignments: {
             ...db.transport_trip_assignments,
             create: jest.fn(async ({ data }: Row) => {
@@ -1174,6 +1199,7 @@ describe('BPA-TRANSPORT D3', () => {
           },
         };
         const result = await work(tx);
+        intents.push(...stagedIntents);
         if (staged.length > 0) {
           if (version !== startVersion) throw serializationFailure();
           assignments.push(...staged);
@@ -1249,6 +1275,12 @@ describe('BPA-TRANSPORT D3', () => {
         findFirst: jest.fn(
           async ({ where }: Row) =>
             guardianLinks.find((l) => matches(l, where)) ?? null,
+        ),
+      },
+      transport_trip_assignment_intents: {
+        findFirst: jest.fn(
+          async ({ where }: Row) =>
+            intents.find((i) => matches(i, where)) ?? null,
         ),
       },
       transport_trip_assignments: {
@@ -1966,11 +1998,13 @@ describe('BPA-TRANSPORT D3', () => {
     expect(
       db.assignments.filter((a: Row) => a.student_id === learner),
     ).toHaveLength(1);
+    // The row keeps the intent it was created under; the new one is recorded.
     expect(seatOf(db, learner)).toMatchObject({
       status: 'assigned',
       ended_at: null,
-      intent_id: uid(9331),
+      intent_id: uid(Number(learner.slice(-4)) + 5000),
     });
+    expect(db.intents.map((i: Row) => i.intent_id)).toContain(uid(9331));
     expect(
       db.audit_logs.create.mock.calls.map((c: any) => c[0].data.action),
     ).toContain('transport.assignment.reassigned');
@@ -1982,6 +2016,47 @@ describe('BPA-TRANSPORT D3', () => {
     );
     expect(noConsent).toBeInstanceOf(ForbiddenException);
     expect(seatOf(db, learner).status).toBe('ended');
+  });
+
+  it('recognises a replay of the ORIGINAL intent after a reassignment, whatever the seat has become', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const service = assigner(db);
+    const learner = uid(1371);
+    const original = uid(1371 + 5000);
+    const { assignment }: any = await assign(service, learner);
+    await endSeat(db, assignment.id);
+    await assign(service, learner, { intentId: uid(9371) });
+    await endSeat(db, assignment.id);
+
+    // Both intents now belong to the one seat, which is ended: each replays it
+    // as ended, takes no seat and creates no second row.
+    for (const intentId of [original, uid(9371)]) {
+      const replay: any = await assign(service, learner, { intentId });
+      expect(replay).toMatchObject({
+        replayed: true,
+        assignment: { id: assignment.id, status: 'ended' },
+      });
+    }
+    expect(seatOf(db, learner).status).toBe('ended');
+    expect(
+      db.assignments.filter((a: Row) => a.student_id === learner),
+    ).toHaveLength(1);
+
+    // A third, new intent still re-seats; the first two keep replaying.
+    await assign(service, learner, { intentId: uid(9372) });
+    await endSeat(db, assignment.id);
+    const again: any = await assign(service, learner, { intentId: original });
+    expect(again).toMatchObject({ replayed: true });
+    expect(seatOf(db, learner).status).toBe('ended');
+
+    // Either intent used for a different learner is a conflict, not a replay.
+    const reuse: any = await assign(service, uid(1372), {
+      intentId: original,
+    }).catch((e) => e);
+    expect(reuse).toBeInstanceOf(ConflictException);
+    expect(reuse.getResponse()).toMatchObject({
+      code: 'TRANSPORT.INTENT.CONFLICT',
+    });
   });
 
   it('refuses to seat again when a concurrent writer already re-seated the learner', async () => {

@@ -558,6 +558,7 @@ test('RLS is on for every new table, no policy exists and browser roles hold no 
     'transport_route_versions',
     'transport_vehicle_evidence',
     'transport_trip_assignments',
+    'transport_trip_assignment_intents',
     'transport_handover_authorities',
     'transport_custody_events',
     'transport_incidents',
@@ -628,7 +629,8 @@ test('no address, coordinate, trail, photo, phone, e-mail or outbound column exi
     `SELECT table_name, column_name FROM information_schema.columns
      WHERE table_schema = 'public' AND table_name IN (
        'transport_route_versions', 'transport_vehicle_evidence',
-       'transport_trip_assignments', 'transport_handover_authorities',
+       'transport_trip_assignments', 'transport_trip_assignment_intents',
+       'transport_handover_authorities',
        'transport_custody_events', 'transport_incidents',
        'transport_incident_escalations')`,
   );

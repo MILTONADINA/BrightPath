@@ -68,27 +68,17 @@ export async function assignLearnerToTrip(
       runSerializableTransportTransaction(
         prisma,
         async (tx) => {
-          const { verdict, existing, scope, student } = await decideAssignment(
-            tx,
-            ctx,
-            rows,
-            input,
-          );
+          const { verdict, existing, scope, student, priorIntent } =
+            await decideAssignment(tx, ctx, rows, input);
           if (verdict.outcome === 'refused')
             throw refusalException(verdict.reason);
           if (verdict.outcome === 'already_assigned') {
             const first = orConflict(existing);
+            if (priorIntent && priorIntent.assignment_id !== first.id)
+              throw intentConflict();
             return { assignment: projectAssignmentView(first), replayed: true };
           }
-          const reusedIntent = await tx.transport_trip_assignments.findFirst({
-            where: { tenant_id: ctx.tenantId, intent_id: input.intentId },
-          });
-          if (reusedIntent) throw intentConflict();
-          const seat = {
-            consent_ref: input.consentRef,
-            intent_id: input.intentId,
-            created_by: ctx.userId,
-          };
+          if (priorIntent) throw intentConflict();
           let row: {
             id: string;
             trip_id: string;
@@ -99,7 +89,7 @@ export async function assignLearnerToTrip(
             const reassigned = await tx.transport_trip_assignments.updateMany({
               where: { id: existing.id, ...scope, status: { not: 'assigned' } },
               data: {
-                ...seat,
+                consent_ref: input.consentRef,
                 status: 'assigned',
                 ended_at: null,
                 updated_at: new Date(),
@@ -109,9 +99,25 @@ export async function assignLearnerToTrip(
             row = { ...existing, status: 'assigned' };
           } else {
             row = await tx.transport_trip_assignments.create({
-              data: { ...scope, student_id: student.id, ...seat },
+              data: {
+                ...scope,
+                student_id: student.id,
+                consent_ref: input.consentRef,
+                intent_id: input.intentId,
+                created_by: ctx.userId,
+              },
             });
           }
+          // The assignment keeps the intent it was created under; whichever
+          // intent seated it now is recorded so any of them replays correctly.
+          await tx.transport_trip_assignment_intents.create({
+            data: {
+              tenant_id: ctx.tenantId,
+              organization_id: scope.organization_id,
+              assignment_id: row.id,
+              intent_id: input.intentId,
+            },
+          });
           await auditTransport(
             tx,
             ctx,
@@ -133,19 +139,26 @@ export async function assignLearnerToTrip(
     // A concurrent writer with the same learner/intent won: return its row. A
     // collision on the intent alone (another learner) has no such row - that is
     // a request id reused for a different request.
-    const winner = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
-      prisma.transport_trip_assignments.findFirst({
-        where: {
-          tenant_id: ctx.tenantId,
-          trip_id: input.tripId,
-          student_id: input.studentId,
-        },
-      }),
+    const [winner, claimed] = await requireAppliedSchema(
+      ...TRANSPORT_SCHEMA,
+      () =>
+        Promise.all([
+          prisma.transport_trip_assignments.findFirst({
+            where: {
+              tenant_id: ctx.tenantId,
+              trip_id: input.tripId,
+              student_id: input.studentId,
+            },
+          }),
+          prisma.transport_trip_assignment_intents.findFirst({
+            where: { tenant_id: ctx.tenantId, intent_id: input.intentId },
+            select: { assignment_id: true },
+          }),
+        ]),
     );
-    return {
-      assignment: projectAssignmentView(orConflict(winner)),
-      replayed: true,
-    };
+    const seat = orConflict(winner);
+    if (claimed && claimed.assignment_id !== seat.id) throw intentConflict();
+    return { assignment: projectAssignmentView(seat), replayed: true };
   }
 }
 

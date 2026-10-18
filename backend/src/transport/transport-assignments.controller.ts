@@ -38,6 +38,7 @@ import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.h
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import { TransportIntentCreatedResponse } from './transport-read-response.swagger';
+import { TransportConflictResponse } from './transport-conflict-response.swagger';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -54,6 +55,7 @@ export class TransportAssignmentsController {
   @ApiOperation({ summary: 'Assign a driver to a vehicle' })
   @ApiParam({ name: 'driverId', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Driver assigned to vehicle' })
+  @TransportConflictResponse('concurrentWrite')
   assignDriverToVehicle(
     @Param('driverId', ParseUUIDPipe) driverId: string,
     @Body() data: AssignDriverToVehicleDto,

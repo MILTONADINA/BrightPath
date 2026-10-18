@@ -384,6 +384,10 @@ describe('BPA-TRANSPORT D3', () => {
         ),
       },
       students: { findFirst: jest.fn().mockResolvedValue({ id: STUDENT }) },
+      transport_trip_assignment_intents: {
+        findFirst: jest.fn(async () => null),
+        create: jest.fn(async ({ data }: Row) => data),
+      },
       transport_trip_assignments: {
         findFirst: jest.fn(async () => null),
         count: jest.fn(async () => assignments.length),

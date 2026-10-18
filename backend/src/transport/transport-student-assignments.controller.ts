@@ -33,15 +33,14 @@ import {
 import { narrowAssignStudent } from './transport-assign-student-input.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import {
-  AssignStudentResponseDto,
-  EndTripAssignmentResponseDto,
-} from './dto/transport-trips.dto';
-import {
   TRANSPORT_OPERATION_ROLES,
   TRANSPORT_STATS_ROLES,
 } from './transport-read-organization-scope.helper';
 import { TransportStatsResponse } from './transport-money.swagger';
-import { TransportIntentCreatedResponse } from './transport-read-response.swagger';
+import {
+  TransportAssignStudentResponse,
+  TransportEndSeatResponse,
+} from './transport-write-response.swagger';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -56,9 +55,9 @@ export class TransportStudentAssignmentsController {
   @ApiOperation({
     summary: 'Assign a student to a transport route, or to a trip (tripId)',
     description:
-      'With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost race is a 409, never an over-full trip.',
+      'With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost capacity race is a 409 (TRANSPORT.CAPACITY.EXCEEDED), never an over-full trip.',
   })
-  @TransportIntentCreatedResponse(AssignStudentResponseDto)
+  @TransportAssignStudentResponse()
   assignStudent(@Body() data: AssignStudentDto, @Req() req: Request) {
     const actor = req.user?.sub ?? '';
     const tenant = requireTenantId(req.user?.tenant_id);
@@ -77,7 +76,7 @@ export class TransportStudentAssignmentsController {
       'Idempotent. Refused with 409 while the learner is on board: custody must first be handed over or resolved.',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiOkResponse({ type: EndTripAssignmentResponseDto })
+  @TransportEndSeatResponse()
   endTripAssignment(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,

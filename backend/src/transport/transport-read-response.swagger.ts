@@ -1,10 +1,13 @@
 import { applyDecorators, Type } from '@nestjs/common';
 import {
-  ApiConflictResponse,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
 } from '@nestjs/swagger';
+import {
+  TransportConflictReason,
+  TransportConflictResponse,
+} from './transport-conflict-response.swagger';
 import {
   TransportRouteDetailResponseDto,
   TransportRouteRowDto,
@@ -52,18 +55,20 @@ export function TransportRouteUpdateResponse(): MethodDecorator {
   );
 }
 
-const INTENT_CONFLICT_DESCRIPTION =
-  'TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request';
-
-/** 409 TRANSPORT.INTENT.CONFLICT: the intent/event id was reused for a different request. */
-export function TransportIntentConflictResponse(): MethodDecorator {
-  return ApiConflictResponse({ description: INTENT_CONFLICT_DESCRIPTION });
+/** 409 TRANSPORT.INTENT.CONFLICT (the id was reused for another request), plus any other conflict. */
+export function TransportIntentConflictResponse(
+  ...others: TransportConflictReason[]
+): MethodDecorator {
+  return TransportConflictResponse('intent', ...others);
 }
 
 /** 201 with `type`, plus the intent-conflict 409 every intent-idempotent create can return. */
-export function TransportIntentCreatedResponse(type: Type): MethodDecorator {
+export function TransportIntentCreatedResponse(
+  type: Type,
+  ...others: TransportConflictReason[]
+): MethodDecorator {
   return applyDecorators(
     ApiCreatedResponse({ type }),
-    ApiConflictResponse({ description: INTENT_CONFLICT_DESCRIPTION }),
+    TransportIntentConflictResponse(...others),
   );
 }

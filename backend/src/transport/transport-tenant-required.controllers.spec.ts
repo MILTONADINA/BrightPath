@@ -1,4 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import type { PrismaService } from '../prisma/prisma.service';
 import { TransportAssignmentsController } from './transport-assignments.controller';
 import { TransportCreationController } from './transport-creation.controller';
@@ -18,8 +20,38 @@ const prisma = {};
 const incidents = {};
 
 type Handler = (...args: unknown[]) => unknown;
+type ParamMetadata = Record<string, { index: number }>;
 
-const cases: Array<[string, Record<string, unknown>, string[]]> = [
+const UUID = '00000000-0000-4000-8000-000000000001';
+
+/**
+ * The argument list of a handler, read from Nest's own parameter metadata: the
+ * request goes ONLY in the slot decorated with @Req(); every other slot gets
+ * a valid value of its kind. A handler that reads the tenant from any other
+ * slot therefore sees no tenant (or a body/param, never the request).
+ */
+function argsFor(
+  controller: object,
+  method: string,
+  req: Record<string, unknown>,
+): unknown[] {
+  const metadata: ParamMetadata =
+    Reflect.getMetadata(ROUTE_ARGS_METADATA, controller.constructor, method) ??
+    {};
+  const slots = Object.entries(metadata).map(([key, { index }]) => ({
+    index,
+    type: Number(key.split(':')[0]),
+  }));
+  const args: unknown[] = Array.from({ length: slots.length }, () => undefined);
+  for (const { index, type } of slots) {
+    if (type === RouteParamtypes.REQUEST) args[index] = req;
+    else if (type === RouteParamtypes.PARAM) args[index] = UUID;
+    else args[index] = {};
+  }
+  return args;
+}
+
+const cases: Array<[string, Record<string, unknown> & object, string[]]> = [
   [
     'TransportAssignmentsController',
     new TransportAssignmentsController(
@@ -84,10 +116,11 @@ describe('transport controllers: a missing tenant is a 403', () => {
       it(`${name}.${method} refuses a caller with no tenant`, async () => {
         const handler = controller[method] as Handler;
         for (const req of noTenant) {
-          // Every argument position receives the request, so the tenant check
-          // is reached whichever position the handler reads it from.
+          const args = argsFor(controller, method, req);
+          expect(args).toContain(req);
+          expect(args.filter((arg) => arg === req)).toHaveLength(1);
           await expect(
-            (async () => handler.call(controller, req, req, req, req))(),
+            (async () => handler.apply(controller, args))(),
           ).rejects.toBeInstanceOf(ForbiddenException);
         }
       });

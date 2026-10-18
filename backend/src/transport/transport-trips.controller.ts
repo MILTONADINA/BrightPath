@@ -19,10 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { TransportTripsService } from './transport-trips.service';
 import {
-  AlightingResponseDto,
-  BoardingResponseDto,
   CreateTripDto,
-  HandoverResolutionResponseDto,
   ListLimitQueryDto,
   ManifestResponseDto,
   RecordAlightingDto,
@@ -39,7 +36,7 @@ import { Roles } from '../auth/roles.decorator';
 import { Throttle } from '@nestjs/throttler';
 import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
-import { TransportIntentCreatedResponse } from './transport-read-response.swagger';
+import { TransportTripResponse } from './transport-write-response.swagger';
 
 /** Transport trips (portal /transport/trips). */
 @ApiTags('Transport')
@@ -68,7 +65,7 @@ export class TransportTripsController {
   @Post()
   @Roles(...TRANSPORT_OPERATION_ROLES)
   @ApiOperation({ summary: 'Schedule a trip (idempotent by intent_id)' })
-  @TransportIntentCreatedResponse(TransportTripDto)
+  @TransportTripResponse('create')
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateTripDto) {
     return this.service.create(req.user.sub, dto);
   }
@@ -76,7 +73,7 @@ export class TransportTripsController {
   @Patch(':id')
   @Roles(...TRANSPORT_OPERATION_ROLES)
   @ApiOperation({ summary: 'Update a trip (status/fields)' })
-  @ApiOkResponse({ type: TransportTripDto })
+  @TransportTripResponse('update')
   @ApiParam({ name: 'id', format: 'uuid' })
   update(
     @Req() req: AuthenticatedRequest,
@@ -91,7 +88,7 @@ export class TransportTripsController {
   @Roles(...TRANSPORT_OPERATOR_ROLES)
   @Throttle({ long: { limit: 120, ttl: 60_000 } })
   @ApiOperation({ summary: 'Record boarding against the current trip' })
-  @TransportIntentCreatedResponse(BoardingResponseDto)
+  @TransportTripResponse('board')
   @ApiParam({ name: 'tripId', format: 'uuid' })
   board(
     @Req() req: AuthenticatedRequest,
@@ -105,7 +102,7 @@ export class TransportTripsController {
   @Roles(...TRANSPORT_OPERATOR_ROLES)
   @Throttle({ long: { limit: 120, ttl: 60_000 } })
   @ApiOperation({ summary: 'Record release to a verified recipient' })
-  @TransportIntentCreatedResponse(AlightingResponseDto)
+  @TransportTripResponse('alight')
   @ApiParam({ name: 'tripId', format: 'uuid' })
   alight(
     @Req() req: AuthenticatedRequest,
@@ -134,7 +131,7 @@ export class TransportTripsController {
   @ApiOperation({
     summary: 'Clear an uncertain handover (a named officer, not its recorder)',
   })
-  @TransportIntentCreatedResponse(HandoverResolutionResponseDto)
+  @TransportTripResponse('resolve')
   @ApiParam({ name: 'tripId', format: 'uuid' })
   @ApiParam({ name: 'eventId', format: 'uuid' })
   resolveHandover(

@@ -28672,7 +28672,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Vehicle deleted"
+          },
+          "409": {
+            "description": "fuel logs or trips still reference the vehicle; retire it instead"
           }
         },
         "security": [
@@ -28922,6 +28925,9 @@
         "responses": {
           "200": {
             "description": "Driver deleted"
+          },
+          "409": {
+            "description": "trips or vehicle assignments still reference the driver; mark them inactive instead"
           }
         },
         "security": [
@@ -29072,7 +29078,10 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Route deleted"
+          },
+          "409": {
+            "description": "student transport assignments still reference the route; reassign or remove them first"
           }
         },
         "security": [
@@ -29180,6 +29189,9 @@
         "responses": {
           "200": {
             "description": "Route stop deleted"
+          },
+          "409": {
+            "description": "student transport assignments still use the stop as their boarding point"
           }
         },
         "security": [
@@ -29290,7 +29302,7 @@
             }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
           }
         },
         "security": [
@@ -29408,6 +29420,9 @@
         "responses": {
           "201": {
             "description": "Driver assigned to vehicle"
+          },
+          "409": {
+            "description": "a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
           }
         },
         "security": [
@@ -29655,7 +29670,7 @@
     },
     "/api/v1/transport/assignments": {
       "post": {
-        "description": "With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost race is a 409, never an over-full trip.",
+        "description": "With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost capacity race is a 409 (TRANSPORT.CAPACITY.EXCEEDED), never an over-full trip.",
         "operationId": "TransportStudentAssignmentsController_assignStudent",
         "parameters": [],
         "requestBody": {
@@ -29702,7 +29717,7 @@
             }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.CAPACITY.EXCEEDED: This trip has no free seat.; TRANSPORT.VEHICLE.RECORDS_INCOMPLETE: The vehicle records are incomplete.; TRANSPORT.ROUTE.NOT_PUBLISHED: The route has no published version.; a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
           }
         },
         "security": [
@@ -29866,6 +29881,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "TRANSPORT.CUSTODY.OPEN: This learner is on board; record the handover before ending the seat."
           }
         },
         "security": [
@@ -30087,7 +30105,7 @@
             }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; the vehicle status is not schedulable"
           }
         },
         "security": [
@@ -30231,6 +30249,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "the trip changed during this update; reload and retry; TRANSPORT.TRIP.ROUTE_VERSION_PINNED: the trip was scheduled on a published route version, so its route cannot change"
           }
         },
         "security": [
@@ -30302,7 +30323,7 @@
             }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current."
           }
         },
         "security": [
@@ -30374,7 +30395,7 @@
             }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.CUSTODY.NOT_BOARDED: This learner has not been recorded as boarded.; TRANSPORT.HANDOVER.UNCERTAIN_OPEN: An uncertain handover is open and needs a named human resolution.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current."
           }
         },
         "security": [
@@ -30514,7 +30535,7 @@
             }
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request"
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.HANDOVER.NOT_OPEN: There is no open uncertain handover to resolve."
           }
         },
         "security": [

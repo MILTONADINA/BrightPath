@@ -5699,8 +5699,24 @@ model transport_trip_assignments {
 
   @@unique([tenant_id, trip_id, student_id], map: "transport_trip_assignments_trip_student_key")
   @@unique([tenant_id, intent_id], map: "transport_trip_assignments_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "transport_trip_assignments_scope_key")
   @@index([tenant_id, organization_id, trip_id, status], map: "transport_trip_assignments_trip_idx")
   @@index([tenant_id, organization_id, student_id], map: "transport_trip_assignments_student_idx")
+  @@schema("public")
+}
+
+/// BPA-TRANSPORT: every client intent that created or re-seated an assignment (append-only), so a replay of any earlier intent is recognised.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transport_trip_assignment_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  assignment_id   String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transport_trip_assignment_intents_intent_key")
+  @@index([tenant_id, assignment_id], map: "transport_trip_assignment_intents_assignment_idx")
   @@schema("public")
 }
 

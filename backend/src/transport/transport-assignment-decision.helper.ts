@@ -151,6 +151,10 @@ export function decideAssignment(
     const existing = await tx.transport_trip_assignments.findFirst({
       where: { ...scope, student_id: student.id },
     });
+    const priorIntent = await tx.transport_trip_assignment_intents.findFirst({
+      where: { tenant_id: ctx.tenantId, intent_id: input.intentId },
+      select: { assignment_id: true },
+    });
     const seatsInUse = await tx.transport_trip_assignments.count({
       where: { ...scope, status: 'assigned' },
     });
@@ -158,16 +162,17 @@ export function decideAssignment(
       actor,
       consentRef: input.consentRef,
       routePublished: trip.route_version_id !== null,
-      // The row THIS intent created is a replay whatever has become of it (a
-      // retried create never resurrects a seat an officer ended); any other row
-      // holds the seat only while it is 'assigned'.
+      // The seat THIS intent created or re-seated is a replay whatever has
+      // become of it (a retried request never resurrects a seat an officer
+      // ended, and a reassignment keeps every earlier intent recognisable);
+      // any other row holds the seat only while it is 'assigned'.
       alreadyAssigned:
         existing !== null &&
         (existing.status === 'assigned' ||
-          existing.intent_id === input.intentId),
+          priorIntent?.assignment_id === existing.id),
       vehicleRecords,
       capacity: { capacity: vehicle.capacity, seatsInUse },
     });
-    return { verdict, existing, scope, student };
+    return { verdict, existing, scope, student, priorIntent };
   });
 }

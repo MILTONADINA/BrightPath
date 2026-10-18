@@ -126,9 +126,9 @@ describe('PrismaService', () => {
     const { PrismaService } = require('./prisma.service');
     const svc = new PrismaService();
 
-    expect(() => svc.assessments.upsert({ where: { id: 'a1' } })).toThrow(
-      /assessments\.upsert is not supported/,
-    );
+    await expect(
+      svc.assessments.upsert({ where: { id: 'a1' } }),
+    ).rejects.toThrow(/assessments\.upsert is not supported/);
     expect(mockUpsert).not.toHaveBeenCalled();
 
     await svc.assessments.findMany({ where: { tenant_id: 't1' } });

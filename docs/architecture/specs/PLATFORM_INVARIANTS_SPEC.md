@@ -3521,7 +3521,10 @@ in the `PrismaService` constructor), whose presence and shape are checked by the
 schema-deps guard
 `scripts/check-applied-schema-deps.mjs` at gate `[43]` (`assessmentPrismaProxyIsGuarded` and its
 selftest, which refuses an unwrapped client and a bare unproxied
-`PrismaClient`); and the specs
+`PrismaClient`); the same gate also holds the pending-migration file-existence check: every
+`PENDING_MIGRATION` value in the backend pending-schema helper must name a file
+present in `supabase/migrations/` (selftest: a bogus name fails, the real set passes), because
+the canonical backend run mounts only `backend/`; and the specs
 `backend/src/assessments/assessment-soft-delete.proxy.spec.ts`,
 `backend/src/assessments/assessment-soft-delete-reads.spec.ts`,
 `backend/src/assessments/assessment-soft-delete-index.spec.ts` and

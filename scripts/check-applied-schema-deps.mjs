@@ -42,6 +42,7 @@ const APPLIED = [
 ];
 const PRISMA_SCHEMA = 'backend/prisma/schema.prisma';
 const PENDING_DIR = 'supabase/migrations';
+const PENDING_HELPER = 'backend/src/common/pending-schema.helper.ts';
 const SCAN_ROOTS = [
   // First measurement: 211 shipped edge sources after excluding Deno tests.
   ['supabase/functions', 200],
@@ -1892,6 +1893,21 @@ const SELFTEST = [
     },
   },
   {
+    name: 'every PENDING_MIGRATION value must exist in supabase/migrations',
+    run: () => {
+      const names = pendingMigrationNamesIn(readFileSync(PENDING_HELPER, 'utf8'));
+      const files = readdirSync(PENDING_DIR);
+      return (
+        names.length >= 12 &&
+        names.includes('20261016090000_assessment_soft_delete.sql') &&
+        missingPendingMigrations(names, files).length === 0 &&
+        missingPendingMigrations([...names, '29990101000000_bogus.sql'], files)
+          .join(',') === '29990101000000_bogus.sql' &&
+        pendingMigrationNamesIn('export const OTHER = {} as const;').length === 0
+      );
+    },
+  },
+  {
     name: 'Deno, Jest, and Vitest tests are excluded from shipped call sites',
     run: () =>
       isScannedSourceName('index.ts') &&
@@ -1900,6 +1916,28 @@ const SELFTEST = [
       !isScannedSourceName('widget.test.tsx'),
   },
 ];
+
+/**
+ * Every file name in the `PENDING_MIGRATION` map of the backend helper. This
+ * is the repo-level home of the "named pending migration exists" guarantee:
+ * the canonical backend run mounts only backend/, so a jest test cannot see
+ * supabase/migrations (INV-VERIFY-013: every value, not one).
+ */
+export function pendingMigrationNamesIn(helperSource) {
+  const block = helperSource.match(
+    /export\s+const\s+PENDING_MIGRATION\s*=\s*{([\s\S]*?)}\s*as\s+const/,
+  )?.[1];
+  if (!block) return [];
+  return [...block.matchAll(/^\s*[A-Z0-9_]+\s*:\s*(['"])([^'"]+)\1/gm)].map(
+    (match) => match[2],
+  );
+}
+
+/** Named pending migrations that are absent from the available file list. */
+export function missingPendingMigrations(names, availableFiles) {
+  const available = new Set(availableFiles);
+  return names.filter((name) => !available.has(name));
+}
 
 function selftest() {
   let bad = 0;
@@ -2130,6 +2168,27 @@ function main() {
     console.error(
       `FAIL: parsed only ${prismaModels.size} Prisma models — ${PRISMA_SCHEMA} was truncated or the parser broke.`,
     );
+    process.exit(1);
+  }
+
+  const pendingNames = pendingMigrationNamesIn(
+    readFileSync(PENDING_HELPER, 'utf8'),
+  );
+  if (pendingNames.length < 12) {
+    console.error(
+      `FAIL: parsed only ${pendingNames.length} PENDING_MIGRATION values from ${PENDING_HELPER} — the parser went vacuous.`,
+    );
+    process.exit(1);
+  }
+  const absentPending = missingPendingMigrations(
+    pendingNames,
+    existsSync(PENDING_DIR) ? readdirSync(PENDING_DIR) : [],
+  );
+  if (absentPending.length) {
+    console.error(
+      `FAIL: PENDING_MIGRATION names migration files absent from ${PENDING_DIR}/ — the 503 would tell operators to apply a file that does not exist:`,
+    );
+    for (const name of absentPending) console.error(`  ${name}`);
     process.exit(1);
   }
 

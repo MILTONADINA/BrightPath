@@ -496,15 +496,13 @@ import 'package:brightpath_api/src/model/library_borrowing_response_dto.dart';
 import 'package:brightpath_api/src/model/library_circulation_controller_borrow_book201_response.dart';
 import 'package:brightpath_api/src/model/library_circulation_controller_commit_loan201_response.dart';
 import 'package:brightpath_api/src/model/library_circulation_controller_find_borrowings200_response.dart';
-import 'package:brightpath_api/src/model/library_circulation_controller_find_borrowings200_response_data.dart';
 import 'package:brightpath_api/src/model/library_circulation_controller_register_licence201_response.dart';
 import 'package:brightpath_api/src/model/library_circulation_controller_return_book201_response.dart';
 import 'package:brightpath_api/src/model/library_controller_create_book201_response.dart';
 import 'package:brightpath_api/src/model/library_controller_create_title201_response.dart';
 import 'package:brightpath_api/src/model/library_controller_delete_book200_response.dart';
 import 'package:brightpath_api/src/model/library_controller_find_all_books200_response.dart';
-import 'package:brightpath_api/src/model/library_controller_find_all_books200_response_data.dart';
-import 'package:brightpath_api/src/model/library_controller_find_all_books200_response_data_meta.dart';
+import 'package:brightpath_api/src/model/library_controller_find_all_books200_response_meta.dart';
 import 'package:brightpath_api/src/model/library_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/library_controller_register_copy201_response.dart';
 import 'package:brightpath_api/src/model/library_copy_response_dto.dart';
@@ -517,7 +515,6 @@ import 'package:brightpath_api/src/model/library_fine_page_response_dto.dart';
 import 'package:brightpath_api/src/model/library_fine_response_dto.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_assess_fine201_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_file_appeal201_response.dart';
-import 'package:brightpath_api/src/model/library_fines_controller_find_fines200_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_record_loss201_response.dart';
 import 'package:brightpath_api/src/model/library_licence_response_dto.dart';
 import 'package:brightpath_api/src/model/library_loan_response_dto.dart';
@@ -529,12 +526,9 @@ import 'package:brightpath_api/src/model/library_reservation_response_dto.dart';
 import 'package:brightpath_api/src/model/library_resources_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/library_resources_controller_grant_permission201_response.dart';
 import 'package:brightpath_api/src/model/library_resources_controller_list200_response.dart';
-import 'package:brightpath_api/src/model/library_resources_controller_list200_response_data.dart';
 import 'package:brightpath_api/src/model/library_resources_controller_log_usage201_response.dart';
 import 'package:brightpath_api/src/model/library_return_response_dto.dart';
 import 'package:brightpath_api/src/model/library_stats_response_dto.dart';
-import 'package:brightpath_api/src/model/library_student_controller_find_reservations200_response.dart';
-import 'package:brightpath_api/src/model/library_student_controller_list_titles200_response.dart';
 import 'package:brightpath_api/src/model/library_student_controller_reserve201_response.dart';
 import 'package:brightpath_api/src/model/library_title_availability_dto.dart';
 import 'package:brightpath_api/src/model/library_title_list_item_dto.dart';
@@ -1513,15 +1507,13 @@ part 'serializers.g.dart';
   LibraryCirculationControllerBorrowBook201Response,
   LibraryCirculationControllerCommitLoan201Response,
   LibraryCirculationControllerFindBorrowings200Response,
-  LibraryCirculationControllerFindBorrowings200ResponseData,
   LibraryCirculationControllerRegisterLicence201Response,
   LibraryCirculationControllerReturnBook201Response,
   LibraryControllerCreateBook201Response,
   LibraryControllerCreateTitle201Response,
   LibraryControllerDeleteBook200Response,
   LibraryControllerFindAllBooks200Response,
-  LibraryControllerFindAllBooks200ResponseData,
-  LibraryControllerFindAllBooks200ResponseDataMeta,
+  LibraryControllerFindAllBooks200ResponseMeta,
   LibraryControllerGetStats200Response,
   LibraryControllerRegisterCopy201Response,
   LibraryCopyResponseDto,
@@ -1534,7 +1526,6 @@ part 'serializers.g.dart';
   LibraryFineResponseDto,
   LibraryFinesControllerAssessFine201Response,
   LibraryFinesControllerFileAppeal201Response,
-  LibraryFinesControllerFindFines200Response,
   LibraryFinesControllerRecordLoss201Response,
   LibraryLicenceResponseDto,
   LibraryLoanResponseDto,
@@ -1546,12 +1537,9 @@ part 'serializers.g.dart';
   LibraryResourcesControllerCreate201Response,
   LibraryResourcesControllerGrantPermission201Response,
   LibraryResourcesControllerList200Response,
-  LibraryResourcesControllerList200ResponseData,
   LibraryResourcesControllerLogUsage201Response,
   LibraryReturnResponseDto,
   LibraryStatsResponseDto,
-  LibraryStudentControllerFindReservations200Response,
-  LibraryStudentControllerListTitles200Response,
   LibraryStudentControllerReserve201Response,
   LibraryTitleAvailabilityDto,
   LibraryTitleListItemDto,

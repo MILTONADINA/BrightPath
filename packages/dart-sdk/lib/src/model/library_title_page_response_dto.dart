@@ -14,12 +14,16 @@ part 'library_title_page_response_dto.g.dart';
 /// LibraryTitlePageResponseDto
 ///
 /// Properties:
+/// * [success]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class LibraryTitlePageResponseDto
     implements
         Built<LibraryTitlePageResponseDto, LibraryTitlePageResponseDtoBuilder> {
+  @BuiltValueField(wireName: r'success')
+  bool get success;
+
   @BuiltValueField(wireName: r'data')
   BuiltList<LibraryTitleListItemDto> get data;
 
@@ -56,6 +60,11 @@ class _$LibraryTitlePageResponseDtoSerializer
     LibraryTitlePageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'success';
+    yield serializers.serialize(
+      object.success,
+      specifiedType: const FullType(bool),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -95,6 +104,13 @@ class _$LibraryTitlePageResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'success':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.success = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,

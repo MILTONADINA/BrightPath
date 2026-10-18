@@ -3,8 +3,9 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/library_controller_find_all_books200_response_data.dart';
+import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/library_controller_find_all_books200_response_meta.dart';
+import 'package:brightpath_api/src/model/library_book_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -15,7 +16,6 @@ part 'library_controller_find_all_books200_response.g.dart';
 /// Properties:
 /// * [success]
 /// * [data]
-/// * [message]
 /// * [meta]
 @BuiltValue()
 abstract class LibraryControllerFindAllBooks200Response
@@ -28,13 +28,10 @@ abstract class LibraryControllerFindAllBooks200Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  LibraryControllerFindAllBooks200ResponseData get data;
-
-  @BuiltValueField(wireName: r'message')
-  String? get message;
+  BuiltList<LibraryBookResponseDto> get data;
 
   @BuiltValueField(wireName: r'meta')
-  BrightPathResponseMeta? get meta;
+  LibraryControllerFindAllBooks200ResponseMeta get meta;
 
   LibraryControllerFindAllBooks200Response._();
 
@@ -74,24 +71,17 @@ class _$LibraryControllerFindAllBooks200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
+      specifiedType: const FullType(BuiltList, [
+        FullType(LibraryBookResponseDto),
+      ]),
+    );
+    yield r'meta';
+    yield serializers.serialize(
+      object.meta,
       specifiedType: const FullType(
-        LibraryControllerFindAllBooks200ResponseData,
+        LibraryControllerFindAllBooks200ResponseMeta,
       ),
     );
-    if (object.message != null) {
-      yield r'message';
-      yield serializers.serialize(
-        object.message,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.meta != null) {
-      yield r'meta';
-      yield serializers.serialize(
-        object.meta,
-        specifiedType: const FullType(BrightPathResponseMeta),
-      );
-    }
   }
 
   @override
@@ -129,24 +119,19 @@ class _$LibraryControllerFindAllBooks200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LibraryControllerFindAllBooks200ResponseData,
-            ),
-          ) as LibraryControllerFindAllBooks200ResponseData;
+            specifiedType: const FullType(BuiltList, [
+              FullType(LibraryBookResponseDto),
+            ]),
+          ) as BuiltList<LibraryBookResponseDto>;
           result.data.replace(valueDes);
-          break;
-        case r'message':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.message = valueDes;
           break;
         case r'meta':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BrightPathResponseMeta),
-          ) as BrightPathResponseMeta;
+            specifiedType: const FullType(
+              LibraryControllerFindAllBooks200ResponseMeta,
+            ),
+          ) as LibraryControllerFindAllBooks200ResponseMeta;
           result.meta.replace(valueDes);
           break;
         default:

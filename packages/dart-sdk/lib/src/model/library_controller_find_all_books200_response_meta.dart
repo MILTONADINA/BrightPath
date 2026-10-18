@@ -6,20 +6,20 @@
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'library_controller_find_all_books200_response_data_meta.g.dart';
+part 'library_controller_find_all_books200_response_meta.g.dart';
 
-/// LibraryControllerFindAllBooks200ResponseDataMeta
+/// LibraryControllerFindAllBooks200ResponseMeta
 ///
 /// Properties:
 /// * [page]
 /// * [limit]
 /// * [hasMore]
 @BuiltValue()
-abstract class LibraryControllerFindAllBooks200ResponseDataMeta
+abstract class LibraryControllerFindAllBooks200ResponseMeta
     implements
         Built<
-          LibraryControllerFindAllBooks200ResponseDataMeta,
-          LibraryControllerFindAllBooks200ResponseDataMetaBuilder
+          LibraryControllerFindAllBooks200ResponseMeta,
+          LibraryControllerFindAllBooks200ResponseMetaBuilder
         > {
   @BuiltValueField(wireName: r'page')
   int get page;
@@ -30,38 +30,37 @@ abstract class LibraryControllerFindAllBooks200ResponseDataMeta
   @BuiltValueField(wireName: r'hasMore')
   bool get hasMore;
 
-  LibraryControllerFindAllBooks200ResponseDataMeta._();
+  LibraryControllerFindAllBooks200ResponseMeta._();
 
-  factory LibraryControllerFindAllBooks200ResponseDataMeta([
-    void updates(LibraryControllerFindAllBooks200ResponseDataMetaBuilder b),
-  ]) = _$LibraryControllerFindAllBooks200ResponseDataMeta;
+  factory LibraryControllerFindAllBooks200ResponseMeta([
+    void updates(LibraryControllerFindAllBooks200ResponseMetaBuilder b),
+  ]) = _$LibraryControllerFindAllBooks200ResponseMeta;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryControllerFindAllBooks200ResponseDataMetaBuilder b,
+    LibraryControllerFindAllBooks200ResponseMetaBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LibraryControllerFindAllBooks200ResponseDataMeta>
-  get serializer =>
-      _$LibraryControllerFindAllBooks200ResponseDataMetaSerializer();
+  static Serializer<LibraryControllerFindAllBooks200ResponseMeta>
+  get serializer => _$LibraryControllerFindAllBooks200ResponseMetaSerializer();
 }
 
-class _$LibraryControllerFindAllBooks200ResponseDataMetaSerializer
+class _$LibraryControllerFindAllBooks200ResponseMetaSerializer
     implements
-        PrimitiveSerializer<LibraryControllerFindAllBooks200ResponseDataMeta> {
+        PrimitiveSerializer<LibraryControllerFindAllBooks200ResponseMeta> {
   @override
   final Iterable<Type> types = const [
-    LibraryControllerFindAllBooks200ResponseDataMeta,
-    _$LibraryControllerFindAllBooks200ResponseDataMeta,
+    LibraryControllerFindAllBooks200ResponseMeta,
+    _$LibraryControllerFindAllBooks200ResponseMeta,
   ];
 
   @override
-  final String wireName = r'LibraryControllerFindAllBooks200ResponseDataMeta';
+  final String wireName = r'LibraryControllerFindAllBooks200ResponseMeta';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    LibraryControllerFindAllBooks200ResponseDataMeta object, {
+    LibraryControllerFindAllBooks200ResponseMeta object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'page';
@@ -84,7 +83,7 @@ class _$LibraryControllerFindAllBooks200ResponseDataMetaSerializer
   @override
   Object serialize(
     Serializers serializers,
-    LibraryControllerFindAllBooks200ResponseDataMeta object, {
+    LibraryControllerFindAllBooks200ResponseMeta object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -99,7 +98,7 @@ class _$LibraryControllerFindAllBooks200ResponseDataMetaSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required LibraryControllerFindAllBooks200ResponseDataMetaBuilder result,
+    required LibraryControllerFindAllBooks200ResponseMetaBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -136,12 +135,12 @@ class _$LibraryControllerFindAllBooks200ResponseDataMetaSerializer
   }
 
   @override
-  LibraryControllerFindAllBooks200ResponseDataMeta deserialize(
+  LibraryControllerFindAllBooks200ResponseMeta deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = LibraryControllerFindAllBooks200ResponseDataMetaBuilder();
+    final result = LibraryControllerFindAllBooks200ResponseMetaBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

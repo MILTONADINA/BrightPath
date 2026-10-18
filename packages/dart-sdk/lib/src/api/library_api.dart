@@ -32,17 +32,17 @@ import 'package:brightpath_api/src/model/library_controller_find_all_books200_re
 import 'package:brightpath_api/src/model/library_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/library_controller_register_copy201_response.dart';
 import 'package:brightpath_api/src/model/library_error_response_dto.dart';
+import 'package:brightpath_api/src/model/library_fine_page_response_dto.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_assess_fine201_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_file_appeal201_response.dart';
-import 'package:brightpath_api/src/model/library_fines_controller_find_fines200_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_record_loss201_response.dart';
+import 'package:brightpath_api/src/model/library_reservation_page_response_dto.dart';
 import 'package:brightpath_api/src/model/library_resources_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/library_resources_controller_grant_permission201_response.dart';
 import 'package:brightpath_api/src/model/library_resources_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/library_resources_controller_log_usage201_response.dart';
-import 'package:brightpath_api/src/model/library_student_controller_find_reservations200_response.dart';
-import 'package:brightpath_api/src/model/library_student_controller_list_titles200_response.dart';
 import 'package:brightpath_api/src/model/library_student_controller_reserve201_response.dart';
+import 'package:brightpath_api/src/model/library_title_page_response_dto.dart';
 import 'package:brightpath_api/src/model/log_resource_usage_dto.dart';
 import 'package:brightpath_api/src/model/record_library_loss_dto.dart';
 import 'package:brightpath_api/src/model/record_library_return_dto.dart';
@@ -2062,10 +2062,9 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [LibraryFinesControllerFindFines200Response] as data
+  /// Returns a [Future] containing a [Response] with a [LibraryFinePageResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<LibraryFinesControllerFindFines200Response>>
-  libraryFinesControllerFindFines({
+  Future<Response<LibraryFinePageResponseDto>> libraryFinesControllerFindFines({
     int? limit = 25,
     int? page,
     String? studentId,
@@ -2122,7 +2121,7 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    LibraryFinesControllerFindFines200Response? _responseData;
+    LibraryFinePageResponseDto? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -2130,10 +2129,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryFinesControllerFindFines200Response,
-              ),
-            ) as LibraryFinesControllerFindFines200Response;
+              specifiedType: const FullType(LibraryFinePageResponseDto),
+            ) as LibraryFinePageResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2144,7 +2141,7 @@ class LibraryApi {
       );
     }
 
-    return Response<LibraryFinesControllerFindFines200Response>(
+    return Response<LibraryFinePageResponseDto>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -2962,9 +2959,9 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [LibraryStudentControllerFindReservations200Response] as data
+  /// Returns a [Future] containing a [Response] with a [LibraryReservationPageResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<LibraryStudentControllerFindReservations200Response>>
+  Future<Response<LibraryReservationPageResponseDto>>
   libraryStudentControllerFindReservations({
     String? cursor,
     int? limit = 25,
@@ -3019,7 +3016,7 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    LibraryStudentControllerFindReservations200Response? _responseData;
+    LibraryReservationPageResponseDto? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -3027,10 +3024,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryStudentControllerFindReservations200Response,
-              ),
-            ) as LibraryStudentControllerFindReservations200Response;
+              specifiedType: const FullType(LibraryReservationPageResponseDto),
+            ) as LibraryReservationPageResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3041,7 +3036,7 @@ class LibraryApi {
       );
     }
 
-    return Response<LibraryStudentControllerFindReservations200Response>(
+    return Response<LibraryReservationPageResponseDto>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -3172,9 +3167,9 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [LibraryStudentControllerListTitles200Response] as data
+  /// Returns a [Future] containing a [Response] with a [LibraryTitlePageResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<LibraryStudentControllerListTitles200Response>>
+  Future<Response<LibraryTitlePageResponseDto>>
   libraryStudentControllerListTitles({
     String? cursor,
     int? limit = 25,
@@ -3236,7 +3231,7 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    LibraryStudentControllerListTitles200Response? _responseData;
+    LibraryTitlePageResponseDto? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -3244,10 +3239,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryStudentControllerListTitles200Response,
-              ),
-            ) as LibraryStudentControllerListTitles200Response;
+              specifiedType: const FullType(LibraryTitlePageResponseDto),
+            ) as LibraryTitlePageResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3258,7 +3251,7 @@ class LibraryApi {
       );
     }
 
-    return Response<LibraryStudentControllerListTitles200Response>(
+    return Response<LibraryTitlePageResponseDto>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

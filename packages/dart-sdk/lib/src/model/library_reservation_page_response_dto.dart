@@ -14,6 +14,7 @@ part 'library_reservation_page_response_dto.g.dart';
 /// LibraryReservationPageResponseDto
 ///
 /// Properties:
+/// * [success]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -23,6 +24,9 @@ abstract class LibraryReservationPageResponseDto
           LibraryReservationPageResponseDto,
           LibraryReservationPageResponseDtoBuilder
         > {
+  @BuiltValueField(wireName: r'success')
+  bool get success;
+
   @BuiltValueField(wireName: r'data')
   BuiltList<LibraryReservationResponseDto> get data;
 
@@ -59,6 +63,11 @@ class _$LibraryReservationPageResponseDtoSerializer
     LibraryReservationPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'success';
+    yield serializers.serialize(
+      object.success,
+      specifiedType: const FullType(bool),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -98,6 +107,13 @@ class _$LibraryReservationPageResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'success':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.success = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,

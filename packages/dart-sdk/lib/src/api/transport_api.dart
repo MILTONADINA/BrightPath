@@ -2350,7 +2350,7 @@ class TransportApi {
   }
 
   /// Assign a student to a transport route, or to a trip (tripId)
-  /// With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost race is a 409, never an over-full trip.
+  /// With tripId: one serializable transaction checks eligibility, custody and consent, vehicle records and capacity; a lost capacity race is a 409 (TRANSPORT.CAPACITY.EXCEEDED), never an over-full trip.
   ///
   /// Parameters:
   /// * [assignStudentDto]

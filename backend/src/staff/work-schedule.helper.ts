@@ -15,7 +15,6 @@ import {
   MANAGER_ROLES,
   ScheduleDraftDto,
   SchedulePublishDto,
-  WorkLeaveException,
   type WlActor,
 } from './dto/work-and-leave.dto';
 import {
@@ -190,8 +189,8 @@ export class WorkScheduleHelper {
           tenant_id: actor.tenantId,
           organization_id: draft.organization_id,
         };
-        try {
-          return await this.prisma.$transaction(async (tx) => {
+        const attempt = () =>
+          this.prisma.$transaction(async (tx) => {
             const history = await readWorkLeaveSet(
               'work schedule history',
               200,
@@ -261,17 +260,8 @@ export class WorkScheduleHelper {
             });
             return this.apiSchedule(row as NonNullable<typeof row>);
           });
-        } catch (error) {
-          // A concurrent publish of the same intent won: its commit is the answer.
-          if (
-            error instanceof WorkLeaveException &&
-            (error.code as string) === WL_CODES.SCHEDULE_NOT_DRAFT
-          ) {
-            const winner = await committed();
-            if (winner) return winner;
-          }
-          throw error;
-        }
+        // A concurrent publish of the same intent won: its commit is the answer.
+        return this.k.withReplay(attempt, committed);
       },
       {
         overlap: [

@@ -61,54 +61,66 @@ export class PerformanceAssessmentHelper {
         await this.k.assertManages(actor, org.id, HR_ROLES);
         const scope = { tenant_id: actor.tenantId, organization_id: org.id };
         const digest = requestDigest({ op: 'criteria', ...withoutIntent(dto) });
-        return this.prisma.$transaction(async (tx) => {
-          const prior = await tx.performance_criteria_versions.findFirst({
-            where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-          });
-          if (prior) {
-            classifyReplay(prior.request_digest, digest);
-            return { id: prior.id, version: prior.version, replayed: true };
-          }
-          const latest = await tx.performance_criteria_versions.findFirst({
-            where: scope,
-            orderBy: { version: 'desc' },
-            select: { version: true },
-          });
-          const current = latest?.version ?? 0;
-          if (dto.expected_version !== current) {
-            throw new WorkLeaveException(
-              WL_CODES.CRITERIA_STALE_BASE,
-              409,
-              'The criteria were republished after you opened them.',
+        const attempt = () =>
+          this.prisma.$transaction(async (tx) => {
+            const prior = await tx.performance_criteria_versions.findFirst({
+              where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+            });
+            if (prior) {
+              classifyReplay(prior.request_digest, digest);
+              return { id: prior.id, version: prior.version, replayed: true };
+            }
+            const latest = await tx.performance_criteria_versions.findFirst({
+              where: scope,
+              orderBy: { version: 'desc' },
+              select: { version: true },
+            });
+            const current = latest?.version ?? 0;
+            if (dto.expected_version !== current) {
+              throw new WorkLeaveException(
+                WL_CODES.CRITERIA_STALE_BASE,
+                409,
+                'The criteria were republished after you opened them.',
+                {
+                  expected_version: dto.expected_version,
+                  current_version: current,
+                },
+              );
+            }
+            const row = await tx.performance_criteria_versions.create({
+              data: {
+                ...scope,
+                version: current + 1,
+                effective_from: toDbDate(dto.effective_from),
+                criteria: dto.criteria.map((criterion) => ({ ...criterion })),
+                permitted_sources: dto.permitted_sources,
+                published_by: actor.userId,
+                intent_id: dto.intent_id,
+                request_digest: digest,
+              },
+            });
+            await this.k.audit(
+              tx,
+              actor,
+              'assessment.criteria.published',
+              'performance_criteria_version',
+              row.id,
               {
-                expected_version: dto.expected_version,
-                current_version: current,
+                version: row.version,
               },
             );
-          }
-          const row = await tx.performance_criteria_versions.create({
-            data: {
-              ...scope,
-              version: current + 1,
-              effective_from: toDbDate(dto.effective_from),
-              criteria: dto.criteria.map((criterion) => ({ ...criterion })),
-              permitted_sources: dto.permitted_sources,
-              published_by: actor.userId,
-              intent_id: dto.intent_id,
-              request_digest: digest,
-            },
+            return { id: row.id, version: row.version };
           });
-          await this.k.audit(
-            tx,
-            actor,
-            'assessment.criteria.published',
-            'performance_criteria_version',
-            row.id,
+        return this.k.withReplay(attempt, async () => {
+          const row = await this.prisma.performance_criteria_versions.findFirst(
             {
-              version: row.version,
+              where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
             },
           );
-          return { id: row.id, version: row.version };
+          if (row) classifyReplay(row.request_digest, digest);
+          return row
+            ? { id: row.id, version: row.version, replayed: true }
+            : null;
         });
       },
       {

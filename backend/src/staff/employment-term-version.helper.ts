@@ -21,7 +21,11 @@ import {
   type Refusals,
   type WlActor,
 } from './dto/work-and-leave.dto';
-import { withoutIntent, WlKernel } from './work-and-leave-kernel.helper';
+import {
+  isSelf,
+  withoutIntent,
+  WlKernel,
+} from './work-and-leave-kernel.helper';
 
 /**
  * Employment terms (FR-001, FR-002): effective-dated versions, compare-and-swap on the base version, linked corrections, and the employee notice bound to the exact version.
@@ -100,7 +104,7 @@ export class EmploymentTermVersionHelper {
       await this.k.assertManages(actor, subject.organization_id, HR_ROLES);
       // Separation of duties (O-16-2, O-43-1d): nobody changes their own
       // terms, compensation included; a second principal does it.
-      if (subject.user_id === actor.userId) {
+      if (isSelf(subject, actor.userId)) {
         throw new WorkLeaveException(
           WL_CODES.TERMS_SELF_CHANGE,
           403,
@@ -278,71 +282,88 @@ export class EmploymentTermVersionHelper {
           version,
           ...withoutIntent(dto),
         });
-        return this.prisma.$transaction(async (tx) => {
-          const prior = await tx.employment_notice_acknowledgements.findFirst({
-            where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-          });
-          if (prior) {
-            classifyReplay(prior.request_digest, digest);
-            return {
-              id: prior.id,
-              term_version_id: prior.term_version_id,
-              kind: prior.kind,
-              replayed: true,
-            };
-          }
-          const history = await readWorkLeaveSet(
-            'employment term history',
-            200,
-            (take) =>
-              tx.employment_term_versions.findMany({
-                where: { ...scope, staff_id: staffId },
-                orderBy: { version: 'desc' },
-                take,
-              }),
-          );
-          const target = history.find((r) => r.version === version);
-          const bound = target
-            ? await tx.employment_notice_acknowledgements.findMany({
-                where: { ...scope, term_version_id: target.id },
-                select: { kind: true },
-                take: 5,
-              })
-            : [];
-          const binding = bindNoticeToVersion(
-            history.map((r) => this.termView(r)),
-            version,
-            bound.map((b) => b.kind),
-            dto.kind,
-          );
-          const row = await tx.employment_notice_acknowledgements.create({
-            data: {
-              ...scope,
-              staff_id: staffId,
-              term_version_id: binding.term_version_id,
-              kind: binding.kind,
-              acknowledged_by: actor.userId,
-              on_behalf: who === 'MANAGER',
-              intent_id: dto.intent_id,
-              request_digest: digest,
-            },
-          });
-          await this.k.audit(
-            tx,
-            actor,
-            'employment.notice.acknowledged',
-            'employment_term_version',
-            binding.term_version_id,
-            {
+        const attempt = () =>
+          this.prisma.$transaction(async (tx) => {
+            const prior = await tx.employment_notice_acknowledgements.findFirst(
+              {
+                where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+              },
+            );
+            if (prior) {
+              classifyReplay(prior.request_digest, digest);
+              return {
+                id: prior.id,
+                term_version_id: prior.term_version_id,
+                kind: prior.kind,
+                replayed: true,
+              };
+            }
+            const history = await readWorkLeaveSet(
+              'employment term history',
+              200,
+              (take) =>
+                tx.employment_term_versions.findMany({
+                  where: { ...scope, staff_id: staffId },
+                  orderBy: { version: 'desc' },
+                  take,
+                }),
+            );
+            const target = history.find((r) => r.version === version);
+            const bound = target
+              ? await tx.employment_notice_acknowledgements.findMany({
+                  where: { ...scope, term_version_id: target.id },
+                  select: { kind: true },
+                  take: 5,
+                })
+              : [];
+            const binding = bindNoticeToVersion(
+              history.map((r) => this.termView(r)),
               version,
-              kind: binding.kind,
-              on_behalf: who === 'MANAGER',
-            },
-          );
+              bound.map((b) => b.kind),
+              dto.kind,
+            );
+            const row = await tx.employment_notice_acknowledgements.create({
+              data: {
+                ...scope,
+                staff_id: staffId,
+                term_version_id: binding.term_version_id,
+                kind: binding.kind,
+                acknowledged_by: actor.userId,
+                on_behalf: who === 'MANAGER',
+                intent_id: dto.intent_id,
+                request_digest: digest,
+              },
+            });
+            await this.k.audit(
+              tx,
+              actor,
+              'employment.notice.acknowledged',
+              'employment_term_version',
+              binding.term_version_id,
+              {
+                version,
+                kind: binding.kind,
+                on_behalf: who === 'MANAGER',
+              },
+            );
+            return {
+              id: row.id,
+              term_version_id: row.term_version_id,
+              kind: row.kind,
+            };
+          });
+        return this.k.withReplay(attempt, async () => {
+          const prior =
+            await this.prisma.employment_notice_acknowledgements.findFirst({
+              where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+            });
+          if (!prior) return null;
+          classifyReplay(prior.request_digest, digest);
           return {
-            id: row.id,
-            term_version_id: row.term_version_id,
-            kind: row.kind,
+            id: prior.id,
+            term_version_id: prior.term_version_id,
+            kind: prior.kind,
+            replayed: true,
           };
         });
       },

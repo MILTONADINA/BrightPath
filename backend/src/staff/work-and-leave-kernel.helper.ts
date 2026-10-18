@@ -5,7 +5,7 @@ import { type AppRole } from '../auth/app-roles';
 import { managedLeaves } from '../common/leaf-scope.helper';
 import {
   fromDbDate,
-  uniqueViolationFields,
+  replayOnRace,
   WL_CODES,
   type ScheduleVersionView,
   type WlSignal,
@@ -40,7 +40,15 @@ export interface Subject {
   id: string;
   organization_id: string;
   user_id: string;
+  profile_id?: string | null;
 }
+
+/**
+ * Self by either identity column, as the leave helpers already read it
+ * (staff.user_id, or the legacy staff.profile_id): one rule for every path.
+ */
+export const isSelf = (subject: Subject, userId: string): boolean =>
+  subject.user_id === userId || subject.profile_id === userId;
 
 /** The request body without its intent: what a replay digest is computed over. */
 export const withoutIntent = (dto: object): Record<string, unknown> => {
@@ -89,7 +97,12 @@ export class WlKernel {
   async subjectOf(actor: WlActor, staffId: string): Promise<Subject> {
     const staff = await this.prisma.staff.findFirst({
       where: { id: staffId, tenant_id: actor.tenantId, deleted_at: null },
-      select: { id: true, organization_id: true, user_id: true },
+      select: {
+        id: true,
+        organization_id: true,
+        user_id: true,
+        profile_id: true,
+      },
     });
     if (!staff) throw this.notFound();
     return staff;
@@ -123,7 +136,7 @@ export class WlKernel {
     subject: Subject,
     allowed: readonly AppRole[],
   ): Promise<'SELF' | 'MANAGER'> {
-    if (subject.user_id === actor.userId) return 'SELF';
+    if (isSelf(subject, actor.userId)) return 'SELF';
     await this.assertManages(actor, subject.organization_id, allowed);
     return 'MANAGER';
   }
@@ -146,23 +159,12 @@ export class WlKernel {
     );
   }
 
-  /**
-   * Run an effect; when a concurrent request committed the same intent between
-   * our replay lookup and our insert, return what that request committed.
-   */
-  async withReplay<T>(
+  /** Replay by intent on any lost race (see replayOnRace). */
+  withReplay<T>(
     attempt: () => Promise<T>,
     lookup: () => Promise<T | null>,
   ): Promise<T> {
-    try {
-      return await attempt();
-    } catch (error) {
-      if (uniqueViolationFields(error).includes('intent_id')) {
-        const committed = await lookup();
-        if (committed) return committed;
-      }
-      throw error;
-    }
+    return replayOnRace(attempt, lookup);
   }
 
   /** The audit fact is written in the same transaction as the effect. */

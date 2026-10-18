@@ -87,7 +87,7 @@ describe('WorkAndLeaveHelper', () => {
     it('the single-flight guard re-throws a lost race that is not the same intent, or whose winner is gone', async () => {
       const w = createWorld();
       const helper = w.helper.kernel;
-      const other = uniqueError(['tenant_id', 'staff_id', 'version']);
+      const other = new Error('connection reset');
       const sameIntent = uniqueError(['tenant_id', 'intent_id']);
 
       await expect(
@@ -108,6 +108,56 @@ describe('WorkAndLeaveHelper', () => {
           () => Promise.resolve('winner'),
         ),
       ).resolves.toBe('winner');
+    });
+  });
+
+  describe('a concurrent same-intent retry that loses on another constraint', () => {
+    const lookupWinner = () => Promise.resolve('winner');
+
+    it.each([
+      ['the version unique', uniqueError(['tenant_id', 'staff_id', 'version'])],
+      [
+        'the period unique',
+        uniqueError(['tenant_id', 'cohort_id', 'staff_id']),
+      ],
+      ['a raw 23505', sqlstate('23505')],
+      ['an exclusion violation', sqlstate('23P01')],
+      [
+        'a stale compare-and-swap',
+        new D.WorkLeaveException(WL_CODES.TERMS_STALE_BASE, 409, 'stale'),
+      ],
+    ])('gets the committed result when it lost on %s', async (_name, error) => {
+      const w = createWorld();
+
+      await expect(
+        w.helper.kernel.withReplay(() => Promise.reject(error), lookupWinner),
+      ).resolves.toBe('winner');
+    });
+
+    it('keeps its refusal when no twin committed, and never looks up for a non-409 refusal', async () => {
+      const w = createWorld();
+      const stale = new D.WorkLeaveException(
+        WL_CODES.TERMS_STALE_BASE,
+        409,
+        's',
+      );
+      const forbidden = new D.WorkLeaveException(
+        WL_CODES.TERMS_SELF_CHANGE,
+        403,
+        'f',
+      );
+      const lookup = jest.fn(() => Promise.resolve('winner'));
+
+      await expect(
+        w.helper.kernel.withReplay(
+          () => Promise.reject(stale),
+          () => Promise.resolve(null),
+        ),
+      ).rejects.toBe(stale);
+      await expect(
+        w.helper.kernel.withReplay(() => Promise.reject(forbidden), lookup),
+      ).rejects.toBe(forbidden);
+      expect(lookup).not.toHaveBeenCalled();
     });
   });
 
@@ -767,6 +817,37 @@ describe('WorkAndLeaveHelper', () => {
         409,
         WL_CODES.INTENT_CONFLICT,
       );
+    });
+
+    it('locks the corrected observation with the leaf school in the predicate, not tenant and staff alone', async () => {
+      const w = createWorld();
+      await enable(w);
+      const first = await w.helper.recordManualObservation(actor(U1), entry());
+      const locks: Array<{ sql: string; values: unknown[] }> = [];
+      const original = w.prisma.$transaction.bind(w.prisma);
+      jest.spyOn(w.prisma as never, '$transaction').mockImplementationOnce(((
+        cb: (tx: Record<string, unknown>) => unknown,
+      ) =>
+        original(((tx: Record<string, unknown>) => {
+          const raw = tx.$queryRaw as (
+            s: TemplateStringsArray,
+            ...v: unknown[]
+          ) => unknown;
+          tx.$queryRaw = (s: TemplateStringsArray, ...v: unknown[]) => {
+            locks.push({ sql: s.join('?'), values: v });
+            return raw(s, ...v);
+          };
+          return cb(tx);
+        }) as never)) as never);
+
+      await w.helper.recordManualObservation(
+        actor(U1),
+        entry({ corrects_id: first.id, note: 'Lock' }),
+      );
+
+      expect(locks).toHaveLength(1);
+      expect(locks[0].sql).toContain('organization_id = ');
+      expect(locks[0].values).toContain(O1);
     });
 
     it('lets exactly one of two concurrent corrections (different intents) of one observation win', async () => {

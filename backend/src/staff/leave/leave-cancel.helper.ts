@@ -77,7 +77,11 @@ async function versionRowOf(
 async function organizationOf(tx: Tx, head: Head): Promise<string> {
   if (head.organization_id) return head.organization_id;
   const staff = await tx.staff.findFirst({
-    where: { id: head.staff_id, tenant_id: head.tenant_id },
+    where: {
+      id: head.staff_id,
+      tenant_id: head.tenant_id,
+      deleted_at: null,
+    },
     select: { organization_id: true },
   });
   if (!staff) throw new NotFoundException('Leave request not found');
@@ -442,7 +446,7 @@ export async function cancelLeaveRequestTx(
  * intent is the answer (same digest) or a conflict (different digest), never
  * the stale-version/terminal error the lost race produced.
  */
-async function committedTwin(
+export async function committedTwin(
   deps: LeaveDeps,
   tenantId: string,
   requestId: string,
@@ -454,6 +458,15 @@ async function committedTwin(
   });
   if (!twin) return null;
   classifyReplay(twin.request_digest, digest);
+  // An intent committed against a different request is a reused intent, never
+  // this request's answer, whatever its digest.
+  if (twin.leave_request_id !== requestId) {
+    throw new WorkLeaveException(
+      WL_CODES.INTENT_CONFLICT,
+      409,
+      'This intent was already used for a different request.',
+    );
+  }
   return deps.prisma.staff_leave_requests.findFirst({
     where: { id: requestId, tenant_id: tenantId },
   });

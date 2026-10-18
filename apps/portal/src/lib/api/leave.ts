@@ -71,7 +71,8 @@ export interface LeaveBalance {
 
 export interface CreateLeaveRequestInput {
   staff_id: string;
-  leave_type: LeaveTypeCode;
+  /** Any code the employer's published policy defines; LeaveTypeCode lists only the usual ones. */
+  leave_type: string;
   start_date: string;
   end_date: string;
   // Wire field MUST be `total_days` — the backend CreateLeaveRequestDto

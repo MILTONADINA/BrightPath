@@ -7,7 +7,7 @@ import {
   parseDays,
   requestDigest,
   toDbDate,
-  uniqueViolationFields,
+  replayOnRace,
 } from '../../common/graph-work-and-leave-policy-helper';
 import {
   WorkLeaveException,
@@ -262,8 +262,8 @@ export async function createLeaveRequest(
       staff.organization_id,
     );
   }
-  try {
-    return await deps.prisma.$transaction((tx) =>
+  const attempt = () =>
+    deps.prisma.$transaction((tx) =>
       createLeaveRequestTx(tx, {
         tenantId,
         organizationId: staff.organization_id,
@@ -287,18 +287,18 @@ export async function createLeaveRequest(
         digest,
       }),
     );
-  } catch (error) {
-    if (uniqueViolationFields(error).includes('intent_id')) {
-      // A concurrent request committed this intent between our replay lookup
-      // and our insert: return what it committed, or refuse a changed retry.
+  try {
+    // A concurrent request may have committed this intent between our replay
+    // lookup and our insert and may have won on any unique constraint: return
+    // what it committed, or refuse a changed retry.
+    return await replayOnRace(attempt, async () => {
       const committed = await deps.prisma.staff_leave_requests.findFirst({
         where: { tenant_id: tenantId, intent_id: intentId },
       });
-      if (committed) {
-        classifyReplay(committed.request_digest, digest);
-        return committed;
-      }
-    }
+      if (committed) classifyReplay(committed.request_digest, digest);
+      return committed;
+    });
+  } catch (error) {
     throw translateWorkLeaveError(error);
   }
 }

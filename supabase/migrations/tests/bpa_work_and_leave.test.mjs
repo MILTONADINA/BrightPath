@@ -19,6 +19,7 @@ const migrationsDirectory = resolve(
 );
 const MIGRATION = "20261009004300_bpa_work_and_leave.sql";
 const FOLLOW_UP = "20261009004400_bpa_staff_employment_status_no_default.sql";
+const SINGLE_CORRECTION = "20261009004500_bpa_time_observation_single_correction.sql";
 
 const T = "aaaaaaaa-0000-0000-0000-000000000001";
 const T2 = "bbbbbbbb-0000-0000-0000-000000000002";
@@ -1157,5 +1158,32 @@ test("#BPA-43 a child row is pinned to its parent's tenant: no id-only foreign k
       }),
       "23503",
     );
+  });
+});
+
+test("#BPA-43 an observation has at most one correction: a competing replacement is refused by the database", async () => {
+  await withMigrated(async (database) => {
+    const sql = await readFile(join(migrationsDirectory, SINGLE_CORRECTION), "utf8");
+    await database.exec(sql);
+    const manual = (extra) =>
+      insert(
+        "time_observations",
+        base({
+          source: "MANUAL",
+          observed_at: "2026-03-09T08:00:00Z",
+          uncertainty_seconds: 0,
+          state: "ACCEPTED",
+          entered_by: MGR,
+          ...extra,
+        }),
+      );
+    const original = next();
+    await database.exec(manual({ id: original }));
+    await database.exec(manual({ corrects_id: original }));
+    await refused(database, manual({ corrects_id: original }), "23505");
+    // applying it twice is harmless, and plain observations are unaffected
+    await database.exec(sql);
+    await database.exec(manual({}));
+    await database.exec(manual({}));
   });
 });

@@ -234,6 +234,43 @@ export function uniqueViolationFields(error: unknown): string[] {
   return list.filter((f): f is string => typeof f === 'string');
 }
 
+/**
+ * Whether a failed effect may have lost to a concurrent request that committed
+ * the same intent: any unique or exclusion violation (Postgres reports the
+ * version, period or intent constraint in an order the caller does not control)
+ * or a policy refusal read as a stale base (409).
+ */
+export function mayHaveLostToTwin(error: unknown): boolean {
+  if (uniqueViolationFields(error).length > 0) return true;
+  const sqlstate = dbErrorCode(error);
+  if (sqlstate === '23505' || sqlstate === '23P01') return true;
+  if (error instanceof WlPolicyError) return error.status === 409;
+  // Framework-free: any HTTP-shaped refusal (WorkLeaveException) that reads 409.
+  const http = error as { getStatus?: () => number } | null;
+  return typeof http?.getStatus === 'function' && http.getStatus() === 409;
+}
+
+/**
+ * Run an effect; when it lost to a concurrent request that committed the same
+ * intent, return what that request committed: re-read by (tenant_id, intent_id)
+ * on any lost-race failure. A lookup that finds nothing leaves the original
+ * refusal untouched.
+ */
+export async function replayOnRace<T>(
+  attempt: () => Promise<T>,
+  lookup: () => Promise<T | null>,
+): Promise<T> {
+  try {
+    return await attempt();
+  } catch (error) {
+    if (mayHaveLostToTwin(error)) {
+      const committed = await lookup();
+      if (committed) return committed;
+    }
+    throw error;
+  }
+}
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** School-local calendar day, `YYYY-MM-DD`, validated as a real date. */

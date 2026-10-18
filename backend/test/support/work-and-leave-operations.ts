@@ -166,7 +166,7 @@ export async function seedRecords(w: World, who: Who): Promise<Ids> {
   const decision = w
     .rows('leave_decisions')
     .find((d) => d.leave_request_id === request.id) as { id: string };
-  const record = (await w.leave.emergency(
+  const record = await w.leave.emergency(
     {
       staff_id: who.staff,
       leave_type: 'annual',
@@ -176,7 +176,7 @@ export async function seedRecords(w: World, who: Who): Promise<Ids> {
       intent_id: intent(),
     },
     admin,
-  )) as { id: string };
+  );
   return {
     tenant: who.tenant,
     admin: who.admin,

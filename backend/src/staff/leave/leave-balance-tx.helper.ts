@@ -13,6 +13,7 @@ import {
   planPolicyVersion,
   requestDigest,
   toDbDate,
+  replayOnRace,
   uniqueViolationFields,
   type LedgerEntryType,
 } from '../../common/graph-work-and-leave-policy-helper';
@@ -298,8 +299,8 @@ export async function publishLeavePolicy(
     ...dto,
     intent_id: undefined,
   });
-  try {
-    return await deps.prisma.$transaction(async (tx) => {
+  const attempt = () =>
+    deps.prisma.$transaction(async (tx) => {
       const prior = await tx.leave_policy_versions.findFirst({
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
@@ -334,6 +335,7 @@ export async function publishLeavePolicy(
           where: {
             id: plan.close_prior.id,
             tenant_id: tenantId,
+            organization_id: org.id,
             effective_to: null,
           },
           data: { effective_to: toDbDate(plan.close_prior.effective_to) },
@@ -376,6 +378,14 @@ export async function publishLeavePolicy(
         },
       });
       return { id: row.id, version: row.version };
+    });
+  try {
+    return await replayOnRace(attempt, async () => {
+      const row = await deps.prisma.leave_policy_versions.findFirst({
+        where: { tenant_id: tenantId, intent_id: dto.intent_id },
+      });
+      if (row) classifyReplay(row.request_digest, digest);
+      return row ? { id: row.id, version: row.version, replayed: true } : null;
     });
   } catch (error) {
     throw translateWorkLeaveError(error, {
@@ -579,7 +589,7 @@ export async function recordEmergencyLeave(
     classifyReplay(prior.request_digest, digest);
     return { id: prior.id, replayed: true };
   }
-  try {
+  const create = async () => {
     const row = await deps.prisma.manual_emergency_leave_records.create({
       data: {
         tenant_id: tenantId,
@@ -595,6 +605,15 @@ export async function recordEmergencyLeave(
       },
     });
     return { id: row.id };
+  };
+  try {
+    return await replayOnRace(create, async () => {
+      const row = await deps.prisma.manual_emergency_leave_records.findFirst({
+        where: { tenant_id: tenantId, intent_id: dto.intent_id },
+      });
+      if (row) classifyReplay(row.request_digest, digest);
+      return row ? { id: row.id, replayed: true } : null;
+    });
   } catch (error) {
     throw translateWorkLeaveError(error);
   }
@@ -612,10 +631,18 @@ export async function reconcileEmergencyLeave(
     where: { id: recordId, tenant_id: tenantId },
   });
   if (!record) throw new NotFoundException('Emergency record not found');
+  // The staff member's CURRENT school governs, not the one stored when the
+  // paper record was taken: a transferred member's record is out of the old
+  // school's reach (ADR-006).
+  const staff = await deps.prisma.staff.findFirst({
+    where: { id: record.staff_id, tenant_id: tenantId, deleted_at: null },
+    select: { organization_id: true },
+  });
+  if (!staff) throw new NotFoundException('Emergency record not found');
   await deps.selfStaff.assertScope(
     tenantId,
     actorUserId,
-    record.organization_id,
+    staff.organization_id,
     HR_ROLES,
   );
   const plan = planEmergencyReconcile(record);
@@ -630,7 +657,7 @@ export async function reconcileEmergencyLeave(
         ) + 1;
       const head = await createLeaveRequestTx(tx, {
         tenantId,
-        organizationId: record.organization_id,
+        organizationId: staff.organization_id,
         staffId: record.staff_id,
         createdBy: actorUserId,
         leaveType: record.leave_type_ref,

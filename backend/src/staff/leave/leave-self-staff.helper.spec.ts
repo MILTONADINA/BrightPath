@@ -149,9 +149,27 @@ describe('LeaveSelfStaffHelper', () => {
       );
       await expect(helper.userIdOfStaff('s1', 'tenant-1')).resolves.toBe('u-1');
       expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 's1', tenant_id: 'tenant-1' },
+        where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
         select: { organization_id: true },
       });
+    });
+
+    it('never resolve a soft-deleted staff member: both reads carry deleted_at: null', async () => {
+      prisma.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        helper.organizationOfStaff('s1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        helper.userIdOfStaff('s1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      for (const [query] of prisma.staff.findFirst.mock.calls) {
+        expect(query.where).toEqual({
+          id: 's1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        });
+      }
     });
 
     it('answer a missing staff member with NotFoundException', async () => {

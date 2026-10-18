@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { WL_CODES } from '../../common/graph-work-and-leave-policy-helper';
-import { decideLeaveRequestTx } from './leave-cancel.helper';
+import { committedTwin, decideLeaveRequestTx } from './leave-cancel.helper';
 import {
   CreateLeaveRequestDto,
   LeaveStatus,
@@ -1945,5 +1945,41 @@ describe('r124 LeaveService scoped query and validation regressions', () => {
         validates(LeaveRequestQueryDto, query),
       ).rejects.toBeDefined();
     }
+  });
+});
+
+describe('committedTwin (round-8)', () => {
+  it('never answers with another request when the intent was committed against a different one', async () => {
+    const w = createWorld();
+    const digest = 'same-digest';
+    w.db.rows('leave_decisions').push({
+      tenant_id: T,
+      intent_id: 'intent-1',
+      leave_request_id: 'request-A',
+      request_digest: digest,
+    });
+    w.db
+      .rows('staff_leave_requests')
+      .push(
+        { id: 'request-A', tenant_id: T },
+        { id: 'request-B', tenant_id: T },
+      );
+    const deps = {
+      prisma: w.prisma as never,
+      ledger: w.ledger,
+      selfStaff: w.selfStaff,
+    };
+
+    await refused(
+      () => committedTwin(deps, T, 'request-B', 'intent-1', digest),
+      409,
+      WL_CODES.INTENT_CONFLICT,
+    );
+    await expect(
+      committedTwin(deps, T, 'request-A', 'intent-1', digest),
+    ).resolves.toMatchObject({ id: 'request-A' });
+    await expect(
+      committedTwin(deps, T, 'request-A', 'intent-unknown', digest),
+    ).resolves.toBeNull();
   });
 });

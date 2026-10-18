@@ -82,7 +82,7 @@ export class LeaveSelfStaffHelper {
     tenantId: string,
   ): Promise<string> {
     const staff = await this.prisma.staff.findFirst({
-      where: { id: staffId, tenant_id: tenantId },
+      where: { id: staffId, tenant_id: tenantId, deleted_at: null },
       select: { organization_id: true },
     });
     if (!staff) {
@@ -94,7 +94,7 @@ export class LeaveSelfStaffHelper {
   /** The auth user id of a staff member (the requester of their own leave). */
   async userIdOfStaff(staffId: string, tenantId: string): Promise<string> {
     const staff = await this.prisma.staff.findFirst({
-      where: { id: staffId, tenant_id: tenantId },
+      where: { id: staffId, tenant_id: tenantId, deleted_at: null },
       select: { user_id: true },
     });
     if (!staff) {

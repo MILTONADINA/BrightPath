@@ -1026,3 +1026,135 @@ describe('ledger posting duties and replay', () => {
     expect(w.rows('leave_balance_ledger')).toHaveLength(1);
   });
 });
+
+describe('a same-intent twin that wins a race on another constraint (round-8)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const loseToTwin = (w: World, twin: () => Promise<unknown>, error: unknown) =>
+    jest
+      .spyOn(w.prisma as never, '$transaction')
+      .mockImplementationOnce((async () => {
+        await twin();
+        throw error;
+      }) as never);
+
+  it('publishLeavePolicy returns what the twin committed instead of a 409', async () => {
+    for (const error of [
+      uniqueError(['tenant_id', 'organization_id', 'version']),
+      new D.WorkLeaveException(WL_CODES.POLICY_STALE_BASE, 409, 'stale'),
+    ]) {
+      const w = createWorld();
+      const dto = policyDto();
+      loseToTwin(w, () => publishLeavePolicy(deps(w), T, ADMIN, dto), error);
+
+      await expect(
+        publishLeavePolicy(deps(w), T, ADMIN, dto),
+      ).resolves.toMatchObject({ version: 1, replayed: true });
+      expect(w.rows('leave_policy_versions')).toHaveLength(1);
+    }
+  });
+
+  it('publishLeavePolicy still refuses a changed retry that lost the race', async () => {
+    const w = createWorld();
+    const dto = policyDto();
+    loseToTwin(
+      w,
+      () => publishLeavePolicy(deps(w), T, ADMIN, dto),
+      uniqueError(['tenant_id', 'organization_id', 'version']),
+    );
+
+    await refused(
+      () =>
+        publishLeavePolicy(deps(w), T, ADMIN, {
+          ...dto,
+          authority_ref: 'OTHER-1',
+        }),
+      409,
+      WL_CODES.INTENT_CONFLICT,
+    );
+  });
+
+  it("closes the prior policy version only inside the publisher's school", async () => {
+    const w = createWorld();
+    await publishLeavePolicy(deps(w), T, ADMIN, policyDto());
+    const closes: unknown[] = [];
+    w.db.intercept = (call) => {
+      if (call.table === 'leave_policy_versions' && call.op === 'updateMany') {
+        closes.push(call.args.where);
+      }
+      return undefined;
+    };
+
+    await publishLeavePolicy(
+      deps(w),
+      T,
+      ADMIN,
+      policyDto({ expected_version: 1, effective_from: '2026-09-01' }),
+    );
+
+    expect(closes).toEqual([
+      expect.objectContaining({ tenant_id: T, organization_id: O1 }),
+    ]);
+  });
+
+  it("recordEmergencyLeave returns the twin's record when it loses on any unique constraint", async () => {
+    const w = createWorld();
+    const dto = {
+      staff_id: S1,
+      leave_type: 'annual',
+      start_date: '2026-08-03',
+      end_date: '2026-08-04',
+      paper_ref: 'PAPER-9',
+      intent_id: intent(),
+    } as D.EmergencyRecordDto;
+    // The twin commits after our replay lookup: first lookup misses, then it is there.
+    let created = false;
+    w.db.intercept = (call) => {
+      if (
+        call.table === 'manual_emergency_leave_records' &&
+        call.op === 'create' &&
+        !created
+      ) {
+        created = true;
+        w.db.intercept = undefined;
+        return recordEmergencyLeave(deps(w), T, ADMIN, dto).then(() =>
+          Promise.reject(
+            uniqueError(['tenant_id', 'staff_id', 'start_date', 'end_date']),
+          ),
+        );
+      }
+      return undefined;
+    };
+
+    await expect(
+      recordEmergencyLeave(deps(w), T, ADMIN, dto),
+    ).resolves.toMatchObject({ replayed: true });
+    expect(w.rows('manual_emergency_leave_records')).toHaveLength(1);
+  });
+
+  it("reconcile authorises against the staff member's CURRENT school, not the one stored on the record", async () => {
+    const w = createWorld();
+    const { id } = (await recordEmergencyLeave(deps(w), T, ADMIN, {
+      staff_id: S1,
+      leave_type: 'annual',
+      start_date: '2026-08-03',
+      end_date: '2026-08-04',
+      paper_ref: 'PAPER-9',
+      intent_id: intent(),
+    } as D.EmergencyRecordDto)) as { id: string };
+    const moved = w.rows('staff').find((r) => r.id === S1);
+    if (!moved) throw new Error('seed row missing');
+    moved.organization_id = O2;
+
+    // the old school's admin no longer reaches the record
+    await expect(
+      reconcileEmergencyLeave(deps(w), T, id, ADMIN, intent()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(w.rows('staff_leave_requests')).toEqual([]);
+    // the new school's admin does, and the request is filed in the new school
+    await reconcileEmergencyLeave(deps(w), T, id, ADMIN_X, intent());
+    expect(w.rows('staff_leave_requests')[0]).toMatchObject({
+      organization_id: O2,
+    });
+  });
+});

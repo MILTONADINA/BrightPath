@@ -106,7 +106,7 @@ export class TimeObservationHelper {
               // different intents) queue here, and the loser's next statement
               // (READ COMMITTED) sees the winner's replacement and is refused
               // as already corrected instead of inserting a competing one.
-              await tx.$queryRaw`SELECT id FROM public.time_observations WHERE id = ${original.id}::uuid AND tenant_id = ${actor.tenantId}::uuid AND staff_id = ${staffId}::uuid FOR UPDATE`;
+              await tx.$queryRaw`SELECT id FROM public.time_observations WHERE id = ${original.id}::uuid AND tenant_id = ${actor.tenantId}::uuid AND organization_id = ${subject.organization_id}::uuid AND staff_id = ${staffId}::uuid FOR UPDATE`;
               const replacement = await tx.time_observations.findFirst({
                 where: {
                   ...scope,

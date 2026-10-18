@@ -20,6 +20,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiOperation,
+  ApiParam,
   ApiProperty,
   ApiPropertyOptional,
   ApiResponse,
@@ -61,6 +62,7 @@ import { APP_ROLES, type AppRole } from '../../auth/app-roles';
 import {
   WL_CODES,
   WlPolicyError,
+  CAPTURE_CHANNELS,
   assertNoMonitoringFields,
   dbErrorCode,
   type WlSignal,
@@ -128,6 +130,16 @@ const refusalStatuses = (method: keyof typeof HTTP) => [
   503,
 ];
 
+/** Published path parameters: ids are UUIDs, a version is a positive integer. */
+const pathParams = (path: string) =>
+  [...path.matchAll(/:(\w+)/g)].map(([, name]) =>
+    name === 'version'
+      ? ApiParam({ name, schema: { type: 'integer', minimum: 1 } })
+      : name === 'channel'
+        ? ApiParam({ name, type: 'string', enum: [...CAPTURE_CHANNELS] })
+        : ApiParam({ name, type: 'string', format: 'uuid' }),
+  );
+
 export const Op = (
   route: `${keyof typeof HTTP} ${string}`,
   summary: string,
@@ -139,6 +151,7 @@ export const Op = (
   return applyDecorators(
     RequestMapping({ method: HTTP[method], path }),
     ApiOperation({ summary, deprecated }),
+    ...pathParams(path),
     roleSet ? Roles(...ROLE_SETS[roleSet]) : SkipRoles(),
     ...(success
       ? [

@@ -16,7 +16,8 @@ jobs use them (for example `spawnSync ruby ENOENT` in Gate integrity). The
 Dockerfile adds, by exact apt package name: `ruby`, `python3`, `python3-pip`,
 `python3-venv`, `jq`, `shellcheck`, `unzip`, `zip`, `xz-utils`,
 `build-essential`, `curl`, `git`, `ripgrep`, `rsync`, `openssh-client`, `wget`,
-`ca-certificates`. The apt lists are deleted in the same layer.
+`ca-certificates`, `procps` and `uuid-runtime` (the last two are used by the
+supervisor spec, which runs in-job). The apt lists are deleted in the same layer.
 
 The image is tagged `bp-actions-runner:<first 10 chars of git hash-object of
 the Dockerfile>`, so any Dockerfile edit produces a new tag and `start` rebuilds

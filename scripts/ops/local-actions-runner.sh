@@ -11,10 +11,16 @@
 # token, runs ONE job in a fresh container (docker run --rm, EPHEMERAL=1), removes
 # the per-job workdir, and loops. Errors back off exponentially (5s .. 300s).
 #
-# Env overrides: BP_RUNNER_MEMORY (default 10g), BP_RUNNER_CPUS (default 6).
+# Env overrides: BP_RUNNER_MEMORY (default 10g), BP_RUNNER_CPUS (default 6),
+# BP_RUNNER_STATE (pid/log dir, default ~/.local/state/bp-runner),
+# BP_RUNNER_BASE (workdir root, default /private/tmp/bp-runner),
+# BP_RUNNER_VM (colima profile, default bp-ci), BP_RUNNER_VM_CPUS (8),
+# BP_RUNNER_VM_MEMORY (GiB, 24).
 # Needs: colima, the docker CLI and an authenticated `gh` with admin on the repo.
 # The registration token is minted inline, passed to docker through the
-# environment (never argv), and never printed or written to a file.
+# environment (never argv), and never printed or written to a file by this script.
+# The docker daemon does keep the container environment, so a job holding
+# docker.sock can read it with `docker inspect` (see the runbook).
 set -euo pipefail
 
 REPO="MILTONADINA/BrightPath"
@@ -56,7 +62,8 @@ ensure_vm() {
   fi
 }
 
-usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
+# Prints the leading comment block (stops at the first non-comment line).
+usage() { sed -n '2,/^[^#]/{/^#/p;}' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
 
 # Image tag = git short sha (blob hash) of the Dockerfile, so edits rebuild.
 image_tag() {

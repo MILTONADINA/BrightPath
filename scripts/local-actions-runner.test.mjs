@@ -244,3 +244,22 @@ test('TERM landing right after the docker run fork still stops the supervisor', 
   if (!exited) child.kill('SIGKILL');
   assert.equal(exited, true, 'supervisor hung in wait after TERM');
 });
+
+test('help prints only the header comment and documents every env override', () => {
+  const r = spawnSync('bash', [SCRIPT, 'help'], { encoding: 'utf8' });
+  assert.equal(r.status, 0);
+  assert.doesNotMatch(r.stdout, /set -euo pipefail/);
+  assert.doesNotMatch(r.stdout, /\n\n$/);
+  for (const v of ['BP_RUNNER_STATE', 'BP_RUNNER_BASE', 'BP_RUNNER_VM', 'BP_RUNNER_VM_CPUS', 'BP_RUNNER_VM_MEMORY']) {
+    assert.match(r.stdout, new RegExp(v));
+  }
+});
+
+test('runbook lists every apt package the Dockerfile installs', () => {
+  const df = readFileSync(resolve('scripts/ops/runner/Dockerfile'), 'utf8');
+  const doc = readFileSync(resolve('docs/ops/LOCAL_ACTIONS_RUNNER.md'), 'utf8');
+  const block = df.split('--no-install-recommends')[1].split('&&')[0];
+  const pkgs = block.split('\n').map((l) => l.replace(/\\$/, '').trim()).filter((l) => /^[a-z0-9][a-z0-9+.-]*$/.test(l));
+  assert.ok(pkgs.length >= 15);
+  for (const p of pkgs) assert.ok(doc.includes('`' + p + '`'), `runbook missing ${p}`);
+});

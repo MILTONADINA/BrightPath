@@ -37,5 +37,10 @@ jobs:
           # with "GITHUB_TOKEN is now required to scan pull requests".
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
+          # The action's SARIF upload requires the workspace to sit under $HOME;
+          # on the local bp-local runner it lives on the VM disk
+          # (/var/lib/bp-runner), so the upload crashed AFTER "no leaks found"
+          # (run 39110722863). Findings still fail the job and print in the log.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
           # GITLEAKS_LICENSE only required for GitHub Organizations; this repo is
           # under a personal account, where the action is free.

@@ -580,7 +580,6 @@ def main() -> None:
     old_failures = old_outcome['failed']
     if not any('Pull-request rule parameters must have exactly' in message for message in old_failures):
         raise AssertionError(f'old verifier did not reject the omitted field: {old_failures}')
-    print(f'EXPECTED FAILURE (472c6be50^ verifier): {old_failures[0]}')
     current_outcome, error = run_branch_protection_script(script, omitted_dismissal)
     if error:
         raise AssertionError(f'current verifier harness failed: {error}')

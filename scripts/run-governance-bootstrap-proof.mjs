@@ -15,6 +15,7 @@ const GRAPH_CASES = [
   'second main advance squashed',
   'second reconciliation squashed',
   'first reconciliation skipped',
+  'current verifier accepts the same omitted GitHub field',
 ];
 
 export function summaryProblems(output, status, floor) {
@@ -67,7 +68,7 @@ export function runProofs() {
     if (graph.error) console.error(graph.error.message);
     failed = true;
   } else {
-    console.log(`PASS: ${GRAPH_PROOF} (six graph scenarios)`);
+    console.log(`PASS: ${GRAPH_PROOF} (seven graph scenarios)`);
   }
   return failed ? 1 : 0;
 }

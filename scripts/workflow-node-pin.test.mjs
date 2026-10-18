@@ -5,10 +5,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// `node-version: 24` floats to the newest 24.x. v24.22.0 corrupts the heap
-// (`free(): invalid next size`) under `node --test`, which made required checks fail at
-// random. Every actions/setup-node step MUST pin an exact MAJOR.MINOR.PATCH; moving the pin
-// is a reviewed change to this repository.
+// `node-version: 24` floats to the newest 24.x, so an unreviewed upstream release can change
+// required checks under every PR at once. Every actions/setup-node step MUST pin an exact
+// MAJOR.MINOR.PATCH; moving the pin is a reviewed change to this repository. (The
+// `free(): invalid next size` crash first blamed on v24.22.0 reproduced on 24.21.0 too; its
+// cause was an encoded stdin read, guarded by scripts/stdin-read-encoding.test.mjs.)
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', '.github', 'workflows');
 const EXACT = /^\d+\.\d+\.\d+$/;
 

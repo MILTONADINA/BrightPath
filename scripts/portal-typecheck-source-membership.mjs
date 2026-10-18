@@ -161,7 +161,8 @@ function main() {
   if (!['check', 'check-e2e'].includes(process.argv[2])) {
     throw new Error("expected mode 'check' or 'check-e2e'");
   }
-  const listFilesOutput = readFileSync(0, 'utf8');
+  // Buffer read, then decode: see scripts/stdin-read-encoding.test.mjs.
+  const listFilesOutput = readFileSync(0).toString('utf8');
   if (process.argv[2] === 'check-e2e') {
     const result = verifyPortalE2eMembership({ listFilesOutput });
     if (!result.ok) {

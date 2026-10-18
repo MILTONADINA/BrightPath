@@ -12,6 +12,9 @@ on:
       - 'scripts/workflow-concurrency-policy.test.mjs'
       - 'scripts/workflow-exit-capture.test.mjs'
       - 'scripts/workflow-node-pin.test.mjs'
+      - 'scripts/stdin-read-encoding.test.mjs'
+      - 'scripts/portal-typecheck-source-membership.mjs'
+      - 'scripts/portal-typecheck-diagnostics.mjs'
       - 'scripts/check-portal-csp.mjs'
       - 'scripts/generate-android-keystore.sh'
       - 'scripts/test-deploy-smoke-workflows.py'
@@ -42,6 +45,9 @@ on:
       - 'scripts/workflow-concurrency-policy.test.mjs'
       - 'scripts/workflow-exit-capture.test.mjs'
       - 'scripts/workflow-node-pin.test.mjs'
+      - 'scripts/stdin-read-encoding.test.mjs'
+      - 'scripts/portal-typecheck-source-membership.mjs'
+      - 'scripts/portal-typecheck-diagnostics.mjs'
       - 'scripts/check-portal-csp.mjs'
       - 'scripts/generate-android-keystore.sh'
       - 'scripts/test-deploy-smoke-workflows.py'
@@ -124,6 +130,7 @@ jobs:
           run_proof scripts/workflow-concurrency-policy.test.mjs 13
           run_proof scripts/workflow-exit-capture.test.mjs 33
           run_proof scripts/workflow-node-pin.test.mjs 10
+          run_proof scripts/stdin-read-encoding.test.mjs 5
           exit "$status"
 
       - name: Semgrep ratchet regression tests

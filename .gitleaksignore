@@ -6,3 +6,112 @@ d1ea31235a024c9216dd50c94805c2effdb7e57e:docs/audit/findings/observability-gaps.
 # Public GitHub Action commit pin imported by the first-root governance commit.
 # Keep the rule active for every other value, path, commit, and line.
 be335442fccbbdab2ccd148e4dc2192844356445:.github/branch-governance-root.json:generic-api-key:50
+
+# r124 stack triage (class ID): requirement/criterion/candidate identifiers, JSON key
+# paths and prose in BrightPath docs, traceability JSON and the masterpiece state files.
+# They contain words such as PASSWORD, TOKEN, SECRET, KEY or credential, but are
+# identifiers or descriptive text, not credential values. Keep the rule active for
+# every other value, path, commit, and line.
+0a011849ec5afc9eafe9ca0da1c73624ddf4aa4a:scripts/masterpiece/state.json:generic-api-key:1
+14dd16da4cdb33614c1f1bf493be677a953b8e09:features/feature-42-web-native-credentials.md:generic-api-key:306
+14dd16da4cdb33614c1f1bf493be677a953b8e09:features/feature-94-workflow-contract.md:generic-api-key:238
+208231527e5649fbbbea8b67cca9602a2915d978:docs/product/LMS_LESSONS_CANVAS_BLACKBOARD_2026-10-09.md:generic-api-key:547
+39496b5c8e885177af9f145a2dff96f8117fcdbf:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+39496b5c8e885177af9f145a2dff96f8117fcdbf:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+4b5a2aea7e7f2228e810eb553e9f2fbbedbf6732:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+5900daef4563e8f4db6e37716c0bb173b54c34f9:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+5900daef4563e8f4db6e37716c0bb173b54c34f9:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+5a092554350856e52c917497c497f3943d2cf7e1:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+5a092554350856e52c917497c497f3943d2cf7e1:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+5e2b7180a47bf4882e406401ee85de0149f1bf49:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+5e2b7180a47bf4882e406401ee85de0149f1bf49:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+6209cd3cf176b051ee9b623ede6f67d7d320a2a5:scripts/masterpiece/state.json:generic-api-key:714
+68b0e661a2884b13805b720524a7b5c4817e0012:scripts/masterpiece/state.json.bak:generic-api-key:1
+68b0e661a2884b13805b720524a7b5c4817e0012:scripts/masterpiece/state.json:generic-api-key:1357
+6d077339b125ed31cff194cce6e7c7e284f66382:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+6d077339b125ed31cff194cce6e7c7e284f66382:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+7669099d6110ad6fd05cf2c72ef7d433a38a5996:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+7669099d6110ad6fd05cf2c72ef7d433a38a5996:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+805fe5d403e1887382a3655e81ca6aceef252207:scripts/masterpiece/state.json.bak:generic-api-key:1481
+82bc902de2a9dbeb6661993dc0fd52e9f18096e8:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+82bc902de2a9dbeb6661993dc0fd52e9f18096e8:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+9e188d2f38cc4fc8b8823332bd80a8799bf7c252:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+9e188d2f38cc4fc8b8823332bd80a8799bf7c252:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+adc9f85d7a2dcb02e82ae8d317635d16a5d2f438:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+adc9f85d7a2dcb02e82ae8d317635d16a5d2f438:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+b9dc00334ae12ba8cf1717f441078b6304a84c38:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+b9dc00334ae12ba8cf1717f441078b6304a84c38:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+ca8382a35fc47824334978f7bbefa34963feeb1b:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+ca8382a35fc47824334978f7bbefa34963feeb1b:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+f4ba798b2e97a85cc9d8b148ef49cd6c838f210a:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+f4ba798b2e97a85cc9d8b148ef49cd6c838f210a:docs/product/PRODUCT_TASK_BOUNDARIES.json:generic-api-key:1
+fa097efd152da28086cae39a38c82ffe1a1df2e1:BLUEPRINT.md:generic-api-key:3057
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/architecture/BLUEPRINT_TRACEABILITY_WORKING.json:generic-api-key:18272
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/architecture/BLUEPRINT_TRACEABILITY_WORKING.json:generic-api-key:53960
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/architecture/blueprint-reviews/2026-09-13/a-independent.json:generic-api-key:19506
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/architecture/blueprint-reviews/2026-09-13/a-independent.json:generic-api-key:4915
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/architecture/blueprint-reviews/2026-09-13/b-baseline.json:generic-api-key:2645
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/architecture/blueprint-reviews/2026-09-13/c-baseline.json:generic-api-key:1
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/architecture/bp-trace/04.md:generic-api-key:473
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/product/DELIVERY_PLAN.md:generic-api-key:134
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/product/PRODUCT_DEVELOPMENT_PLAN.md:generic-api-key:12015
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/product/PRODUCT_SPEC.md:generic-api-key:11628
+fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/masterpiece/control_plane.py:generic-api-key:10899
+fd62df796112cf70abd4663f4ea97be4cc60077f:docs/architecture/BLUEPRINT_RECONCILIATION.json:generic-api-key:1
+
+# r124 stack triage (class DIGEST): sha256 digests and 40-hex GitHub Action commit
+# pins in governance JSON and the required-check digest map. Public integrity pins,
+# not credentials. Keep the rule active for every other value, path, commit, and line.
+fa097efd152da28086cae39a38c82ffe1a1df2e1:.github/branch-governance-root.json:generic-api-key:50
+fa097efd152da28086cae39a38c82ffe1a1df2e1:docs/architecture/blueprint-reviews/2026-09-13/final-amendments.json:generic-api-key:15
+fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/test-verification-workflow-guards.py:generic-api-key:228
+fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/test-verification-workflow-guards.py:generic-api-key:232
+fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/test-verification-workflow-guards.py:generic-api-key:233
+fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/test-verification-workflow-guards.py:generic-api-key:245
+
+# r124 stack triage (class FIXTURE): fake values inside spec/test files and the
+# migration-credential-scan self-test cases (dummy passwords, cipher factor names,
+# idempotency keys, LEAK-marker strings, a sequential-alphabet gateway key used as a
+# scanner selftest case that must be flagged). They exist to exercise redaction and scanning, not to authenticate.
+# Keep the rule active for every other value, path, commit, and line.
+0986c7172d47d922095a2bd559e7e217d038d390:apps/portal/src/tests/components/onboarding/steps/user/IdentityStep.test.tsx:generic-api-key:241
+0986c7172d47d922095a2bd559e7e217d038d390:apps/portal/src/tests/components/onboarding/steps/user/IdentityStep.test.tsx:generic-api-key:242
+1868c5d56ad6fe75967b8a27d542e6c39d2e5921:backend/src/auth/applied-schema-fallback.spec.ts:generic-api-key:242
+1868c5d56ad6fe75967b8a27d542e6c39d2e5921:backend/src/auth/mfa-policy.guard.spec.ts:generic-api-key:261
+1868c5d56ad6fe75967b8a27d542e6c39d2e5921:backend/src/security/security-mfa-mutation-path.spec.ts:generic-api-key:144
+3cdaa799e6faa0947748a081c3824a3490315df0:backend/src/platform/platform-settings.service.spec.ts:generic-api-key:113
+42e8f4bca9090ddd3f90c5804122e2c650e4ce8f:supabase/functions/create-stripe-payment-intent/pending-cooldown_test.ts:generic-api-key:223
+42e8f4bca9090ddd3f90c5804122e2c650e4ce8f:supabase/functions/create-stripe-payment-intent/subscription-collection-lifecycle_test.ts:generic-api-key:357
+5f7eb430e5cdae758a15a054b274365e9410d088:backend/src/sync/sync-upsert.service.spec.ts:generic-api-key:20
+f5288fae1566cfd2ddc81d87f3c25c42b3df36a9:scripts/migration-credential-scan.mjs:generic-api-key:220
+f9a504037b0293f722783ad47d6532bc167a9b9f:scripts/migration-credential-scan.mjs:generic-api-key:244
+f9a504037b0293f722783ad47d6532bc167a9b9f:scripts/migration-credential-scan.mjs:stripe-access-token:257
+fa097efd152da28086cae39a38c82ffe1a1df2e1:backend/src/owner/owner.controller.spec.ts:generic-api-key:59
+fcd71988f35b03fb34bb0723a30d36713cd3ac76:supabase/functions/get-integration-credentials/credential-view_test.ts:generic-api-key:36
+fcd71988f35b03fb34bb0723a30d36713cd3ac76:supabase/functions/get-integration-credentials/credential-view_test.ts:generic-api-key:37
+fcd71988f35b03fb34bb0723a30d36713cd3ac76:supabase/functions/get-integration-credentials/credential-view_test.ts:generic-api-key:46
+fe2eeb6731f40a779a95f1d15c758464f19c30b9:backend/src/finance/refund-create.helper.coverage-r124.spec.ts:generic-api-key:105
+fe2eeb6731f40a779a95f1d15c758464f19c30b9:backend/src/finance/refund-create.helper.coverage-r124.spec.ts:generic-api-key:94
+
+# r124 stack triage (class PLACEHOLDER): CI-local placeholder VITE_STORAGE_ENCRYPTION_KEY
+# in scripts/ci-local-gates.sh. It is a 52-character base64 value that decodes to a
+# 38-character `test-...` constant. Not a real key. Keep the rule active
+# for every other value, path, commit, and line.
+1868c5d56ad6fe75967b8a27d542e6c39d2e5921:scripts/ci-local-gates.sh:generic-api-key:749
+e16f62ed25718e2e5a181eae1cb6d87cd07d1161:scripts/ci-local-gates.sh:generic-api-key:771
+fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/ci-local-gates.sh:generic-api-key:1203
+fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/ci-local-gates.sh:generic-api-key:1253
+
+# r124 stack triage (class PUBLIC): Firebase/Google API key in
+# apps/flutter/android/app/google-services.json, public by design (ships in the app).
+# OWNER ACTION (non-blocking): confirm the key carries Android app restrictions
+# (package + SHA-1) in Google Cloud. Keep the rule active for every other value.
+7b09c827bb94b2dbe22b834637bf7e744a55fb9c:apps/flutter/android/app/google-services.json:gcp-api-key:18
+
+# r124 stack triage (class FIXTURE, 8.24.3 only): sequential alphabet test constants
+# (32 distinct chars, a..z run) in spec/test files. gitleaks 8.24.3, the version
+# gitleaks-action installs by default, flags these; 8.30.1 does not.
+1868c5d56ad6fe75967b8a27d542e6c39d2e5921:scripts/precommit-secret-scan.test.mjs:generic-api-key:24
+2f8c2cda6aa4475b1b295e84ace5e8cc9a371673:backend/src/integrations/integrations-legacy-credentials.helper.spec.ts:generic-api-key:15
+19455010e4e71348d0f628858c96af48e3d96e6b:backend/src/integrations/integrations-credentials.service.spec.ts:generic-api-key:11

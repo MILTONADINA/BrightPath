@@ -308,15 +308,18 @@ check passing after a table is dropped from the replayed database.
 R122 migration required `public.public_users`, which is only a Prisma model name, and
 no environment (new production project, disaster recovery, CI, local E2E) could be
 rebuilt. A replay-versus-Prisma diff also found three indexes present in the hosted
-schema and in no migration, plus 80 divergent definitions, of which 75 have a hosted state that cannot be
+schema and in no migration, plus 80 divergent definitions (plus 2 index-attribute divergences found by the attribute sweep, listed as Section 3), of which 75 have a hosted state that cannot be
 determined from the repository (the other 5 are decided by a committed migration).
 
 **Enforced by:** `scripts/check-migration-replay.sh` (replay from an empty database,
 Prisma introspection, and the structural diff in `scripts/lib/prisma-schema-drift.mjs`
 against `scripts/migration-replay-known-divergence.txt`, and the reverse-table ratchet
 `scripts/migration-replay-known-reverse-tables.txt`), its `--selftest` that
-plants five drifts in the replayed database (a missing table, a missing column, a column
-type change, a missing index and a changed foreign key) and requires the diff to report
-every one, wired as
+plants nine drifts in the replayed database (a missing table, a missing column, a column
+type change, a missing index, a changed foreign key onDelete and onUpdate, an index sort
+order, an index access method and a lost primary key that turns the model into `@@ignore`)
+and requires the diff to report every one, the per-attribute unit specs in
+`scripts/prisma-schema-drift-attrs.test.mjs` (the full list of compared and deliberately
+not compared Prisma attributes is in ADR-008), wired as
 gate [29] of `scripts/ci-local-gates.sh`; rationale and the hosted-deploy procedure in
 `docs/architecture/ADR/ADR-008-MIGRATION-REPLAY-PARITY.md`.

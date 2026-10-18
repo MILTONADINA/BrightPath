@@ -112,3 +112,16 @@ fk_mismatch public.refunds(approved_by)->auth.users(id) expected=[del=Restrict u
 fk_mismatch public.refunds(requested_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
 fk_mismatch public.student_enrollments(grade_level_id)->public.grade_levels(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]
 fk_mismatch public.security_audit_events(user_id)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
+#
+# ======================================================================
+# SECTION 3 - INDEX ATTRIBUTES (surfaced by the INV-VERIFY-013 class sweep)
+# ======================================================================
+# Until the sweep the diff dropped index sort order and partial-index predicates, so
+# these two were silently equal. The replayed DB has a DIFFERENT index than the hosted
+# introspection under the same name (UNKNOWN-NEEDS-HOSTED-DUMP; no migration decides it
+# because CREATE INDEX IF NOT EXISTS was a no-op where the name already existed):
+#   idx_behavior_incidents_deleted_at  replay: btree (deleted_at) WHERE (deleted_at IS NOT NULL)
+#   idx_transport_trips_date           replay: btree (tenant_id, trip_date DESC)
+# Delete a line as soon as schema.prisma and the migrations agree.
+missing_index public.behavior_incidents @@index([deleted_at])
+missing_index public.transport_trips @@index([tenant_id,trip_date])

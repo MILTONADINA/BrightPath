@@ -71,6 +71,43 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   nullability, index, enum, FK, `@ignore`, `@@ignore`) are `scripts/check-migration-replay.test.mjs`
   and `scripts/prisma-schema-drift.test.mjs`, run first inside gate [29].
 
+## Attribute coverage (INV-VERIFY-013: the whole class, not one attribute)
+
+`scripts/lib/prisma-schema-drift.mjs` (argument parsing in `scripts/lib/prisma-attr-parse.mjs`
+is quote- and bracket-aware, so nested parens and `fields:` named arguments parse like their
+positional forms). Each COMPARED row has a case in `scripts/prisma-schema-drift-attrs.test.mjs`;
+the replay selftest additionally plants the ones marked (R).
+
+Compared:
+- Model: table identity `@@schema` + `@@map` (a rename is missing_table); `@@ignore` (R).
+- Field: type, optional `?`, list `[]`, native type and its arguments (`@db.VarChar(n)`),
+  `@default(...)`, `@updatedAt`, `@map`, `@ignore`; presence (missing_column) (R).
+- Index / unique / primary key (`@@index`, `@@unique`, `@@id`, field-level `@unique`/`@id`):
+  kind, column set and column ORDER, per-column `sort` (Asc is the default) (R), `length`,
+  `ops` (opclass), access method `type` (BTree is the default) (R), partial `where`,
+  `clustered`, and any other named argument. An unknown model-level attribute is kept verbatim.
+- Foreign key: fields, references, `onDelete` (NoAction folded into Restrict, as both block
+  the delete) (R), `onUpdate` (R), target table.
+- Enum: values, each value's `@map`, `@@map` (DB type name), `@@schema` (public = default).
+  Enum drift cannot be planted in the replay DB (every enum in schema.prisma is auth-owned),
+  so it is proven by unit specs only.
+
+Deliberately NOT compared:
+- Index and FK constraint names (`map:`/`name:`): hosted and migration-built constraint names
+  differ for the same definition; the definition is what behaves. Index identity is the definition.
+- `@@unique`/`@@id` client `name:` and relation names (`@relation("X")`): Prisma-client-only.
+- Enum value ORDER: sorted before comparison (introspection order depends on ADD VALUE history).
+- Back-relation fields (not columns); `@@fulltext`/`type` composite blocks (not PostgreSQL).
+
+Running the full class sweep on this base surfaced two index divergences the old diff hid
+(sort order and a partial predicate); they are Section 3 of the known-divergence list.
+
+Gate number: the gate is `[29]` in `scripts/ci-local-gates.sh` because the base ends at `[28]`
+(AGENTS.md/CLAUDE.md say "29 gates"). No registry in the repo assigns this gate any other number.
+
+Known-divergence list honesty: ONLY Sections 2 and 3 are UNKNOWN-NEEDS-HOSTED-DUMP. Section 1
+(5 lines) is an owner DECISION (refresh schema.prisma or confirm hosted), not a dump.
+
 ## Not derivable from schema.prisma (UNKNOWN-NEEDS-HOSTED-DUMP)
 
 Prisma does not model functions, triggers, RLS policies, grants, views, extensions,

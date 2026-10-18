@@ -125,7 +125,11 @@ echo "check-migration-replay: rebuilt schema matches backend/prisma/schema.prism
 
 if [ "$SELFTEST" -eq 1 ]; then
   # Plant one drift of each structural kind in the rebuilt DB; each must be caught.
-  # visitor_logs -> missing_table; invigilator_assignments -> column, type, index and FK.
+  # visitor_logs -> missing_table; invigilator_assignments -> column, type, index, FK
+  # (onDelete and onUpdate) and index sort order; plan_templates -> index access method
+  # (Gin -> btree); country_presets -> @@ignore (primary key dropped).
+  # Enum drift cannot be planted: every enum in schema.prisma is owned by supabase_auth_admin
+  # (postgres may not alter it); it is covered by scripts/prisma-schema-drift-attrs.test.mjs.
   PLANT_SQL="
     DROP TABLE public.visitor_logs CASCADE;
     ALTER TABLE public.invigilator_assignments DROP COLUMN notes;
@@ -136,7 +140,16 @@ if [ "$SELFTEST" -eq 1 ]; then
         AND conrelid = 'public.invigilator_assignments'::regclass AND confrelid = 'public.staff'::regclass;
       EXECUTE format('ALTER TABLE public.invigilator_assignments DROP CONSTRAINT %I', c);
       ALTER TABLE public.invigilator_assignments ADD FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE RESTRICT;
-    END \$\$;"
+      SELECT conname INTO STRICT c FROM pg_constraint WHERE contype = 'f'
+        AND conrelid = 'public.invigilator_assignments'::regclass AND confrelid = 'public.tenants'::regclass;
+      EXECUTE format('ALTER TABLE public.invigilator_assignments DROP CONSTRAINT %I', c);
+      ALTER TABLE public.invigilator_assignments ADD FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE ON UPDATE CASCADE;
+    END \$\$;
+    DROP INDEX public.idx_plan_templates_pricing;
+    CREATE INDEX idx_plan_templates_pricing ON public.plan_templates USING btree (pricing);
+    DROP INDEX public.idx_invigilator_assignments_created_at;
+    CREATE INDEX idx_invigilator_assignments_created_at ON public.invigilator_assignments (created_at ASC);
+    ALTER TABLE public.country_presets DROP CONSTRAINT country_presets_pkey;"
   docker exec "$DB_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -qc "$PLANT_SQL" >/dev/null \
     || { echo "selftest: could not plant drift" >&2; exit 1; }
   pull "$WORK/planted.prisma" || exit 1
@@ -147,13 +160,17 @@ if [ "$SELFTEST" -eq 1 ]; then
     '^FORWARD column_mismatch public\.invigilator_assignments\.room '
     '^FORWARD missing_index .*invigilator_assignments'
     '^FORWARD fk_mismatch public\.invigilator_assignments[(]staff_id[)]'
+    '^FORWARD fk_mismatch public\.invigilator_assignments[(]tenant_id[)]'
+    '^FORWARD missing_index public\.plan_templates @@index[(]\[pricing\], type: Gin[)]'
+    '^FORWARD missing_index public\.invigilator_assignments @@index[(]\[created_at[(]sort: Desc[)]\][)]'
+    '^FORWARD ignore_mismatch public\.country_presets '
   )
   MISSED=0
   for pat in "${EXPECT[@]}"; do
     grep -q "$pat" <<<"$OUT" || { echo "selftest FAILED: planted drift not caught: $pat" >&2; MISSED=1; }
   done
   if [ "$RC" -ne 0 ] && [ "$MISSED" -eq 0 ]; then
-    echo "selftest ok: ${#EXPECT[@]} planted drifts (table, column, type, index, FK) were caught (exit $RC)"
+    echo "selftest ok: ${#EXPECT[@]} planted drifts (table, column, type, index, FK onDelete, FK onUpdate, index sort, index access method, @@ignore) were caught (exit $RC)"
   else
     echo "selftest FAILED: exit $RC, missed=$MISSED. Planted-side FORWARD lines not in the allow-list:" >&2
     grep '^FORWARD' <<<"$OUT" | grep -v '(allowed)$' | cut -c1-220 >&2

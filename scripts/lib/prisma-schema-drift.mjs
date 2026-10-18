@@ -18,12 +18,10 @@
 // "<kind> <object>" mismatch entry is BLOCKING (reported as UNPINNED-ALLOW with the
 // pin to use): copy the values from the FORWARD line of a real replay.
 import { readFileSync } from 'node:fs';
+import { extractAttrs, stripAttrs, indexKey, normOpts, squash } from './prisma-attr-parse.mjs';
 
 const FIELD = /^(\w+)\s+(Unsupported\("[^"]*"\)|[\w.]+)(\[\]|\?)?\s*(.*)$/;
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
-
-// Strip map:"name" so constraint/index naming differences do not count.
-const stripMap = (s) => s.replace(/,?\s*map:\s*"[^"]*"/g, '').replace(/\(\s*,/, '(');
 
 // Remove a trailing `// comment`, ignoring `//` inside a quoted string (e.g. a
 // default of "http://...").
@@ -59,7 +57,8 @@ export function parse(text) {
     }
     if (!cur) continue;
     if (cur.kind === 'enum') {
-      cur.values.push(line.split(/\s+/)[0]);
+      if (line.startsWith('@@')) cur.idx.push(norm(line));
+      else cur.values.push(norm(line)); // `NAME` or `NAME @map("db")`: the map is the DB value
       continue;
     }
     if (line.startsWith('@@')) {
@@ -79,26 +78,6 @@ const tableName = (model) => {
   const sc = model.idx.map((i) => i.match(/^@@schema\("([^"]+)"\)/)).find(Boolean);
   return `${sc ? sc[1] : 'public'}.${mm ? mm[1] : model.name}`;
 };
-
-// Remove every `@name(...)` (balanced parens, quote-aware) from an attribute string.
-function stripAttr(s, name) {
-  let out = '';
-  for (let i = 0; i < s.length; ) {
-    const m = s.slice(i).match(new RegExp(`^@${name}\\b`));
-    if (!m) { out += s[i++]; continue; }
-    i += m[0].length;
-    if (s[i] === '(') {
-      let depth = 0, q = false;
-      for (; i < s.length; i++) {
-        const c = s[i];
-        if (c === '"' && s[i - 1] !== '\\') q = !q;
-        else if (!q && c === '(') depth++;
-        else if (!q && c === ')' && --depth === 0) { i++; break; }
-      }
-    }
-  }
-  return out;
-}
 
 function fkKey(model, f, side) {
   const r = f.attrs.match(/@relation\((.*)\)/);
@@ -128,25 +107,28 @@ function facts(side) {
         continue;
       }
       if (side.models.has(f.type)) continue; // back-relation field, not a column
-      const attrs = ['relation', 'unique', 'id'].reduce((a, n) => stripAttr(a, n), f.attrs);
-      out.cols.set(`${t}.${fn}`, norm(`${f.type}${f.mod} ${stripMap(attrs)}`));
-      const pk = /@id\b/.test(f.attrs) ? 'pk' : null;
-      if (pk) out.idx.add(`${t} @@id([${fn}])`);
-      if (/@unique\b/.test(f.attrs)) out.idx.add(`${t} @@unique([${fn}])`);
+      const attrs = stripAttrs(f.attrs, ['relation', 'unique', 'id']);
+      out.cols.set(`${t}.${fn}`, norm(`${f.type}${f.mod} ${attrs}`));
+      // field-level @id/@unique carry their own sort/length/ops/clustered options
+      for (const a of extractAttrs(f.attrs)) {
+        if (a.name !== 'id' && a.name !== 'unique') continue;
+        const o = normOpts(a.args);
+        out.idx.add(`${t} @@${a.name === 'id' ? 'id' : 'unique'}([${fn}${o ? `(${o})` : ''}])`);
+      }
     }
     for (const i of m.idx) {
-      if (/^@@(map|schema|ignore)/.test(i)) continue;
-      // drop sort/ops args; keep the column list and the access method (type: Gin etc.,
-      // BTree is the default and is omitted by Prisma) so a btree-for-gin swap is drift
-      const k = stripMap(i).replace(/\(\s*\[([^\]]*)\](.*)\)/, (_, cols, rest) => {
-        const am = rest.match(/type:\s*(\w+)/)?.[1];
-        const type = am && am.toLowerCase() !== 'btree' ? `, type: ${am}` : '';
-        return `([${cols.replace(/\(([^)]*)\)/g, '').replace(/\s/g, '')}]${type})`;
-      });
-      out.idx.add(`${t} ${k}`);
+      if (/^@@(map|schema|ignore)\b/.test(i)) continue;
+      const a = extractAttrs(i)[0];
+      // every model-level attribute with arguments is keyed; an unknown one is kept verbatim
+      out.idx.add(`${t} ${a && /^@@/.test(a.raw) ? indexKey(a.name, a.args) : i}`);
     }
   }
-  for (const [n, e] of side.enums) out.enums.set(n, [...e.values].sort().join(','));
+  for (const [n, e] of side.enums) {
+    // DB identity of the enum type (@@map/@@schema) plus every value with its @map
+    const mp = e.idx.map((i) => i.match(/^@@map\("([^"]+)"\)/)).find(Boolean);
+    const sc = e.idx.map((i) => i.match(/^@@schema\("([^"]+)"\)/)).find(Boolean);
+    out.enums.set(n, `${sc ? sc[1] : 'public'}.${mp ? mp[1] : n}: ${[...e.values].map(squash).sort().join(',')}`);
+  }
   return out;
 }
 

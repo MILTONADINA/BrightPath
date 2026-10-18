@@ -5050,6 +5050,7 @@
 "backend/src/transport/transport-routes.service.ts",
 "backend/src/transport/transport-stats.helper.ts",
 "backend/src/transport/transport-student-assignments.controller.ts",
+"backend/src/transport/transport-tenant-controller.swagger.ts",
 "backend/src/transport/transport-tenant-guards.ts",
 "backend/src/transport/transport-trip-create-helper.ts",
 "backend/src/transport/transport-trip-intent.helper.ts",

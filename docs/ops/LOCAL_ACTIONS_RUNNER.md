@@ -247,7 +247,7 @@ installed, see Prerequisites; `start` boots the `bp-ci` VM itself):
 the VM and supervisors are down; `stop` still works (it tolerates an unreachable
 Docker daemon) and removes stale offline runners.
 `start` fails if `colima`, `docker` or `gh` is not on the agent's PATH, if `gh`
-is not authenticated, if the VM cannot boot, or if the `bp-ci` VM has any host
+is not authenticated, if the VM cannot boot, or if the `bp-ci` VM has any
 host share at all (exit 3); read `launchd.log`. Once
 running, the supervisors back off and retry through a VM or Docker restart.
 

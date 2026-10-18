@@ -13,8 +13,9 @@ import { fileURLToPath } from 'node:url';
 // captures, bare commands and blank lines between statements are all covered because it keys on
 // the `$?` read, not on the capture shape.
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', '.github', 'workflows');
-const ERREXIT_OFF = /^\s*set\s+(?:-\w*\s+)*\+\w*e/;
-const ERREXIT_ON = /^\s*set\s+-\w*e/;
+const ERREXIT_OFF = /^\s*set\s+(?:-\w*\s+)*(?:\+\w*e|\+o\s+errexit)/;
+const ERREXIT_ON = /^\s*set\s+(?:-\w*\s+)*(?:-\w*e|-o\s+errexit)/;
+const READ = /\$(?:\?|\{\?\})/g;
 
 export function deadExitCaptures(src) {
   const hits = [];
@@ -24,10 +25,10 @@ export function deadExitCaptures(src) {
     if (ERREXIT_OFF.test(line)) errexitOff = true;
     else if (ERREXIT_ON.test(line)) errexitOff = false;
     const code = line.replace(/^\s*#.*$/, '');
-    const read = code.search(/\$\?/);
-    if (read < 0 || errexitOff) return;
-    if (/\|\|/.test(code.slice(0, read))) return;
-    hits.push(i + 1);
+    if (errexitOff) return;
+    // Only `|| var=$?` is a safe capture; any other read (including after `|| true`) is dead.
+    const dead = [...code.matchAll(READ)].some((m) => !/\|\|\s*[A-Za-z_]\w*=$/.test(code.slice(0, m.index)));
+    if (dead) hits.push(i + 1);
   });
   return hits;
 }
@@ -58,6 +59,15 @@ check('detector accepts set +e regions and resets at the next step', () => {
   assert.deepEqual(deadExitCaptures('- name: a\n  run: |\n    set +e\n- name: b\n  run: |\n    node x\n    rc=$?\n'), [7]);
   assert.deepEqual(deadExitCaptures('- name: a\n  run: |\n    set +e\n- uses: x\n- run: |\n    node x\n    rc=$?\n'), [7]);
   assert.deepEqual(deadExitCaptures('- name: a\n  run: |\n    set +e\n- run: |\n    node x\n    rc=$?\n'), [6]);
+});
+
+check('detector flags ${?} reads, set -o errexit re-enable and non-capture || forms', () => {
+  assert.deepEqual(deadExitCaptures('run: |\n  node x\n  rc=${?}\n'), [3]);
+  assert.deepEqual(deadExitCaptures('run: |\n  rc=0\n  node x || rc=${?}\n'), []);
+  assert.deepEqual(deadExitCaptures('run: |\n  set +e\n  set -o errexit\n  node x\n  rc=$?\n'), [5]);
+  assert.deepEqual(deadExitCaptures('run: |\n  set +o errexit\n  node x\n  rc=$?\n'), []);
+  assert.deepEqual(deadExitCaptures('run: |\n  node x || true; rc=$?\n'), [2]);
+  assert.deepEqual(deadExitCaptures('run: |\n  node x || rc=$?; echo $?\n'), [2]);
 });
 
 // pr-spec-contract.yml is a digest-pinned trust root (scripts/test-verification-workflow-guards.py);

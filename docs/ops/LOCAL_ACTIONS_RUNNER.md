@@ -24,6 +24,20 @@ the Dockerfile>`, so any Dockerfile edit produces a new tag and `start` rebuilds
 automatically. Setup actions (`setup-node`, `setup-go`, `setup-deno`,
 `supabase/setup-cli`) still install their own tools at run time.
 
+The image also carries a system Node 22, copied from the digest-pinned official
+`node:22.20.0-bookworm-slim` image. The reason is that hosted ubuntu ships a modern
+system Node, and `pnpm/action-setup` runs before `setup-node` in most jobs. Its
+`@pnpm/exe` installer crashes on the base image's Node 18 (`ERR_INVALID_ARG_TYPE`
+in `setup.js`), which failed `Enforcement machinery` on 2026-10-18.
+
+The copy includes `/usr/local/lib/node_modules`, with `npm`, `npx` and `corepack`
+symlinked into `/usr/local/bin`; the build fails unless `node` is v22 and `npm --version`
+runs. `/usr/local/bin` precedes the base image's `/usr/bin` on PATH, so Node 22 wins over
+the base Node 18. This is only a fallback for steps that run before `setup-node`;
+`setup-node` still selects each job's Node version. To bump Node, change the tag and
+refresh the `@sha256:` digest together (the spec requires a digest); the Dockerfile hash
+then changes the image tag and `start` rebuilds.
+
 ## Prerequisites
 
 The supervisor needs, on the Mac that hosts the runners:

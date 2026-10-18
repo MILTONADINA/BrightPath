@@ -102,6 +102,24 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
     }
   });
 
+  it('declares every path parameter as a uuid', () => {
+    const undeclared: string[] = [];
+    let seen = 0;
+    for (const { path, method, op } of operations) {
+      for (const name of path.match(/(?<=\{)[^}]+(?=\})/g) ?? []) {
+        seen += 1;
+        const parameter = (op.parameters ?? []).find(
+          (p: any) => p.in === 'path' && p.name === name,
+        );
+        if (parameter?.schema?.format !== 'uuid') {
+          undeclared.push(`${method} ${path} ${name}`);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThanOrEqual(15);
+    expect(undeclared).toEqual([]);
+  });
+
   it('documents a typed, paged 200 for the shared-resources list', () => {
     const list = operations.find(
       ({ path, method }) =>

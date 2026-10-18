@@ -79,7 +79,7 @@ export class LibraryFinesController {
     LIBRARY_BORROWER_ROLES,
     'File a fine appeal',
     R.LibraryFineAppealResponseDto,
-    { bucket: 'FINE' },
+    { bucket: 'FINE', idParam: true },
   )
   fileAppeal(
     @Param('id', ParseUUIDPipe) id: string,
@@ -93,7 +93,7 @@ export class LibraryFinesController {
     LIB_CAP.decide,
     'Decide a fine appeal',
     R.LibraryFineAppealResponseDto,
-    { bucket: 'FINE' },
+    { bucket: 'FINE', idParam: true },
   )
   decideAppeal(
     @Param('id', ParseUUIDPipe) id: string,
@@ -116,6 +116,7 @@ export class LibraryFinesController {
     LIB_CAP.lossReview,
     'Review a loss record',
     R.LibraryLossResponseDto,
+    { idParam: true },
   )
   reviewLoss(
     @Param('id', ParseUUIDPipe) id: string,

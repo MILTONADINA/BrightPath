@@ -9,6 +9,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -39,6 +40,8 @@ export function LibraryRoute(
   options: {
     bucket?: keyof typeof LIBRARY_THROTTLE | null;
     status?: 'created' | 'ok';
+    /** The route has a `:id` path parameter: a record uuid. */
+    idParam?: boolean;
   } = {},
 ): MethodDecorator {
   const roles =
@@ -47,6 +50,7 @@ export function LibraryRoute(
   return applyDecorators(
     Roles(...roles),
     ...(bucket ? [Throttle(LIBRARY_THROTTLE[bucket])] : []),
+    ...(options.idParam ? [ApiParam({ name: 'id', format: 'uuid' })] : []),
     LibraryOperation(summary, type, options.status),
   );
 }

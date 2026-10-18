@@ -40,6 +40,23 @@ describe('Legacy library pagination', () => {
     LibraryPageQueryDto,
     ListLegacyLibraryBooksQueryDto,
     ListLegacyLibraryBorrowingsQueryDto,
+  ])(
+    'refuses a page past the ceiling instead of silently serving page one (%p)',
+    async (Dto) => {
+      const last = plainToInstance(Dto, { page: '100000', limit: '100' });
+      expect(await validate(last)).toEqual([]);
+      expect(libraryPageArgs(last)).toEqual({ skip: 9_999_900, take: 101 });
+
+      const past = await validate(plainToInstance(Dto, { page: '100001' }));
+      expect(past.map((error) => error.property)).toEqual(['page']);
+      expect(Object.keys(past[0].constraints ?? {})).toEqual(['max']);
+    },
+  );
+
+  it.each([
+    LibraryPageQueryDto,
+    ListLegacyLibraryBooksQueryDto,
+    ListLegacyLibraryBorrowingsQueryDto,
   ])('validates query bounds on %p', async (Dto) => {
     const valid = plainToInstance(Dto, { page: '2', limit: '100' });
     expect(await validate(valid)).toEqual([]);

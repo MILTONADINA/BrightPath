@@ -87,6 +87,11 @@ describe('api/library', () => {
       });
       expect(mockPost).not.toHaveBeenCalled();
     });
+
+    it('refuses a fine whose amount is a JSON number instead of the exact decimal string', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'fine-1', amount: 25 }], meta: { page: 1, limit: 100, hasMore: false } });
+      await expect(libraryApi.fetchFines()).rejects.toThrow('Invalid library fine amount');
+    });
   });
 
   describe('addBook', () => {

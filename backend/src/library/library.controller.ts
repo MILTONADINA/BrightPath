@@ -52,11 +52,8 @@ export class LibraryController {
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @LibraryOperation('Add a new book to the library', R.LibraryBookResponseDto)
   async createBook(@Body() data: CreateBookDto, @Req() req: Request) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.libraryService.createBook(
-      { ...data, tenant_id: tenantId },
-      req.user?.sub ?? '',
-    );
+    const [tenant_id, actor] = who(req);
+    return this.libraryService.createBook({ ...data, tenant_id }, actor);
   }
   @Get('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
@@ -125,6 +122,7 @@ export class LibraryController {
   @Patch('titles/:id')
   @LibraryRoute(LIB_CAP.title, 'Revise a title', R.LibraryTitleResponseDto, {
     status: 'ok',
+    idParam: true,
   })
   reviseTitle(
     @Param('id', ParseUUIDPipe) id: string,
@@ -139,7 +137,9 @@ export class LibraryController {
     return this.libraryService.registerCopy(libraryActor(req), dto);
   }
   @Post('copies/:id/retire')
-  @LibraryRoute(LIB_CAP.copy, 'Retire a copy', R.LibraryCopyResponseDto)
+  @LibraryRoute(LIB_CAP.copy, 'Retire a copy', R.LibraryCopyResponseDto, {
+    idParam: true,
+  })
   retireCopy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RetireLibraryCopyDto,

@@ -280,10 +280,10 @@ backend adds its own tenant and school predicate to every query.
 | `library_loans` | A committed borrower/copy custody | partial unique `(tenant_id, organization_id, copy_id)` where `returned_at IS NULL` (at most one open loan per copy); unique `(tenant_id, intent_id)` and `(tenant_id, return_intent_id)` |
 | `library_losses`, `library_loss_versions` | A loss is a versioned custody fact; a correction appends a version that keeps the prior custody evidence | `reviewed_by <> recorded_by`; version chain `supersedes_version = version - 1`; `library_loss_versions` UPDATE rejected by trigger |
 | `library_fine_policy_versions` | School-signed (LB-07), immutable policy versions; BrightPath ships no default | unique `(tenant_id, organization_id, policy_version)`; UPDATE rejected by trigger |
-| `library_fine_obligations` | One exact-money obligation: `amount_minor` (integer minor units) + `currency` + `policy_version` + `ledger_ref` | `amount_minor` 1..2000000000; state in `ASSESSED, DISPUTED, REVERSED`; unique `(tenant_id, intent_id)` |
+| `library_fine_obligations` | One exact-money obligation: `amount_minor` (integer minor units) + `currency` + `policy_version` + `ledger_ref` | `amount_minor` 1..2000000000; state in `ASSESSED, DISPUTED, REVERSED`; unique `(tenant_id, intent_id)`; `amount_minor`, `currency`, `policy_version`, `ledger_ref` and `assessed_by` are frozen by trigger; `(tenant_id, organization_id, loan_id)` references `library_loans` |
 | `library_fine_appeals` | A dispute and its reasoned decision; the disputed value is preserved verbatim | one `OPEN` appeal per fine; a trigger rejects a decider who is the assessor |
 | `library_intents` | The durable intent ledger: a retry reproduces the first effect, the same intent for a different request is a conflict | primary key `(tenant_id, intent_id)`; `digest` is a SHA-256 hex |
-| `library_backfill_quarantine` | A legacy row whose school or currency could not be resolved, recorded for review and never defaulted (`organization_id` NULL only here, meaning "unresolved") | unique `(source_table, source_id)` |
+| `library_backfill_quarantine` | A legacy row whose school or currency could not be resolved, recorded for review and never defaulted (`organization_id` NULL only here, meaning "unresolved") | unique `(source_table, source_id)`; `(tenant_id, organization_id)` references `organizations` |
 
 **Backfill (rollout step 2).** One title per legacy book (keeping the book id as
 `legacy_book_id`), one generated copy per counted copy (flagged `generated`, identifier

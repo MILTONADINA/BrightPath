@@ -532,7 +532,12 @@ export class LibraryLossResponseDto {
   @ApiProperty({ enum: ['RECORDED', 'REVIEWED', 'CORRECTED'] })
   state!: string;
 
-  @ApiProperty({ type: LibraryLossVersionResponseDto, isArray: true })
+  @ApiProperty({
+    type: LibraryLossVersionResponseDto,
+    isArray: true,
+    maxItems: 100,
+    description: 'The most recent 100 versions, oldest first',
+  })
   versions!: LibraryLossVersionResponseDto[];
 }
 

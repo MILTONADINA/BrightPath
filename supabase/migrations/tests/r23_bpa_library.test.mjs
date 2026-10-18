@@ -32,6 +32,11 @@ const freezeMigration = await readFile(
   'utf8',
 );
 
+const hardeningMigration = await readFile(
+  join(here, '..', '20261019120000_library_integrity_hardening.sql'),
+  'utf8',
+);
+
 const ids = {
   tenantKes: '20000000-0000-4000-8000-000000000001',
   tenantUgx: '20000000-0000-4000-8000-000000000002',
@@ -696,6 +701,93 @@ test('R23 drops the legacy tenant-only write policies and keeps the tenant-scope
     assert.deepEqual(
       left,
       tables.slice().sort().map((relname) => ({ relname, polcmd: 'r' })),
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 follow-up: the assessor is frozen, an obligation names a loan of its own school, quarantine names a real school, and the migration re-applies', async () => {
+  const db = await migrated();
+  try {
+    await db.exec(freezeMigration);
+    await db.exec(hardeningMigration);
+    await db.exec(hardeningMigration); // re-runnable
+    const { copy } = await fixture(db);
+    await db.exec(`
+      INSERT INTO public.library_fine_policy_versions
+        (tenant_id, organization_id, policy_version, currency, cap_minor, appeal_window_days, late_appeal_rule, approved_at, approved_by)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '2026-T1', 'KES', 50000, 7, 'REFUSE', now(), '${ids.user}'),
+             ('${ids.tenantKes}', '${ids.schoolB}', '2026-T1', 'KES', 50000, 7, 'REFUSE', now(), '${ids.user}');`);
+    const loan = (
+      await rows(db, `INSERT INTO public.library_loans
+        (tenant_id, organization_id, copy_id, borrower_type, borrower_id, due_on, loaned_by, intent_id)
+        VALUES ('${ids.tenantKes}', '${ids.schoolA}', '${copy}', 'student', '${ids.student}', current_date + 7,
+          '${ids.user}', '${uuid(900)}') RETURNING id`)
+    )[0].id;
+    const fine = (n, { organization = ids.schoolA, loanId = 'NULL' } = {}) => `INSERT INTO public.library_fine_obligations
+      (tenant_id, organization_id, source_kind, source_id, loan_id, borrower_type, borrower_id, amount_minor, currency,
+       policy_version, ledger_ref, state, assessed_by, intent_id)
+      VALUES ('${ids.tenantKes}', '${organization}', 'LOAN', '${copy}', ${loanId}, 'student', '${ids.student}', 3000,
+        'KES', '2026-T1', 'LED-H${n}', 'ASSESSED', '${ids.user}', '${uuid(910 + n)}') RETURNING id`;
+
+    // assessed_by is a frozen fact; moving the fine through its states is not.
+    const own = (await rows(db, fine(1, { loanId: `'${loan}'` })))[0].id;
+    assert.equal(await code(db, `UPDATE public.library_fine_obligations SET assessed_by = '${ids.user2}' WHERE id = '${own}'`), '23514');
+    assert.equal(await code(db, `UPDATE public.library_fine_obligations SET state = 'DISPUTED', version = 2 WHERE id = '${own}'`), null);
+
+    // loan_id: a loan of the same school, no loan (a LOSS source), but never an unknown loan or another school's.
+    assert.equal(await code(db, fine(2, { loanId: `'${uuid(999)}'` })), '23503');
+    assert.equal(await code(db, fine(3, { organization: ids.schoolB, loanId: `'${loan}'` })), '23503');
+    assert.equal(await code(db, fine(4)), null);
+
+    // quarantine: a named school must exist in the row's tenant; unresolved stays NULL.
+    const quarantine = (n, organization, tenant = ids.tenantKes) => `INSERT INTO public.library_backfill_quarantine
+      (tenant_id, organization_id, source_table, source_id, reason)
+      VALUES ('${tenant}', ${organization}, 'library_fines', '${uuid(940 + n)}', 'test')`;
+    assert.equal(await code(db, quarantine(1, `'${ids.schoolA}'`)), null);
+    assert.equal(await code(db, quarantine(2, 'NULL')), null);
+    assert.equal(await code(db, quarantine(3, `'${uuid(998)}'`)), '23503');
+    assert.equal(await code(db, quarantine(4, `'${ids.schoolBad}'`)), '23503'); // a school of another tenant
+    assert.deepEqual(
+      await rows(db, `SELECT conname, convalidated FROM pg_constraint
+        WHERE conname IN ('library_fine_obligations_loan_scope_fkey', 'library_backfill_quarantine_organization_fkey') ORDER BY conname`),
+      [
+        { conname: 'library_backfill_quarantine_organization_fkey', convalidated: true },
+        { conname: 'library_fine_obligations_loan_scope_fkey', convalidated: true },
+      ],
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test('R23 follow-up: stored rows that already violate the new keys do not fail the migration, which leaves them NOT VALID yet binds new rows', async () => {
+  const db = await migrated();
+  try {
+    await db.exec(freezeMigration);
+    const { copy } = await fixture(db);
+    await db.exec(`
+      INSERT INTO public.library_fine_policy_versions
+        (tenant_id, organization_id, policy_version, currency, cap_minor, appeal_window_days, late_appeal_rule, approved_at, approved_by)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', '2026-T1', 'KES', 50000, 7, 'REFUSE', now(), '${ids.user}');
+      INSERT INTO public.library_fine_obligations
+        (tenant_id, organization_id, source_kind, source_id, loan_id, borrower_type, borrower_id, amount_minor, currency,
+         policy_version, ledger_ref, state, assessed_by, intent_id)
+      VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'LOAN', '${copy}', '${uuid(997)}', 'student', '${ids.student}', 3000,
+        'KES', '2026-T1', 'LED-ORPHAN', 'ASSESSED', '${ids.user}', '${uuid(996)}');`);
+    await db.exec(hardeningMigration);
+    assert.deepEqual(
+      await rows(db, `SELECT convalidated FROM pg_constraint WHERE conname = 'library_fine_obligations_loan_scope_fkey'`),
+      [{ convalidated: false }],
+    );
+    assert.equal(
+      await code(db, `INSERT INTO public.library_fine_obligations
+        (tenant_id, organization_id, source_kind, source_id, loan_id, borrower_type, borrower_id, amount_minor, currency,
+         policy_version, ledger_ref, state, assessed_by, intent_id)
+        VALUES ('${ids.tenantKes}', '${ids.schoolA}', 'LOAN', '${copy}', '${uuid(995)}', 'student', '${ids.student}', 3000,
+          'KES', '2026-T1', 'LED-NEW', 'ASSESSED', '${ids.user}', '${uuid(994)}')`),
+      '23503',
     );
   } finally {
     await db.close();

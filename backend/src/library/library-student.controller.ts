@@ -108,7 +108,7 @@ export class LibraryStudentController {
     LIB_CAP.reserve,
     'Cancel a reservation',
     LibraryReservationResponseDto,
-    { status: 'ok' },
+    { status: 'ok', idParam: true },
   )
   cancelReservation(
     @Param('id', ParseUUIDPipe) id: string,

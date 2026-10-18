@@ -44,6 +44,9 @@ function lossNotFound(): NotFoundException {
   return new NotFoundException('Loss record not found');
 }
 
+/** The most recent versions of a loss that one response carries. */
+const LOSS_VERSIONS_SHOWN = 100;
+
 function readLoss(
   client: LibraryClient,
   tenantId: string,
@@ -61,9 +64,12 @@ function readLoss(
         tenant_id: tenantId,
         organization_id: organizationId,
       },
-      orderBy: { version: 'asc' },
-      take: 100,
+      // Newest first, so a loss reviewed past the bound drops its OLDEST
+      // versions, never the latest one the caller must act on.
+      orderBy: { version: 'desc' },
+      take: LOSS_VERSIONS_SHOWN,
     });
+    versions.reverse();
     return {
       id: loss.id,
       organization_id: loss.organization_id,

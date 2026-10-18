@@ -90,7 +90,9 @@ export class LibraryCirculationController {
   }
   @Post('loans/:id/return')
   @CustodyCirculationRoute()
-  @LibraryRoute(LIB_CAP.ret, 'Record a return', R.LibraryLoanResponseDto)
+  @LibraryRoute(LIB_CAP.ret, 'Record a return', R.LibraryLoanResponseDto, {
+    idParam: true,
+  })
   recordReturn(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordLibraryReturnDto,
@@ -112,7 +114,7 @@ export class LibraryCirculationController {
     LIB_CAP.licence,
     'Change a licence',
     R.LibraryLicenceResponseDto,
-    { status: 'ok' },
+    { status: 'ok', idParam: true },
   )
   changeLicence(
     @Param('id', ParseUUIDPipe) id: string,

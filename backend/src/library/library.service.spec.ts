@@ -2295,6 +2295,40 @@ describe('Library D4 joined journey', () => {
       expect(lost.reason.response.code).toBe('LIBRARY.LOSS.VERSION_STALE');
       expect(rowsOf('library_loss_versions')).toHaveLength(2);
     });
+
+    it('a loss with more than 100 versions answers its latest 100, oldest first, never dropping the newest', async () => {
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'C-001');
+      const loss = await service.recordLoss(
+        librarian,
+        report({ copy_id: copy.id }),
+      );
+      const versions = rowsOf('library_loss_versions');
+      for (let version = 2; version <= 130; version += 1) {
+        versions.push({
+          ...versions[0],
+          id: intent(),
+          intent_id: intent(),
+          version,
+        });
+      }
+      const lossRow = rowsOf('library_losses').find((r) => r.id === loss.id);
+      if (!lossRow) throw new Error('loss row missing');
+      lossRow.latest_version = 130;
+
+      const reviewed = await service.reviewLoss(head, loss.id, {
+        intent_id: intent(),
+        expected_version: 130,
+        decision: 'CONFIRM',
+        notes: 'Checked at the desk',
+      } as any);
+
+      expect(reviewed.latest_version).toBe(131);
+      expect(reviewed.versions).toHaveLength(100);
+      expect(reviewed.versions.map((v) => v.version)).toEqual(
+        Array.from({ length: 100 }, (_, i) => 32 + i),
+      );
+    });
   });
 
   describe('reservation, loan and return branches', () => {

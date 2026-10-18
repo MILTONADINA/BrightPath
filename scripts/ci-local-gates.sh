@@ -1911,16 +1911,13 @@ hr; echo "[59] BPA-LIBRARY mutation catalogue and real-PostgreSQL proof runner a
 # re-runs six suites per mutant (its receipts are checked in the backend jest run
 # by library-mutation-receipts.spec.ts) and `run-r23-library-postgres-proof.sh`
 # needs a disposable PostgreSQL server; only its selftest runs here.
-python3 scripts/library-mutation-catalogue.py --check
+# INV-VERIFY-001: the verdict (stale catalogue, floor 61, unreadable listing) is
+# a pure function with its own negative tests, so this gate is proven able to fail.
+node_test_floor 'library mutation gate negative proof' \
+  scripts/check-library-mutation-gate.test.mjs 7
 [ $? -ne 0 ] && fail=1
-lib_mutants=$(node scripts/library-mutation-proof.mjs --list | awk '/^[0-9]+ mutants$/ {print $1}' | tail -1)
-lib_mutants=${lib_mutants:-0}
-if [ "$lib_mutants" -lt 60 ]; then
-  echo "FAIL: library mutation proof lists $lib_mutants mutants; floor is 60"
-  fail=1
-else
-  echo "PASS: library mutation proof lists $lib_mutants mutants (floor 60)"
-fi
+node scripts/check-library-mutation-gate.mjs
+[ $? -ne 0 ] && fail=1
 bash scripts/run-r23-library-postgres-proof.sh --selftest
 [ $? -ne 0 ] && fail=1
 

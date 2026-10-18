@@ -5,8 +5,7 @@ import { fetchLibraryRows } from './pagination';
 
 import { backendApi } from '../backendApi';
 import type { LibraryStats } from './resources';
-import type { LibraryFine } from '@/types/database';
-import { decodeLibraryReturnMoney } from './return-money';
+import { decodeLibraryFineRows, decodeLibraryReturnMoney } from './return-money';
 
 export interface LibraryBook {
     id: string; tenant_id: string; organization_id: string; title: string;
@@ -34,6 +33,17 @@ export interface LibraryBorrowing {
     fine_amount: string | null; fine_paid: boolean; notes?: string | null; issued_by: string;
     returned_to?: string | null; created_at: string; updated_at: string;
     library_books?: { id?: string; title?: string | null } | null;
+}
+
+// Matches LibraryFineResponseDto from GET /library/fines. `amount` is the exact
+// decimal string the backend sends (EXACT_MONEY_PATTERN), NOT the Supabase row's
+// `number`, so it is never summed or compared as a float.
+export interface LibraryFineRecord {
+    id: string; tenant_id: string; borrowing_id: string; student_id: string;
+    fine_type: string; amount: string; days_overdue: number | null;
+    status: string | null; paid_date: string | null; waived_by: string | null;
+    waived_reason: string | null; notes: string | null; created_at: string; updated_at: string;
+    library_borrowings?: { id?: string; book_id?: string; library_books?: { id?: string; title?: string | null } | null } | null;
 }
 
 export interface LibraryReturnResult extends LibraryBorrowing {
@@ -110,6 +120,6 @@ export async function getLibraryStats(): Promise<LibraryStats> {
 // FINES
 // ============================================================================
 
-export async function fetchFines(params?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' }) {
-    return fetchLibraryRows<LibraryFine>('/library/fines', { studentId: params?.studentId, status: params?.status });
+export async function fetchFines(params?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' }): Promise<LibraryFineRecord[]> {
+    return decodeLibraryFineRows(await fetchLibraryRows<LibraryFineRecord>('/library/fines', { studentId: params?.studentId, status: params?.status }));
 }

@@ -18,7 +18,7 @@ describe('library callers consume numbered pages', () => {
     ['transactions', () => fetchLibraryTransactions('2026-10-17')],
     ['overdue display', () => fetchOverdueBooksList('2026-10-17')],
   ])('%s includes records after the first 100', async (_name, fetch) => {
-    const rows = Array.from({ length: 137 }, (_, id) => ({ id: String(id), borrowed_date: '2026-10-01', due_date: '2026-10-02' }));
+    const rows = Array.from({ length: 137 }, (_, id) => ({ id: String(id), amount: '1.00', borrowed_date: '2026-10-01', due_date: '2026-10-02' }));
     get.mockImplementation((_path, { params }) => Promise.resolve({
       data: rows.slice((params.page - 1) * params.limit, params.page * params.limit),
       meta: { page: params.page, limit: params.limit, hasMore: params.page === 1 },

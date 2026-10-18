@@ -49,6 +49,7 @@ import {
 import Box from "@mui/material/Box";
 import { statusColors, type LeaveRequest } from "./leaveRequestTypes";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { isLeaveApproved, leaveReasonText } from "./leaveRequestDisplay";
 
 export default function StaffLeaveRequests() {
   const [status, setStatus] = useState("pending");
@@ -140,7 +141,7 @@ export default function StaffLeaveRequests() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {typedRequests.filter((r) => r.status === "approved").length}
+              {typedRequests.filter((r) => isLeaveApproved(r.status)).length}
             </Box>
           </CardContent>
         </Card>
@@ -208,7 +209,7 @@ export default function StaffLeaveRequests() {
                       {formatDbDate(request.end_date, "MMM d, yyyy")}
                     </TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {request.reason || "-"}
+                      {leaveReasonText(request)}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={statusColors[request.status] || "outline"}>

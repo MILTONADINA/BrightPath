@@ -19,6 +19,7 @@ import { useLeaveRequests, useApproveLeave, useRejectLeave } from "@/hooks/useLe
 
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { isLeaveApproved, leaveReasonText } from "./leaveRequestDisplay";
 
 interface LeaveRequest { id: string; staff_id: string; leave_type: string; start_date: string; end_date: string; days_requested: number | null; reason?: string; reason_category?: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } } }
 
@@ -44,11 +45,11 @@ export default function LeaveManagementDashboard() {
   }
   const typedRequests = (requests || []) as LeaveRequest[];
   const pending = typedRequests.filter(r => r.status === "pending");
-  const approved = typedRequests.filter(r => r.status === "approved");
+  const approved = typedRequests.filter(r => isLeaveApproved(r.status));
   const rejected = typedRequests.filter(r => r.status === "rejected");
   const totalDays = typedRequests.reduce((s, r) => s + (r.days_requested || 0), 0);
 
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", rejected: "destructive", cancelled: "outline" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", partially_approved: "success", rejected: "destructive", cancelled: "outline" };
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { annual: "secondary", sick: "destructive", maternity: "secondary", paternity: "secondary" };
 
   return (
@@ -99,7 +100,7 @@ export default function LeaveManagementDashboard() {
                     <TableCell><Badge variant={typeColors[r.leave_type] || "outline"}>{r.leave_type}</Badge></TableCell>
                     <TableCell>{formatDbDate(r.start_date, "MMM d")} - {formatDbDate(r.end_date, "MMM d")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{r.days_requested}</TableCell>
-                    <TableCell>{(r.reason ?? r.reason_category ?? "-").slice(0, 30)}{(r.reason ?? r.reason_category ?? "-").length > 30 ? "..." : ""}</TableCell>
+                    <TableCell>{leaveReasonText(r).slice(0, 30)}{leaveReasonText(r).length > 30 ? "..." : ""}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[r.status] || "outline"}>{r.status}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       {r.status === "pending" && (

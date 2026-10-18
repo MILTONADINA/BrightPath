@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import { fetchAllNumberedRows } from '../pagination';
+import { isLeaveFamilyAbsent } from '../leave-flag';
 
 /** One term assessment as the grade-release screen needs it. */
 export interface TermReleaseAssessment {
@@ -58,9 +59,15 @@ export const principalPortalService = {
         backendApi.get<{ count: number }>('/principal/approvals/expenses/count', {
           params: { schoolId, status: 'pending' },
         }),
-        backendApi.get<{ count: number }>('/principal/approvals/leave-requests/count', {
-          params: { schoolId, status: 'pending' },
-        }),
+        backendApi
+          .get<{ count: number }>('/principal/approvals/leave-requests/count', {
+            params: { schoolId, status: 'pending' },
+          })
+          .catch((error: unknown) => {
+            // 404 = leave family off for this tenant: no pending leave, not a failed count.
+            if (isLeaveFamilyAbsent(error)) return { data: { count: 0 } };
+            throw error;
+          }),
       ]);
       return {
         assessments: assessments.data?.count ?? 0,

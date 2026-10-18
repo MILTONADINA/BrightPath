@@ -16,7 +16,18 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
+import { AxiosError, AxiosHeaders } from 'axios';
 import { principalPortalService } from '@/lib/api/principal-portal';
+
+function httpError(status: number): AxiosError {
+  return new AxiosError('request failed', String(status), undefined, undefined, {
+    status,
+    statusText: '',
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+    data: {},
+  });
+}
 
 describe('api/principal-portal (principalPortalService)', () => {
   beforeEach(() => {
@@ -51,6 +62,17 @@ describe('api/principal-portal (principalPortalService)', () => {
     expect(result.assessments).toBe(4);
     expect(result.expenses).toBe(1);
     expect(result.leaveRequests).toBe(2);
+  });
+
+  it('getPendingApprovals counts zero leave when only the leave count answers 404', async () => {
+    mockGet
+      .mockRejectedValueOnce(new Error('counts endpoint unavailable'))
+      .mockResolvedValueOnce({ data: { count: 4 } })
+      .mockResolvedValueOnce({ data: { count: 1 } })
+      .mockRejectedValueOnce(httpError(404));
+
+    const result = await principalPortalService.getPendingApprovals('school1');
+    expect(result).toEqual({ assessments: 4, expenses: 1, leaveRequests: 0 });
   });
 
   it('getPendingApprovals rejects when any fallback cannot verify its count', async () => {
@@ -369,6 +391,16 @@ describe('api/principal-portal (principalPortalService)', () => {
     await expect(principalPortalService.getPendingLeaveRequests('tenant1')).rejects.toThrow(
       'leave queue unavailable'
     );
+  });
+
+  it('getPendingLeaveRequests treats a 404 (leave family off for the tenant) as an empty queue', async () => {
+    mockGet.mockRejectedValue(httpError(404));
+    await expect(principalPortalService.getPendingLeaveRequests('tenant1')).resolves.toEqual([]);
+  });
+
+  it('getPendingLeaveRequests still propagates a non-404 HTTP failure', async () => {
+    mockGet.mockRejectedValue(httpError(500));
+    await expect(principalPortalService.getPendingLeaveRequests('tenant1')).rejects.toThrow('request failed');
   });
 
   // ---- approveAssessment ----

@@ -29,10 +29,12 @@ import { useLeaveRequests, useApproveLeave, useRejectLeave, type LeaveRequest } 
 
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { isLeaveApproved, leaveReasonText } from "./leaveRequestDisplay";
 
 const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   pending: "warning",
   approved: "success",
+  partially_approved: "success",
   rejected: "destructive",
   cancelled: "outline",
 };
@@ -117,7 +119,7 @@ export default function LeaveBalanceManagement() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {typedRequests.filter((r) => r.status === "approved").length}
+              {typedRequests.filter((r) => isLeaveApproved(r.status)).length}
             </Box>
           </CardContent>
         </Card>
@@ -172,7 +174,7 @@ export default function LeaveBalanceManagement() {
                       {formatDbDate(request.start_date, "MMM d")} - {formatDbDate(request.end_date, "MMM d, yyyy")}
                     </TableCell>
                     <TableCell>{request.days_requested}</TableCell>
-                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{request.reason}</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{leaveReasonText(request)}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={statusColors[request.status] || "outline"}>{request.status}</Badge>
                     </TableCell>

@@ -5,6 +5,7 @@
 export const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   pending: "warning",
   approved: "success",
+  partially_approved: "success",
   rejected: "destructive",
 };
 
@@ -15,6 +16,7 @@ export interface LeaveRequest {
   start_date: string;
   end_date: string;
   reason?: string;
+  reason_category?: string | null;
   status: string;
   created_at: string;
   staff?: { first_name: string; last_name: string };

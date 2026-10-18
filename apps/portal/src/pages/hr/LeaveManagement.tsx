@@ -18,6 +18,7 @@ import { useLeaveRequests } from "@/hooks/useLeave";
 
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { isLeaveApproved } from "./leaveRequestDisplay";
 
 interface LeaveRequest { id: string; leave_type: string; start_date: string; end_date: string; days_requested: number; status: string; reason?: string; }
 
@@ -41,10 +42,10 @@ export default function LeaveManagement() {
   }
   const typedAll = (allRequests || []) as LeaveRequest[];
   const typedPending = typedAll.filter(r => r.status === "pending");
-  const typedApproved = typedAll.filter(r => r.status === "approved");
+  const typedApproved = typedAll.filter(r => isLeaveApproved(r.status));
   const rejected = typedAll.filter(r => r.status === "rejected");
 
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", rejected: "destructive", cancelled: "outline" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", partially_approved: "success", rejected: "destructive", cancelled: "outline" };
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { annual: "secondary", sick: "warning", maternity: "secondary", paternity: "secondary" };
 
   const renderTable = (requests: LeaveRequest[]) => (

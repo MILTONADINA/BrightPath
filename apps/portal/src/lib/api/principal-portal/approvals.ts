@@ -5,6 +5,7 @@
 import { backendApi } from "../backendApi";
 import { fetchAllRows } from "../pagination";
 import { intentBody } from "../leave-intent";
+import { isLeaveFamilyAbsent } from "../leave-flag";
 import { principalPortalService } from './dashboard';
 
 // Extend the service with approvals and broadcast methods
@@ -19,11 +20,18 @@ Object.assign(principalPortalService, {
   },
 
   async getPendingLeaveRequests(_tenantId: string): Promise<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]> {
-    // Propagate failures so the approvals page never presents them as an empty queue.
-    return fetchAllRows<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }>(
-      (after) => backendApi.get('/principal/approvals/leave-requests', { params: { limit: 100, after } }),
-      { resource: 'Leave requests awaiting approval' },
-    );
+    // Failures propagate so the page never presents them as an empty queue —
+    // except 404, which is the leave family being switched off for the tenant:
+    // that is an empty queue, and must not take the assessments queue down.
+    try {
+      return await fetchAllRows<{ id: string; start_date: string; end_date: string; leave_type: string; reason_category: string | null; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }>(
+        (after) => backendApi.get('/principal/approvals/leave-requests', { params: { limit: 100, after } }),
+        { resource: 'Leave requests awaiting approval' },
+      );
+    } catch (error) {
+      if (isLeaveFamilyAbsent(error)) return [];
+      throw error;
+    }
   },
 
   async approveAssessment(_tenantId: string, assessmentId: string): Promise<void> {

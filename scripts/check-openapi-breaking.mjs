@@ -149,8 +149,18 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
       });
     }
   }
-  if (o.format !== undefined && n.format !== undefined && o.format !== n.format) {
-    ctx.findings.push({ kind: "changed-type", where, detail: `format ${o.format} -> ${n.format}` });
+  if (o.format !== n.format) {
+    // Added: narrows a request, strengthens a response. Dropped: the reverse.
+    const added = o.format === undefined;
+    const dropped = n.format === undefined;
+    const breaking = added ? mode === "request" : dropped ? mode === "response" : true;
+    if (breaking) {
+      ctx.findings.push({
+        kind: "changed-type",
+        where,
+        detail: `format ${o.format ?? "none"} -> ${n.format ?? "none"}`,
+      });
+    }
   }
   if (!Array.isArray(o.enum) && Array.isArray(n.enum) && mode === "request") {
     // A new request enum rejects values the released contract accepted.
@@ -254,6 +264,18 @@ function compareSchema(ctx, oldRaw, newRaw, mode, where, visited) {
         detail: `${key} branches ${oa.length} -> 0`,
       });
       continue;
+    }
+    // Cardinality: allOf conjoins (extra branch tightens a request, lost branch
+    // loosens a response); oneOf/anyOf alternatives are the reverse.
+    const conjunctive = key === "allOf";
+    const tightens = conjunctive ? na.length > oa.length : na.length < oa.length;
+    const loosens = conjunctive ? na.length < oa.length : na.length > oa.length;
+    if (mode === "request" ? tightens : loosens) {
+      ctx.findings.push({
+        kind: "changed-constraint",
+        where: `${where}/${key}`,
+        detail: `${key} branches ${oa.length} -> ${na.length}`,
+      });
     }
     // Order-insensitive: every released branch needs a compatible new branch.
     oa.forEach((branch, i) => {
@@ -704,6 +726,27 @@ export function selftest() {
   withReleased("refuses uniqueItems added on request", "changed-constraint", (r) => (S(r).CreateItem.properties.tags = { type: "array", items: { type: "string" } }), (n) => (S(n).CreateItem.properties.tags.uniqueItems = true));
   refused("multipleOf added", "changed-constraint", (n) => (S(n).CreateItem.properties.name.multipleOf = 5));
   refused("oneOf added to an open request schema", "changed-constraint", (n) => (S(n).CreateItem.properties.name.oneOf = [{ type: "string" }]));
+  withReleased("refuses format added to a request field", "changed-type", (r) => delete S(r).CreateItem.properties.name.format, (n) => (S(n).CreateItem.properties.name.format = "uuid"));
+  withReleased("refuses format dropped from a response field", "changed-type", (r) => (S(r).Item.properties.id.format = "uuid"), (n) => delete S(n).Item.properties.id.format);
+  allowed("format added to a response field", (n) => (S(n).Item.properties.id.format = "uuid"));
+  check("allows format dropped from a request field", (() => {
+    const r = baseSpec();
+    S(r).CreateItem.properties.name.format = "uuid";
+    const n = clone(r);
+    delete S(n).CreateItem.properties.name.format;
+    return compareSpecs(r, n).length === 0;
+  })());
+  withReleased("refuses allOf branch added to a request", "changed-constraint", (r) => (S(r).CreateItem.allOf = [{ type: "object" }]), (n) => (S(n).CreateItem.allOf = [{ type: "object" }, { type: "object", required: ["note"] }]));
+  withReleased("refuses allOf branch dropped from a response", "changed-constraint", (r) => (S(r).Item.allOf = [{ type: "object" }, { type: "object" }]), (n) => (S(n).Item.allOf = [{ type: "object" }]));
+  withReleased("refuses oneOf branch added to a response", "changed-constraint", (r) => (S(r).Item.oneOf = [{ type: "object" }]), (n) => (S(n).Item.oneOf = [{ type: "object" }, { type: "object" }]));
+  withReleased("refuses oneOf branch dropped from a request", "changed-constraint", (r) => (S(r).CreateItem.oneOf = [{ type: "object" }, { type: "object" }]), (n) => (S(n).CreateItem.oneOf = [{ type: "object" }]));
+  check("allows oneOf branch added to a request", (() => {
+    const r = baseSpec();
+    S(r).CreateItem.oneOf = [{ type: "object" }];
+    const n = clone(r);
+    S(n).CreateItem.oneOf.push({ type: "object" });
+    return compareSpecs(r, n).length === 0;
+  })());
   allowed("response enum added where none existed", (n) => (S(n).Item.properties.id.enum = ["a"]));
   {
     const r = baseSpec();

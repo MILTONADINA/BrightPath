@@ -1911,6 +1911,7 @@ echo "     failure. no-floating-promises/no-misused-promises debt is a"
 echo "     shrink-only fingerprint multiset; a fixed site cannot pay for a new one."
 node scripts/portal-floating-promises-ratchet.mjs --selftest \
   && node scripts/portal-floating-promises-ratchet.mjs
+[ $? -ne 0 ] && fail=1
 hr; echo "[62] Every public table created by a migration enables RLS and a policy."
 echo "     INV-TENANCY-010: replaying supabase/migrations in order, each public"
 echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_id"

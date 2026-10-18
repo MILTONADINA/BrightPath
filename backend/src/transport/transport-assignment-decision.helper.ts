@@ -33,6 +33,8 @@ import {
   readTransportPolicy,
 } from './transport-vehicle-records.helper';
 
+const OCCUPANCY_PAGE = 500;
+
 export interface AssignLearnerInput {
   tenantId: string;
   tripId: string;
@@ -91,27 +93,51 @@ export async function countOccupiedSeats(
     where: { ...scope, status: 'assigned' },
   });
   // The requester's own ended seat is the one a re-seat reuses, not a second.
-  const ended = await tx.transport_trip_assignments.findMany({
-    where: {
-      ...scope,
-      status: { not: 'assigned' },
-      student_id: { not: requesterId },
-    },
-    select: { student_id: true },
-  });
+  // Both reads are keyset-paged (never a silent truncation of a capacity count).
+  const ended: Array<{ id: string; student_id: string }> = [];
+  for (let cursor: string | undefined; ;) {
+    const page = await tx.transport_trip_assignments.findMany({
+      where: {
+        ...scope,
+        status: { not: 'assigned' },
+        student_id: { not: requesterId },
+      },
+      select: { id: true, student_id: true },
+      orderBy: { id: 'asc' },
+      take: OCCUPANCY_PAGE,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    ended.push(...page);
+    if (page.length < OCCUPANCY_PAGE) break;
+    cursor = page[page.length - 1].id;
+  }
   if (ended.length === 0) return assigned;
-  const events = await tx.transport_custody_events.findMany({
-    where: {
-      ...scope,
-      student_id: { in: ended.map((seat) => seat.student_id) },
-    },
-    select: { student_id: true, kind: true },
-  });
   const kindsByStudent = new Map<string, Array<{ kind: CustodyEventKind }>>();
-  for (const event of events) {
-    const kinds = kindsByStudent.get(event.student_id) ?? [];
-    kinds.push({ kind: custodyEventKind(event.kind) });
-    kindsByStudent.set(event.student_id, kinds);
+  for (let cursor: string | undefined; ;) {
+    const page = await tx.transport_custody_events.findMany({
+      where: {
+        ...scope,
+        student_id: { in: ended.map((seat) => seat.student_id) },
+      },
+      select: { id: true, student_id: true, kind: true },
+      orderBy: { id: 'asc' },
+      take: OCCUPANCY_PAGE,
+      ...(cursor
+        ? {
+            cursor: {
+              tenant_id_id: { tenant_id: scope.tenant_id, id: cursor },
+            },
+            skip: 1,
+          }
+        : {}),
+    });
+    for (const event of page) {
+      const kinds = kindsByStudent.get(event.student_id) ?? [];
+      kinds.push({ kind: custodyEventKind(event.kind) });
+      kindsByStudent.set(event.student_id, kinds);
+    }
+    if (page.length < OCCUPANCY_PAGE) break;
+    cursor = page[page.length - 1].id;
   }
   const holding = ended.filter((seat) => {
     const state = deriveCustodyState({

@@ -156,9 +156,11 @@ export class TransportTripsService extends TransportCustodyOperations {
     // trip scheduled on a route version keeps its route (FR-012).
     if (dto.route_id) {
       await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
-      if (dto.route_id !== existing.route_id) {
-        await assertTripRouteUnpinned(this.prisma, tenantId, id);
-      }
+    }
+    // Presence, not truthiness: a null that slipped past validation must hit
+    // this typed 409, never the database trigger's raw 23514.
+    if (dto.route_id !== undefined && dto.route_id !== existing.route_id) {
+      await assertTripRouteUnpinned(this.prisma, tenantId, id);
     }
     if (dto.driver_id)
       await assertDriverInTenant(this.prisma, dto.driver_id, tenantId);

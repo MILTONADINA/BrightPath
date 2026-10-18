@@ -42,6 +42,12 @@ describe('CreateTripDto', () => {
     }
   });
 
+  it('rejects a null route_id on update (a route cannot be cleared)', async () => {
+    const dto = plainToInstance(UpdateTripDto, { route_id: null });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'route_id')).toBe(true);
+  });
+
   it('rejects a non-uuid vehicle_id', async () => {
     const dto = plainToInstance(CreateTripDto, {
       intent_id: UUID,

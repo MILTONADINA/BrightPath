@@ -718,6 +718,18 @@ describe('TransportTripsService', () => {
           (c: any) => c[0].select,
         ),
       ).toBe(false);
+      // A null route_id that bypassed validation must hit the same typed 409,
+      // never the database trigger's raw 23514.
+      prisma.transport_trips.updateMany.mockClear();
+      const cleared: any = await service
+        .update('u1', 't1', { route_id: null } as never)
+        .catch((e) => e);
+      expect(cleared).toBeInstanceOf(ConflictException);
+      expect(cleared.getResponse()).toMatchObject({
+        code: 'TRANSPORT.TRIP.ROUTE_VERSION_PINNED',
+      });
+      expect(prisma.transport_trips.updateMany).not.toHaveBeenCalled();
+      prisma.transport_trips.updateMany.mockClear();
       // A trip that was never pinned can still move to another route.
       prisma.transport_trips.findFirst.mockImplementation(
         async ({ select }: any) =>
@@ -726,7 +738,7 @@ describe('TransportTripsService', () => {
             : { id: 't1', status: 'scheduled', route_id: 'r1' },
       );
       await service.update('u1', 't1', { route_id: 'r2' });
-      expect(prisma.transport_trips.updateMany).toHaveBeenCalledTimes(2);
+      expect(prisma.transport_trips.updateMany).toHaveBeenCalledTimes(1);
     });
   });
 });

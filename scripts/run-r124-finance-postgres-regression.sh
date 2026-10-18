@@ -163,14 +163,14 @@ selftest() {
 # cancelled 0
 # skipped 0
 # todo 0'
-  _transport_tap='# tests 5
-# pass 5
+  _transport_tap='# tests 8
+# pass 8
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0'
-  _transport_short_tap='# tests 4
-# pass 4
+  _transport_short_tap='# tests 7
+# pass 7
 # fail 0
 # cancelled 0
 # skipped 0

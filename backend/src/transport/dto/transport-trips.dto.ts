@@ -22,6 +22,7 @@ import {
   IsNumber,
   IsDateString,
   Matches,
+  ValidateIf,
   Max,
   MaxLength,
   MinLength,
@@ -115,7 +116,7 @@ export class UpdateTripDto {
   status?: (typeof TRIP_STATUSES)[number];
 
   @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
+  @ValidateIf((o: UpdateTripDto) => o.route_id !== undefined)
   @Transform(emptyToUndefined)
   @IsUUID()
   route_id?: string;

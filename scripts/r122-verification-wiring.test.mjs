@@ -328,7 +328,7 @@ test('the transport custody migration has a portable PGlite floor and an isolate
     financePostgresRunner,
     /BPA_TRANSPORT_POSTGRES_TEST_FILE="supabase\/migrations\/tests\/bpa_transport\.postgres\.test\.mjs"/
   );
-  assert.match(financePostgresRunner, /BPA_TRANSPORT_POSTGRES_TEST_FLOOR=5/);
+  assert.match(financePostgresRunner, /BPA_TRANSPORT_POSTGRES_TEST_FLOOR=8/);
   assert.match(financePostgresRunner, /createdb[\s\S]*"\$BPA_TRANSPORT_POSTGRES_DATABASE"/);
   assert.match(
     financePostgresRunner,

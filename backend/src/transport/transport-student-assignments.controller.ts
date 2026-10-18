@@ -10,12 +10,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import {
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiOkResponse,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { TransportService } from './transport.service';
@@ -25,7 +20,6 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   AssignmentActiveFilter,
   TransportAssignmentListQueryDto,
-  AssignmentPageResponseDto,
   AssignStudentDto,
 } from './dto/transport.dto';
 import { narrowAssignStudent } from './transport-assign-student-input.helper';
@@ -39,8 +33,10 @@ import {
 } from './transport-read-organization-scope.helper';
 import { TransportStatsResponse } from './transport-money.swagger';
 import {
+  TransportAssignmentListResponse,
   TransportAssignStudentResponse,
   TransportEndSeatResponse,
+  TransportRemoveAssignmentResponse,
 } from './transport-write-response.swagger';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
@@ -93,7 +89,7 @@ export class TransportStudentAssignmentsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Remove student from transport route' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Student removed from route' })
+  @TransportRemoveAssignmentResponse()
   removeStudentAssignment(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
@@ -111,7 +107,7 @@ export class TransportStudentAssignmentsController {
   @ApiOperation({
     summary: 'List student transport assignments (paginated, max 100 per page)',
   })
-  @ApiOkResponse({ type: AssignmentPageResponseDto })
+  @TransportAssignmentListResponse()
   findAssignments(
     @Req() req: Request,
     @Query() query: TransportAssignmentListQueryDto,

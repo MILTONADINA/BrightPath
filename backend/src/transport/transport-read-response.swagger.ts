@@ -5,6 +5,10 @@ import {
   ApiOperation,
 } from '@nestjs/swagger';
 import {
+  TransportByIdErrors,
+  TransportValidationResponse,
+} from './transport-client-error-response.swagger';
+import {
   TransportConflictReason,
   TransportConflictResponse,
   TransportUnavailableResponse,
@@ -21,7 +25,16 @@ export function TransportVehicleCreateResponse(): MethodDecorator {
       summary: 'Create a vehicle (with optional safety evidence)',
     }),
     ApiCreatedResponse({ type: TransportVehicleWithRecordsResponseDto }),
+    TransportValidationResponse(),
     TransportUnavailableResponse(),
+  );
+}
+
+export function TransportVehicleDetailResponse(): MethodDecorator {
+  return applyDecorators(
+    ApiOperation({ summary: 'Get vehicle by ID' }),
+    ApiOkResponse({ type: TransportVehicleWithRecordsResponseDto }),
+    TransportByIdErrors('Vehicle'),
   );
 }
 
@@ -41,6 +54,7 @@ export function TransportRouteDetailResponse(): MethodDecorator {
       summary: 'Get a route with its stops and publication state',
     }),
     ApiOkResponse({ type: TransportRouteDetailResponseDto }),
+    TransportByIdErrors('Route'),
     TransportUnavailableResponse(),
   );
 }
@@ -49,6 +63,7 @@ export function TransportRouteCreateResponse(): MethodDecorator {
   return applyDecorators(
     ApiOperation({ summary: 'Create a route' }),
     ApiCreatedResponse({ type: TransportRouteRowDto }),
+    TransportValidationResponse(),
   );
 }
 
@@ -56,6 +71,7 @@ export function TransportRouteUpdateResponse(): MethodDecorator {
   return applyDecorators(
     ApiOperation({ summary: 'Update a route' }),
     ApiOkResponse({ type: TransportRouteRowDto }),
+    TransportByIdErrors('Route'),
     TransportUnavailableResponse(),
   );
 }

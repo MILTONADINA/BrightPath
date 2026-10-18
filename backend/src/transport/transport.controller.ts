@@ -25,8 +25,12 @@ import {
 } from './transport-driver-scope.helper';
 import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scope.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
-import { TransportVehicleUpdateResponse } from './transport-read-response.swagger';
+import {
+  TransportVehicleDetailResponse,
+  TransportVehicleUpdateResponse,
+} from './transport-read-response.swagger';
 import { TransportDeleteResponse } from './transport-conflict-response.swagger';
+import { TransportByIdErrors } from './transport-client-error-response.swagger';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
@@ -87,7 +91,7 @@ export class TransportController {
     UserRole.TRANSPORT_OFFICER,
     UserRole.DRIVER,
   )
-  @ApiOperation({ summary: 'Get vehicle by ID' })
+  @TransportVehicleDetailResponse()
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   async findVehicle(
     @Param('id', ParseUUIDPipe) id: string,
@@ -113,6 +117,7 @@ export class TransportController {
   @Patch('vehicles/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @TransportVehicleUpdateResponse()
+  @TransportByIdErrors('Vehicle')
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   updateVehicle(
     @Param('id', ParseUUIDPipe) id: string,
@@ -133,6 +138,7 @@ export class TransportController {
   @ApiOperation({ summary: 'Delete a vehicle' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @TransportDeleteResponse('Vehicle deleted', 'vehicleHasHistory')
+  @TransportByIdErrors('Vehicle')
   deleteVehicle(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteVehicle(

@@ -9,6 +9,7 @@ import {
   ApiOkResponse,
   ApiResponse,
 } from '@nestjs/swagger';
+import { AssignmentPageResponseDto } from './dto/transport.dto';
 import {
   AlightingResponseDto,
   AssignStudentResponseDto,
@@ -18,6 +19,7 @@ import {
   TransportTripDto,
 } from './dto/transport-trips.dto';
 import {
+  TransportByIdErrors,
   TransportNotFoundResponse,
   TransportValidationResponse,
 } from './transport-client-error-response.swagger';
@@ -55,6 +57,31 @@ export const TransportAssignStudentResponse = (): MethodDecorator =>
       'route_not_published',
       'concurrentWrite',
     ),
+  );
+
+/** GET /transport/assignments: a page of route assignments; a malformed filter is a 400. */
+export const TransportAssignmentListResponse = (): MethodDecorator =>
+  applyDecorators(
+    ApiOkResponse({ type: AssignmentPageResponseDto }),
+    TransportValidationResponse(),
+  );
+
+/** The driver-vehicle assignment routes: a body or id that fails validation, a driver, vehicle or assignment outside the caller's scope, and a caller with no tenant. */
+export const TransportDriverAssignmentResponse = (
+  status: number,
+  description: string,
+): MethodDecorator =>
+  applyDecorators(
+    ApiResponse({ status, description }),
+    TransportByIdErrors('Driver, vehicle or assignment'),
+    TransportForbiddenResponse('tenant_required'),
+  );
+
+/** DELETE /transport/assignments/:id */
+export const TransportRemoveAssignmentResponse = (): MethodDecorator =>
+  applyDecorators(
+    ApiOkResponse({ description: 'Student removed from route' }),
+    TransportByIdErrors('Assignment'),
   );
 
 /** POST /transport/trip-assignments/:id/end: refused while the learner is on board. */

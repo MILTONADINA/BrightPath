@@ -33,6 +33,7 @@ import {
   TransportDeleteResponse,
   TransportUnavailableResponse,
 } from './transport-conflict-response.swagger';
+import { TransportByIdErrors } from './transport-client-error-response.swagger';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
 
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
@@ -140,6 +141,7 @@ export class TransportRoutesController {
     'routeHasAssignments',
     'routeHasVersions',
   )
+  @TransportByIdErrors('Route')
   @TransportUnavailableResponse()
   deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);

@@ -28349,6 +28349,9 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -28464,6 +28467,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -28592,10 +28598,45 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportVehicleWithRecordsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Vehicle not found in the authorized scope"
           }
         },
         "security": [
@@ -28664,8 +28705,14 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Vehicle not found in the authorized scope"
           },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
@@ -28698,8 +28745,14 @@
           "200": {
             "description": "Vehicle deleted"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Vehicle not found in the authorized scope"
           },
           "409": {
             "description": "fuel logs or trips still reference the vehicle; retire it instead"
@@ -28805,6 +28858,9 @@
           "201": {
             "description": "Driver created"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
@@ -28872,6 +28928,9 @@
           "200": {
             "description": "List of drivers"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
@@ -28905,8 +28964,14 @@
           "200": {
             "description": "Driver details"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Driver not found in the authorized scope"
           }
         },
         "security": [
@@ -28946,8 +29011,14 @@
           "200": {
             "description": "Driver updated"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Driver not found in the authorized scope"
           }
         },
         "security": [
@@ -28977,8 +29048,14 @@
           "200": {
             "description": "Driver deleted"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Driver not found in the authorized scope"
           },
           "409": {
             "description": "trips or vehicle assignments still reference the driver; mark them inactive instead"
@@ -29041,8 +29118,14 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Route not found in the authorized scope"
           },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
@@ -29113,8 +29196,14 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Route not found in the authorized scope"
           },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
@@ -29146,8 +29235,14 @@
           "200": {
             "description": "Route deleted"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Route not found in the authorized scope"
           },
           "409": {
             "description": "student transport assignments still reference the route; reassign or remove them first; the route has published versions, which are immutable history; trips and riders may reference them, so it cannot be deleted"
@@ -29194,8 +29289,14 @@
           "201": {
             "description": "Route stop added"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Route not found in the authorized scope"
           }
         },
         "security": [
@@ -29237,8 +29338,14 @@
           "200": {
             "description": "Route stop updated"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Route stop not found in the authorized scope"
           }
         },
         "security": [
@@ -29268,8 +29375,14 @@
           "200": {
             "description": "Route stop deleted"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Route stop not found in the authorized scope"
           },
           "409": {
             "description": "student transport assignments still use the stop as their boarding point"
@@ -29314,8 +29427,14 @@
           "200": {
             "description": "Stops reordered"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Route not found in the authorized scope"
           }
         },
         "security": [
@@ -29529,8 +29648,14 @@
           "201": {
             "description": "Driver assigned to vehicle"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Driver, vehicle or assignment not found in the authorized scope"
           },
           "409": {
             "description": "a concurrent change won the race and bounded retries ran out; nothing was written, retry the request"
@@ -29565,8 +29690,14 @@
           "200": {
             "description": "Assignment ended"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Driver, vehicle or assignment not found in the authorized scope"
           }
         },
         "security": [
@@ -29975,6 +30106,9 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
@@ -30083,8 +30217,14 @@
           "200": {
             "description": "Student removed from route"
           },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
+          },
+          "404": {
+            "description": "Assignment not found in the authorized scope"
           }
         },
         "security": [
@@ -30877,6 +31017,12 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
+          "404": {
+            "description": "Caller tenant not found in the authorized scope"
           }
         },
         "security": [
@@ -30934,6 +31080,12 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Request validation failed (malformed id or body)"
+          },
+          "404": {
+            "description": "Caller tenant or vehicle not found in the authorized scope"
           }
         },
         "security": [

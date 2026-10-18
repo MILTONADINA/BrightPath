@@ -12,7 +12,6 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
   ApiParam,
   ApiBearerAuth,
   ApiOkResponse,
@@ -43,6 +42,7 @@ import {
   TransportNotFoundResponse,
   TransportValidationResponse,
 } from './transport-client-error-response.swagger';
+import { TransportDriverAssignmentResponse } from './transport-write-response.swagger';
 import {
   TransportConflictResponse,
   TransportForbiddenResponse,
@@ -63,9 +63,8 @@ export class TransportAssignmentsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Assign a driver to a vehicle' })
   @ApiParam({ name: 'driverId', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Driver assigned to vehicle' })
+  @TransportDriverAssignmentResponse(201, 'Driver assigned to vehicle')
   @TransportConflictResponse('concurrentWrite')
-  @TransportForbiddenResponse('tenant_required')
   assignDriverToVehicle(
     @Param('driverId', ParseUUIDPipe) driverId: string,
     @Body() data: AssignDriverToVehicleDto,
@@ -82,8 +81,7 @@ export class TransportAssignmentsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'End a driver-vehicle assignment' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Assignment ended' })
-  @TransportForbiddenResponse('tenant_required')
+  @TransportDriverAssignmentResponse(200, 'Assignment ended')
   endDriverAssignment(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,

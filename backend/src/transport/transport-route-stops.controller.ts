@@ -51,6 +51,7 @@ export class TransportRouteStopsController {
   @ApiOperation({ summary: 'Add a stop to a route' })
   @ApiParam({ name: 'routeId', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Route stop added' })
+  @TransportByIdErrors('Route')
   addRouteStop(
     @Param('routeId', ParseUUIDPipe) routeId: string,
     @Body() data: CreateRouteStopDto,
@@ -70,6 +71,7 @@ export class TransportRouteStopsController {
   @ApiOperation({ summary: 'Update a route stop' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Route stop updated' })
+  @TransportByIdErrors('Route stop')
   updateRouteStop(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateRouteStopDto,
@@ -89,6 +91,7 @@ export class TransportRouteStopsController {
   @ApiOperation({ summary: 'Delete a route stop' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @TransportDeleteResponse('Route stop deleted', 'stopHasAssignments')
+  @TransportByIdErrors('Route stop')
   deleteRouteStop(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.transportService.deleteRouteStop(
@@ -103,6 +106,7 @@ export class TransportRouteStopsController {
   @ApiOperation({ summary: 'Reorder stops on a route' })
   @ApiParam({ name: 'routeId', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Stops reordered' })
+  @TransportByIdErrors('Route')
   reorderStops(
     @Param('routeId', ParseUUIDPipe) routeId: string,
     @Body() data: ReorderStopsDto,

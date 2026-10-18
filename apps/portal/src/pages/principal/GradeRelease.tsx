@@ -88,7 +88,7 @@ const GradeRelease = () => {
       return principalPortalService.publishAssessments(profile.tenant_id, assessmentIds);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["term-assessments-release"] });
+      void queryClient.invalidateQueries({ queryKey: ["term-assessments-release"] });
       setSelectedAssessments(new Set());
       toast.success("Grades released successfully");
     },

@@ -60,7 +60,7 @@ function SchoolAdminSignup() {
       >
         <SignupHeader />
 
-        <Box component="form" onSubmit={handleSignup} noValidate>
+        <Box component="form" onSubmit={(e) => { void handleSignup(e); }} noValidate>
           {/* Setup Type Radio */}
           <FormControl sx={{ mb: 2.5, width: "100%" }}>
             <FormLabel sx={{ fontWeight: 600, fontSize: "0.875rem", mb: 0.5 }}>
@@ -256,7 +256,7 @@ function SchoolAdminSignup() {
             )}
           </Button>
 
-          <SignupSocialButtons handleSocialSignup={handleSocialSignup} />
+          <SignupSocialButtons handleSocialSignup={(e) => { void handleSocialSignup(e); }} />
 
           {/* Sign in link */}
           <Typography
@@ -269,7 +269,7 @@ function SchoolAdminSignup() {
               component="button"
               type="button"
               variant="body2"
-              onClick={() => navigate("/auth")}
+              onClick={() => { void navigate("/auth"); }}
               sx={{ fontWeight: 600 }}
             >
               Sign in

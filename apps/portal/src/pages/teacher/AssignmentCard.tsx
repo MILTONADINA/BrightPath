@@ -112,10 +112,9 @@ export function AssignmentCard({ assignment, onPublish, onClose, onDelete }: Ass
             <Button
               size="sm"
               variant="outline"
-              onClick={() =>
-                navigate(
+              onClick={() => { void navigate(
                   `/teacher/assignments/${assignment.id}/submissions`
-                )
+                ); }
               }
             >
               <PeopleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
@@ -130,8 +129,7 @@ export function AssignmentCard({ assignment, onPublish, onClose, onDelete }: Ass
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
-                  onClick={() =>
-                    navigate(`/teacher/assignments/${assignment.id}/submissions`)
+                  onClick={() => { void navigate(`/teacher/assignments/${assignment.id}/submissions`); }
                   }
                 >
                   <VisibilityIcon sx={{ height: 16, width: 16, mr: 1 }} />
@@ -140,10 +138,9 @@ export function AssignmentCard({ assignment, onPublish, onClose, onDelete }: Ass
                 {assignment.status === "draft" && (
                   <>
                     <DropdownMenuItem
-                      onClick={() =>
-                        navigate(
+                      onClick={() => { void navigate(
                           `/teacher/assignments/${assignment.id}/edit`
-                        )
+                        ); }
                       }
                     >
                       <EditIcon sx={{ height: 16, width: 16, mr: 1 }} />

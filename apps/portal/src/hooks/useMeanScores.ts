@@ -22,7 +22,7 @@ export function useComputeMeanScores() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "mean_scores.computed", entityType: "mean_scores", details: { termId } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['mean-scores'] }); toast({ title: 'Mean scores updated', description: 'Department and class means have been recomputed' }); },
+    onSuccess: () => { toast({ title: 'Mean scores updated', description: 'Department and class means have been recomputed' }); void queryClient.invalidateQueries({ queryKey: ['mean-scores'] }); },
     onError: (error: Error) => { toast({ title: 'Failed to compute mean scores', description: error.message, variant: 'destructive' }); },
   });
 }

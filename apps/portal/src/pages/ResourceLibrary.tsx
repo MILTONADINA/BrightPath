@@ -190,8 +190,8 @@ export default function ResourceLibrary() {
               <SharedResourceCard
                 key={resource.id}
                 resource={resource}
-                onView={handleView}
-                onDownload={handleDownload}
+                onView={(a0) => { void handleView(a0); /* handleView catches its own errors */ }}
+                onDownload={(a0) => { void handleDownload(a0); /* handleDownload catches its own errors */ }}
               />
             ))}
           </Box>

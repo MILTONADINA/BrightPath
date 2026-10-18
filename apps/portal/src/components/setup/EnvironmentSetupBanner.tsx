@@ -61,7 +61,7 @@ export function EnvironmentSetupBanner() {
       }
     };
 
-    performHealthCheck();
+    void performHealthCheck(); // performHealthCheck catches its own errors
   }, []);
 
   const handleDismiss = () => {

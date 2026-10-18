@@ -155,7 +155,7 @@ export function IntegrationSettings() {
                           disabled={!isConnectable}
                           onClick={
                             isConnectable
-                              ? () => navigate(INTEGRATION_SETTINGS_ROUTE)
+                              ? () => { void navigate(INTEGRATION_SETTINGS_ROUTE); }
                               : undefined
                           }
                           sx={{ width: '100%' }}

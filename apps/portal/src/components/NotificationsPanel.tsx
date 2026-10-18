@@ -75,7 +75,7 @@ export function NotificationsPanel() {
   };
 
   const handleViewAll = () => {
-    navigate("/communication");
+    void navigate("/communication"); // navigate result is handled by the router
   };
 
   if (isLoading) {

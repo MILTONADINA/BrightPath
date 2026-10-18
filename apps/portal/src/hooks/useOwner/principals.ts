@@ -55,8 +55,8 @@ export function useAssignPrincipal() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['owner-schools-for-principals'] });
-            queryClient.invalidateQueries({ queryKey: ['owner-schools'] });
+            void queryClient.invalidateQueries({ queryKey: ['owner-schools-for-principals'] });
+            void queryClient.invalidateQueries({ queryKey: ['owner-schools'] });
             toast.success("Principal assigned successfully");
         },
         onError: (error) => toast.error(`Failed to assign principal: ${error.message}`),
@@ -89,7 +89,7 @@ export function useInvitePrincipal() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['user-invitations'] });
+            void queryClient.invalidateQueries({ queryKey: ['user-invitations'] });
             toast.success("Principal invited successfully");
         },
         onError: (error) => toast.error(`Failed to invite: ${error.message}`),

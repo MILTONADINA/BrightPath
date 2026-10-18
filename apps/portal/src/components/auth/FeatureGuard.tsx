@@ -59,7 +59,7 @@ export function FeatureGuard({
       }
     }
 
-    checkAccess();
+    void checkAccess(); // void: checkAccess catches and logs its own errors
 
     return () => {
       isMounted = false;

@@ -95,7 +95,7 @@ export function useOrgBasicsForm(onNext?: () => void) {
   }, [toast]);
 
   useEffect(() => {
-    loadData();
+    void loadData(); // void: loadData catches and surfaces its own errors
   }, [loadData]);
 
   // Auto-load timezone and locale when country is selected
@@ -125,7 +125,7 @@ export function useOrgBasicsForm(onNext?: () => void) {
       }
     };
 
-    loadCountryDetails();
+    void loadCountryDetails(); // void: loadCountryDetails catches and logs its own errors
   }, [selectedCountry, setValue]);
 
   // Auto-generate slug from org name

@@ -49,7 +49,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={handleSubmit(onSubmit, onInvalid)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit, onInvalid)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <OrgInfoForm
             register={register}
             setValue={setValue}

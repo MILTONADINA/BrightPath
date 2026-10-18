@@ -94,11 +94,11 @@ export default function DVCDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={() => navigate("/analytics/advanced")}>
+          <Button variant="outline" onClick={() => { void navigate("/analytics/advanced"); /* void: router navigation does not reject unhandled */ }}>
             <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Analytics
           </Button>
-          <Button onClick={() => navigate("/reports")}>
+          <Button onClick={() => { void navigate("/reports"); /* void: router navigation does not reject unhandled */ }}>
             <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Generate Report
           </Button>

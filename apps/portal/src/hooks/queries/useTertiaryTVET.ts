@@ -42,7 +42,7 @@ export function useEnrollInProgram() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "program.enrolled", entityType: "program_enrollment", entityId: result?.id, details: { studentId: enrollment.student_id, programId: enrollment.program_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: tertiaryKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: tertiaryKeys.all }); },
   });
 }
 
@@ -57,7 +57,7 @@ export function useRegisterForCourse() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "course.registered", entityType: "course_registration", entityId: result?.id, details: { studentId, courseOfferingId } });
       return result;
     },
-    onSuccess: (_, variables) => { queryClient.invalidateQueries({ queryKey: tertiaryKeys.registrations(variables.studentId, variables.enrollmentId) }); },
+    onSuccess: (_, variables) => { void queryClient.invalidateQueries({ queryKey: tertiaryKeys.registrations(variables.studentId, variables.enrollmentId) }); },
   });
 }
 
@@ -72,7 +72,7 @@ export function useUpdateCourseGrade() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "course_grade.updated", entityType: "course_registration", entityId: registrationId, details: { grade: input.grade } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: tertiaryKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: tertiaryKeys.all }); },
   });
 }
 
@@ -88,7 +88,7 @@ export function useAssessCompetency() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency.assessed", entityType: "competency_assessment", entityId: result?.id, details: { studentId: input.student_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: tvetKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: tvetKeys.all }); },
   });
 }
 
@@ -103,7 +103,7 @@ export function useCreateAttachment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.created", entityType: "industry_attachment", entityId: result?.id, details: { studentId: attachment.student_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: tvetKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: tvetKeys.all }); },
   });
 }
 
@@ -118,7 +118,7 @@ export function useApproveAttachment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.approved", entityType: "industry_attachment", entityId: attachmentId, details: { approved: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: tvetKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: tvetKeys.all }); },
   });
 }
 
@@ -133,7 +133,7 @@ export function useUpdateAttachmentStatus() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.status_updated", entityType: "industry_attachment", entityId: attachmentId, details: { status } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: tvetKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: tvetKeys.all }); },
   });
 }
 
@@ -148,7 +148,7 @@ export function useGradeAttachment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.graded", entityType: "industry_attachment", entityId: attachmentId, details: { scores } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: tvetKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: tvetKeys.all }); },
   });
 }
 
@@ -163,6 +163,6 @@ export function useCreateLogbookEntry() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "logbook_entry.created", entityType: "attachment_logbook", entityId: result?.id, details: { attachmentId: input.attachment_id } });
       return result;
     },
-    onSuccess: (_, variables) => { queryClient.invalidateQueries({ queryKey: tvetKeys.logbook(variables.attachment_id) }); },
+    onSuccess: (_, variables) => { void queryClient.invalidateQueries({ queryKey: tvetKeys.logbook(variables.attachment_id) }); },
   });
 }

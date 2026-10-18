@@ -45,7 +45,7 @@ export function useCreateDepartment() {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['departments'] });
+      void queryClient.invalidateQueries({ queryKey: ['departments'] });
       toast.success("Department created successfully");
     },
     onError: (error: Error) => {
@@ -78,7 +78,7 @@ export function useUpdateDepartment() {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['departments'] });
+      void queryClient.invalidateQueries({ queryKey: ['departments'] });
       toast.success("Department updated successfully");
     },
     onError: (error: Error) => {

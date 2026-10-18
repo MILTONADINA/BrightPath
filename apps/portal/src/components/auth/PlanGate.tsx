@@ -146,11 +146,11 @@ export function PlanGate({
           Upgrade to unlock powerful tools for your school.
         </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button onClick={() => navigate('/settings/billing')} sx={{ flex: 1 }}>
+          <Button onClick={() => { void navigate('/settings/billing'); /* void: router navigation does not reject unhandled */ }} sx={{ flex: 1 }}>
             <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Request Upgrade
           </Button>
-          <Button variant="outline" onClick={() => navigate('/settings')}>
+          <Button variant="outline" onClick={() => { void navigate('/settings'); /* void: router navigation does not reject unhandled */ }}>
             Contact Sales
           </Button>
         </Box>

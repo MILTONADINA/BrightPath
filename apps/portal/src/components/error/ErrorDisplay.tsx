@@ -48,11 +48,11 @@ export function ErrorDisplay({
       if (friendlyError.action === "retry" && onRetry) {
         onRetry();
       } else if (friendlyError.action === "back") {
-        navigate(-1);
+        void navigate(-1); // void: router navigation does not reject unhandled
       } else if (friendlyError.action === "refresh") {
         window.location.reload();
       } else if (friendlyError.action && friendlyError.action.startsWith("/")) {
-        navigate(friendlyError.action);
+        void navigate(friendlyError.action); // void: router navigation does not reject unhandled
       } else if (friendlyError.action === "download-template") {
         // Trigger template download - implement based on context
         // Template download logic should be implemented in the component using this
@@ -160,7 +160,7 @@ export function ErrorDisplay({
                   variant="ghost"
                   onClick={() => {
                     try {
-                      navigate("/dashboard");
+                      void navigate("/dashboard"); // void: router navigation does not reject unhandled
                     } catch (error) {
                       import("@/lib/production-logger")
                         .then(({ prodConsole }) => {

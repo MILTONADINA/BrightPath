@@ -3,6 +3,7 @@
  * Extracted from SecuritySettings.tsx
  */
 
+import { prodConsole } from "@/lib/production-logger";
 import { useState } from "react";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
@@ -59,9 +60,7 @@ export function PasswordSettings() {
         confirmPassword: "",
       });
     } catch (error) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Failed to change password:', error);
-      });
+      prodConsole.error('Failed to change password:', error);
       toast.error("Failed to change password");
     }
   };
@@ -146,7 +145,7 @@ export function PasswordSettings() {
             </Box>
           </Box>
 
-          <Button onClick={handlePasswordChange} sx={{ width: '100%', height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
+          <Button onClick={() => { void handlePasswordChange(); }} sx={{ width: '100%', height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
             <VpnKeyIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
             Change Password
           </Button>

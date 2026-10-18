@@ -34,7 +34,7 @@ export function useCalculateRiskScore() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_score.calculated", entityType: "risk_score", details: { studentId, termId } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["student-risk-scores"] }); queryClient.invalidateQueries({ queryKey: ["student-risk-score"] }); queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); toast.success("Risk score calculated"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["student-risk-scores"] }); void queryClient.invalidateQueries({ queryKey: ["student-risk-score"] }); void queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); toast.success("Risk score calculated"); },
     onError: (error: Error) => { toast.error(`Failed to calculate risk: ${error.message}`); },
   });
 }
@@ -51,7 +51,7 @@ export function useBulkCalculateRiskScores() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_scores.bulk_calculated", entityType: "risk_score", details: { termId, successCount: result.successCount, total: result.total } });
       return result;
     },
-    onSuccess: (data) => { queryClient.invalidateQueries({ queryKey: ["student-risk-scores"] }); queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); toast.success(`Calculated ${data.successCount}/${data.total} risk scores`); },
+    onSuccess: (data) => { void queryClient.invalidateQueries({ queryKey: ["student-risk-scores"] }); void queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); toast.success(`Calculated ${data.successCount}/${data.total} risk scores`); },
     onError: (error: Error) => { toast.error(`Failed to calculate risks: ${error.message}`); },
   });
 }
@@ -74,7 +74,7 @@ export function useAcknowledgeAlert() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_alert.acknowledged", entityType: "risk_alert", entityId: alertId, details: { acknowledged: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); queryClient.invalidateQueries({ queryKey: ["risk-dashboard-stats"] }); toast.success("Alert acknowledged"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); void queryClient.invalidateQueries({ queryKey: ["risk-dashboard-stats"] }); toast.success("Alert acknowledged"); },
     onError: (error: Error) => { toast.error(`Failed to acknowledge: ${error.message}`); },
   });
 }
@@ -91,7 +91,7 @@ export function useResolveAlert() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_alert.resolved", entityType: "risk_alert", entityId: alertId, details: { resolved: true, hasNotes: !!notes } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); queryClient.invalidateQueries({ queryKey: ["risk-dashboard-stats"] }); toast.success("Alert resolved"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); void queryClient.invalidateQueries({ queryKey: ["risk-dashboard-stats"] }); toast.success("Alert resolved"); },
     onError: (error: Error) => { toast.error(`Failed to resolve: ${error.message}`); },
   });
 }
@@ -108,7 +108,7 @@ export function useDismissAlert() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_alert.dismissed", entityType: "risk_alert", entityId: alertId, details: { dismissed: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); toast.success("Alert dismissed"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); toast.success("Alert dismissed"); },
     onError: (error: Error) => { toast.error(`Failed to dismiss: ${error.message}`); },
   });
 }
@@ -137,7 +137,7 @@ export function useDetectAttendancePatterns() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "attendance_patterns.detected", entityType: "attendance_pattern", details: { studentId, count: result } });
       return result;
     },
-    onSuccess: (count) => { queryClient.invalidateQueries({ queryKey: ["attendance-patterns"] }); if (count > 0) toast.info(`Detected ${count} attendance pattern(s)`); },
+    onSuccess: (count) => { void queryClient.invalidateQueries({ queryKey: ["attendance-patterns"] }); if (count > 0) toast.info(`Detected ${count} attendance pattern(s)`); },
     onError: (error: Error) => { toast.error(`Failed to detect patterns: ${error.message}`); },
   });
 }

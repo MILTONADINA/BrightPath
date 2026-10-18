@@ -14,6 +14,7 @@ import {
 } from "@/hooks/useAssignments";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
 
 export function useStudentAssignmentDetail() {
   const { assignmentId } = useParams<{ assignmentId: string }>();
@@ -139,14 +140,19 @@ export function useStudentAssignmentDetail() {
   });
 
   const handleSaveDraft = async () => {
-    if (!studentId || !assignmentId) return;
+    try {
+      if (!studentId || !assignmentId) return;
 
-    await saveDraft.mutateAsync({
-      assignment_id: assignmentId,
-      student_id: studentId,
-      text_content: textContent,
-      submission_notes: submissionNotes,
-    });
+      await saveDraft.mutateAsync({
+        assignment_id: assignmentId,
+        student_id: studentId,
+        text_content: textContent,
+        submission_notes: submissionNotes,
+      });
+    } catch (error: unknown) {
+      // The mutation's onError already toasts; swallow the rethrow.
+      prodConsole.error("[useStudentAssignmentDetail] handleSaveDraft failed:", error);
+    }
   };
 
   const handleSubmit = async () => {
@@ -193,7 +199,7 @@ export function useStudentAssignmentDetail() {
       }
 
       setShowSubmitDialog(false);
-      navigate("/student/assignments");
+      void navigate("/student/assignments"); // void: router navigation does not reject unhandled
     } catch {
       // Error already handled by mutation
     } finally {
@@ -205,11 +211,16 @@ export function useStudentAssignmentDetail() {
     fileId: string,
     storagePath: string
   ) => {
-    await deleteFile.mutateAsync({
-      fileId,
-      fileType: "submission",
-      storagePath,
-    });
+    try {
+      await deleteFile.mutateAsync({
+        fileId,
+        fileType: "submission",
+        storagePath,
+      });
+    } catch (error: unknown) {
+      // The mutation's onError already toasts; swallow the rethrow.
+      prodConsole.error("[useStudentAssignmentDetail] handleDeleteExistingFile failed:", error);
+    }
   };
 
   const removeUploadedFile = (index: number) => {

@@ -1,3 +1,4 @@
+import { prodConsole } from "@/lib/production-logger";
 import { useState } from "react";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -43,9 +44,7 @@ export function DeploymentReadinessPanel() {
       }
     } catch (error) {
       toast.error("Failed to run deployment checks");
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error("Deployment check failed:", error);
-      });
+      prodConsole.error("Deployment check failed:", error);
     } finally {
       setIsRunning(false);
     }
@@ -78,7 +77,7 @@ export function DeploymentReadinessPanel() {
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: { sm: 2 } }}>
             <Button
-              onClick={runTests}
+              onClick={() => { void runTests(); }}
               disabled={isRunning}
               sx={{ width: { sm: 'auto' }, minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
             >

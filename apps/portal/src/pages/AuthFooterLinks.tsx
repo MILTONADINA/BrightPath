@@ -26,7 +26,7 @@ export function AuthFooterLinks() {
           type="button"
           variant="caption"
           color="text.secondary"
-          onClick={() => navigate("/resume-signup")}
+          onClick={() => { void navigate("/resume-signup"); }}
           sx={{ "&:hover": { color: "text.primary" } }}
         >
           Started signing up? Resume your registration

@@ -60,19 +60,27 @@ export function LeaveRequestsList({
     const [selectedRequest, setSelectedRequest] = useState<LeaveRequest | null>(null);
 
     const handleApprove = async (requestId: string) => {
-        await approveMutation.mutateAsync(requestId);
-        toast.success('Leave request approved');
+        try {
+            await approveMutation.mutateAsync(requestId);
+            toast.success('Leave request approved');
+        } catch {
+            // useApproveLeaveRequest onError already shows the failure toast
+        }
     };
 
     const handleReject = async () => {
         if (selectedRequest && rejectReason) {
-            await rejectMutation.mutateAsync({
-                requestId: selectedRequest.id,
-                reason: rejectReason
-            });
-            toast.success('Leave request rejected');
-            setRejectDialogOpen(false);
-            setRejectReason('');
+            try {
+                await rejectMutation.mutateAsync({
+                    requestId: selectedRequest.id,
+                    reason: rejectReason
+                });
+                toast.success('Leave request rejected');
+                setRejectDialogOpen(false);
+                setRejectReason('');
+            } catch {
+                // useRejectLeaveRequest onError already shows the failure toast
+            }
         }
     };
 
@@ -126,7 +134,7 @@ export function LeaveRequestsList({
                                                 variant="default"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    handleApprove(request.id);
+                                                    void handleApprove(request.id); // handleApprove catches its own errors
                                                 }}
                                             >
                                                 <CheckIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -172,7 +180,7 @@ export function LeaveRequestsList({
                     </Box>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setRejectDialogOpen(false)}>Cancel</Button>
-                        <Button variant="destructive" onClick={handleReject} disabled={!rejectReason}>
+                        <Button variant="destructive" onClick={() => { void handleReject(); /* handleReject catches its own errors */ }} disabled={!rejectReason}>
                             Reject Request
                         </Button>
                     </DialogFooter>
@@ -193,12 +201,16 @@ export function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean
     const createMutation = useCreateLeaveRequest();
 
     const handleSubmit = async () => {
+      try {
         // staff_id is resolved server-side from the JWT (self-service create);
         // the client has no valid staff UUID to send. See createLeaveRequest.
         await createMutation.mutateAsync({ ...formData });
         toast.success('Leave request submitted successfully');
         onOpenChange(false);
         setFormData({ leave_type: 'annual', start_date: '', end_date: '', reason: '' });
+      } catch {
+        // useCreateLeaveRequest onError already toasts the failure; keep the dialog open
+      }
     };
 
     return (
@@ -258,7 +270,7 @@ export function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button
-                        onClick={handleSubmit}
+                        onClick={() => { void handleSubmit(); /* handleSubmit catches its own errors */ }}
                         disabled={!formData.start_date || !formData.end_date || !formData.reason}
                     >
                         Submit Request

@@ -90,8 +90,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
               <Box
                 component="button"
-                onClick={() => navigate("/dashboard")}
-                onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => e.key === "Enter" && navigate("/dashboard")}
+                onClick={() => { void navigate("/dashboard"); /* void: router navigation does not reject unhandled */ }}
+                onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => { if (e.key === "Enter") { void navigate("/dashboard"); /* void: router navigation does not reject unhandled */ } }}
                 role="button"
                 tabIndex={0}
                 aria-label="Go to dashboard"

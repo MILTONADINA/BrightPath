@@ -71,9 +71,9 @@ const UniversityApplications: React.FC = () => {
       createUniversityApplication(input),
     onSuccess: () => {
       toast.success('Application recorded successfully');
-      queryClient.invalidateQueries({ queryKey: ['university-applications'] });
       setIsCreateDialogOpen(false);
       setFormData(EMPTY_APPLICATION_FORM(tenantToday(locale.timezone)));
+      void queryClient.invalidateQueries({ queryKey: ['university-applications'] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to create application: ${error.message}`);
@@ -162,7 +162,7 @@ const UniversityApplications: React.FC = () => {
 
       {error && !isLoading && (
         <ErrorState error={error} title="Failed to load applications" message="Please try again or contact support."
-          retry={() => queryClient.invalidateQueries({ queryKey: ['university-applications'] })} />
+          retry={() => { void queryClient.invalidateQueries({ queryKey: ['university-applications'] }); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }} />
       )}
 
       {!isLoading && !error && (

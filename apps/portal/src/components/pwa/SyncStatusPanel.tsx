@@ -219,15 +219,15 @@ export function SyncStatusPanel() {
             pendingOperations={pendingOperations}
             failedOperations={failedOperations}
             conflictedOperations={conflictedOperations}
-            onRetrySync={syncQueue}
-            onResolveConflict={resolveConflictManually}
+            onRetrySync={() => { void syncQueue(); /* syncQueue catches its own errors */ }}
+            onResolveConflict={(a0, a1) => { void resolveConflictManually(a0, a1); /* resolveConflictManually catches its own errors */ }}
             getOperationLabel={getOperationLabel}
           />
 
           {/* Actions */}
           {isOnline && pendingCount > 0 && !isSyncing && (
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button onClick={syncQueue} sx={{ flex: 1 }}>
+              <Button onClick={() => { void syncQueue(); /* syncQueue catches its own errors */ }} sx={{ flex: 1 }}>
                 <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Sync Now
               </Button>

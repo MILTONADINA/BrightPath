@@ -29,11 +29,11 @@ export default function FeatureFlagsManager() {
     mutationFn: ({ key, value }: { key: string; value: boolean }) =>
       featureFlags.toggle(key, value),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] });
       toast({
         title: "Feature flag updated",
         description: "The feature flag has been toggled successfully",
       });
+      void queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] });
     },
     onError: (error) => {
       toast({

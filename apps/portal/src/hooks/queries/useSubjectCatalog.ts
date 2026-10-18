@@ -32,7 +32,7 @@ export function useCreateSubject() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "subject.created", entityType: "subject", entityId: result?.id, details: { name: input.name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['subjects'] }); toast.success('Subject created'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['subjects'] }); toast.success('Subject created'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create subject'); },
   });
 }
@@ -48,7 +48,7 @@ export function useUpdateSubject() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "subject.updated", entityType: "subject", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['subjects'] }); toast.success('Subject updated'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['subjects'] }); toast.success('Subject updated'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update'); },
   });
 }
@@ -64,7 +64,7 @@ export function useDeleteSubject() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "subject.deleted", entityType: "subject", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['subjects'] }); toast.success('Subject deleted'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['subjects'] }); toast.success('Subject deleted'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to delete'); },
   });
 }

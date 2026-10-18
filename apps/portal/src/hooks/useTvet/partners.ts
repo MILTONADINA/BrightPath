@@ -19,8 +19,8 @@ export function useCreateTVETPartner() {
       return createPartner(payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tvet-partners"] });
-      queryClient.invalidateQueries({ queryKey: ["liaison-stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["tvet-partners"] });
+      void queryClient.invalidateQueries({ queryKey: ["liaison-stats"] });
       toast({
         title: "Partner Added",
         description: "The industry partner has been created.",

@@ -51,7 +51,7 @@ export function useConsents() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["consents"] });
+      void queryClient.invalidateQueries({ queryKey: ["consents"] });
       toast.success("Preferences updated");
     },
     onError: (err) => {

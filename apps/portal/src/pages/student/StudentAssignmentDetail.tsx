@@ -67,7 +67,7 @@ export default function StudentAssignmentDetail() {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Button
           variant="ghost"
-          onClick={() => navigate("/student/assignments")}
+          onClick={() => { void navigate("/student/assignments"); /* void: router navigation does not reject unhandled */ }}
         >
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Back to Assignments
@@ -84,7 +84,7 @@ export default function StudentAssignmentDetail() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Button variant="ghost" onClick={() => navigate("/student/assignments")}>
+      <Button variant="ghost" onClick={() => { void navigate("/student/assignments"); /* void: router navigation does not reject unhandled */ }}>
         <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
         Back to Assignments
       </Button>
@@ -108,8 +108,8 @@ export default function StudentAssignmentDetail() {
             setSubmissionNotes={setSubmissionNotes}
             uploadedFiles={uploadedFiles}
             removeUploadedFile={removeUploadedFile}
-            handleDeleteExistingFile={handleDeleteExistingFile}
-            handleSaveDraft={handleSaveDraft}
+            handleDeleteExistingFile={(fileId, storagePath) => { void handleDeleteExistingFile(fileId, storagePath); }}
+            handleSaveDraft={() => { void handleSaveDraft(); }}
             saveDraftPending={saveDraft.isPending}
             setShowSubmitDialog={setShowSubmitDialog}
             dropzone={dropzone}
@@ -169,7 +169,7 @@ export default function StudentAssignmentDetail() {
             >
               Cancel
             </Button>
-            <Button onClick={handleSubmit} disabled={isSubmitting}>
+            <Button onClick={() => { void handleSubmit(); }} disabled={isSubmitting}>
               {isSubmitting ? "Submitting..." : "Submit Now"}
             </Button>
           </DialogFooter>

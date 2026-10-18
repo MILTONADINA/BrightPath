@@ -90,7 +90,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
         <CardDescription>Configure grading, attendance, fees, and notification policies</CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Tabs defaultValue="grading" sx={{ width: '100%' }}>
             <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(4, 1fr)' }}>
               <TabsTrigger value="grading">Grading</TabsTrigger>

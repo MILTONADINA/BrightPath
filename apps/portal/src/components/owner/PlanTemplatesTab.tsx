@@ -82,9 +82,9 @@ export function PlanTemplatesTab() {
     mutationFn: ({ id, input }: { id: string; input: UpdatePlanTemplateInput }) =>
       updatePlanTemplate(id, input),
     onSuccess: () => {
-      invalidate();
       setEditTarget(null);
       toast({ title: "Plan template updated" });
+      return invalidate();
     },
     onError: onError("update"),
   });
@@ -92,8 +92,8 @@ export function PlanTemplatesTab() {
   const duplicateMutation = useMutation({
     mutationFn: (id: string) => duplicatePlanTemplate(id),
     onSuccess: () => {
-      invalidate();
       toast({ title: "Plan template duplicated", description: "A draft copy was created." });
+      return invalidate();
     },
     onError: onError("duplicate"),
   });
@@ -101,9 +101,9 @@ export function PlanTemplatesTab() {
   const archiveMutation = useMutation({
     mutationFn: (id: string) => archivePlanTemplate(id),
     onSuccess: () => {
-      invalidate();
       setArchiveTarget(null);
       toast({ title: "Plan template archived" });
+      return invalidate();
     },
     onError: onError("archive"),
   });

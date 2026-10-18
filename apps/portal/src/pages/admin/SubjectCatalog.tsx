@@ -69,20 +69,28 @@ export default function SubjectCatalog() {
     };
 
     const handleSubmitSubject = async (e: React.FormEvent) => {
-        e.preventDefault();
+      e.preventDefault();
+      try {
         if (editingSubject) {
-            await updateSubjectMutation.mutateAsync({ id: editingSubject.id, data: subjectForm });
-        } else {
-            await createSubjectMutation.mutateAsync(subjectForm);
-        }
+              await updateSubjectMutation.mutateAsync({ id: editingSubject.id, data: subjectForm });
+          } else {
+              await createSubjectMutation.mutateAsync(subjectForm);
+          }
         setSubjectDialogOpen(false);
+      } catch {
+        // useCreateSubject / useUpdateSubject onError already toasts the failure; keep the dialog open
+      }
     };
 
     const handleDeleteSubject = async () => {
+      try {
         if (deleteSubjectId) {
-            await deleteSubjectMutation.mutateAsync(deleteSubjectId);
-            setDeleteSubjectId(null);
-        }
+              await deleteSubjectMutation.mutateAsync(deleteSubjectId);
+              setDeleteSubjectId(null);
+          }
+      } catch {
+        // useDeleteSubject onError already toasts the failure; keep the dialog open
+      }
     };
 
     if (subjectsLoading) {
@@ -167,14 +175,14 @@ export default function SubjectCatalog() {
                 editingSubject={editingSubject}
                 formData={subjectForm}
                 onFormDataChange={setSubjectForm}
-                onSubmit={handleSubmitSubject}
+                onSubmit={(e) => { void handleSubmitSubject(e); /* handleSubmitSubject catches its own errors */ }}
                 isSubmitting={createSubjectMutation.isPending || updateSubjectMutation.isPending}
             />
 
             <DeleteSubjectDialog
                 open={!!deleteSubjectId}
                 onOpenChange={() => setDeleteSubjectId(null)}
-                onDelete={handleDeleteSubject}
+                onDelete={() => { void handleDeleteSubject(); /* handleDeleteSubject catches its own errors */ }}
                 isPending={deleteSubjectMutation.isPending}
             />
         </Box>

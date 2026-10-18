@@ -59,7 +59,7 @@ export default function ExamSessionManagement() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: examKeys.all });
+      void queryClient.invalidateQueries({ queryKey: examKeys.all });
       toast({ title: "Exam session created" });
       setIsCreateOpen(false);
       setForm({ name: "", academic_year_id: "", start_date: "", end_date: "" });

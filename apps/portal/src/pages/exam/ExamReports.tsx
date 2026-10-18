@@ -169,7 +169,7 @@ const ExamReports = () => {
             </Box>
           </Box>
 
-          <Button onClick={handleExportReport} disabled={!selectedTerm} sx={{ width: { xs: '100%', md: 'auto' } }}>
+          <Button onClick={() => { void handleExportReport(); }} disabled={!selectedTerm} sx={{ width: { xs: '100%', md: 'auto' } }}>
             <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Export PDF Report
           </Button>

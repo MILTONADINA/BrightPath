@@ -55,11 +55,11 @@ class DatabaseHealthMonitor {
     prodConsole.log('Starting database health monitoring');
 
     // Initial check
-    this.performHealthCheck();
+    void this.performHealthCheck(); // performHealthCheck catches its own errors
 
     // Set up interval
     this.checkInterval = setInterval(() => {
-      this.performHealthCheck();
+      void this.performHealthCheck(); // performHealthCheck catches its own errors
     }, intervalMs);
   }
 
@@ -84,10 +84,10 @@ class DatabaseHealthMonitor {
     try {
       // Call backend health endpoint
       const { data } = await backendApi.get<DatabaseHealthStatus>('/health/database');
-      
+
       if (data) {
         this.lastHealthCheck = data;
-        
+
         // Log issues
         if (!data.isHealthy) {
           await this.reportHealthIssues(data);

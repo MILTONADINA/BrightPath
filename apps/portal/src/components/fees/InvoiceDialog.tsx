@@ -81,7 +81,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
   const itemsTotal = itemAmounts.every((amount) => isExactMoney(amount)) ? sumExactMoney(itemAmounts) : null;
   const itemAmountsValid = items.every((item) => isExactMoneyAtLeast(item.amount, "0.01"));
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // academic_year_id is a REQUIRED @IsUUID on CreateInvoiceWithItemsDto; resolve
     // it from the selected term row (terms carry their academic_year_id).
@@ -107,7 +107,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       items: formattedItems,
       total_amount: itemsTotal,
     }, {
-      onSuccess: async () => {
+      onSuccess: () => {
         setFormData({ student_id: "", term_id: "", due_date: "", notes: "" });
         setItems([{ description: "", amount: "", id: crypto.randomUUID() }]);
         onOpenChange(false);
@@ -145,8 +145,8 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                   </SelectTrigger>
                   <SelectContent>
                     {students?.map((student) => {
-                      const studentName = student.profiles?.full_name || 
-                        `${student.first_name} ${student.last_name}`.trim() || 
+                      const studentName = student.profiles?.full_name ||
+                        `${student.first_name} ${student.last_name}`.trim() ||
                         student.admission_number;
                       return (
                         <SelectItem key={student.id} value={student.id}>

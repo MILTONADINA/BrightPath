@@ -61,7 +61,7 @@ export function useCreateClinicVisit() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['clinic-visits'] });
+            void queryClient.invalidateQueries({ queryKey: ['clinic-visits'] });
             toast.success('Visit logged successfully');
         },
         onError: (error: unknown) => {

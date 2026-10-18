@@ -516,7 +516,8 @@ CREATE TABLE IF NOT EXISTS public.timesheets (
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT timesheets_period_uq UNIQUE (tenant_id, staff_id, period_start, period_end),
   CONSTRAINT timesheets_intent_uq UNIQUE (tenant_id, intent_id),
-  CONSTRAINT timesheets_tenant_id_id_uq UNIQUE (tenant_id, id)
+  CONSTRAINT timesheets_tenant_id_id_uq UNIQUE (tenant_id, id),
+  CONSTRAINT timesheets_scope_uq UNIQUE (tenant_id, id, organization_id, staff_id)
 );
 
 CREATE TABLE IF NOT EXISTS public.timesheet_versions (
@@ -549,12 +550,13 @@ CREATE TABLE IF NOT EXISTS public.timesheet_versions (
   CONSTRAINT timesheet_versions_version_uq UNIQUE (timesheet_id, version),
   CONSTRAINT timesheet_versions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT timesheet_versions_timesheet_id_fk
-    FOREIGN KEY (tenant_id, timesheet_id)
-    REFERENCES public.timesheets (tenant_id, id),
+    FOREIGN KEY (tenant_id, timesheet_id, organization_id, staff_id)
+    REFERENCES public.timesheets (tenant_id, id, organization_id, staff_id),
   CONSTRAINT timesheet_versions_prior_version_id_fk
     FOREIGN KEY (tenant_id, prior_version_id)
     REFERENCES public.timesheet_versions (tenant_id, id),
-  CONSTRAINT timesheet_versions_tenant_id_id_uq UNIQUE (tenant_id, id)
+  CONSTRAINT timesheet_versions_tenant_id_id_uq UNIQUE (tenant_id, id),
+  CONSTRAINT timesheet_versions_scope_uq UNIQUE (tenant_id, id, organization_id, staff_id)
 );
 DROP TRIGGER IF EXISTS timesheet_versions_guard ON public.timesheet_versions;
 CREATE TRIGGER timesheet_versions_guard
@@ -603,6 +605,10 @@ ALTER TABLE public.staff_leave_requests
   ADD COLUMN IF NOT EXISTS designated_decider_user_id uuid,
   ADD COLUMN IF NOT EXISTS intent_id uuid,
   ADD COLUMN IF NOT EXISTS request_digest text;
+
+-- Children pin the request's leaf and employee, not only its tenant.
+CREATE UNIQUE INDEX IF NOT EXISTS staff_leave_requests_scope_uq
+  ON public.staff_leave_requests (tenant_id, id, organization_id, staff_id);
 
 UPDATE public.staff_leave_requests r
    SET organization_id = s.organization_id,
@@ -697,9 +703,10 @@ CREATE TABLE IF NOT EXISTS public.leave_request_versions (
   CONSTRAINT leave_request_versions_version_uq UNIQUE (leave_request_id, version),
   CONSTRAINT leave_request_versions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT leave_request_versions_leave_request_id_fk
-    FOREIGN KEY (tenant_id, leave_request_id)
-    REFERENCES public.staff_leave_requests (tenant_id, id),
-  CONSTRAINT leave_request_versions_tenant_id_id_uq UNIQUE (tenant_id, id)
+    FOREIGN KEY (tenant_id, leave_request_id, organization_id, staff_id)
+    REFERENCES public.staff_leave_requests (tenant_id, id, organization_id, staff_id),
+  CONSTRAINT leave_request_versions_tenant_id_id_uq UNIQUE (tenant_id, id),
+  CONSTRAINT leave_request_versions_scope_uq UNIQUE (tenant_id, id, organization_id, staff_id)
 );
 CREATE INDEX IF NOT EXISTS idx_leave_request_versions_request
   ON public.leave_request_versions (tenant_id, leave_request_id, version DESC);
@@ -732,12 +739,13 @@ CREATE TABLE IF NOT EXISTS public.leave_decisions (
   CONSTRAINT leave_decisions_one_per_version_uq UNIQUE (leave_request_version_id),
   CONSTRAINT leave_decisions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT leave_decisions_leave_request_id_fk
-    FOREIGN KEY (tenant_id, leave_request_id)
-    REFERENCES public.staff_leave_requests (tenant_id, id),
+    FOREIGN KEY (tenant_id, leave_request_id, organization_id, staff_id)
+    REFERENCES public.staff_leave_requests (tenant_id, id, organization_id, staff_id),
   CONSTRAINT leave_decisions_leave_request_version_id_fk
-    FOREIGN KEY (tenant_id, leave_request_version_id)
-    REFERENCES public.leave_request_versions (tenant_id, id),
-  CONSTRAINT leave_decisions_tenant_id_id_uq UNIQUE (tenant_id, id)
+    FOREIGN KEY (tenant_id, leave_request_version_id, organization_id, staff_id)
+    REFERENCES public.leave_request_versions (tenant_id, id, organization_id, staff_id),
+  CONSTRAINT leave_decisions_tenant_id_id_uq UNIQUE (tenant_id, id),
+  CONSTRAINT leave_decisions_scope_uq UNIQUE (tenant_id, id, organization_id, staff_id)
 );
 CREATE INDEX IF NOT EXISTS idx_leave_decisions_request
   ON public.leave_decisions (tenant_id, leave_request_id);
@@ -779,8 +787,8 @@ CREATE TABLE IF NOT EXISTS public.leave_balance_ledger (
     FOREIGN KEY (tenant_id, policy_version_id)
     REFERENCES public.leave_policy_versions (tenant_id, id),
   CONSTRAINT leave_balance_ledger_leave_request_version_id_fk
-    FOREIGN KEY (tenant_id, leave_request_version_id)
-    REFERENCES public.leave_request_versions (tenant_id, id)
+    FOREIGN KEY (tenant_id, leave_request_version_id, organization_id, staff_id)
+    REFERENCES public.leave_request_versions (tenant_id, id, organization_id, staff_id)
 );
 CREATE INDEX IF NOT EXISTS idx_leave_balance_ledger_balance
   ON public.leave_balance_ledger (tenant_id, staff_id, leave_type_ref);
@@ -814,8 +822,8 @@ CREATE TABLE IF NOT EXISTS public.leave_evidence (
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT leave_evidence_category_uq UNIQUE (leave_request_id, category),
   CONSTRAINT leave_evidence_leave_request_id_fk
-    FOREIGN KEY (tenant_id, leave_request_id)
-    REFERENCES public.staff_leave_requests (tenant_id, id)
+    FOREIGN KEY (tenant_id, leave_request_id, organization_id, staff_id)
+    REFERENCES public.staff_leave_requests (tenant_id, id, organization_id, staff_id)
 );
 DROP TRIGGER IF EXISTS leave_evidence_guard ON public.leave_evidence;
 CREATE TRIGGER leave_evidence_guard
@@ -845,8 +853,8 @@ CREATE TABLE IF NOT EXISTS public.manual_emergency_leave_records (
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT manual_emergency_leave_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT manual_emergency_leave_records_reconciled_request_id_fk
-    FOREIGN KEY (tenant_id, reconciled_request_id)
-    REFERENCES public.staff_leave_requests (tenant_id, id)
+    FOREIGN KEY (tenant_id, reconciled_request_id, organization_id, staff_id)
+    REFERENCES public.staff_leave_requests (tenant_id, id, organization_id, staff_id)
 );
 DROP TRIGGER IF EXISTS manual_emergency_leave_guard ON public.manual_emergency_leave_records;
 CREATE TRIGGER manual_emergency_leave_guard
@@ -895,7 +903,8 @@ CREATE TABLE IF NOT EXISTS public.performance_assessments (
   CONSTRAINT performance_assessments_staff_fk
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
-  CONSTRAINT performance_assessments_tenant_id_id_uq UNIQUE (tenant_id, id)
+  CONSTRAINT performance_assessments_tenant_id_id_uq UNIQUE (tenant_id, id),
+  CONSTRAINT performance_assessments_scope_uq UNIQUE (tenant_id, id, organization_id, staff_id)
 );
 
 CREATE TABLE IF NOT EXISTS public.performance_assessment_versions (
@@ -925,8 +934,8 @@ CREATE TABLE IF NOT EXISTS public.performance_assessment_versions (
   CONSTRAINT performance_assessment_version_uq UNIQUE (assessment_id, version),
   CONSTRAINT performance_assessment_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT performance_assessment_versions_assessment_id_fk
-    FOREIGN KEY (tenant_id, assessment_id)
-    REFERENCES public.performance_assessments (tenant_id, id),
+    FOREIGN KEY (tenant_id, assessment_id, organization_id, staff_id)
+    REFERENCES public.performance_assessments (tenant_id, id, organization_id, staff_id),
   CONSTRAINT performance_assessment_versions_criteria_version_id_fk
     FOREIGN KEY (tenant_id, criteria_version_id)
     REFERENCES public.performance_criteria_versions (tenant_id, id)
@@ -935,6 +944,78 @@ DROP TRIGGER IF EXISTS performance_assessment_versions_guard ON public.performan
 CREATE TRIGGER performance_assessment_versions_guard
   BEFORE UPDATE OR DELETE ON public.performance_assessment_versions
   FOR EACH ROW EXECUTE FUNCTION public.wl_forbid_mutation();
+
+-- Mutable heads (timesheets, performance_assessments): the only permitted change
+-- is current_version moving forward by exactly one, and the version it names must
+-- exist by commit (the version row may be written after the head moves inside the
+-- same transaction, hence the deferred check). A head is never deleted directly.
+CREATE OR REPLACE FUNCTION public.wl_head_advance_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF pg_catalog.pg_trigger_depth() > 1 THEN
+      RETURN OLD;
+    END IF;
+    RAISE EXCEPTION 'append-only: % rows cannot be deleted', TG_TABLE_NAME
+      USING ERRCODE = 'integrity_constraint_violation';
+  END IF;
+  IF (pg_catalog.to_jsonb(OLD) - 'current_version') IS DISTINCT FROM (pg_catalog.to_jsonb(NEW) - 'current_version')
+     OR NEW.current_version IS DISTINCT FROM OLD.current_version + 1 THEN
+    RAISE EXCEPTION '%: only current_version may change, forward by one', TG_TABLE_NAME
+      USING ERRCODE = 'integrity_constraint_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.wl_head_version_exists_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  found boolean;
+BEGIN
+  IF TG_TABLE_NAME = 'timesheets' THEN
+    SELECT EXISTS (
+      SELECT 1 FROM public.timesheet_versions v
+       WHERE v.tenant_id = NEW.tenant_id AND v.timesheet_id = NEW.id AND v.version = NEW.current_version
+    ) INTO found;
+  ELSE
+    SELECT EXISTS (
+      SELECT 1 FROM public.performance_assessment_versions v
+       WHERE v.tenant_id = NEW.tenant_id AND v.assessment_id = NEW.id AND v.version = NEW.current_version
+    ) INTO found;
+  END IF;
+  IF found IS NOT TRUE THEN
+    RAISE EXCEPTION '%: current_version % has no version row', TG_TABLE_NAME, NEW.current_version
+      USING ERRCODE = 'integrity_constraint_violation';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS timesheets_head_guard ON public.timesheets;
+CREATE TRIGGER timesheets_head_guard
+  BEFORE UPDATE OR DELETE ON public.timesheets
+  FOR EACH ROW EXECUTE FUNCTION public.wl_head_advance_guard();
+DROP TRIGGER IF EXISTS timesheets_head_version_exists ON public.timesheets;
+CREATE CONSTRAINT TRIGGER timesheets_head_version_exists
+  AFTER UPDATE ON public.timesheets
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.wl_head_version_exists_guard();
+DROP TRIGGER IF EXISTS performance_assessments_head_guard ON public.performance_assessments;
+CREATE TRIGGER performance_assessments_head_guard
+  BEFORE UPDATE OR DELETE ON public.performance_assessments
+  FOR EACH ROW EXECUTE FUNCTION public.wl_head_advance_guard();
+DROP TRIGGER IF EXISTS performance_assessments_head_version_exists ON public.performance_assessments;
+CREATE CONSTRAINT TRIGGER performance_assessments_head_version_exists
+  AFTER UPDATE ON public.performance_assessments
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.wl_head_version_exists_guard();
 
 CREATE TABLE IF NOT EXISTS public.performance_responses (
   id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -954,8 +1035,8 @@ CREATE TABLE IF NOT EXISTS public.performance_responses (
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT performance_responses_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT performance_responses_assessment_id_fk
-    FOREIGN KEY (tenant_id, assessment_id)
-    REFERENCES public.performance_assessments (tenant_id, id)
+    FOREIGN KEY (tenant_id, assessment_id, organization_id, staff_id)
+    REFERENCES public.performance_assessments (tenant_id, id, organization_id, staff_id)
 );
 DROP TRIGGER IF EXISTS performance_responses_guard ON public.performance_responses;
 CREATE TRIGGER performance_responses_guard
@@ -991,11 +1072,11 @@ CREATE TABLE IF NOT EXISTS public.payroll_time_inputs (
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT payroll_time_inputs_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT payroll_time_inputs_source_timesheet_version_id_fk
-    FOREIGN KEY (tenant_id, source_timesheet_version_id)
-    REFERENCES public.timesheet_versions (tenant_id, id),
+    FOREIGN KEY (tenant_id, source_timesheet_version_id, organization_id, staff_id)
+    REFERENCES public.timesheet_versions (tenant_id, id, organization_id, staff_id),
   CONSTRAINT payroll_time_inputs_source_leave_decision_id_fk
-    FOREIGN KEY (tenant_id, source_leave_decision_id)
-    REFERENCES public.leave_decisions (tenant_id, id),
+    FOREIGN KEY (tenant_id, source_leave_decision_id, organization_id, staff_id)
+    REFERENCES public.leave_decisions (tenant_id, id, organization_id, staff_id),
   CONSTRAINT payroll_time_inputs_adjusts_id_fk
     FOREIGN KEY (tenant_id, adjusts_id)
     REFERENCES public.payroll_time_inputs (tenant_id, id),
@@ -1301,7 +1382,8 @@ ON CONFLICT (key) DO NOTHING;
 --     DROP COLUMN IF EXISTS version, DROP COLUMN IF EXISTS organization_id;
 --   DROP POLICY IF EXISTS staff_leave_requests_no_client_access ON public.staff_leave_requests;
 --   DROP POLICY IF EXISTS staff_leave_balances_no_client_access ON public.staff_leave_balances;
---   DROP INDEX IF EXISTS public.staff_leave_requests_tenant_id_id_uq,
+--   DROP INDEX IF EXISTS public.staff_leave_requests_scope_uq,
+--     public.staff_leave_requests_tenant_id_id_uq,
 --     public.staff_tenant_org_id_uq, public.organizations_tenant_id_id_uq;
 --   (run after the tables and staff_leave_requests_scope_fk above are gone: they
 --    are the foreign-key targets of these indexes)
@@ -1309,7 +1391,8 @@ ON CONFLICT (key) DO NOTHING;
 --   (the dropped tenant-wide policies are the ones in 20260404000002_close_rls_gaps.sql;
 --    restore them only together with a role gate -- see the lockdown note above)
 --   DELETE FROM public.feature_flags WHERE key = 'staff.hr.enabled';
---   DROP FUNCTION IF EXISTS public.wl_is_reference(text), public.wl_payroll_input_guard(), public.wl_leave_request_defaults(),
+--   DROP FUNCTION IF EXISTS public.wl_is_reference(text), public.wl_payroll_input_guard(),
+--     public.wl_head_version_exists_guard(), public.wl_head_advance_guard(), public.wl_leave_request_defaults(),
 --     public.wl_time_observation_guard(), public.wl_reconcile_once_guard(),
 --     public.wl_leave_ledger_guard(), public.wl_schedule_version_guard(),
 --     public.wl_closable_version_guard(), public.wl_forbid_mutation();

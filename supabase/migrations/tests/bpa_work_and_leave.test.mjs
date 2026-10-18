@@ -565,11 +565,39 @@ test("#BPA-43 observations, decisions, versions and the ledger are append-only",
 
 test("#BPA-43 the leave ledger can never go negative, even for direct SQL", async () => {
   await withMigrated(async (database) => {
-    const version = (
-      await database.query(
-        `SELECT id FROM public.leave_request_versions WHERE leave_request_id = '${R1}' AND version = 1`,
-      )
-    ).rows[0].id;
+    // the debits belong to S2, so they name a request version of S2's own request
+    const ownRequest = next();
+    const version = next();
+    await database.exec(
+      insert("staff_leave_requests", {
+        id: ownRequest,
+        tenant_id: T,
+        staff_id: S2,
+        organization_id: O1,
+        leave_type: "annual",
+        start_date: "2026-07-01",
+        end_date: "2026-07-03",
+        total_days: 3,
+        reason: "Rest",
+        status: "pending",
+        intent_id: next(),
+        request_digest: "d",
+      }),
+    );
+    await database.exec(
+      insert("leave_request_versions", {
+        ...base({ staff_id: S2 }),
+        id: version,
+        leave_request_id: ownRequest,
+        version: 1,
+        state: "pending",
+        leave_type_ref: "annual",
+        start_date: "2026-07-01",
+        end_date: "2026-07-03",
+        requested_days: 3,
+        created_by: U2,
+      }),
+    );
     const entry = (entry_type, days, extra = {}) =>
       insert("leave_balance_ledger", {
         id: next(),
@@ -1234,5 +1262,103 @@ test("#BPA-43 an observation has at most one correction: a competing replacement
     await database.exec(sql);
     await database.exec(manual({}));
     await database.exec(manual({}));
+  });
+});
+
+test("#BPA-43 a child is pinned to its parent's leaf and employee, not only its tenant", async () => {
+  await withMigrated(async (database) => {
+    const request = next();
+    await database.exec(
+      insert("staff_leave_requests", {
+        id: request,
+        tenant_id: T,
+        staff_id: S1,
+        organization_id: O1,
+        leave_type: "annual",
+        start_date: "2026-07-01",
+        end_date: "2026-07-02",
+        total_days: 2,
+        reason: "Rest",
+        status: "pending",
+        intent_id: next(),
+        request_digest: "d",
+      }),
+    );
+    const version = (extra = {}) =>
+      insert("leave_request_versions", {
+        ...base(),
+        leave_request_id: request,
+        version: 1,
+        state: "pending",
+        leave_type_ref: "annual",
+        start_date: "2026-07-01",
+        end_date: "2026-07-02",
+        requested_days: 2,
+        created_by: U1,
+        ...extra,
+      });
+    // same tenant, but another employee / another leaf than the request's
+    await refused(database, version({ staff_id: S2 }), "23503");
+    await refused(database, version({ organization_id: O2 }), "23503");
+    await database.exec(version());
+  });
+});
+
+test("#BPA-43 a mutable head moves only forward by one onto an existing version, and is never deleted", async () => {
+  await withMigrated(async (database) => {
+    const sheet = next();
+    await database.exec(
+      insert("timesheets", {
+        id: sheet,
+        tenant_id: T,
+        organization_id: O1,
+        staff_id: S1,
+        period_start: "2026-03-02",
+        period_end: "2026-03-31",
+        current_version: 1,
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+      }),
+    );
+    const sheetVersion = (v) =>
+      insert("timesheet_versions", {
+        tenant_id: T,
+        organization_id: O1,
+        timesheet_id: sheet,
+        staff_id: S1,
+        subject_user_id: U1,
+        version: v,
+        state: "DRAFT",
+        entries: "[]",
+        flags: "{}",
+        created_by: MGR,
+        intent_id: next(),
+        request_digest: "d",
+      });
+    await database.exec(sheetVersion(1));
+    await refused(database, `UPDATE public.timesheets SET current_version = 3 WHERE id = '${sheet}'`, "23000");
+    await refused(database, `UPDATE public.timesheets SET current_version = 2 WHERE id = '${sheet}'`, "23000");
+    await refused(database, `UPDATE public.timesheets SET staff_id = '${S2}' WHERE id = '${sheet}'`, "23000");
+    await refused(database, `DELETE FROM public.timesheets WHERE id = '${sheet}'`, "23000");
+    // the version may be written after the head moves, inside one transaction
+    await database.exec(
+      `BEGIN; UPDATE public.timesheets SET current_version = 2 WHERE id = '${sheet}'; ${sheetVersion(2)}; COMMIT;`,
+    );
+    assert.equal(await scalar(database, `SELECT current_version FROM public.timesheets WHERE id = '${sheet}'`), 2);
+
+    const head = next();
+    await database.exec(
+      insert("performance_assessments", {
+        id: head,
+        tenant_id: T,
+        organization_id: O1,
+        staff_id: S1,
+        subject_user_id: U1,
+      }),
+    );
+    await refused(database, `UPDATE public.performance_assessments SET current_version = 5 WHERE id = '${head}'`, "23000");
+    await refused(database, `DELETE FROM public.performance_assessments WHERE id = '${head}'`, "23000");
+    await refused(database, `UPDATE public.performance_assessments SET current_version = 2 WHERE id = '${head}'`, "23000");
   });
 });

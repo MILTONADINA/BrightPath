@@ -1,4 +1,4 @@
-// Spec clause: INV-VERIFY-050 (CI toolchains installed by setup actions are pinned exactly).
+// Spec clause: INV-VERIFY-050 (every actions/setup-node step is pinned exactly; one disclosed exception).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

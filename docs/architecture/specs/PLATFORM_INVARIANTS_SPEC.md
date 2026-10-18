@@ -7394,9 +7394,13 @@ push, schedule or dispatch run MUST get its own group so none is dropped from
 the pending slot, with one disclosed exception: `backend-deploy.yml` keeps a
 per-ref group so deploys stay serialised per ref
 (`scripts/workflow-concurrency-policy.test.mjs`, `EXCEPTIONS`).
-CI toolchains installed by setup actions (for example `actions/setup-node`) MUST be
-pinned to an exact version, and moving the pin is a reviewed change; a floating
-major or minor lets an unreviewed upstream release break required checks
+Every `actions/setup-node` step in `.github/workflows/` MUST pin `node-version` to an
+exact MAJOR.MINOR.PATCH, and moving the pin is a reviewed change; a floating major or
+minor lets an unreviewed upstream release break required checks, as v24.22.0 did. This
+covers `actions/setup-node` only: other setup toolchains (`actions/setup-java`,
+`actions/setup-go`, the Flutter channel) are not yet gated and remain floating. There is
+one disclosed exception: `accessibility.yml` runs a compatibility matrix on Node `20.x`
+through `${{ matrix.node-version }}`
 (`scripts/workflow-node-pin.test.mjs`, `ALLOWED`).
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned

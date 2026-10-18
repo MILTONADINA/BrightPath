@@ -5432,7 +5432,9 @@ known platform trust boundary for an unproved outage/interception policy.
 
 **Enforced by:** `scripts/check-flutter-transport-trust.mjs` and its positive,
 negative, missing-input and empty-walk mutation proofs in
-`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; the walk skips
+`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; `treeFloorProblems`
+requires non-empty per-root floors (380 Dart, 10 Android, 8 iOS files) so an
+empty walk fails; the walk skips
 only an untracked symlink that git ignores (a tracked symlink is always
 inspected even when it matches `.gitignore`, and an unanswerable ignore query
 refuses); runtime endpoint
@@ -5507,6 +5509,49 @@ own effects. The SDK's independent automatic refresh, cross-engine session
 serialization, crash-atomic custody and account-change/clear fencing remain
 open requirements in the native custody review; this repair is not full native
 session conformance.
+
+### INV-SEC-026 — Supabase token algorithms MUST bind to disjoint trusted key sources
+
+**Applies to:** every backend Supabase user-token verification path, including
+native Passport, BFF provider credentials and pre-controller global guards.
+
+**Normative:** All paths MUST use one shared verifier. The untrusted token
+header MUST select exactly one closed algorithm: ES256 with an exact JWKS kid
+bound to an EC P-256 public key; RS256 with an exact JWKS kid bound to an RSA
+public key of at least 2048 bits; or HS256 only with an explicitly configured
+legacy shared secret. JWK algorithm/use/key-operation metadata, when present,
+MUST permit that verification. Public keys MUST NEVER be used as HMAC secrets.
+The required project issuer, authenticated audience, expiry and existing
+path-specific session claims MUST remain enforced for every algorithm.
+JWKS discovery MUST derive only from the configured project origin, disallow
+redirects, bound fetch duration and share an expiring in-memory cache with
+single-flight, rate-limited refresh on missing kids and failures, and MUST read
+at most a fixed byte cap of JWKS body (declared length and streamed total).
+A bearer MUST be verified once per request, with the outcome shared by every
+global guard and the Passport strategy; "no bearer" MUST be distinguished from
+"bearer present but unverifiable", and policy guards MUST refuse the latter.
+Unsupported
+algorithms, absent/unknown asymmetric kids, unavailable required keys and
+expired caches without successful refresh MUST fail authentication closed.
+Startup MUST refuse configuration lacking a usable issuer/discovery origin.
+
+**Falsified by:** a token-selected URL being fetched; a public-key-byte HMAC
+forgery being accepted; a valid signature with an unknown kid passing; any
+former path keeping independent verification; expired keys being trusted after
+a discovery failure; random kids causing more than one fetch per interval; an oversized JWKS body
+being buffered; or a guard skipping its policy for a bearer that a later guard
+authenticates.
+
+**Why:** Local Auth and hosted Supabase signing-key transitions issue ES256
+access tokens that an HS256-only backend rejects. Supporting asymmetric keys
+without explicit binding risks algorithm confusion or attacker-driven fetches.
+
+**Enforced by:** `backend/src/auth/supabase-token-verification.helper.spec.ts`,
+`backend/src/auth/supabase-token-call-sites.spec.ts`,
+`backend/src/auth/request-bearer-single-decision.spec.ts`,
+`backend/src/auth/supabase-verification-config.helper.spec.ts`, and
+`backend/src/auth/supabase.strategy.spec.ts`.
+
 
 ## INV-VERIFY — the integrity of the checks themselves
 
@@ -7487,6 +7532,21 @@ push, schedule or dispatch run MUST get its own group so none is dropped from
 the pending slot, with one disclosed exception: `backend-deploy.yml` keeps a
 per-ref group so deploys stay serialised per ref
 (`scripts/workflow-concurrency-policy.test.mjs`, `EXCEPTIONS`).
+Every `actions/setup-node` step in `.github/workflows/` MUST pin `node-version` to an
+exact MAJOR.MINOR.PATCH, and moving the pin is a reviewed change; a floating major or
+minor lets an unreviewed upstream release change required checks on every PR at once. This
+covers `actions/setup-node` only: other setup toolchains (`actions/setup-java`,
+`actions/setup-go`, the Flutter channel) are not yet gated and remain floating. There is
+one disclosed exception: `accessibility.yml` runs a compatibility matrix on Node `20.x`
+through `${{ matrix.node-version }}`
+(`scripts/workflow-node-pin.test.mjs`, `ALLOWED`).
+No tracked script, hook or embedded snippet may read standard input through an encoded
+`readFileSync` (`readFileSync(0, 'utf8')`, `process.stdin.fd` or `/dev/stdin` with an
+encoding argument); it MUST read a Buffer and decode afterwards. The encoded form takes
+Node's native UTF-8 fast path, which corrupted the glibc heap on ~1 MiB pipe input on the
+Linux runners (`free(): invalid next size`; 19/900 crashes against 0/660 for the Buffer
+form on Node 24.21.0) and failed required checks at random
+(`scripts/stdin-read-encoding.test.mjs`).
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
@@ -7668,7 +7728,7 @@ moved every scan to pushes on `main` and slowed Dependabot to a monthly,
 two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
 Actions budget while production-bound code is still scanned.
 
-**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and
@@ -7692,8 +7752,12 @@ behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `.github/workflows/gate-integrity.yml`. The runner-placement rule in
 `scripts/privileged-runner-rule.mjs` is applied by
 `scripts/check-governance-bootstrap-source.mjs` and proven by
-`scripts/check-governance-bootstrap-source.test.mjs`; the runner supervisor
-invariants in `scripts/ops/local-actions-runner.sh` are proven by
+`scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job
+floor, `scripts/privileged-runner-rule.test.mjs` (run by `node_test_floor` in
+`scripts/ci-local-gates.sh` at gate `[58]`); the runner supervisor
+invariants in `scripts/ops/local-actions-runner.sh`, including the
+`MIN_VM_RMDIR_ENTRIES=1` floor that makes `vm_rmdir` refuse a job directory the
+VM cannot see, are proven by
 `scripts/local-actions-runner.test.mjs` through the `Runner supervisor spec` job
 in `.github/workflows/code-quality-gates.yml`. Live owner-controlled App, secret,
 ruleset and branch transitions require separate observation; source checks

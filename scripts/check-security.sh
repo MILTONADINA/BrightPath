@@ -21,7 +21,7 @@ echo "  Monitor: https://github.com/nestjs/nest/releases"
 echo ""
 
 HIGH_COUNT=$(npm audit --omit=dev --json 2>/dev/null | node -e "
-  const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));
+  const d=JSON.parse(require('fs').readFileSync('/dev/stdin').toString('utf8'));
   const v=d.metadata?.vulnerabilities||{};
   process.stdout.write(String(v.high||0));
 " 2>/dev/null || echo "0")

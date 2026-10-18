@@ -11,7 +11,10 @@ import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthenticatedPrincipal } from '../common/guards/subscription-tenant-resolver';
+import {
+  resolveAuthenticatedPrincipal,
+  unverifiable,
+} from '../common/guards/subscription-tenant-resolver';
 import { mfaSessionProof } from './mfa-session-proof.helper';
 import { MFA_PROOF_MODE_KEY, MfaProofMode } from './mfa-proof.decorator';
 import { loadVerifiedMfaFactor } from './user-mfa-version-fallback.helper';
@@ -80,16 +83,18 @@ export class MfaPolicyGuard implements CanActivate {
       }
     >();
 
-    const authorization =
-      typeof request.headers?.authorization === 'string'
-        ? request.headers.authorization
-        : undefined;
-    const bearerPrincipal = resolveAuthenticatedPrincipal(authorization);
-    const userId = request.user?.sub ?? bearerPrincipal?.userId;
-    const sessionId = request.user?.sessionId ?? bearerPrincipal?.sessionId;
-    // No / invalid token → fall through to SupabaseGuard, which fails closed on
-    // unauthenticated access. Answering 403 MFA_REQUIRED here would leak that
-    // the tenant enforces MFA to an unauthenticated caller.
+    const bearerPrincipal = request.user?.sub
+      ? undefined
+      : await resolveAuthenticatedPrincipal(request);
+    // A bearer that cannot be verified (bad token or JWKS outage) is refused:
+    // skipping MFA for it would fail open if another guard then authenticates.
+    if (bearerPrincipal?.status === 'unverifiable') throw unverifiable();
+    const verified =
+      bearerPrincipal?.status === 'verified' ? bearerPrincipal : undefined;
+    const userId = request.user?.sub ?? verified?.userId;
+    const sessionId = request.user?.sessionId ?? verified?.sessionId;
+    // No bearer at all → SupabaseGuard fails closed on unauthenticated access.
+    // Answering 403 MFA_REQUIRED here would leak that the tenant enforces MFA.
     if (!userId) return true;
 
     try {

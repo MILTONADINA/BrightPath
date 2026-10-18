@@ -1,11 +1,13 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 
-/**
- * Error responses of the assessment delete routes beyond auth/not-found:
- * the delete guard (400 when grades exist, 409 on a concurrent grade write)
- * and the soft-delete migration gate (503 until the migration is applied).
- */
+/** The 401/403 of every guarded route (SupabaseGuard, RolesGuard). */
+export const ApiGuardedErrors = () =>
+  applyDecorators(
+    ApiResponse({ status: 401, description: 'Unauthorized' }),
+    ApiResponse({ status: 403, description: 'Forbidden - insufficient role' }),
+  );
+
 /** The one wording for the migration-gate 503 on every assessment route. */
 export const ASSESSMENT_UNAVAILABLE_DESCRIPTION =
   'Service unavailable - assessment soft-delete migration pending';
@@ -41,6 +43,8 @@ export const ASSESSMENT_MAX_CONFLICT_DESCRIPTION =
  */
 export const ApiGradeWriteErrors = () =>
   applyDecorators(
+    ApiResponse({ status: 400, description: 'Bad request - invalid grade' }),
+    ApiGuardedErrors(),
     ApiResponse({ status: 404, description: ASSESSMENT_NOT_FOUND_DESCRIPTION }),
     ApiResponse({
       status: 409,
@@ -78,10 +82,20 @@ export const ApiAssessmentUpdate = (summary: string) =>
       status: 200,
       description: 'Assessment updated successfully',
     }),
+    ApiResponse({
+      status: 400,
+      description: 'Bad request - invalid assessment',
+    }),
+    ApiGuardedErrors(),
     ApiResponse({ status: 404, description: 'Assessment not found' }),
     ApiAssessmentUpdateErrors(),
   );
 
+/**
+ * Error responses of the assessment delete routes beyond not-found: the
+ * delete guard (400 when grades exist, 409 on a concurrent grade write) and
+ * the soft-delete migration gate (503 until the migration is applied).
+ */
 export const ApiAssessmentDeleteErrors = () =>
   applyDecorators(
     ApiResponse({
@@ -103,6 +117,7 @@ export const ApiAssessmentDeleteErrors = () =>
 export const ApiAssessmentDelete = (summary: string) =>
   applyDecorators(
     ApiOperation({ summary }),
+    ApiGuardedErrors(),
     ApiResponse({ status: 404, description: 'Assessment not found' }),
     ApiAssessmentDeleteErrors(),
   );

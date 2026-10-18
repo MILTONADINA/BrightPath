@@ -259,3 +259,20 @@ describe('grade write routes document the assessment-maximum 409', () => {
     );
   });
 });
+
+describe('guarded assessment and grade write routes document 400, 401 and 403', () => {
+  it.each([
+    ...GRADE_WRITE_HANDLERS,
+    ['grades/assessments update', GradesAssessmentsController.prototype.update],
+    ['grades/assessments remove', GradesAssessmentsController.prototype.remove],
+    [
+      'grades/assessments status',
+      GradesAssessmentsController.prototype.updateStatus,
+    ],
+  ])('%s', (_name, handler) => {
+    const responses = Reflect.getMetadata('swagger/apiResponse', handler);
+    expect(Object.keys(responses)).toEqual(
+      expect.arrayContaining(['400', '401', '403']),
+    );
+  });
+});

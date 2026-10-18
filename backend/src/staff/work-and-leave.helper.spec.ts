@@ -1881,7 +1881,7 @@ describe('WorkAndLeaveHelper', () => {
             time_observations: 0,
             timesheets: 1,
             leave_decisions: 0,
-            payroll_inputs: 0,
+            payroll_input_count: 0,
           },
         }));
 

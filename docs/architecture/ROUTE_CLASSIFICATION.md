@@ -408,9 +408,10 @@ accepted product and architecture contract before they may be published.
 
 Every operation below is **absent** (a byte-identical 404, `RELEASE.OPERATION.DISABLED`)
 unless `staff.hr.enabled` is on for the tenant, and the portal `/hr/*` routes
-above follow the same admission. None is in the first release profile. Roles are
-the interim gate described in `RBAC.md`; the helper decides tenant, leaf and
-separation of duties. Surface: PRT (desktop-heavy), online-only; native and
+above follow the same admission. None is in the first release profile. The role
+sets below are controller admission checks; the helpers enforce tenant, leaf and
+separation of duties. The capability model and its implementation limits are
+described in `RBAC.md`'s feature-43 section. Surface: PRT (desktop-heavy), online-only; native and
 offline are a later profile. Success bodies and the error contract
 (400, 401, 403, 404, 409, 422, 429, 503) are published in `backend/openapi.json`.
 

@@ -629,7 +629,7 @@ export interface ScheduleSideEffects {
   time_observations: number;
   timesheets: number;
   leave_decisions: number;
-  payroll_inputs: number;
+  payroll_input_count: number;
 }
 
 /** Publishing keeps the prior schedule for its dates and records the notice. */
@@ -696,7 +696,7 @@ export function planSchedulePublish(
       time_observations: 0,
       timesheets: 0,
       leave_decisions: 0,
-      payroll_inputs: 0,
+      payroll_input_count: 0,
     },
   };
 }

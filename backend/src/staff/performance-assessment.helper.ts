@@ -24,6 +24,7 @@ import {
   type WlActor,
 } from './dto/work-and-leave.dto';
 import {
+  isSelf,
   withoutIntent,
   WlKernel,
   type Subject,
@@ -193,6 +194,13 @@ export class PerformanceAssessmentHelper {
         // read, so a manager of another leaf learns nothing about this one.
         const managed = await this.k.leavesOf(actor, MANAGER_ROLES);
         if (!managed.has(subject.organization_id)) throw this.k.notFound();
+        if (isSelf(subject, actor.userId)) {
+          throw new WorkLeaveException(
+            WL_CODES.ASSESSMENT_CONFLICT,
+            409,
+            'A conflicted assessor cannot record this assessment; assign another assessor.',
+          );
+        }
         const assessorLeaves = [...managed];
         const scope = {
           tenant_id: actor.tenantId,

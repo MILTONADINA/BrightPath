@@ -16,6 +16,7 @@ import {
   translateWorkLeaveError,
 } from '../dto/work-and-leave.dto';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
+import { isSelf } from '../work-and-leave-kernel.helper';
 import { LeaveStatus } from './dto/create-leave-request.dto';
 import {
   LeaveBalanceTxHelper,
@@ -526,10 +527,29 @@ export async function decideLeaveRequest(
     organizationId,
     head.designated_decider_user_id,
   );
-  const requesterUserId = await deps.selfStaff.userIdOfStaff(
-    head.staff_id,
-    tenantId,
-  );
+  const requester = await deps.prisma.staff.findFirst({
+    where: {
+      id: head.staff_id,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      deleted_at: null,
+    },
+    select: {
+      id: true,
+      organization_id: true,
+      user_id: true,
+      profile_id: true,
+    },
+  });
+  if (!requester) throw new NotFoundException('Leave request not found');
+  if (isSelf(requester, deciderUserId)) {
+    throw new WorkLeaveException(
+      WL_CODES.LEAVE_SELF_DECISION,
+      403,
+      'You cannot decide your own leave request.',
+    );
+  }
+  const requesterUserId = requester.user_id;
   const policy = await deps.ledger.effectivePolicy(
     deps.prisma,
     tenantId,

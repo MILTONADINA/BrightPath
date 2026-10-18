@@ -1327,7 +1327,7 @@ describe('graph-work-and-leave policy', () => {
       time_observations: 0,
       timesheets: 0,
       leave_decisions: 0,
-      payroll_inputs: 0,
+      payroll_input_count: 0,
     });
     expect(() => assertScheduleIsPlanOnly(publish.side_effects)).not.toThrow();
     expect(

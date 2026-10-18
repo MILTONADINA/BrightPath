@@ -30,9 +30,11 @@ import {
   TimesheetCorrectionDto,
   TimesheetDecisionDto,
   TimesheetPrepareDto,
+  WorkLeaveException,
   type WlActor,
 } from './dto/work-and-leave.dto';
 import {
+  isSelf,
   scheduleView,
   withoutIntent,
   WlKernel,
@@ -337,6 +339,14 @@ export class TimesheetApprovalHelper {
         });
         if (!head) throw this.k.notFound();
         await this.k.assertManages(actor, head.organization_id, MANAGER_ROLES);
+        const subject = await this.k.subjectOf(actor, head.staff_id);
+        if (isSelf(subject, actor.userId)) {
+          throw new WorkLeaveException(
+            WL_CODES.TIMESHEET_SELF_APPROVAL,
+            403,
+            'You cannot approve or correct your own timesheet.',
+          );
+        }
         const scope = {
           tenant_id: actor.tenantId,
           organization_id: head.organization_id,

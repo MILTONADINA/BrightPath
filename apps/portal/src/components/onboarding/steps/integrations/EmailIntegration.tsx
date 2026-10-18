@@ -176,7 +176,7 @@ export function EmailIntegration({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
             <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
@@ -274,7 +274,7 @@ export function EmailIntegration({
             testResult={testResult}
             isTesting={isTesting}
             isSaving={isSaving}
-            onTest={handleSubmit(onTest)}
+            onTest={() => { void handleSubmit(onTest)(); }}
           />
         </Box>
       </CardContent>

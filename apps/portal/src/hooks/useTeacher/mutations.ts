@@ -43,7 +43,7 @@ export function useDeleteCourseMaterial() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['teacher-materials'] });
+      void queryClient.invalidateQueries({ queryKey: ['teacher-materials'] });
       toast.success("Material deleted");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -72,7 +72,7 @@ export function useUploadCourseMaterial() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['teacher-materials'] });
+      void queryClient.invalidateQueries({ queryKey: ['teacher-materials'] });
       toast.success("Material uploaded");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -101,7 +101,7 @@ export function useCreateTeacherAssessment() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['teacher-assessments'] });
+      void queryClient.invalidateQueries({ queryKey: ['teacher-assessments'] });
       toast.success("Assessment created");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -128,7 +128,7 @@ export function useDeleteTeacherAssessment() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['teacher-assessments'] });
+      void queryClient.invalidateQueries({ queryKey: ['teacher-assessments'] });
       toast.success("Assessment deleted");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -160,7 +160,7 @@ export function useCreateHomeworkAssignment() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['homework-assignments'] });
+      void queryClient.invalidateQueries({ queryKey: ['homework-assignments'] });
       toast.success("Homework assignment created!");
     },
     onError: (error: Error) => toast.error(`Failed to create homework: ${error.message}`),

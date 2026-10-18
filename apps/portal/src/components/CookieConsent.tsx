@@ -1,3 +1,4 @@
+import { prodConsole } from "@/lib/production-logger";
 import { useState, useEffect } from 'react';
 import CloseIcon from "@mui/icons-material/Close";
 import Box from "@mui/material/Box";
@@ -43,7 +44,9 @@ export function CookieConsent() {
 
         // Apply performance cookies (Sentry, monitoring)
         if (!prefs.performance && window.Sentry) {
-            window.Sentry.close();
+            window.Sentry.close().catch((error: unknown) => {
+                prodConsole.error("Failed to close Sentry:", error);
+            });
         }
     };
 

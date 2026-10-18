@@ -57,8 +57,10 @@ export function useAllocateBed() {
       return response.data?.data ?? response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bed-allocations"] });
-      queryClient.invalidateQueries({ queryKey: ["boarding-stats"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["bed-allocations"] }),
+        queryClient.invalidateQueries({ queryKey: ["boarding-stats"] }),
+      ]);
       toast({ title: "Bed allocated successfully" });
     },
     onError: () => {
@@ -92,8 +94,10 @@ export function useEndBedAllocation() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bed-allocations"] });
-      queryClient.invalidateQueries({ queryKey: ["boarding-stats"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["bed-allocations"] }),
+        queryClient.invalidateQueries({ queryKey: ["boarding-stats"] }),
+      ]);
       toast({ title: "Bed allocation ended" });
     },
     onError: () => {
@@ -163,7 +167,7 @@ export function useCreateExeatRequest() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
       toast({ title: "Exeat request submitted" });
     },
     onError: () => {
@@ -197,7 +201,7 @@ export function useApproveExeat() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
       toast({ title: "Exeat approved" });
     },
     onError: () => {
@@ -231,7 +235,7 @@ export function useRejectExeat() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
       toast({ title: "Exeat rejected" });
     },
     onError: () => {
@@ -265,7 +269,7 @@ export function useRecordExeatReturn() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
       toast({ title: "Return recorded successfully" });
     },
     onError: () => {

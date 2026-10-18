@@ -67,9 +67,9 @@ const StudentAttendance = () => {
       const monthEnd = endOfMonth(selectedMonth);
 
       return studentPortalService.getAttendanceRecords(
-        studentData.id, 
-        profile.tenant_id, 
-        format(monthStart, "yyyy-MM-dd"), 
+        studentData.id,
+        profile.tenant_id,
+        format(monthStart, "yyyy-MM-dd"),
         format(monthEnd, "yyyy-MM-dd")
       );
     },
@@ -132,11 +132,11 @@ const StudentAttendance = () => {
   // for this month" during an outage - indistinguishable from a real 0% term.
   // Mirrors the parent-facing twin, pages/parent/ChildAttendance.tsx.
   if (studentError) {
-    return <ErrorState error={studentError} retry={() => refetchStudent()} />;
+    return <ErrorState error={studentError} retry={() => { void refetchStudent(); /* void: TanStack refetch does not reject by default */ }} />;
   }
 
   if (attendanceError) {
-    return <ErrorState error={attendanceError} retry={() => refetchAttendance()} />;
+    return <ErrorState error={attendanceError} retry={() => { void refetchAttendance(); /* void: TanStack refetch does not reject by default */ }} />;
   }
 
   if (!studentData) {

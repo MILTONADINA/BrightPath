@@ -120,7 +120,7 @@ export function MTNMoMoIntegration({
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Alert>
                         <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                         <AlertDescription>

@@ -134,7 +134,7 @@ export function SyncStatusIndicator() {
             {isOnline && totalPending > 0 && !isSyncing && (
               <Button
                 size="sm"
-                onClick={syncQueue}
+                onClick={() => { void syncQueue(); }}
                 sx={{ flex: 1 }}
               >
                 <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />
@@ -145,7 +145,7 @@ export function SyncStatusIndicator() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={retryFailed}
+                onClick={() => { void retryFailed(); }}
                 sx={{ flex: 1 }}
               >
                 Retry Failed
@@ -155,7 +155,7 @@ export function SyncStatusIndicator() {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={clearQueue}
+                onClick={() => { void clearQueue(); }}
                 sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
                 aria-label="Clear queue"
               >

@@ -96,8 +96,10 @@ export function useCreateAlumni() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: alumniKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: alumniKeys.stats() });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: alumniKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: alumniKeys.stats() }),
+      ]);
     },
   });
 }
@@ -121,8 +123,10 @@ export function useUpdateAlumni() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: alumniKeys.detail(variables.id) });
-      queryClient.invalidateQueries({ queryKey: alumniKeys.lists() });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: alumniKeys.detail(variables.id) }),
+        queryClient.invalidateQueries({ queryKey: alumniKeys.lists() }),
+      ]);
     },
   });
 }
@@ -146,7 +150,7 @@ export function useAddAlumniEmployment() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: alumniKeys.all });
+      void queryClient.invalidateQueries({ queryKey: alumniKeys.all });
     },
   });
 }
@@ -170,8 +174,10 @@ export function useRecordAlumniDonation() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: alumniKeys.donations({}) });
-      queryClient.invalidateQueries({ queryKey: [...alumniKeys.all, 'donation-stats'] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: alumniKeys.donations({}) }),
+        queryClient.invalidateQueries({ queryKey: [...alumniKeys.all, 'donation-stats'] }),
+      ]);
     },
   });
 }
@@ -195,7 +201,7 @@ export function useCreateAlumniEvent() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: alumniKeys.events({}) });
+      void queryClient.invalidateQueries({ queryKey: alumniKeys.events({}) });
     },
   });
 }

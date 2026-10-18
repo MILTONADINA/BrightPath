@@ -59,47 +59,48 @@ export function TermsTab() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (formData.start_date && formData.end_date) {
-      const startDate = dbDateLabel(formData.start_date);
-      const endDate = dbDateLabel(formData.end_date);
-      if (!startDate || !endDate || endDate <= startDate) {
-        toast.error("End date must be after start date");
-        return;
+    try {
+      if (formData.start_date && formData.end_date) {
+        const startDate = dbDateLabel(formData.start_date);
+        const endDate = dbDateLabel(formData.end_date);
+        if (!startDate || !endDate || endDate <= startDate) {
+          toast.error("End date must be after start date");
+          return;
+        }
       }
-    }
-
-    if (allTerms && formData.academic_year_id) {
-      const overlappingTerm = allTerms.find((term) => {
-        if (editingTerm && term.id === editingTerm.id) return false;
-        if (term.academic_year_id !== formData.academic_year_id) return false;
-        const termStart = dbDateLabel(term.start_date);
-        const termEnd = dbDateLabel(term.end_date);
-        const newStart = dbDateLabel(formData.start_date);
-        const newEnd = dbDateLabel(formData.end_date);
-        if (!termStart || !termEnd || !newStart || !newEnd) return false;
-        return (
-          (newStart >= termStart && newStart <= termEnd) ||
-          (newEnd >= termStart && newEnd <= termEnd) ||
-          (newStart <= termStart && newEnd >= termEnd)
-        );
-      });
-      if (overlappingTerm) {
-        toast.error(`This term overlaps with "${overlappingTerm.name}". Please adjust the dates.`);
-        return;
+      if (allTerms && formData.academic_year_id) {
+        const overlappingTerm = allTerms.find((term) => {
+          if (editingTerm && term.id === editingTerm.id) return false;
+          if (term.academic_year_id !== formData.academic_year_id) return false;
+          const termStart = dbDateLabel(term.start_date);
+          const termEnd = dbDateLabel(term.end_date);
+          const newStart = dbDateLabel(formData.start_date);
+          const newEnd = dbDateLabel(formData.end_date);
+          if (!termStart || !termEnd || !newStart || !newEnd) return false;
+          return (
+            (newStart >= termStart && newStart <= termEnd) ||
+            (newEnd >= termStart && newEnd <= termEnd) ||
+            (newStart <= termStart && newEnd >= termEnd)
+          );
+        });
+        if (overlappingTerm) {
+          toast.error(`This term overlaps with "${overlappingTerm.name}". Please adjust the dates.`);
+          return;
+        }
       }
+      if (editingTerm) {
+        // academic_year_id is a create-only field; UpdateTermDto omits it and the
+        // backend's global ValidationPipe (forbidNonWhitelisted) 400s if it is sent.
+        // Strip it so the edit path matches the DTO's update whitelist.
+        const { academic_year_id: _academicYearId, ...updatePayload } = formData;
+        await updateMutation.mutateAsync({ id: editingTerm.id, data: updatePayload });
+      } else {
+        await createMutation.mutateAsync(formData);
+      }
+      setIsDialogOpen(false);
+    } catch {
+      // useCreateTerm / useUpdateTerm onError already toasts the failure; keep the dialog open
     }
-
-    if (editingTerm) {
-      // academic_year_id is a create-only field; UpdateTermDto omits it and the
-      // backend's global ValidationPipe (forbidNonWhitelisted) 400s if it is sent.
-      // Strip it so the edit path matches the DTO's update whitelist.
-      const { academic_year_id: _academicYearId, ...updatePayload } = formData;
-      await updateMutation.mutateAsync({ id: editingTerm.id, data: updatePayload });
-    } else {
-      await createMutation.mutateAsync(formData);
-    }
-    setIsDialogOpen(false);
   };
 
   const handleDelete = async (id: string) => {
@@ -147,7 +148,7 @@ export function TermsTab() {
             terms={allTerms}
             academicYears={academicYears}
             onEdit={handleEdit}
-            onDelete={handleDelete}
+            onDelete={(a0) => { void handleDelete(a0); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
             onCreate={handleCreate}
           />
         </CardContent>
@@ -159,7 +160,7 @@ export function TermsTab() {
         editingTerm={!!editingTerm}
         formData={formData}
         setFormData={setFormData}
-        onSubmit={handleSubmit}
+        onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}
         academicYears={academicYears}
         isPending={createMutation.isPending || updateMutation.isPending}
       />
@@ -173,6 +174,7 @@ export function TermsTab() {
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

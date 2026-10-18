@@ -197,7 +197,7 @@ export function SetupChecklist() {
                 "&:hover": { bgcolor: "action.hover" },
                 opacity: isCompleted ? 0.6 : 1,
               }}
-              onClick={() => navigate(item.href)} role="button" tabIndex={0} onKeyDown={onActivate(() => { navigate(item.href) })}>
+              onClick={() => { void navigate(item.href); /* void: router navigation does not reject unhandled */ }} role="button" tabIndex={0} onKeyDown={onActivate(() => { void navigate(item.href); /* void: router navigation does not reject unhandled */ })}>
               <Checkbox
                 checked={isCompleted}
                 onChange={(e) => {
@@ -267,7 +267,7 @@ export function SetupChecklist() {
           variant="outlined"
           size="small"
           startIcon={<AutoFixHighIcon />}
-          onClick={() => navigate("/onboarding/school-admin?guided=true")}
+          onClick={() => { void navigate("/onboarding/school-admin?guided=true"); /* void: router navigation does not reject unhandled */ }}
           sx={{ textTransform: "none", fontWeight: 500, flex: 1 }}
         >
           Guided Setup

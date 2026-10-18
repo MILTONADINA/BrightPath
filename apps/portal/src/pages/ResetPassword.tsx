@@ -37,7 +37,7 @@ export default function ResetPassword() {
           description: "A verified password-recovery link is required",
           variant: "destructive"
         });
-        navigate("/auth");
+        void navigate("/auth"); // void: navigate does not reject
       }, 0);
     };
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -94,7 +94,7 @@ export default function ResetPassword() {
         description: "You can now sign in with your new password"
       });
 
-      navigate("/auth");
+      void navigate("/auth"); // void: navigate does not reject
     } catch (error: unknown) {
       toast({
         title: "Error",
@@ -124,7 +124,7 @@ export default function ResetPassword() {
         </CardHeader>
 
         <CardContent>
-          <Box component="form" onSubmit={handleResetPassword} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
+          <Box component="form" onSubmit={(e) => { void handleResetPassword(e); }} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
               <PasswordInput
                 id="new-password"
@@ -175,7 +175,7 @@ export default function ResetPassword() {
                 type="button"
                 variant="link"
                 sx={{ fontSize: { sm: '0.875rem' } }}
-                onClick={() => navigate("/auth")}
+                onClick={() => { void navigate("/auth"); }}
               >
                 Back to login
               </Button>

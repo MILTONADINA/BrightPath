@@ -89,9 +89,9 @@ export function SubjectCombinationDialog({
     },
     onSuccess: () => {
       toast.success("Subject combination created");
-      queryClient.invalidateQueries({ queryKey: ["subject-combinations"] });
       setForm(EMPTY_FORM);
       onOpenChange(false);
+      void queryClient.invalidateQueries({ queryKey: ["subject-combinations"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to create combination: ${error.message}`);

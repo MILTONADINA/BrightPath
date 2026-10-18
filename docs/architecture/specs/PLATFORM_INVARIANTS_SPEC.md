@@ -805,6 +805,49 @@ adjacent PostgreSQL counts beyond `Number.MAX_SAFE_INTEGER`.
 integer flow sweep and an adjacent-beyond-safe-integer mutation before this
 clause may be recorded as conforming.
 
+### INV-TRUTH-027 — Every promise in portal production code MUST be accounted for
+
+**Applies to:** portal
+
+**Normative:** Every promise-valued expression in portal production source
+(`apps/portal/src`, excluding tests and generated Supabase files) MUST be
+awaited, returned, explicitly handled (`.catch`, or `.then` with a rejection
+handler), or explicitly discarded with the `void` operator. A `void` discard SHOULD carry a
+comment stating why discarding the outcome is safe when that is not evident
+from the callee (for example a TanStack invalidation or a navigation); the gate
+does not enforce the comment. A promise MUST NOT be
+passed where a void-returning callback is expected, or used as a condition,
+unless its rejection is handled. The type-aware ESLint rules
+`@typescript-eslint/no-floating-promises` (`ignoreVoid`) and
+`@typescript-eslint/no-misused-promises` enforce this in
+`apps/portal/eslint.config.js`. Existing violations are shrink-only debt held as
+a multiset of file + rule + normalized source-line fingerprints in
+`apps/portal/.floating-promises-baseline.json`; a removed site MUST NOT offset a
+new one, and a baseline MUST NOT grow. JSX handler attributes
+(`checksVoidReturn.attributes`) are checked at full strength: the portal config
+sets `no-misused-promises` to `error` with no carve-out.
+
+**Falsified by:** a bare `queryClient.invalidateQueries(...)` or `navigate(...)`
+statement in portal production code, a `void` over a mutation or API write whose
+failure is neither handled nor surfaced, a
+planted floating promise that the gate does not report, or a new site masked by
+a fixed one elsewhere.
+
+**Why:** An unhandled rejection in the portal is a silent UI failure: the user
+sees a stale list or a page that never navigated, with nothing logged against the
+action. A measurement of the portal at the time of this clause found 1,931
+floating and misused-promise sites in total (many of them `invalidateQueries`
+and `navigate`), with no rule to stop the count rising; the backend
+already enforces the same rule through `lint:ci --max-warnings=0`. The portal
+`typecheck` gate cannot substitute, because its solution tsconfig lists no files.
+
+**Enforced by:** `scripts/portal-floating-promises-ratchet.mjs` (gate `[59]`),
+whose `--selftest` plants a floating promise in a temp copy and proves the gate
+fails, then passes once it is restored.
+
+**Limits:** The gate proves promises are accounted for, not that a `void` reason
+is true or that the handling shows the user a failure (see `INV-TRUTH-009`).
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units
@@ -8762,7 +8805,7 @@ order, an index access method and a lost primary key that turns the model into `
 and requires the diff to report every one, the per-attribute unit specs in
 `scripts/prisma-schema-drift-attrs.test.mjs` (the full list of compared and deliberately
 not compared Prisma attributes is in ADR-008), wired as
-gate [59] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
+gate [60] of `scripts/ci-local-gates.sh`. Rationale and the hosted-deploy procedure are
 in ADR-008 (migration replay parity), which is documentation, not an enforcing control.
 
 ## Enforcement debt

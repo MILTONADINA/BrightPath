@@ -134,12 +134,12 @@ export function BillingDashboard() {
 
       <BillingNotifications
         notifications={notifications}
-        onEmailAll={() => navigate("/finance/reminders")}
+        onEmailAll={() => { void navigate("/finance/reminders"); /* navigate result is handled by the router */ }}
         onView={(notification) => {
           if (notification.type === "payment" && notification.id.startsWith("payment-")) {
-            navigate(`/invoice/${notification.id.slice("payment-".length)}`);
+            void navigate(`/invoice/${notification.id.slice("payment-".length)}`); // navigate result is handled by the router
           } else {
-            navigate("/finance/invoices");
+            void navigate("/finance/invoices"); // navigate result is handled by the router
           }
         }}
       />

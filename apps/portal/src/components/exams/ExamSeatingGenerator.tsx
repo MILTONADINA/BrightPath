@@ -1,6 +1,6 @@
 /**
  * Exam Seating Management Component
- * 
+ *
  * Automatic seating arrangement generation and management
  */
 
@@ -67,7 +67,7 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
                                 <ShuffleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Configure Rooms
                             </Button>
-                            <Button size="sm" onClick={handleGenerate} disabled={rooms.length === 0 || remainingSeats < 0}>
+                            <Button size="sm" onClick={() => { void handleGenerate(); }} disabled={rooms.length === 0 || remainingSeats < 0}>
                                 Generate Seating
                             </Button>
                         </Box>

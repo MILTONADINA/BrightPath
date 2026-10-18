@@ -193,14 +193,14 @@ export default function InvoiceManagement() {
                         {invoice.status !== "paid" && (
                           <Tooltip title="Resend Invoice">
                             <span>
-                              <IconButton size="small" disabled={resendingId === invoice.id} onClick={() => resendInvoice(invoice)} aria-label={`Resend invoice ${invoice.invoice_number}`}>
+                              <IconButton size="small" disabled={resendingId === invoice.id} onClick={() => { void resendInvoice(invoice); /* resendInvoice catches its own errors */ }} aria-label={`Resend invoice ${invoice.invoice_number}`}>
                                 <SendIcon fontSize="small" />
                               </IconButton>
                             </span>
                           </Tooltip>
                         )}
                         <Tooltip title="Download Invoice">
-                          <IconButton size="small" onClick={() => downloadInvoice(invoice)} aria-label={`Download invoice ${invoice.invoice_number}`}>
+                          <IconButton size="small" onClick={() => { void downloadInvoice(invoice); /* downloadInvoice catches its own errors */ }} aria-label={`Download invoice ${invoice.invoice_number}`}>
                             <DownloadIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>

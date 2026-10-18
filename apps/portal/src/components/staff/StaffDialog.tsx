@@ -155,7 +155,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
             {staff ? 'Update staff member information' : 'Add a new staff member to your school'}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             <StaffPersonalInfoSection
               formData={formData}

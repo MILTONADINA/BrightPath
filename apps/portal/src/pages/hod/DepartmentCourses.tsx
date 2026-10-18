@@ -70,7 +70,7 @@ const DepartmentCourses = () => {
             Manage course assignments and department resources
           </Box>
         </div>
-        <ErrorState error={coursesError} retry={() => refetchCourses()} />
+        <ErrorState error={coursesError} retry={() => { void refetchCourses(); }} />
       </Box>
     );
   }
@@ -90,7 +90,7 @@ const DepartmentCourses = () => {
             Manage course assignments and department resources
           </Box>
         </div>
-        <ErrorState error={deptError} retry={() => refetchDepartment()} />
+        <ErrorState error={deptError} retry={() => { void refetchDepartment(); }} />
       </Box>
     );
   }
@@ -233,7 +233,7 @@ const DepartmentCourses = () => {
             </Box>
           ) : staffError ? (
             // INV-TRUTH-001: a failed staff read is not an unstaffed department.
-            <ErrorState error={staffError} retry={() => refetchStaff()} />
+            <ErrorState error={staffError} retry={() => { void refetchStaff(); }} />
           ) : !staff || staff.length === 0 ? (
             <Alert>
               <ErrorIcon sx={{ height: 16, width: 16 }} />

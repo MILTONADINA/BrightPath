@@ -58,7 +58,7 @@ export function useLibraryBooks(filters?: {
       if (filters?.category) params.append("category", filters.category);
       if (filters?.available !== undefined) params.append("available", String(filters.available));
       if (filters?.search) params.append("search", filters.search);
-      
+
       const { data } = await backendApi.get(`/library/books?${params}`);
       // Endpoint returns a raw array; tolerate a paginated {data,meta} shape too.
       return (Array.isArray(data) ? data : (data?.data ?? [])) as LibraryBook[];
@@ -103,7 +103,7 @@ export function useCreateBook() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book added successfully" });
     },
     onError: () => {
@@ -137,7 +137,7 @@ export function useUpdateBook() {
       return response.data?.data ?? response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book updated successfully" });
     },
     onError: () => {
@@ -169,7 +169,7 @@ export function useDeleteBook() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book deleted successfully" });
     },
     onError: () => {
@@ -191,7 +191,7 @@ export function useLibraryBorrowings(filters?: {
       if (filters?.borrowerId) params.append("borrowerId", filters.borrowerId);
       if (filters?.bookId) params.append("bookId", filters.bookId);
       if (filters?.status) params.append("status", filters.status);
-      
+
       const { data } = await backendApi.get(`/library/borrowings?${params}`);
       // Endpoint returns a raw array; tolerate a paginated {data,meta} shape too.
       return (Array.isArray(data) ? data : (data?.data ?? [])) as LibraryBorrowing[];
@@ -229,8 +229,8 @@ export function useBorrowBook() {
       return response.data?.data ?? response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
       toast({ title: "Book borrowed successfully" });
     },
     onError: () => {
@@ -263,8 +263,8 @@ export function useReturnBook() {
       return returned;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
       if (compareExactMoney(data?.fineAmount, "0.00") === 1) {
         toast({
           title: "Book returned with fine",

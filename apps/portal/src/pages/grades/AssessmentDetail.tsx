@@ -51,7 +51,13 @@ export default function AssessmentDetail() {
           <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
             {error ? ((error as Error)?.message || "Something went wrong. Please try again.") : "The assessment you're looking for doesn't exist."}
           </Box>
-          <Button onClick={() => (error ? refetch() : navigate("/grades/manager"))}>
+          <Button onClick={() => {
+            if (error) {
+              void refetch(); /* void: TanStack refetch does not reject by default */
+            } else {
+              void navigate("/grades/manager"); /* void: router navigation does not reject unhandled */
+            }
+          }}>
             {!error && <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />}
             {error ? "Retry" : "Back to Grades"}
           </Button>
@@ -80,7 +86,7 @@ export default function AssessmentDetail() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate("/grades/manager")}
+            onClick={() => { void navigate("/grades/manager"); /* void: router navigation does not reject unhandled */ }}
           >
             <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Back
@@ -91,7 +97,7 @@ export default function AssessmentDetail() {
               Assessment details and workflow management
             </Box>
           </Box>
-          <Button onClick={() => navigate(`/teacher/grade-entry/${assessment.id}`)}>
+          <Button onClick={() => { void navigate(`/teacher/grade-entry/${assessment.id}`); /* void: router navigation does not reject unhandled */ }}>
             Enter Grades
           </Button>
         </Box>
@@ -222,7 +228,7 @@ export default function AssessmentDetail() {
               )}
               courseId={(assessment.course_id as string) || ""}
               departmentId={undefined}
-              onStatusChange={() => refetch()}
+              onStatusChange={() => { void refetch(); /* void: TanStack refetch does not reject by default */ }}
             />
           </CardContent>
         </Card>

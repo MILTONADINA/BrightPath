@@ -12,6 +12,7 @@ import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import Divider from "@mui/material/Divider";
 import { TimedOutView, NoRolesView } from "./SetupRequiredDiagnosisViews";
+import { toast } from "sonner";
 
 
 /**
@@ -45,7 +46,7 @@ export default function SetupRequired() {
     if (hasTenantId && hasRoles) {
       hasRedirected.current = true;
       prodConsole.log("[SetupRequired] User has tenant_id and roles, redirecting to admin dashboard");
-      navigate("/admin/dashboard", { replace: true });
+      void navigate("/admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
     }
   }, [profile, roles, navigate]);
 
@@ -78,7 +79,7 @@ export default function SetupRequired() {
       if (hasTenantId && hasUserRoles) {
         hasRedirected.current = true;
         prodConsole.log("[SetupRequired] Has tenant + roles, redirecting to dashboard");
-        navigate("/admin/dashboard", { replace: true });
+        void navigate("/admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
@@ -97,7 +98,7 @@ export default function SetupRequired() {
           setDiagnosis("has_onboarding_state");
           const email = user?.email || "";
           prodConsole.log(`[SetupRequired] Incomplete onboarding, redirecting to signup`);
-          navigate(`/school-admin/signup?email=${encodeURIComponent(email)}`, { replace: true });
+          void navigate(`/school-admin/signup?email=${encodeURIComponent(email)}`, { replace: true }); // void: router navigation does not reject unhandled
         } else {
           prodConsole.log("[SetupRequired] No tenant, no onboarding state — offering setup recovery");
           setDiagnosis("no_tenant");
@@ -108,17 +109,22 @@ export default function SetupRequired() {
       }
     }
 
-    checkOnboardingState();
+    void checkOnboardingState(); // void: checkOnboardingState catches and logs its own errors
   }, [user, profile, roles, navigate]);
 
   const handleLogout = async () => {
-    await signOut();
-    navigate("/auth");
+    try {
+      await signOut();
+      void navigate("/auth"); // void: router navigation does not reject unhandled
+    } catch (error: unknown) {
+      prodConsole.error("[SetupRequired] Sign out failed:", error);
+      toast.error("Failed to sign out. Please try again.");
+    }
   };
 
   const handleCompleteSetup = () => {
     const email = user?.email || "";
-    navigate(`/school-admin/signup?email=${encodeURIComponent(email)}`, { replace: true });
+    void navigate(`/school-admin/signup?email=${encodeURIComponent(email)}`, { replace: true }); // void: router navigation does not reject unhandled
   };
 
   const handleContactSupport = () => {
@@ -132,7 +138,7 @@ export default function SetupRequired() {
         <TimedOutView
           onCompleteSetup={handleCompleteSetup}
           onContactSupport={handleContactSupport}
-          onLogout={handleLogout}
+          onLogout={() => { void handleLogout(); }}
         />
       );
     }
@@ -162,7 +168,7 @@ export default function SetupRequired() {
       <NoRolesView
         onCompleteSetup={handleCompleteSetup}
         onContactSupport={handleContactSupport}
-        onLogout={handleLogout}
+        onLogout={() => { void handleLogout(); }}
       />
     );
   }
@@ -214,7 +220,7 @@ export default function SetupRequired() {
             <Button
               variant="outlined"
               fullWidth
-              onClick={handleLogout}
+              onClick={() => { void handleLogout(); }}
               sx={{ height: 44, textTransform: "none" }}
             >
               Sign Out

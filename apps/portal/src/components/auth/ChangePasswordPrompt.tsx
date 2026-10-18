@@ -88,7 +88,7 @@ export function ChangePasswordPrompt({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Box component="form" onSubmit={handleChangePassword} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void handleChangePassword(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <PasswordInput
                 id="new-password"

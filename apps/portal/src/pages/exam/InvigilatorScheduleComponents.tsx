@@ -288,7 +288,7 @@ export function AssignInvigilatorDialog({
                 </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={assignMutation.isPending || !formData.staff_id || !formData.room}>
+                    <Button onClick={() => { void handleSubmit(); }} disabled={assignMutation.isPending || !formData.staff_id || !formData.room}>
                         {assignMutation.isPending ? 'Assigning…' : 'Assign'}
                     </Button>
                 </DialogFooter>

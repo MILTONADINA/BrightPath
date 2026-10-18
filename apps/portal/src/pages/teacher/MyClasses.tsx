@@ -187,7 +187,7 @@ const MyClasses = () => {
                 <Button
                   variant="outline"
                   sx={{ width: '100%', justifyContent: 'flex-start' }}
-                  onClick={() => navigate(`/teacher/attendance?class=${classData.id}`)}
+                  onClick={() => { void navigate(`/teacher/attendance?class=${classData.id}`); }}
                 >
                   <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Mark Attendance
@@ -196,7 +196,7 @@ const MyClasses = () => {
                 <Button
                   variant="outline"
                   sx={{ width: '100%', justifyContent: 'flex-start' }}
-                  onClick={() => navigate(`/teacher/grade-entry?class=${classData.id}`)}
+                  onClick={() => { void navigate(`/teacher/grade-entry?class=${classData.id}`); }}
                 >
                   <AssignmentTurnedInIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Grade Entry
@@ -205,7 +205,7 @@ const MyClasses = () => {
                 <Button
                   variant="outline"
                   sx={{ width: '100%', justifyContent: 'flex-start' }}
-                  onClick={() => navigate(`/teacher/assignments?class=${classData.id}`)}
+                  onClick={() => { void navigate(`/teacher/assignments?class=${classData.id}`); }}
                 >
                   <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Assignments

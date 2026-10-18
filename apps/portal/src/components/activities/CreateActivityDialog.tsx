@@ -62,6 +62,17 @@ const ACTIVITY_TYPES = [
     { value: 'other', label: 'Other' },
 ] as const;
 
+const EMPTY_ACTIVITY_FORM: ActivityFormData = {
+    activity_name: '',
+    activity_type: 'club',
+    description: '',
+    coordinator_id: '',
+    meeting_schedule: '',
+    location: '',
+    max_participants: undefined,
+    is_active: true,
+};
+
 export function CreateActivityDialog({ open, onOpenChange, activity }: CreateActivityDialogProps) {
     const isEditMode = !!activity;
     const createMutation = useCreateActivity();
@@ -77,16 +88,7 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
         formState: { errors },
     } = useForm<ActivityFormData>({
         resolver: zodResolver(activitySchema),
-        defaultValues: {
-            activity_name: '',
-            activity_type: 'club',
-            description: '',
-            coordinator_id: '',
-            meeting_schedule: '',
-            location: '',
-            max_participants: undefined,
-            is_active: true,
-        },
+        defaultValues: EMPTY_ACTIVITY_FORM,
     });
 
     // Populate form when editing
@@ -104,16 +106,7 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                 is_active: activity.status === 'active',
             });
         } else if (!open) {
-            reset({
-                activity_name: '',
-                activity_type: 'club',
-                description: '',
-                coordinator_id: '',
-                meeting_schedule: '',
-                location: '',
-                max_participants: undefined,
-                is_active: true,
-            });
+            reset(EMPTY_ACTIVITY_FORM);
         }
     }, [activity, open, reset]);
 
@@ -129,12 +122,16 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
         };
         const max = max_participants || undefined;
 
-        if (isEditMode && activity) {
-            await updateMutation.mutateAsync({ id: activity.id, data: { ...base, max_members: max } });
-        } else {
-            await createMutation.mutateAsync({ ...base, max_participants: max });
+        try {
+            if (isEditMode && activity) {
+                await updateMutation.mutateAsync({ id: activity.id, data: { ...base, max_members: max } });
+            } else {
+                await createMutation.mutateAsync({ ...base, max_participants: max });
+            }
+            onOpenChange(false);
+        } catch {
+            // Keep the dialog open; the mutation's onError already toasted the failure
         }
-        onOpenChange(false);
     };
 
     const isSubmitting = createMutation.isPending || updateMutation.isPending;
@@ -156,7 +153,7 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                         </DialogDescription>
                     </DialogHeader>
 
-                    <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <Box sx={{ display: 'grid', gap: 2 }}>
                             {/* Activity Name */}
                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

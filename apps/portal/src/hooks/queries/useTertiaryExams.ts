@@ -26,7 +26,7 @@ export function useCreateExam() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam.created", entityType: "exam", entityId: result?.id, details: { title: exam.title } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['exams'] }); toast.success('Exam created'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exams'] }); toast.success('Exam created'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create exam'); },
   });
 }
@@ -42,7 +42,7 @@ export function useRecordExamResult() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_result.recorded", entityType: "exam_result", entityId: data?.id, details: { examId: result.exam_id, studentId: result.student_id } });
       return data;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['exam-results'] }); toast.success('Result recorded'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exam-results'] }); toast.success('Result recorded'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to record result'); },
   });
 }
@@ -58,7 +58,7 @@ export function usePublishExamResults() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_results.published", entityType: "exam", entityId: examId, details: { published: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['exams'] }); toast.success('Results published'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exams'] }); toast.success('Results published'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to publish'); },
   });
 }

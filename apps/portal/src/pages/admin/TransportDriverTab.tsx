@@ -67,16 +67,24 @@ export function AssignStudentsDialog({
   };
 
   const handleAssignStudents = async () => {
-    for (const studentId of selectedStudents) {
-      await assignMutation.mutateAsync({ route_id: routeId, student_id: studentId });
+    try {
+      for (const studentId of selectedStudents) {
+        await assignMutation.mutateAsync({ route_id: routeId, student_id: studentId });
+      }
+      setSelectedStudents([]);
+      toast.success(`Assigned ${selectedStudents.length} student(s) to route`);
+    } catch {
+      // useAssignStudentToRoute (alias of useAssignStudentTransport) onError already toasts the failure; keep the selection
     }
-    setSelectedStudents([]);
-    toast.success(`Assigned ${selectedStudents.length} student(s) to route`);
   };
 
   const handleRemoveStudent = async (assignmentId: string) => {
-    await removeMutation.mutateAsync(assignmentId);
-    toast.success("Student removed from route");
+    try {
+      await removeMutation.mutateAsync(assignmentId);
+      toast.success("Student removed from route");
+    } catch {
+      // useRemoveStudentFromRoute onError already toasts the failure
+    }
   };
 
   // INV-TRUTH-001: failed student or assignment reads must not present an
@@ -153,7 +161,7 @@ export function AssignStudentsDialog({
 
             {selectedStudents.length > 0 && (
               <Button
-                onClick={handleAssignStudents}
+                onClick={() => { void handleAssignStudents(); /* handleAssignStudents swallows the rejection; useAssignStudentToRoute (alias of useAssignStudentTransport) onError toasts it */ }}
                 disabled={assignMutation.isPending}
                 sx={{ width: '100%' }}
               >
@@ -189,7 +197,7 @@ export function AssignStudentsDialog({
                         variant="ghost"
                         size="icon"
                         aria-label="Remove student from route"
-                        onClick={() => handleRemoveStudent(assignment.id)}
+                        onClick={() => { void handleRemoveStudent(assignment.id); /* handleRemoveStudent catches its own errors */ }}
                         disabled={removeMutation.isPending}
                       >
                         <CloseIcon sx={{ height: 16, width: 16, color: 'error.main' }} />

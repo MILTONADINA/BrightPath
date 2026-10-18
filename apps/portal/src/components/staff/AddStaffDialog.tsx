@@ -100,7 +100,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
           hireDate: data.hire_date,
         },
         {
-          onSuccess: async () => {
+          onSuccess: () => {
             toast({
               title: "Staff Created",
               description: staffInvitationSuccessDescription(data.full_name),
@@ -125,6 +125,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
     }
   };
 
+  const submitForm = form.handleSubmit(onSubmit);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: 'md', maxHeight: '85vh', display: 'flex', flexDirection: 'column', p: 2 }}>
@@ -137,7 +138,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
         <Form {...form}>
           <Box component="form"
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={(e) => { void submitForm(e); /* onSubmit catches its own errors */ }}
             sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
           >
             <AddStaffFormFields

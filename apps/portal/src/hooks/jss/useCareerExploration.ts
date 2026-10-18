@@ -24,7 +24,7 @@ export function useCareerExploration(tenantId?: string) {
     mutationFn: (input: Parameters<typeof createCareerExplorationActivity>[1]) =>
       createCareerExplorationActivity(tenantId!, input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["career-activities"] });
+      void queryClient.invalidateQueries({ queryKey: ["career-activities"] });
       toast.success("Activity created successfully");
     },
     onError: () => {

@@ -72,7 +72,7 @@ export default function AttachmentLogbooks() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["logbook-entries", attachmentId] });
+      void queryClient.invalidateQueries({ queryKey: ["logbook-entries", attachmentId] });
       toast.success("Logbook entry created");
       setIsCreateDialogOpen(false);
       resetForm();
@@ -126,7 +126,7 @@ export default function AttachmentLogbooks() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
         <Tooltip title="Go back to attachments">
-          <IconButton onClick={() => navigate("/tvet/attachments")} aria-label="Go back to attachments">
+          <IconButton onClick={() => { void navigate("/tvet/attachments"); }} aria-label="Go back to attachments">
             <ArrowBackIcon sx={{ height: 20, width: 20 }} />
           </IconButton>
         </Tooltip>

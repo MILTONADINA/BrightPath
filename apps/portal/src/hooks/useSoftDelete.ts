@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from "react";
+import { prodConsole } from "@/lib/production-logger";
 
 interface SoftDeleteState {
   open: boolean;
@@ -50,9 +51,12 @@ export function useSoftDelete(options?: UseSoftDeleteOptions) {
     ({
       label,
       onDelete,
+      onError,
     }: {
       label: string;
       onDelete: () => void | Promise<void>;
+      /** Called when the deferred delete fails (the delete is otherwise silent). */
+      onError?: (error: unknown) => void;
     }) => {
       // Cancel any pending previous delete
       cleanup();
@@ -62,12 +66,21 @@ export function useSoftDelete(options?: UseSoftDeleteOptions) {
 
       setState({ open: true, label, undone: false });
 
-      timerRef.current = setTimeout(async () => {
-        if (!undoneRef.current && deleteRef.current) {
-          await deleteRef.current();
+      const finalize = async () => {
+        try {
+          if (!undoneRef.current && deleteRef.current) {
+            await deleteRef.current();
+          }
+        } catch (error: unknown) {
+          prodConsole.error("[useSoftDelete] Deferred delete failed:", error);
+          onError?.(error);
+        } finally {
+          setState((prev) => ({ ...prev, open: false }));
+          deleteRef.current = null;
         }
-        setState((prev) => ({ ...prev, open: false }));
-        deleteRef.current = null;
+      };
+      timerRef.current = setTimeout(() => {
+        void finalize(); // void: finalize catches and reports its own errors
       }, timeout);
     },
     [cleanup, timeout],

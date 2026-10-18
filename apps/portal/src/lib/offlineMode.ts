@@ -31,9 +31,13 @@ export const enableOfflineMode = () => {
   if (!isOfflineMode) {
     isOfflineMode = true;
     if (!offlineModeNotified) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.warn('[Offline Mode] App is running in offline mode');
-      });
+      import("@/lib/production-logger")
+        .then(({ prodConsole }) => {
+          prodConsole.warn('[Offline Mode] App is running in offline mode');
+        })
+        .catch(() => {
+          // logger chunk failed to load; the user-facing toast below still reports the state
+        });
       toast.warning('Working offline', {
         description: 'Some features may be limited. Changes will sync when connection is restored.',
       });
@@ -48,7 +52,7 @@ export const enableOfflineMode = () => {
 const startConnectionCheck = () => {
   if (connectionCheckInterval) return;
 
-  connectionCheckInterval = setInterval(async () => {
+  const pingConnection = async () => {
     try {
       // Resolve base URL with fallback using PROJECT_ID
       const baseUrl = import.meta.env.VITE_SUPABASE_URL ??
@@ -82,6 +86,10 @@ const startConnectionCheck = () => {
     } catch {
       successfulPings = 0;
     }
+  };
+
+  connectionCheckInterval = setInterval(() => {
+    void pingConnection(); // pingConnection catches its own errors
   }, 15 * 1000); // Check every 15 seconds
 };
 
@@ -104,9 +112,13 @@ export const disableOfflineMode = () => {
   if (isOfflineMode) {
     isOfflineMode = false;
     stopConnectionCheck();
-    import("@/lib/production-logger").then(({ prodConsole }) => {
-      prodConsole.log('[Offline Mode] Back online');
-    });
+    import("@/lib/production-logger")
+      .then(({ prodConsole }) => {
+        prodConsole.log('[Offline Mode] Back online');
+      })
+      .catch(() => {
+        // logger chunk failed to load; the user-facing toast below still reports the state
+      });
     toast.success('Connection restored', {
       description: 'All features are now available.',
     });

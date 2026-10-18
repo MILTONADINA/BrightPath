@@ -98,7 +98,7 @@ export default function CreateExamPeriodDialog() {
         <Form {...form}>
           <Box
             component="form"
-            onSubmit={form.handleSubmit(handleSubmit)}
+            onSubmit={(e) => { void form.handleSubmit(handleSubmit)(e); }}
             sx={{ display: "flex", flexDirection: "column", gap: 2 }}
           >
             <FormField

@@ -279,7 +279,7 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
                 Cancel
               </Button>
               <Button
-                onClick={handleSubmit}
+                onClick={() => { void handleSubmit(); }}
                 disabled={initiateMTNMutation.isPending || !formData.phone_number.trim() || !invoiceCurrency || !!unavailableMessage}
               >
                 {initiateMTNMutation.isPending ? (

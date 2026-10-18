@@ -2,7 +2,7 @@
  * Teacher Grade Entry Page
  * Assessment selector and grade entry interface
  * Matches specification: Assessment selector, student list with score input, auto-grade calculation
- * 
+ *
  * Data Model:
  * - assessments: Simple assessment definitions (name, type, max_marks, term)
  * - grades: Student scores linked to class_id, subject_id, assessment_id
@@ -267,9 +267,9 @@ const GradeEntry = () => {
                 {selectedAssessmentId && (
                   <Button
                     sx={{ width: '100%' }}
-                    onClick={() => navigate(
+                    onClick={() => { void navigate(
                       `/teacher/grade-entry/${selectedAssessmentId}?class=${selectedClass.class_id}&subject=${selectedClass.subject_id}`
-                    )}
+                    ); }}
                   >
                     Enter Grades <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                   </Button>
@@ -288,7 +288,7 @@ const GradeEntry = () => {
           studentCount={studentCount || 0}
           classId={selectedClass.class_id}
           subjectId={selectedClass.subject_id}
-          onNavigate={navigate}
+          onNavigate={(e) => { void navigate(e); }}
         />
       )}
     </Box>

@@ -1,3 +1,4 @@
+import { prodConsole } from "@/lib/production-logger";
 import { useState, useEffect, useRef } from "react";
 import { defaultMpesaAmount, resolveMpesaAmount } from "./mpesa-amount";
 import { useTranslation } from "react-i18next";
@@ -150,9 +151,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
         });
       }
 
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Payment initiation error:', error);
-      });
+      prodConsole.error('Payment initiation error:', error);
     }
   };
 
@@ -271,7 +270,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
                 {t('mpesa.cancel')}
               </Button>
               <Button
-                onClick={handleSubmit}
+                onClick={() => { void handleSubmit(); }}
                 disabled={initiateMpesaMutation.isPending || !!unavailableMessage}
                 aria-label="Send M-Pesa Prompt"
                 data-testid="send-mpesa-prompt-button"

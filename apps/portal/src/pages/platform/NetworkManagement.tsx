@@ -33,7 +33,7 @@ export default function NetworkManagement() {
           <Box component="p" sx={{ color: 'text.secondary' }}>Manage group networks and institutions</Box>
         </div>
         <Button
-          onClick={() => navigate("/platform/networks/create")}
+          onClick={() => { void navigate("/platform/networks/create"); /* navigate result is handled by the router */ }}
           disabled
           title="Network creation is not available yet"
         >
@@ -57,7 +57,7 @@ export default function NetworkManagement() {
         federation) is coming soon. There are no networks to show yet.
       </Box>
 
-      {error && <ErrorState error={error} retry={() => refetch()} />}
+      {error && <ErrorState error={error} retry={() => { void refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }} />}
 
       {/* Networks Grid */}
       {!error && (
@@ -93,7 +93,7 @@ export default function NetworkManagement() {
               <Button
                 sx={{ width: '100%', mt: 2 }}
                 variant="outline"
-                onClick={() => navigate(`/platform/networks/${network.id}`)}
+                onClick={() => { void navigate(`/platform/networks/${network.id}`); /* navigate result is handled by the router */ }}
               >
                 Manage
               </Button>
@@ -110,7 +110,7 @@ export default function NetworkManagement() {
             <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No networks yet</Box>
             <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>Network creation is coming soon</Box>
             <Button
-              onClick={() => navigate("/platform/networks/create")}
+              onClick={() => { void navigate("/platform/networks/create"); /* navigate result is handled by the router */ }}
               disabled
               title="Network creation is not available yet"
             >

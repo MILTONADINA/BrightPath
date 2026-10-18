@@ -58,7 +58,7 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   UNKNOWN-NEEDS-HOSTED-DUMP. The gate
   tolerates exactly those lines, fails on any new divergence, and fails when a listed line
   stops drifting (ratchet: the list only shrinks).
-- **Gate** (`scripts/check-migration-replay.sh`, wired as gate [59] in
+- **Gate** (`scripts/check-migration-replay.sh`, wired as gate [60] in
   `scripts/ci-local-gates.sh`): `supabase stop --no-backup` + `supabase start` (a brand-new
   database, all migrations + seed), `prisma db pull` against 127.0.0.1 into a temp file, and
   `scripts/lib/prisma-schema-drift.mjs` diff. Docker unreachable is exit 2, never a pass.
@@ -70,7 +70,7 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   from the number of `supabase/migrations/*.sql` files, or an empty log each stop the gate
   (exit 2 / 1). Docker-free specs for these paths and for every drift kind (column,
   nullability, index, enum, FK, `@ignore`, `@@ignore`) are `scripts/check-migration-replay.test.mjs`
-  and `scripts/prisma-schema-drift.test.mjs`, run first inside gate [59].
+  and `scripts/prisma-schema-drift.test.mjs`, run first inside gate [60].
 
 ## Attribute coverage (class sweep directive: the whole class, not one attribute)
 
@@ -107,12 +107,12 @@ Running the full class sweep on this base surfaced two index divergences the old
 because committed migrations state both definitions (`20260612120000` partial index,
 `20260714091000:63` `trip_date DESC`) and `schema.prisma` disagrees.
 
-Known-divergence caps: `scripts/migration-replay-known-lists.test.mjs` (run in gate [59]) pins
+Known-divergence caps: `scripts/migration-replay-known-lists.test.mjs` (run in gate [60]) pins
 the entry counts of both lists (83 divergence lines, 184 reverse tables). Widening a list fails that
 spec until the cap is raised in a reviewed diff; shrinking is always allowed (and the ratchet in the
 drift script forces it).
 
-Gate number: the gate is `[59]` in `scripts/ci-local-gates.sh` because `[29]` through `[58]` were taken by the time
+Gate number: the gate is `[60]` in `scripts/ci-local-gates.sh` because `[29]` through `[59]` were taken by the time
 this branch merged dev (renumbered from `[29]` at that merge; AGENTS.md/CLAUDE.md no longer state a gate count). No registry in the repo assigns this gate any other number.
 
 Known-divergence list honesty: ONLY Section 2 (11 lines) is UNKNOWN-NEEDS-HOSTED-DUMP. Section 1
@@ -149,14 +149,14 @@ profile` (`public.assert_organization_school_pair()`, from
 `20260904210000_school_authorization_scope.sql`). The seed needs updating for that
 constraint; `supabase/seed.sql` is outside this task's editable paths.
 
-## CI status and seed.sql (UNVERIFIED — read before relying on gate [59] in CI)
+## CI status and seed.sql (UNVERIFIED — read before relying on gate [60] in CI)
 
 - **CI.** `.github/workflows/code-quality-gates.yml` runs `bash scripts/ci-local-gates.sh`, so
-  gate [59] runs in CI. That workflow has no Supabase- or Docker-specific setup step (the
+  gate [60] runs in CI. That workflow has no Supabase- or Docker-specific setup step (the
   `supabase` CLI is a root devDependency, installed by `pnpm install --frozen-lockfile`).
   The lock dir defaults to /private/tmp when it exists, else $TMPDIR (Linux runners).
   Nobody has shown that `supabase start` completes on that runner, so it is UNVERIFIED
-  whether gate [59] can pass in CI. If it cannot, the gate fails closed (exit 2 / 1), never green.
+  whether gate [60] can pass in CI. If it cannot, the gate fails closed (exit 2 / 1), never green.
 - **seed.sql.** The "Open item" above is about the r124 stack. On THIS base (dev + the
   `20261018010000` index migration) the 2026-10-18 replay on a free local stack applied all 166
   migrations (165 dev + the index migration) plus `seed.sql` from empty with no error (`replay ok: 166 migrations applied from

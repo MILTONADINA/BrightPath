@@ -201,7 +201,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             <AiSuggestionButton
               isGeneratingAI={isGeneratingAI}
               subject={subject}
-              onSuggest={handleAiSuggest}
+              onSuggest={() => { void handleAiSuggest(); }}
             />
           </Box>
 
@@ -222,7 +222,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         </Box>
 
         <Button
-          onClick={handleSend}
+          onClick={() => { void handleSend(); }}
           disabled={isSending || !subject || !body}
           sx={{ width: '100%' }}
         >

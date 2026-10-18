@@ -153,7 +153,7 @@ export default function DataTools() {
               </CardTitle>
               <CardDescription>Identify and fix data quality issues</CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => refetchHealth()} disabled={healthLoading}>
+            <Button variant="outline" size="sm" onClick={() => { void refetchHealth(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }} disabled={healthLoading}>
               <RefreshIcon sx={{ height: 16, width: 16, mr: 1, animation: healthLoading ? 'spin 1s linear infinite' : 'none' }} />
               Refresh
             </Button>

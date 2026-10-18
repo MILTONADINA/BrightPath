@@ -101,7 +101,7 @@ export function GroupConfigurationStep({
         prodConsole.error("Failed to load user currency:", error);
       }
     };
-    loadUserCurrency();
+    void loadUserCurrency(); // void: loadUserCurrency catches and logs its own errors
   }, [setValue]);
 
   const handleContinueToDetails = () => {
@@ -201,7 +201,7 @@ export function GroupConfigurationStep({
         <CardDescription>Provide details for each school in your group</CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={handleSubmit(onSubmit, onInvalid)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit, onInvalid)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {fields.map((field, index) => (
               <SchoolDetailCard

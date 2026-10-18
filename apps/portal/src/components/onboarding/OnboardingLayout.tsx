@@ -49,7 +49,7 @@ export function OnboardingLayout({
           title: "Progress saved",
           description: "Your onboarding progress has been saved. You can continue later from your dashboard.",
         });
-        navigate("/dashboard");
+        void navigate("/dashboard"); // void: router navigation does not reject unhandled
       } catch (error) {
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Failed to save onboarding progress:", error);
@@ -102,11 +102,11 @@ export function OnboardingLayout({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={handleSaveAndContinueLater}>
+                  <DropdownMenuItem onClick={() => { void handleSaveAndContinueLater(); }}>
                     <SaveIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Save and Continue Later
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate("/dashboard")}>
+                  <DropdownMenuItem onClick={() => { void navigate("/dashboard"); }}>
                     <LogoutIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Exit to Dashboard
                   </DropdownMenuItem>
@@ -133,7 +133,7 @@ export function OnboardingLayout({
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={handleSaveAndContinueLater}
+                onClick={() => { void handleSaveAndContinueLater(); }}
                 sx={{ fontSize: '0.75rem' }}
               >
                 <SaveIcon sx={{ height: 12, width: 12, mr: 0.5 }} />

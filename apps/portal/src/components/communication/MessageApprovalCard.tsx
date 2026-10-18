@@ -35,24 +35,29 @@ export function MessageApprovalCard() {
   const pendingApprovals = (approvals?.filter((a) => a.status === "pending") ||
     []) as MessageApprovalWithDetails[];
 
-  const handleApprove = async (approvalId: string) => {
-    await approveMutation.mutateAsync({
+  const handleApprove = (approvalId: string) => {
+    approveMutation.mutate({
       approvalId,
       status: "approved",
     });
   };
 
-  const handleReject = async () => {
+  const handleReject = () => {
     if (!selectedApproval) return;
 
-    await approveMutation.mutateAsync({
-      approvalId: selectedApproval.id,
-      status: "rejected",
-      rejectionReason,
-    });
-
-    setSelectedApproval(null);
-    setRejectionReason("");
+    approveMutation.mutate(
+      {
+        approvalId: selectedApproval.id,
+        status: "rejected",
+        rejectionReason,
+      },
+      {
+        onSuccess: () => {
+          setSelectedApproval(null);
+          setRejectionReason("");
+        },
+      },
+    );
   };
 
   if (isLoading) {

@@ -23,11 +23,11 @@ export default function ImportWizardPage() {
   const [gradeFile, setGradeFile] = useState<File | null>(null);
 
   const handleStudentImport = () => {
-    if (studentFile) importStudents(studentFile);
+    if (studentFile) void importStudents(studentFile); // importStudents catches its own errors and toasts
   };
 
   const handleGradeImport = () => {
-    if (gradeFile) importGrades(gradeFile);
+    if (gradeFile) void importGrades(gradeFile); // importGrades catches its own errors and toasts
   };
 
   return (

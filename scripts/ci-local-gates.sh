@@ -1893,6 +1893,14 @@ node scripts/check-ratchet-maintenance-policy.mjs --selftest \
   && node scripts/check-ratchet-maintenance-policy.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[59] Portal promises are awaited, handled, or voided."
+echo "     INV-TRUTH-027: an unhandled rejection in apps/portal is a silent UI"
+echo "     failure. no-floating-promises/no-misused-promises debt is a"
+echo "     shrink-only fingerprint multiset; a fixed site cannot pay for a new one."
+node scripts/portal-floating-promises-ratchet.mjs --selftest \
+  && node scripts/portal-floating-promises-ratchet.mjs
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[35] Every tree-walking gate asserts it scanned something."
 # Enforced mechanically because fixing it by sweep failed three times: gates
 # 1/2/4, then 3 + the backend ratchet, then 5/10/16 — each pass covered the
@@ -1901,7 +1909,7 @@ hr; echo "[35] Every tree-walking gate asserts it scanned something."
 node scripts/check-gate-floors.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[59] Migrations rebuild the schema from empty and match Prisma (INV-DATA-001)."
+hr; echo "[60] Migrations rebuild the schema from empty and match Prisma (INV-DATA-001)."
 # First the Docker-free specs: the drift diff (every mutation kind incl. @ignore) and
 # the replay script's fail-closed paths (dead daemon, failed stop, empty/partial log).
 node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs scripts/check-migration-replay.test.mjs scripts/migration-replay-known-lists.test.mjs

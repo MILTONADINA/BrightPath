@@ -12,6 +12,7 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/principal_approvals_list_controller_pending_assessments200_response.dart';
 import 'package:brightpath_api/src/model/principal_approvals_list_controller_pending_leave_requests200_response.dart';
 import 'package:brightpath_api/src/model/principal_assign_hod_dto.dart';
+import 'package:brightpath_api/src/model/principal_controller_leave_requests_count200_response.dart';
 
 class PrincipalApi {
   final Dio _dio;
@@ -502,9 +503,10 @@ class PrincipalApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalControllerLeaveRequestsCount200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalControllerLeaveRequestsCount({
+  Future<Response<PrincipalControllerLeaveRequestsCount200Response>>
+  principalControllerLeaveRequestsCount({
     String? tenantId,
     String? schoolId,
     String? status,
@@ -558,7 +560,38 @@ class PrincipalApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalControllerLeaveRequestsCount200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalControllerLeaveRequestsCount200Response,
+              ),
+            ) as PrincipalControllerLeaveRequestsCount200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalControllerLeaveRequestsCount200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// HOD-role users with no active department

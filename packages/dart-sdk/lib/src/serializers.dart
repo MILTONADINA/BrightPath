@@ -689,6 +689,8 @@ import 'package:brightpath_api/src/model/portal_reading_assessment_dto.dart';
 import 'package:brightpath_api/src/model/principal_approvals_list_controller_pending_assessments200_response.dart';
 import 'package:brightpath_api/src/model/principal_approvals_list_controller_pending_leave_requests200_response.dart';
 import 'package:brightpath_api/src/model/principal_assign_hod_dto.dart';
+import 'package:brightpath_api/src/model/principal_controller_leave_requests_count200_response.dart';
+import 'package:brightpath_api/src/model/principal_leave_requests_count_dto.dart';
 import 'package:brightpath_api/src/model/principal_transfer_request_dto.dart';
 import 'package:brightpath_api/src/model/process_gate_pass_dto.dart';
 import 'package:brightpath_api/src/model/process_requisition_dto.dart';
@@ -1735,6 +1737,8 @@ part 'serializers.g.dart';
   PrincipalApprovalsListControllerPendingAssessments200Response,
   PrincipalApprovalsListControllerPendingLeaveRequests200Response,
   PrincipalAssignHodDto,
+  PrincipalControllerLeaveRequestsCount200Response,
+  PrincipalLeaveRequestsCountDto,
   PrincipalTransferRequestDto,
   ProcessGatePassDto,
   ProcessRequisitionDto,

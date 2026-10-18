@@ -11,6 +11,7 @@ import ast
 import inspect
 import base64
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -63,6 +64,7 @@ FIXTURE_ARTIFACT_PATHS = frozenset({"artifact.txt"})
 FAKE_DETECTOR = r'''#!/usr/bin/env python3
 import base64
 import json
+import os
 import pathlib
 import re
 import sys
@@ -3657,9 +3659,11 @@ class ControlPlaneTests(unittest.TestCase):
         churned: list[int] = []
 
         def churn_then_read(*args: Any, **kwargs: Any) -> Any:
-            foreign = shared / f"foreign-process-{len(churned)}.tmp"
-            foreign.write_text("other process\n")
-            foreign.unlink()
+            # Exclusive allocation: never truncate, follow or race a name another process owns.
+            handle, name = tempfile.mkstemp(prefix="foreign-process-", suffix=".tmp", dir=shared)
+            os.write(handle, b"other process\n")
+            os.close(handle)
+            os.unlink(name)
             churned.append(1)
             return real_captured_tree_file(*args, **kwargs)
 

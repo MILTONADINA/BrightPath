@@ -5323,7 +5323,10 @@ known platform trust boundary for an unproved outage/interception policy.
 
 **Enforced by:** `scripts/check-flutter-transport-trust.mjs` and its positive,
 negative, missing-input and empty-walk mutation proofs in
-`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; runtime endpoint
+`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; the walk skips
+only an untracked symlink that git ignores (a tracked symlink is always
+inspected even when it matches `.gitignore`, and an unanswerable ignore query
+refuses); runtime endpoint
 and untouched-adapter preservation coverage in
 `apps/flutter/test/core/api/api_endpoint_test.dart`,
 `apps/flutter/test/core/api/api_client_coverage2_test.dart`, and
@@ -6335,7 +6338,10 @@ and 21 terminal outputs containing 66 candidate findings. The lane importer
 covered the distinct 469-candidate lane set, so treating that set as exhaustive
 would lose real detector output and could manufacture a clean recovery.
 
-**Enforced by:** the live `scripts/masterpiece/reachability.py --check`, its
+**Enforced by:** the live `scripts/masterpiece/reachability.py --check`, whose
+denominator is the git source inventory (`git ls-files --cached --others
+--exclude-standard`: every tracked file counts, git-ignored untracked files do
+not, and an inventory failure aborts instead of widening the set), its
 omission/extra/non-writing proofs in `scripts/masterpiece/test_reachability.py`,
 `scripts/masterpiece/test_control_plane.py`, and
 `scripts/masterpiece/run-round.test.mjs` (gate `[48]`).

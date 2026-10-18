@@ -7524,8 +7524,10 @@ behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/check-governance-bootstrap-source.mjs` and proven by
 `scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job
 floor, `scripts/privileged-runner-rule.test.mjs` (run by `node_test_floor` in
-`scripts/ci-local-gates.sh`); the runner supervisor
-invariants in `scripts/ops/local-actions-runner.sh` are proven by
+`scripts/ci-local-gates.sh` at gate `[58]`); the runner supervisor
+invariants in `scripts/ops/local-actions-runner.sh`, including the
+`MIN_VM_RMDIR_ENTRIES=1` floor that makes `vm_rmdir` refuse a job directory the
+VM cannot see, are proven by
 `scripts/local-actions-runner.test.mjs` through the `Runner supervisor spec` job
 in `.github/workflows/code-quality-gates.yml`. Live owner-controlled App, secret,
 ruleset and branch transitions require separate observation; source checks

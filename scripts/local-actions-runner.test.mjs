@@ -368,8 +368,13 @@ test('stop removes a stale supervisor pid file with rm -f semantics', () => {
   const sb = sandbox({ docker: 'exit 1', gh: 'exit 0' });
   const pidfile = join(sb.state, 'supervisor-7.pid');
   writeFileSync(pidfile, '999999\n');
+  const findLog = join(sb.dir, 'find.log');
+  const findShim = join(sb.dir, 'bin', 'find');
+  writeFileSync(findShim, `#!/bin/bash\necho "$@" >> "${findLog}"\nexec /usr/bin/find "$@"\n`);
+  chmodSync(findShim, 0o755);
   const r = spawnSync('bash', [SCRIPT, 'stop'], { env: sb.env, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(existsSync(pidfile), false);
+  assert.equal(existsSync(findLog), false, 'stop must not shell out to find for pidfiles');
   assert.match(readFileSync(SCRIPT, 'utf8'), /^\s+rm -f "\$f"$/m);
 });

@@ -158,7 +158,7 @@ supervise() {
     if ! token="$(gh api -X POST "repos/${REPO}/actions/runners/registration-token" --jq .token 2>/dev/null)" \
         || [ -z "$token" ]; then
       echo "slot ${slot}: could not mint a registration token; retry in ${backoff}s" >&2
-      vm_rmdir "$jobdir" 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir}; leaked" >&2
+      vm_rmdir "$jobdir" 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir} (absent from the VM or undeletable)" >&2
       sleep "$backoff" & wait $! || true
       backoff="$(next_backoff "$backoff")"
       continue
@@ -195,7 +195,7 @@ supervise() {
     wait "$child" || status=$?
     # Never let a later on_term signal this (soon recycled) pid.
     child=""
-    vm_rmdir "$jobdir" 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir}; leaked" >&2
+    vm_rmdir "$jobdir" 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir} (absent from the VM or undeletable)" >&2
     if [ "$stopping" = 1 ]; then break; fi
     if [ "$status" != 0 ] && [ $(($(date +%s) - began)) -lt 30 ]; then
       echo "slot ${slot}: container exited ${status} after <30s; retry in ${backoff}s" >&2

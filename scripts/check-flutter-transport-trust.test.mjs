@@ -9,12 +9,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { copyFileSync, realpathSync } from "node:fs";
 import { test } from "node:test";
 
 import {
-  MINIMUM_ANDROID_FILES,
-  MINIMUM_DART_FILES,
-  MINIMUM_IOS_FILES,
   diskFiles,
   selftest,
   treeFloorProblems,
@@ -169,10 +167,27 @@ test("the gate floor check reports an empty or missing tree", () => {
   try {
     mkdirSync(path.join(root, "apps/flutter/lib"), { recursive: true });
     assert.deepEqual(treeFloorProblems(diskFiles(root)), [
-      `apps/flutter/lib: walked 0 files; floor is ${MINIMUM_DART_FILES}`,
-      `apps/flutter/android: walked 0 files; floor is ${MINIMUM_ANDROID_FILES}`,
-      `apps/flutter/ios: walked 0 files; floor is ${MINIMUM_IOS_FILES}`,
+      `apps/flutter/lib: walked 0 files; floor is 380`,
+      `apps/flutter/android: walked 0 files; floor is 10`,
+      `apps/flutter/ios: walked 0 files; floor is 8`,
     ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the CLI fails on a fixture root whose Flutter trees are empty", () => {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "bp-flutter-cli-")));
+  try {
+    mkdirSync(path.join(root, "scripts"), { recursive: true });
+    mkdirSync(path.join(root, "apps/flutter/lib"), { recursive: true });
+    const copy = path.join(root, "scripts/check-flutter-transport-trust.mjs");
+    copyFileSync(new URL("./check-flutter-transport-trust.mjs", import.meta.url), copy);
+    const result = spawnSync(process.execPath, [copy], { encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /apps\/flutter\/lib: walked 0 files; floor is 380/);
+    assert.match(result.stderr, /apps\/flutter\/android: walked 0 files; floor is 10/);
+    assert.match(result.stderr, /apps\/flutter\/ios: walked 0 files; floor is 8/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

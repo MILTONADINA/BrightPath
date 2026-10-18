@@ -20,6 +20,87 @@ const QUALIFIED_ANY_CASE = new RegExp(
   `^${ANY_CASE_PART}(\\.${ANY_CASE_PART})?$`,
 );
 
+/**
+ * Reserved words an unquoted identifier can never be (PostgreSQL would parse
+ * them as syntax, e.g. an alias named `user` or `select`). The shape path
+ * refuses them; a closed `allowed` set is exact membership and unaffected.
+ */
+const RESERVED_WORDS: ReadonlySet<string> = new Set([
+  'all',
+  'analyse',
+  'analyze',
+  'and',
+  'any',
+  'array',
+  'as',
+  'asc',
+  'both',
+  'case',
+  'cast',
+  'check',
+  'collate',
+  'column',
+  'constraint',
+  'create',
+  'current_date',
+  'current_role',
+  'current_time',
+  'current_timestamp',
+  'current_user',
+  'default',
+  'desc',
+  'distinct',
+  'do',
+  'else',
+  'end',
+  'except',
+  'false',
+  'fetch',
+  'for',
+  'foreign',
+  'from',
+  'grant',
+  'group',
+  'having',
+  'in',
+  'initially',
+  'intersect',
+  'into',
+  'leading',
+  'limit',
+  'localtime',
+  'localtimestamp',
+  'not',
+  'null',
+  'offset',
+  'on',
+  'only',
+  'or',
+  'order',
+  'placing',
+  'primary',
+  'references',
+  'returning',
+  'select',
+  'session_user',
+  'some',
+  'symmetric',
+  'table',
+  'then',
+  'to',
+  'trailing',
+  'true',
+  'union',
+  'unique',
+  'user',
+  'using',
+  'variadic',
+  'when',
+  'where',
+  'window',
+  'with',
+]);
+
 export interface SafeIdentifierOptions {
   /** Accept one optional `schema.name` / `alias.column` qualifier. */
   qualified?: boolean;
@@ -41,6 +122,10 @@ function patternFor(options: SafeIdentifierOptions): RegExp {
   return options.allowUppercase ? PLAIN_ANY_CASE : PLAIN;
 }
 
+function hasReservedPart(name: string): boolean {
+  return name.split('.').some((part) => RESERVED_WORDS.has(part.toLowerCase()));
+}
+
 /**
  * Returns `name` unchanged when it is a safe identifier, otherwise throws.
  * Default shape is lower-snake `[a-z][a-z0-9_]*` (a letter first), at most 63
@@ -56,7 +141,7 @@ export function assertSafeIdentifier(
     typeof name !== 'string' ||
     !(options.allowed
       ? options.allowed.includes(name)
-      : patternFor(options).test(name))
+      : patternFor(options).test(name) && !hasReservedPart(name))
   ) {
     throw new Error(
       `${options.errorPrefix ? `${options.errorPrefix}: ` : ''}` +

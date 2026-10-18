@@ -29,12 +29,8 @@ export function liveStudentSql(
   allocationAlias: string,
 ): Prisma.Sql {
   // Aliases are compile-time literals from this module's callers, never user
-  // input; assert that so a future caller cannot smuggle SQL through them.
-  for (const alias of [studentAlias, allocationAlias]) {
-    if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) {
-      throw new Error(`unsafe SQL alias: ${alias}`);
-    }
-  }
+  // input; the one shared guard refuses anything else (INV-SEC-033). It is
+  // called inline so the raw-SQL sink rule sees every interpolation guarded.
   return Prisma.raw(`
        AND ${assertSafeIdentifier(studentAlias, 'student alias', { allowUppercase: true })}.tenant_id = ${assertSafeIdentifier(allocationAlias, 'allocation alias', { allowUppercase: true })}.tenant_id
        AND ${assertSafeIdentifier(studentAlias, 'student alias', { allowUppercase: true })}.deleted_at IS NULL

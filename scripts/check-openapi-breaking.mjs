@@ -6,6 +6,8 @@
  * Compares backend/openapi.json (current) against backend/openapi.released.json
  * (the reference snapshot, refreshed deliberately at release time) and refuses:
  *   removed-path / removed-operation, removed-success-response,
+ *   removed-error-response (any documented non-2xx; error schemas are compared too),
+ *   added-security / changed-security (scheme or scopes), removed-security,
  *   removed-response-field (2xx schemas), removed-request-field, new-required-request-field,
  *   new-required-parameter, removed-parameter, narrowed-enum, changed-type,
  *   changed-constraint (max/min/length/items/pattern/nullable drift),
@@ -353,11 +355,17 @@ function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
     }
   }
 
-  // Security: dropping every requirement removes a contract clients rely on.
-  const oldSec = oldOp.security ?? ctx.old.security ?? [];
-  const newSec = newOp.security ?? ctx.next.security ?? [];
-  if (oldSec.length > 0 && newSec.length === 0) {
+  // Security: any change to what a released client must present is breaking.
+  // Dropping a requirement, adding one where there was none, and swapping the
+  // scheme or scopes all change the credentials an installed app sends.
+  const oldSec = secKeys(oldOp.security ?? ctx.old.security ?? []);
+  const newSec = secKeys(newOp.security ?? ctx.next.security ?? []);
+  if (oldSec.length === 0 && newSec.length > 0) {
+    ctx.findings.push({ kind: "added-security", where: `${id} security`, detail: "security requirement added" });
+  } else if (oldSec.length > 0 && newSec.length === 0) {
     ctx.findings.push({ kind: "removed-security", where: `${id} security`, detail: "security requirement removed" });
+  } else if (oldSec.some((k) => !newSec.includes(k))) {
+    ctx.findings.push({ kind: "changed-security", where: `${id} security`, detail: "security scheme or scopes changed" });
   }
 
   // Request body.
@@ -386,15 +394,16 @@ function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
     }
   }
 
-  // Responses: every released 2xx must survive with a compatible shape.
+  // Responses: every released response (2xx and error alike) must survive with
+  // a compatible shape; clients branch on 409/422/etc. as much as on 200.
   for (const [status, rawResp] of Object.entries(oldOp.responses ?? {})) {
-    if (!/^2\d\d$|^2XX$/i.test(status)) continue;
+    const success = /^2\d\d$|^2XX$/i.test(status);
     const newResp = (newOp.responses ?? {})[status];
     if (newResp === undefined) {
       ctx.findings.push({
-        kind: "removed-success-response",
+        kind: success ? "removed-success-response" : "removed-error-response",
         where: `${id} response ${status}`,
-        detail: "2xx response removed",
+        detail: success ? "2xx response removed" : "documented error response removed",
       });
       continue;
     }
@@ -410,6 +419,26 @@ function compareOperation(ctx, id, oldPathItem, newPathItem, oldOp, newOp) {
         continue;
       }
       compareSchema(ctx, oc[media].schema, nc[media].schema, "response", `${id} response ${status} ${media}`, new Set());
+    }
+  }
+}
+
+/** Canonical, order-insensitive keys for an operation's security alternatives. */
+function secKeys(security) {
+  return (Array.isArray(security) ? security : []).map((req) =>
+    JSON.stringify(Object.keys(req ?? {}).sort().map((name) => [name, [...(req[name] ?? [])].sort()])),
+  );
+}
+
+/** Security schemes a released client authenticates against must keep their shape. */
+function compareSecuritySchemes(ctx) {
+  const oldSchemes = ctx.old.components?.securitySchemes ?? {};
+  const newSchemes = ctx.next.components?.securitySchemes ?? {};
+  for (const [name, scheme] of Object.entries(oldSchemes)) {
+    const next = newSchemes[name];
+    const shape = (v) => JSON.stringify([v?.type, v?.scheme, v?.bearerFormat, v?.in, v?.name]);
+    if (next === undefined || shape(next) !== shape(scheme)) {
+      ctx.findings.push({ kind: "changed-security", where: `securityScheme ${name}`, detail: "security scheme removed or redefined" });
     }
   }
 }
@@ -435,6 +464,7 @@ export function compareSpecs(released, current) {
       compareOperation(ctx, id, oldItem, newItem, oldItem[method], newItem[method]);
     }
   }
+  compareSecuritySchemes(ctx);
   return ctx.findings.map((f) => ({ ...f, key: `${f.kind} ${f.where} :: ${f.detail}` }));
 }
 
@@ -690,6 +720,11 @@ export function selftest() {
   withReleased("refuses untyped request schema narrowed", "changed-type", (r) => delete lim(r).type, (n) => (lim(n).type = "integer"));
   withReleased("refuses removed security", "removed-security", (r) => (r.paths["/items"].get.security = [{ bearer: [] }]), (n) => (n.paths["/items"].get.security = []));
   withReleased("refuses removed global security", "removed-security", (r) => (r.security = [{ bearer: [] }]), (n) => delete n.security);
+  withReleased("refuses added security", "added-security", () => {}, (n) => (n.paths["/items"].get.security = [{ bearer: [] }]));
+  withReleased("refuses changed security scheme", "changed-security", (r) => (r.paths["/items"].get.security = [{ bearer: [] }]), (n) => (n.paths["/items"].get.security = [{ apiKey: [] }]));
+  withReleased("refuses changed security scopes", "changed-security", (r) => (r.paths["/items"].get.security = [{ oauth: ["read"] }]), (n) => (n.paths["/items"].get.security = [{ oauth: ["write"] }]));
+  withReleased("refuses a redefined security scheme", "changed-security", (r) => (r.components.securitySchemes = { bearer: { type: "http", scheme: "bearer" } }), (n) => (n.components.securitySchemes = { bearer: { type: "apiKey", in: "header", name: "x" } }));
+  withReleased("refuses a changed error response schema", "removed-response-field", (r) => (r.paths["/items"].get.responses[409] = { description: "c", content: { "application/json": { schema: { type: "object", properties: { code: { type: "string" } } } } } }), (n) => (n.paths["/items"].get.responses[409] = { description: "c", content: { "application/json": { schema: { type: "object", properties: {} } } } }));
   withReleased("refuses oneOf branch change after reorder", "changed-type", (r) => (S(r).Item.oneOf = [{ type: "string" }, { type: "integer" }]), (n) => (S(n).Item.oneOf = [{ type: "integer" }, { type: "boolean" }]));
   check("reordered oneOf yields no findings", (() => {
     const r = baseSpec();
@@ -714,7 +749,8 @@ export function selftest() {
   });
   allowed("added response field", (n) => (S(n).Item.properties.extra = { type: "string" }));
   allowed("added 2xx response code", (n) => (n.paths["/items"].get.responses[206] = { description: "partial" }));
-  allowed("removed error response", (n) => delete n.paths["/items"].get.responses[404]);
+  refused("removed error response", "removed-error-response", (n) => delete n.paths["/items"].get.responses[404]);
+  allowed("added error response", (n) => (n.paths["/items"].get.responses[409] = { description: "conflict" }));
   allowed("widened request enum (param)", (n) => n.paths["/items"].get.parameters[1].schema.enum.push("d"));
   refused("widened response enum", "widened-response-enum", (n) => S(n).Item.properties.status.enum.push("archived"));
   check("refuses a renamed operationId", (() => {

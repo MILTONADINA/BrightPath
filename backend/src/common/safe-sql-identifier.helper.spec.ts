@@ -51,6 +51,24 @@ describe('assertSafeIdentifier', () => {
     }
   });
 
+  it.each(['user', 'select', 'ORDER', 'public.table', 'Group'])(
+    'refuses the reserved word %p, which would parse as syntax',
+    (name) => {
+      expect(() =>
+        assertSafeIdentifier(name, 'alias', {
+          qualified: true,
+          allowUppercase: true,
+        }),
+      ).toThrow(/unsafe alias identifier/);
+    },
+  );
+
+  it('still admits a reserved word that is an exact member of a closed set', () => {
+    expect(assertSafeIdentifier('user', 'alias', { allowed: ['user'] })).toBe(
+      'user',
+    );
+  });
+
   it('refuses upper-case and schema qualification by default', () => {
     expect(() => assertSafeIdentifier('Terms', 'table')).toThrow(/unsafe/);
     expect(() => assertSafeIdentifier('public.terms', 'table')).toThrow(

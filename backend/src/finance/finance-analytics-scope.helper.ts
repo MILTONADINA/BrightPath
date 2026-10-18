@@ -46,12 +46,8 @@ export async function analyticsScope(
  * out of a Kenyan school's revenue chart.
  */
 export function sameCurrencySql(alias: string, currency: string): Prisma.Sql {
-  // `alias` is interpolated raw, so it is checked rather than trusted — a
-  // future caller passing anything but a table alias must fail loudly here
-  // instead of concatenating into the statement.
-  if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) {
-    throw new Error(`unsafe SQL alias: ${alias}`);
-  }
+  // `alias` is interpolated raw, so the one shared guard checks it (INV-SEC-033)
+  // instead of trusting the caller.
   const column = Prisma.raw(
     `${assertSafeIdentifier(alias, 'currency alias', {
       allowUppercase: true,

@@ -537,6 +537,43 @@ function holdsCreateTableText(body) {
 }
 
 /**
+ * Can the literals (and char-building calls) in this body be spliced into a
+ * CREATE TABLE? Letters-only join of every string literal, so `'CRE'||'ATE'`,
+ * `concat('CREATE ','TABLE')` and `format('CREATE %s', 'TABLE')` all match.
+ */
+function canAssembleCreateTable(text) {
+  if (/\b(?:chr|decode|convert_from|translate|reverse|overlay)\s*\(/i.test(maskQuoted(text))) return true;
+  const literals = (text.match(/'(?:[^']|'')*'/g) ?? []).join('');
+  return /create[\s\S]*table/i.test(literals.replace(/[^A-Za-z]/g, ''));
+}
+
+const PLAIN_LITERAL_OPERAND = /^\s*(?:e)?'(?:[^']|'')*'\s*(?:using\b[\s\S]*)?$/i;
+
+/**
+ * True when a DO body runs an `EXECUTE` whose operand is not one plain string
+ * literal (`concat()`, `concat_ws()`, `format()`, `replace()`, a variable...).
+ * Such text can assemble `CREATE TABLE` in ways no static fold can follow, so
+ * the replay cannot vouch for it. `EXECUTE FUNCTION/PROCEDURE` (triggers) and
+ * `GRANT EXECUTE` are not dynamic SQL.
+ */
+function hasNonLiteralExecute(body) {
+  const masked = maskQuoted(body);
+  const keyword = /(?<![\w$])execute\b(?!\s+(?:function|procedure)\b)/gi;
+  let hit;
+  while ((hit = keyword.exec(masked)) !== null) {
+    const before = masked.slice(Math.max(0, hit.index - 40), hit.index);
+    if (/\b(?:grant|revoke)\s+(?:\w+\s*,\s*)*$/i.test(before)) continue;
+    const end = masked.indexOf(';', hit.index + hit[0].length);
+    const operand = body.slice(hit.index + hit[0].length, end === -1 ? undefined : end);
+    if (PLAIN_LITERAL_OPERAND.test(operand)) continue;
+    // A bare variable was assembled elsewhere in the body; a call is judged on its own pieces.
+    const scope = /^\s*[A-Za-z_]\w*\s*(?:using\b[\s\S]*)?$/i.test(operand) ? body : operand;
+    if (canAssembleCreateTable(scope)) return true;
+  }
+  return false;
+}
+
+/**
  * DDL the replay cannot see, so it cannot vouch for it. Fail closed: a table
  * built by `EXECUTE` inside a DO block, or by any function/procedure body, has
  * no static CREATE TABLE statement to check for RLS. Write literal DDL instead.
@@ -551,8 +588,8 @@ export function opaqueDdl(sql) {
       found.push('CREATE TABLE nested inside CREATE SCHEMA');
     }
     const body = doBodyOf(statement);
-    if (body !== null && /\bexecute\b/i.test(body) && holdsCreateTableText(foldConcat(body))) {
-      found.push('dynamic CREATE TABLE (EXECUTE) inside a DO block');
+    if (body !== null && /\bexecute\b/i.test(body) && (holdsCreateTableText(foldConcat(body)) || hasNonLiteralExecute(foldConcat(body)))) {
+      found.push('dynamic or non-literal EXECUTE inside a DO block');
     }
   }
   return found;

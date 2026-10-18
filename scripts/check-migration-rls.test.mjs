@@ -69,6 +69,23 @@ test('a CREATE TABLE built by string concatenation inside EXECUTE is replayed an
   assert.equal(opaqueDdl("DO $$ BEGIN v := 'CREATE TABLE public.a6 (id int)'; EXECUTE v; END $$;").length, 1);
 });
 
+test('a CREATE TABLE spliced by concat, concat_ws, format %s or replace inside EXECUTE is opaque', () => {
+  for (const exec of [
+    "concat('CREATE ', 'TABLE public.sp3 (x int)')",
+    "format('CREATE %s public.f1 (x int)', 'TABLE')",
+    "concat_ws(' ', 'CREATE', 'TABLE', 'public.f2 (x int)')",
+    "replace('CREATE XX public.r1 (x int)', 'XX', 'TABLE')",
+  ]) {
+    assert.equal(opaqueDdl(`DO $$ BEGIN EXECUTE ${exec}; END $$;`).length, 1, exec);
+  }
+  assert.equal(opaqueDdl("DO $$ DECLARE v text; BEGIN v := concat('CREATE ', 'TABLE public.z (x int)'); EXECUTE v; END $$;").length, 1);
+});
+
+test('non-table dynamic EXECUTE and trigger EXECUTE FUNCTION in a DO block are not opaque', () => {
+  assert.equal(opaqueDdl("DO $$ BEGIN EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', 't'); END $$;").length, 0);
+  assert.equal(opaqueDdl("DO $$ BEGIN EXECUTE format('CREATE POLICY p ON public.%I USING (tenant_id IS NOT NULL)', 't'); END $$;").length, 0);
+});
+
 test('ALTER POLICY re-evaluates USING, WITH CHECK and TO', () => {
   assert.deepEqual(problems(tenantTable('a1', 'ALTER POLICY p ON public.a1 USING (true);')), ['a1:open-policy']);
   assert.deepEqual(problems(tenantTable('a2', 'ALTER POLICY p ON public.a2 WITH CHECK (true);')), ['a2:open-policy']);

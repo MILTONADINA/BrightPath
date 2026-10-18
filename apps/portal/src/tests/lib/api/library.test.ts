@@ -37,10 +37,13 @@ import {
   BORROWING_RENEW_AVAILABLE,
 } from '@/lib/api/library';
 
+// Real axios shape: the API envelope is nested under the response's `.data`.
+const wire = (body: Record<string, unknown>) => ({ data: { success: true, ...body } });
+
 describe('api/library', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: [] });
+    mockGet.mockResolvedValue(wire({ meta: { page: 1, limit: 100, hasMore: false }, data: [] }));
     mockPost.mockResolvedValue({ data: { id: 'bk1' } });
     mockPatch.mockResolvedValue({ data: { id: 'bk1' } });
     mockDelete.mockResolvedValue({ data: undefined });
@@ -64,7 +67,7 @@ describe('api/library', () => {
 
   describe('fetchBookById', () => {
     it('calls GET /library/books/:id', async () => {
-      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: { id: 'bk1', title: 'Chemistry' } });
+      mockGet.mockResolvedValue({ data: { id: 'bk1', title: 'Chemistry' } });
       const result = await fetchBookById('bk1');
       expect(mockGet).toHaveBeenCalledWith('/library/books/bk1');
       expect(result.title).toBe('Chemistry');
@@ -80,7 +83,7 @@ describe('api/library', () => {
 
     it('continues to fetch fines through the supported list route', async () => {
       const fines = [{ id: 'fine-1', amount: '25.00', status: 'pending' }];
-      mockGet.mockResolvedValue({ data: fines, meta: { page: 1, limit: 100, hasMore: false } });
+      mockGet.mockResolvedValue(wire({ data: fines, meta: { page: 1, limit: 100, hasMore: false } }));
       expect(await libraryApi.fetchFines({ studentId: 'student-1', status: 'pending' })).toEqual(fines);
       expect(mockGet).toHaveBeenCalledWith('/library/fines', {
         params: { page: 1, limit: 100, studentId: 'student-1', status: 'pending' },
@@ -89,7 +92,7 @@ describe('api/library', () => {
     });
 
     it('refuses a fine whose amount is a JSON number instead of the exact decimal string', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'fine-1', amount: 25 }], meta: { page: 1, limit: 100, hasMore: false } });
+      mockGet.mockResolvedValue(wire({ data: [{ id: 'fine-1', amount: 25 }], meta: { page: 1, limit: 100, hasMore: false } }));
       await expect(libraryApi.fetchFines()).rejects.toThrow('Invalid library fine amount');
     });
   });
@@ -209,7 +212,7 @@ describe('api/library', () => {
 
   describe('getLibraryStats', () => {
     it('calls GET /library/stats', async () => {
-      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: { totalBooks: 100 } });
+      mockGet.mockResolvedValue(wire({ meta: { page: 1, limit: 100, hasMore: false }, data: { totalBooks: 100 } }));
       await getLibraryStats();
       expect(mockGet).toHaveBeenCalledWith('/library/stats');
     });
@@ -240,7 +243,7 @@ describe('api/library', () => {
   describe('fetchOverdueBooksList', () => {
     // R21-06: no GET /library/overdue route; map GET /library/borrowings?status=overdue.
     it('calls GET /library/borrowings with status=overdue (not /library/overdue)', async () => {
-      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: [] });
+      mockGet.mockResolvedValue(wire({ meta: { page: 1, limit: 100, hasMore: false }, data: [] }));
       await fetchOverdueBooksList('2026-06-01');
       expect(mockGet).toHaveBeenCalledWith('/library/borrowings', {
         params: { page: 1, limit: 100, status: 'overdue' },
@@ -249,7 +252,7 @@ describe('api/library', () => {
     });
 
     it('maps borrowing rows to the overdue display shape with computed days_overdue', async () => {
-      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
+      mockGet.mockResolvedValue(wire({ meta: { page: 1, limit: 100, hasMore: false },
         data: [
           {
             id: 'br1',
@@ -267,7 +270,7 @@ describe('api/library', () => {
             library_books: { id: 'bk1', title: 'Algebra', isbn: '111' },
           },
         ],
-      });
+      }));
       const rows = await fetchOverdueBooksList('2026-06-01');
       expect(rows).toHaveLength(1);
       expect(rows[0].id).toBe('br1');
@@ -278,7 +281,7 @@ describe('api/library', () => {
     });
 
     it('R121-35 / INV-TIME-001: uses the supplied tenant day rather than Date.now()', async () => {
-      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
+      mockGet.mockResolvedValue(wire({ meta: { page: 1, limit: 100, hasMore: false },
         data: [
           {
             id: 'br-zone',
@@ -288,7 +291,7 @@ describe('api/library', () => {
             library_books: { id: 'bk1', title: 'Algebra', isbn: '111' },
           },
         ],
-      });
+      }));
       const rows = await fetchOverdueBooksList('2026-08-22');
       expect(rows[0].days_overdue).toBe(1);
     });
@@ -297,14 +300,14 @@ describe('api/library', () => {
   describe('fetchLibraryTransactions', () => {
     // R21-04: no GET /library/transactions route; map GET /library/borrowings.
     it('calls GET /library/borrowings (not /library/transactions)', async () => {
-      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false }, data: [] });
+      mockGet.mockResolvedValue(wire({ meta: { page: 1, limit: 100, hasMore: false }, data: [] }));
       await fetchLibraryTransactions('2026-06-01');
       expect(mockGet).toHaveBeenCalledWith('/library/borrowings', { params: { page: 1, limit: 100 } });
       expect(mockGet).not.toHaveBeenCalledWith('/library/transactions');
     });
 
     it('maps borrowing rows to the transaction display shape', async () => {
-      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
+      mockGet.mockResolvedValue(wire({ meta: { page: 1, limit: 100, hasMore: false },
         data: [
           {
             id: 't1',
@@ -324,7 +327,7 @@ describe('api/library', () => {
             library_books: { id: 'bk2', title: 'Physics', isbn: '222' },
           },
         ],
-      });
+      }));
       const rows = await fetchLibraryTransactions('2026-06-01');
       expect(rows).toHaveLength(1);
       expect(rows[0].id).toBe('t1');
@@ -337,7 +340,7 @@ describe('api/library', () => {
     });
 
     it('does not derive overdue from the browser instant on the due day', async () => {
-      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
+      mockGet.mockResolvedValue(wire({ meta: { page: 1, limit: 100, hasMore: false },
         data: [
           {
             id: 'today-1',
@@ -347,7 +350,7 @@ describe('api/library', () => {
             returned_date: null,
           },
         ],
-      });
+      }));
 
       const rows = await fetchLibraryTransactions('2026-08-21');
 
@@ -377,8 +380,8 @@ describe('api/library', () => {
         updated_at: '2026-01-02',
       });
       mockGet
-        .mockResolvedValueOnce({ meta: { page: 1, limit: 100, hasMore: true }, data: [row('r1')] })
-        .mockResolvedValueOnce({ meta: { page: 2, limit: 100, hasMore: false }, data: [row('r2')] });
+        .mockResolvedValueOnce(wire({ meta: { page: 1, limit: 100, hasMore: true }, data: [row('r1')] }))
+        .mockResolvedValueOnce(wire({ meta: { page: 2, limit: 100, hasMore: false }, data: [row('r2')] }));
       const resources = await fetchSharedResources();
       expect(resources.map((r) => r.id)).toEqual(['r1', 'r2']);
       expect(mockGet).toHaveBeenLastCalledWith('/library/resources', {
@@ -387,7 +390,7 @@ describe('api/library', () => {
     });
 
     it('does not invent unsupported rating or version claims', async () => {
-      mockGet.mockResolvedValue({ meta: { page: 1, limit: 100, hasMore: false },
+      mockGet.mockResolvedValue(wire({ meta: { page: 1, limit: 100, hasMore: false },
         data: [
           {
             id: 'r1',
@@ -398,7 +401,7 @@ describe('api/library', () => {
             content: {},
           },
         ],
-      });
+      }));
       const [resource] = await fetchSharedResources();
       expect(resource).not.toHaveProperty('rating_avg');
       expect(resource).not.toHaveProperty('version');

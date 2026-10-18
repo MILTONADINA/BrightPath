@@ -836,6 +836,8 @@ import 'package:brightpath_api/src/model/transport_assignments_controller_list_i
 import 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_route201_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_vehicle201_response.dart';
+import 'package:brightpath_api/src/model/transport_driver_row_dto.dart';
+import 'package:brightpath_api/src/model/transport_drivers_controller_create_driver201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_log_response_dto.dart';
@@ -1866,6 +1868,8 @@ part 'serializers.g.dart';
   TransportAssignmentsControllerRecordIncident201Response,
   TransportCreationControllerCreateRoute201Response,
   TransportCreationControllerCreateVehicle201Response,
+  TransportDriverRowDto,
+  TransportDriversControllerCreateDriver201Response,
   TransportFuelControllerCreate201Response,
   TransportFuelControllerList200Response,
   TransportFuelLogResponseDto,

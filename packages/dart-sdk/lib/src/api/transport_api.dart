@@ -29,6 +29,7 @@ import 'package:brightpath_api/src/model/transport_assignments_controller_list_i
 import 'package:brightpath_api/src/model/transport_assignments_controller_record_incident201_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_route201_response.dart';
 import 'package:brightpath_api/src/model/transport_creation_controller_create_vehicle201_response.dart';
+import 'package:brightpath_api/src/model/transport_drivers_controller_create_driver201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/transport_route_stops_controller_list_route_versions200_response.dart';
@@ -541,10 +542,12 @@ class TransportApi {
     return _response;
   }
 
-  /// List all vehicles
+  /// List vehicles (one page)
   ///
   ///
   /// Parameters:
+  /// * [page]
+  /// * [limit]
   /// * [status]
   /// * [search]
   /// * [serviceDue] - Only vehicles whose next service date has arrived or passed
@@ -558,9 +561,11 @@ class TransportApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> transportControllerFindAllVehicles({
-    required String status,
-    required String search,
-    String? serviceDue,
+    JsonObject? page,
+    JsonObject? limit,
+    String? status,
+    String? search,
+    bool? serviceDue,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -582,21 +587,35 @@ class TransportApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'status': encodeQueryParameter(
-        _serializers,
-        status,
-        const FullType(String),
-      ),
-      r'search': encodeQueryParameter(
-        _serializers,
-        search,
-        const FullType(String),
-      ),
+      if (page != null)
+        r'page': encodeQueryParameter(
+          _serializers,
+          page,
+          const FullType(JsonObject),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(JsonObject),
+        ),
+      if (status != null)
+        r'status': encodeQueryParameter(
+          _serializers,
+          status,
+          const FullType(String),
+        ),
+      if (search != null)
+        r'search': encodeQueryParameter(
+          _serializers,
+          search,
+          const FullType(String),
+        ),
       if (serviceDue != null)
         r'serviceDue': encodeQueryParameter(
           _serializers,
           serviceDue,
-          const FullType(String),
+          const FullType(bool),
         ),
     };
 
@@ -1006,9 +1025,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportDriversControllerCreateDriver201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportDriversControllerCreateDriver({
+  Future<Response<TransportDriversControllerCreateDriver201Response>>
+  transportDriversControllerCreateDriver({
     required CreateDriverDto createDriverDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1054,7 +1074,38 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportDriversControllerCreateDriver201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TransportDriversControllerCreateDriver201Response,
+              ),
+            ) as TransportDriversControllerCreateDriver201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportDriversControllerCreateDriver201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Delete a driver

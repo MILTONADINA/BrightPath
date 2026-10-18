@@ -34,7 +34,7 @@ concurrency:
 jobs:
   # Job 1: Install dependencies (cached for speed)
   setup:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -65,7 +65,7 @@ jobs:
   # Job 2: TypeScript type checking
   typecheck:
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -127,7 +127,7 @@ jobs:
   # Job 3: ESLint
   lint:
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -155,6 +155,7 @@ jobs:
   # runners.
   test:
     needs: setup
+    # Stays GitHub-hosted: each vitest shard peaks at ~7-9 GB, above the 6 GB local runner limit.
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -208,7 +209,7 @@ jobs:
   # Job 6: Build verification
   build:
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -250,7 +251,7 @@ jobs:
 
   # Job 7: Security audit
   security-audit:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -268,7 +269,7 @@ jobs:
   # Job 8: Accessibility tests
   accessibility:
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -295,7 +296,7 @@ jobs:
   pwa-offline:
     name: Production PWA works offline
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -318,7 +319,7 @@ jobs:
   e2e:
     name: E2E Tests (blocking on main push)
     needs: [typecheck, lint, test, build]
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     timeout-minutes: 15
     steps:
@@ -360,7 +361,7 @@ jobs:
   # Job 11: Status check (aggregate)
   all-checks-passed:
     needs: [setup, typecheck, lint, test, build, accessibility, pwa-offline, e2e]
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     if: always()
     steps:
       - name: Check all jobs succeeded

@@ -22,8 +22,14 @@ on:
       - '.github/workflows/flutter-ci.yml'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Only PR runs are superseded; main pushes and scheduled runs always complete.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   analyze-and-test:
+    # Stays GitHub-hosted: runs flutter build apk/appbundle; Android SDK build-tools (aapt2) have no linux-arm64 build.
     runs-on: ubuntu-latest
     defaults:
       run:

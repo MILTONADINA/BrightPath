@@ -12,6 +12,10 @@ const VERIFIER_PATH = '.github/workflows/branch-protection-check.yml';
 const PR_WORKFLOW_PATH = '.github/workflows/pr-spec-contract.yml';
 const ROOT_PATH = '.github/branch-governance-root.json';
 const SPEC_PATH = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
+// Required jobs run on the declared runner variable, which defaults to
+// GitHub-hosted `ubuntu-latest`. Anything else (a hard-coded label, another
+// variable, a different fallback) is rejected.
+const RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_LINUX_RUNNER || \'"ubuntu-latest"\') }}';
 const YAML_PARSER = String.raw`
 require 'json'
 require 'psych'
@@ -63,7 +67,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
   const jobs = workflow?.jobs;
   const job = jobs?.['gate-integrity'];
   if (!jobs || !same(Object.keys(jobs), ['gate-integrity']) ||
-      job?.name !== 'Enforcement machinery' || job?.['runs-on'] !== 'ubuntu-latest') {
+      job?.name !== 'Enforcement machinery' || job?.['runs-on'] !== RUNNER_EXPRESSION) {
     errors.push('the required Enforcement machinery job is missing or renamed');
   }
   for (const key of ['if', 'needs', 'strategy', 'environment', 'continue-on-error']) {
@@ -95,7 +99,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
     errors.push('code-quality-gates must run on every pull request and on main pushes');
   }
   const qualityJob = qualityWorkflow?.jobs?.['openapi-freshness'];
-  if (qualityJob?.name !== 'OpenAPI spec freshness' || qualityJob?.['runs-on'] !== 'ubuntu-latest') {
+  if (qualityJob?.name !== 'OpenAPI spec freshness' || qualityJob?.['runs-on'] !== RUNNER_EXPRESSION) {
     errors.push('required OpenAPI spec freshness job is missing or renamed');
   }
   for (const key of ['if', 'needs', 'strategy', 'environment', 'continue-on-error']) {

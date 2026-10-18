@@ -95,7 +95,10 @@ impersonate a required context. Bootstrap reachability for the required
 `Enforcement machinery` and `OpenAPI spec freshness` jobs MUST be parsed from a
 real YAML AST; quoted job IDs, comments, and flow mappings MUST NOT evade it.
 Those two jobs MUST reject job or step conditionals and `continue-on-error`
-masks. Full semantic allowlisting of every required job is still needed before final governance
+masks. Those two jobs MUST run on the declared runner variable, exactly
+`${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}`, which defaults to
+GitHub-hosted `ubuntu-latest` when `BP_LINUX_RUNNER` is unset; a hard-coded
+label or any other expression MUST be rejected. Full semantic allowlisting of every required job is still needed before final governance
 admission.
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned

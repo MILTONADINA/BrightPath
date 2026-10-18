@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   check-protection:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     # BRANCH_GOVERNANCE_TOKEN is an environment secret. The environment's
     # custom deployment policy admits only main, so a head-authored workflow
     # cannot request the Administration-capable credential.

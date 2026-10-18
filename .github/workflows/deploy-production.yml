@@ -20,7 +20,7 @@ on:
 jobs:
   deploy:
     name: Deploy to Production
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     environment: production
     outputs:
       deployment_url: ${{ steps.vercel_deploy.outputs['preview-url'] }}

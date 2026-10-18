@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Only PR runs are superseded; main pushes and scheduled runs always complete.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   local-gates-mirror:
     name: Local gates (mirror of scripts/ci-local-gates.sh)
@@ -21,7 +26,7 @@ jobs:
     # the rest are shell/python only. Gates that already have their own job here
     # (god-files, unbounded-queries) simply run twice, which is cheap and keeps
     # one authoritative script.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,7 +56,11 @@ jobs:
       - name: Install backend deps (tsc build gate needs them)
         run: cd backend && npm ci --workspaces=false --include-workspace-root=false
       - name: Install semgrep for the invariant ratchet
-        run: pipx install semgrep
+        # A venv instead of pipx: the self-hosted runner image ships no pipx.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
       - name: Run the gate script
         env:
           SEMGREP_REQUIRED: '1'
@@ -69,7 +78,7 @@ jobs:
     # the schema, and one pinned to a migration filename that was renumbered.
     # A suite nothing runs reads as coverage while protecting nothing, so it
     # gates here now.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
@@ -90,7 +99,7 @@ jobs:
     # Regenerate from the current tree and compare bytes. A changed-file
     # heuristic is insufficient: an unrelated edit to backend/openapi.json can
     # otherwise hide a stale route or DTO contract.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v7
@@ -105,7 +114,7 @@ jobs:
 
   god-files:
     name: God-file line limits
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -143,7 +152,7 @@ jobs:
 
   unbounded-queries:
     name: No unbounded Prisma queries
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v4
       - name: Scan for findMany without take (multiline-aware)

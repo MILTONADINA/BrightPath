@@ -14,6 +14,8 @@ const current = {
   spec: readFileSync('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', 'utf8'),
 };
 
+const RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_LINUX_RUNNER || \'"ubuntu-latest"\') }}';
+
 function reject(change, expected) {
   assert.match(sourceProblems({ ...current, ...change }).join('\n'), expected);
 }
@@ -28,8 +30,20 @@ test('a path-filtered required job is refused', () => {
 });
 
 test('a conditional required job is refused', () => {
-  reject({ gate: current.gate.replace('    runs-on: ubuntu-latest',
-    '    runs-on: ubuntu-latest\n    if: false') }, /cannot declare if/);
+  reject({ gate: current.gate.replace(`    runs-on: ${RUNNER_EXPRESSION}`,
+    `    runs-on: ${RUNNER_EXPRESSION}\n    if: false`) }, /cannot declare if/);
+});
+
+test('a required job on a hard-coded or altered runner is refused', () => {
+  for (const runsOn of ['ubuntu-latest', 'self-hosted', '[self-hosted, bp-local]',
+    "${{ fromJSON(vars.OTHER_RUNNER || '\"ubuntu-latest\"') }}",
+    "${{ fromJSON(vars.BP_LINUX_RUNNER || '\"self-hosted\"') }}"]) {
+    reject({ gate: current.gate.replace(RUNNER_EXPRESSION, runsOn) }, /Enforcement machinery job is missing/);
+    const at = current.quality.indexOf('  openapi-freshness:\n');
+    const head = current.quality.slice(0, at);
+    const tail = current.quality.slice(at).replace(RUNNER_EXPRESSION, runsOn);
+    reject({ quality: head + tail }, /OpenAPI spec freshness job is missing/);
+  }
 });
 
 test('a conditional OpenAPI required job is refused', () => {

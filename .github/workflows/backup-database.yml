@@ -10,7 +10,7 @@ on:
 jobs:
   backup:
     name: Backup Supabase PostgreSQL
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
 
     steps:
       - name: Install PostgreSQL client 17 (matches the Supabase server)

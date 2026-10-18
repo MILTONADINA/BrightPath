@@ -18,10 +18,15 @@ on:
       - '.github/workflows/schema-validation.yml'
 
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Only PR runs are superseded; main pushes and scheduled runs always complete.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate-schema:
     name: Validate DB Schema Consistency
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
 
     steps:
       - name: Checkout
@@ -63,7 +68,7 @@ jobs:
 
   advisor-gate:
     name: Supabase advisor regression gate
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     # Only runs when SUPABASE_ACCESS_TOKEN is configured. Skipped on
     # forks / unconfigured runners so contributors don't see false
     # failures.

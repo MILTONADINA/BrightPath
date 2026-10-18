@@ -371,6 +371,11 @@ export class PerformanceAssessmentHelper {
         where: { id: assessmentId, tenant_id: actor.tenantId },
       });
       if (!head) throw this.k.notFound();
+      // The assessor reads only while still holding a manager role on the
+      // leaf; a revoked assessor is told the assessment does not exist.
+      if (head.subject_user_id !== actor.userId) {
+        await this.k.assertManages(actor, head.organization_id, MANAGER_ROLES);
+      }
       const scope = {
         tenant_id: actor.tenantId,
         organization_id: head.organization_id,

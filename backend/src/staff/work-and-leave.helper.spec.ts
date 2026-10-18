@@ -1428,6 +1428,17 @@ describe('WorkAndLeaveHelper', () => {
         404,
       );
       await refused(() => w.helper.getAssessment(actor(U1), randomUUID()), 404);
+      // an assessor whose manager role was revoked can no longer read it
+      const roles = w.rows('user_roles');
+      const kept = roles.filter((r) => r.user_id !== HOD);
+      roles.splice(0, roles.length, ...kept);
+      await refused(
+        () => w.helper.getAssessment(actor(HOD), made.assessment_id),
+        404,
+      );
+      expect(
+        await w.helper.getAssessment(actor(U1), made.assessment_id),
+      ).toMatchObject({ can_respond: true });
       answer(w, 'performance_assessment_versions', 'findFirst', null, false);
       await refused(
         () => w.helper.getAssessment(actor(U1), made.assessment_id),

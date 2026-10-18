@@ -1094,3 +1094,68 @@ test("#BPA-43 no unapproved probation default: after the contract step a writer 
     );
   });
 });
+
+test("#BPA-43 a child row is pinned to its parent's tenant: no id-only foreign key, and a cross-tenant attach is refused", async () => {
+  await withMigrated(async (database) => {
+    // every foreign key of a new table is composite, except the one to tenants
+    const idOnly = (
+      await database.query(`
+        SELECT conname FROM pg_constraint
+         WHERE contype = 'f'
+           AND conrelid::regclass::text = ANY (ARRAY[${NEW_TABLES.map((t) => `'${t}'`).join(", ")}])
+           AND confrelid::regclass::text <> 'tenants'
+           AND array_length(conkey, 1) < 2
+      `)
+    ).rows;
+    assert.deepEqual(idOnly, []);
+
+    const OT = "a3a3a3a3-0000-0000-0000-000000000003";
+    const ST = "51000000-0000-0000-0000-0000000000f1";
+    await database.exec(`
+      INSERT INTO public.organizations (id, tenant_id) VALUES ('${OT}', '${T2}');
+      INSERT INTO public.staff (id, tenant_id, organization_id, user_id, employment_status)
+        VALUES ('${ST}', '${T2}', '${OT}', '${next()}', 'active');
+    `);
+    const head = next();
+    await database.exec(
+      insert("performance_assessments", {
+        id: head,
+        tenant_id: T,
+        organization_id: O1,
+        staff_id: S1,
+        subject_user_id: U1,
+      }),
+    );
+    const response = (tenant, org, staff) =>
+      insert("performance_responses", {
+        tenant_id: tenant,
+        organization_id: org,
+        assessment_id: head,
+        assessment_version: 1,
+        staff_id: staff,
+        kind: "RESPONSE",
+        body: "My view",
+        created_by: U1,
+        intent_id: next(),
+        request_digest: "d",
+      });
+    // another tenant's own (valid) staff row still cannot hang a row on this parent
+    await refused(database, response(T2, OT, ST), "23503");
+    await database.exec(response(T, O1, S1));
+
+    // the same holds for a leave request of another tenant
+    await refused(
+      database,
+      insert("leave_evidence", {
+        tenant_id: T2,
+        organization_id: OT,
+        leave_request_id: R1,
+        staff_id: ST,
+        category: "OTHER",
+        evidence_ref: "ref-1",
+        recorded_by: MGR,
+      }),
+      "23503",
+    );
+  });
+});

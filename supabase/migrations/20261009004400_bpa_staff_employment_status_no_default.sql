@@ -10,14 +10,14 @@
 -- Contract step. It removes only the DEFAULT; the column stays NOT NULL, so a
 -- writer must now state the status. Existing rows are untouched.
 --
--- ORDER OF APPLICATION -- apply this ONLY AFTER both of these are live:
---   * the NestJS API writers (staff-core-create.helper.ts and
---     misc-staff-import-write.service.ts already write 'active'), and
---   * the supabase/functions/bulk-import-execute edge function that now writes
---     employment_status explicitly (it was the one writer relying on the
---     default). Edge functions deploy separately from the API; an old edge
---     function would fail its staff insert with a NOT NULL violation after this
---     migration. Deploy the function first.
+-- ORDER OF APPLICATION -- apply this ONLY AFTER the NestJS API writers are live:
+--   * staff-core-create.helper.ts and misc-staff-import-write.service.ts already
+--     write employment_status ('active') explicitly.
+--   * The supabase/functions/bulk-import-execute edge function does NOT insert
+--     into public.staff any more (importStaff leaves the staff row and its
+--     employment_status to the NestJS staff saga), so it does not depend on the
+--     default and needs no deploy ordering. After this migration any other
+--     writer that omits employment_status fails with a NOT NULL violation.
 --
 -- Rollback (reversible; data is not touched):
 --   ALTER TABLE public.staff ALTER COLUMN employment_status SET DEFAULT 'probation';

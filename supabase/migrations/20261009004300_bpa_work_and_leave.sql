@@ -36,7 +36,9 @@
 -- and default functions and triggers.
 --
 -- Scope: every new table carries tenant_id and the leaf organization_id with
--- composite same-scope foreign keys. RLS is enabled on every new table with a
+-- composite same-scope foreign keys; every reference between these tables (and to
+-- staff_leave_requests) is a composite (tenant_id, id) foreign key, so a child
+-- row can never point at another tenant's parent. RLS is enabled on every new table with a
 -- deny policy for client roles: all access is through NestJS (service_role), and
 -- no authenticated browser/native session may read HR data directly. That
 -- includes the two LEGACY tables this feature builds on: their tenant-wide
@@ -245,9 +247,9 @@ CREATE TABLE IF NOT EXISTS public.employment_term_versions (
   compensation_ref   text,
   benefits_ref       text,
   reason             text NOT NULL,
-  prior_version_id   uuid REFERENCES public.employment_term_versions (id),
-  corrects_version_id uuid REFERENCES public.employment_term_versions (id),
-  superseded_by_id   uuid REFERENCES public.employment_term_versions (id) DEFERRABLE INITIALLY DEFERRED,
+  prior_version_id   uuid,
+  corrects_version_id uuid,
+  superseded_by_id   uuid,
   notice_ref         text,
   created_by         uuid NOT NULL,
   intent_id          uuid NOT NULL,
@@ -276,7 +278,17 @@ CREATE TABLE IF NOT EXISTS public.employment_term_versions (
   CONSTRAINT employment_term_versions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT employment_term_versions_no_overlap
     EXCLUDE USING gist (staff_id WITH =, daterange(effective_from, effective_to, '[]') WITH &&)
-    WHERE (superseded_by_id IS NULL)
+    WHERE (superseded_by_id IS NULL),
+  CONSTRAINT employment_term_versions_prior_version_id_fk
+    FOREIGN KEY (tenant_id, prior_version_id)
+    REFERENCES public.employment_term_versions (tenant_id, id),
+  CONSTRAINT employment_term_versions_corrects_version_id_fk
+    FOREIGN KEY (tenant_id, corrects_version_id)
+    REFERENCES public.employment_term_versions (tenant_id, id),
+  CONSTRAINT employment_term_versions_superseded_by_id_fk
+    FOREIGN KEY (tenant_id, superseded_by_id)
+    REFERENCES public.employment_term_versions (tenant_id, id) DEFERRABLE INITIALLY DEFERRED,
+  CONSTRAINT employment_term_versions_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 CREATE INDEX IF NOT EXISTS idx_employment_term_versions_staff
   ON public.employment_term_versions (tenant_id, staff_id, version DESC);
@@ -291,7 +303,7 @@ CREATE TABLE IF NOT EXISTS public.employment_notice_acknowledgements (
   tenant_id        uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
   organization_id  uuid NOT NULL,
   staff_id         uuid NOT NULL,
-  term_version_id  uuid NOT NULL REFERENCES public.employment_term_versions (id),
+  term_version_id  uuid NOT NULL,
   kind             text NOT NULL CHECK (kind IN ('NOTICE', 'ACCEPTANCE')),
   acknowledged_by  uuid NOT NULL,
   on_behalf        boolean NOT NULL DEFAULT false,
@@ -302,7 +314,10 @@ CREATE TABLE IF NOT EXISTS public.employment_notice_acknowledgements (
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT employment_notice_ack_kind_uq UNIQUE (term_version_id, kind),
-  CONSTRAINT employment_notice_ack_intent_uq UNIQUE (tenant_id, intent_id)
+  CONSTRAINT employment_notice_ack_intent_uq UNIQUE (tenant_id, intent_id),
+  CONSTRAINT employment_notice_acknowledgements_term_version_id_fk
+    FOREIGN KEY (tenant_id, term_version_id)
+    REFERENCES public.employment_term_versions (tenant_id, id)
 );
 DROP TRIGGER IF EXISTS employment_notice_ack_guard ON public.employment_notice_acknowledgements;
 CREATE TRIGGER employment_notice_ack_guard
@@ -323,7 +338,7 @@ CREATE TABLE IF NOT EXISTS public.work_schedule_versions (
   effective_to        date,
   status              text NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'PUBLISHED')),
   shifts              jsonb NOT NULL DEFAULT '[]'::jsonb,
-  prior_version_id    uuid REFERENCES public.work_schedule_versions (id),
+  prior_version_id    uuid,
   notice_ref          text,
   notice_recorded_at  timestamptz,
   published_by        uuid,
@@ -355,7 +370,11 @@ CREATE TABLE IF NOT EXISTS public.work_schedule_versions (
   CONSTRAINT work_schedule_versions_publish_intent_uq UNIQUE (tenant_id, publish_intent_id),
   CONSTRAINT work_schedule_versions_no_overlap
     EXCLUDE USING gist (staff_id WITH =, daterange(effective_from, effective_to, '[]') WITH &&)
-    WHERE (status = 'PUBLISHED')
+    WHERE (status = 'PUBLISHED'),
+  CONSTRAINT work_schedule_versions_prior_version_id_fk
+    FOREIGN KEY (tenant_id, prior_version_id)
+    REFERENCES public.work_schedule_versions (tenant_id, id),
+  CONSTRAINT work_schedule_versions_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 CREATE INDEX IF NOT EXISTS idx_work_schedule_versions_staff
   ON public.work_schedule_versions (tenant_id, staff_id, version DESC);
@@ -496,14 +515,15 @@ CREATE TABLE IF NOT EXISTS public.timesheets (
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT timesheets_period_uq UNIQUE (tenant_id, staff_id, period_start, period_end),
-  CONSTRAINT timesheets_intent_uq UNIQUE (tenant_id, intent_id)
+  CONSTRAINT timesheets_intent_uq UNIQUE (tenant_id, intent_id),
+  CONSTRAINT timesheets_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 
 CREATE TABLE IF NOT EXISTS public.timesheet_versions (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id         uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
   organization_id   uuid NOT NULL,
-  timesheet_id      uuid NOT NULL REFERENCES public.timesheets (id),
+  timesheet_id      uuid NOT NULL,
   staff_id          uuid NOT NULL,
   subject_user_id   uuid NOT NULL,
   version           integer NOT NULL CHECK (version >= 1),
@@ -512,7 +532,7 @@ CREATE TABLE IF NOT EXISTS public.timesheet_versions (
   flags             jsonb NOT NULL,
   approved_by       uuid,
   approved_at       timestamptz,
-  prior_version_id  uuid REFERENCES public.timesheet_versions (id),
+  prior_version_id  uuid,
   reason            text CHECK (reason IS NULL OR char_length(reason) <= 1000),
   created_by        uuid NOT NULL,
   intent_id         uuid NOT NULL,
@@ -527,7 +547,14 @@ CREATE TABLE IF NOT EXISTS public.timesheet_versions (
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT timesheet_versions_version_uq UNIQUE (timesheet_id, version),
-  CONSTRAINT timesheet_versions_intent_uq UNIQUE (tenant_id, intent_id)
+  CONSTRAINT timesheet_versions_intent_uq UNIQUE (tenant_id, intent_id),
+  CONSTRAINT timesheet_versions_timesheet_id_fk
+    FOREIGN KEY (tenant_id, timesheet_id)
+    REFERENCES public.timesheets (tenant_id, id),
+  CONSTRAINT timesheet_versions_prior_version_id_fk
+    FOREIGN KEY (tenant_id, prior_version_id)
+    REFERENCES public.timesheet_versions (tenant_id, id),
+  CONSTRAINT timesheet_versions_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 DROP TRIGGER IF EXISTS timesheet_versions_guard ON public.timesheet_versions;
 CREATE TRIGGER timesheet_versions_guard
@@ -559,7 +586,8 @@ CREATE TABLE IF NOT EXISTS public.leave_policy_versions (
   CONSTRAINT leave_policy_versions_version_uq UNIQUE (tenant_id, organization_id, version),
   CONSTRAINT leave_policy_versions_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT leave_policy_versions_no_overlap
-    EXCLUDE USING gist (organization_id WITH =, daterange(effective_from, effective_to, '[]') WITH &&)
+    EXCLUDE USING gist (organization_id WITH =, daterange(effective_from, effective_to, '[]') WITH &&),
+  CONSTRAINT leave_policy_versions_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 DROP TRIGGER IF EXISTS leave_policy_versions_guard ON public.leave_policy_versions;
 CREATE TRIGGER leave_policy_versions_guard
@@ -648,7 +676,7 @@ CREATE TABLE IF NOT EXISTS public.leave_request_versions (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id         uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
   organization_id   uuid NOT NULL,
-  leave_request_id  uuid NOT NULL REFERENCES public.staff_leave_requests (id),
+  leave_request_id  uuid NOT NULL,
   staff_id          uuid NOT NULL,
   version           integer NOT NULL CHECK (version >= 1),
   state             text NOT NULL CHECK (state IN ('pending', 'approved', 'partially_approved', 'rejected', 'cancelled')),
@@ -667,7 +695,11 @@ CREATE TABLE IF NOT EXISTS public.leave_request_versions (
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT leave_request_versions_version_uq UNIQUE (leave_request_id, version),
-  CONSTRAINT leave_request_versions_intent_uq UNIQUE (tenant_id, intent_id)
+  CONSTRAINT leave_request_versions_intent_uq UNIQUE (tenant_id, intent_id),
+  CONSTRAINT leave_request_versions_leave_request_id_fk
+    FOREIGN KEY (tenant_id, leave_request_id)
+    REFERENCES public.staff_leave_requests (tenant_id, id),
+  CONSTRAINT leave_request_versions_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 CREATE INDEX IF NOT EXISTS idx_leave_request_versions_request
   ON public.leave_request_versions (tenant_id, leave_request_id, version DESC);
@@ -680,8 +712,8 @@ CREATE TABLE IF NOT EXISTS public.leave_decisions (
   id                        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id                 uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
   organization_id           uuid NOT NULL,
-  leave_request_id          uuid NOT NULL REFERENCES public.staff_leave_requests (id),
-  leave_request_version_id  uuid NOT NULL REFERENCES public.leave_request_versions (id),
+  leave_request_id          uuid NOT NULL,
+  leave_request_version_id  uuid NOT NULL,
   staff_id                  uuid NOT NULL,
   decision                  text NOT NULL CHECK (decision IN ('APPROVED', 'PARTIAL', 'REJECTED', 'CANCELLED')),
   approved_days             numeric(6, 2) NOT NULL DEFAULT 0 CHECK (approved_days >= 0),
@@ -698,7 +730,14 @@ CREATE TABLE IF NOT EXISTS public.leave_decisions (
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT leave_decisions_one_per_version_uq UNIQUE (leave_request_version_id),
-  CONSTRAINT leave_decisions_intent_uq UNIQUE (tenant_id, intent_id)
+  CONSTRAINT leave_decisions_intent_uq UNIQUE (tenant_id, intent_id),
+  CONSTRAINT leave_decisions_leave_request_id_fk
+    FOREIGN KEY (tenant_id, leave_request_id)
+    REFERENCES public.staff_leave_requests (tenant_id, id),
+  CONSTRAINT leave_decisions_leave_request_version_id_fk
+    FOREIGN KEY (tenant_id, leave_request_version_id)
+    REFERENCES public.leave_request_versions (tenant_id, id),
+  CONSTRAINT leave_decisions_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 CREATE INDEX IF NOT EXISTS idx_leave_decisions_request
   ON public.leave_decisions (tenant_id, leave_request_id);
@@ -716,8 +755,8 @@ CREATE TABLE IF NOT EXISTS public.leave_balance_ledger (
   entry_type                text NOT NULL CHECK (entry_type IN ('OPENING_LEGACY', 'ACCRUAL', 'ADJUSTMENT', 'DEBIT', 'REFUND', 'EXPIRY')),
   days                      numeric(6, 2) NOT NULL CHECK (days <> 0),
   provenance                text NOT NULL CHECK (provenance IN ('POLICY', 'LEGACY', 'MANUAL')),
-  policy_version_id         uuid REFERENCES public.leave_policy_versions (id),
-  leave_request_version_id  uuid REFERENCES public.leave_request_versions (id),
+  policy_version_id         uuid,
+  leave_request_version_id  uuid,
   reason                    text CHECK (reason IS NULL OR char_length(reason) <= 500),
   effective_on              date NOT NULL,
   intent_id                 uuid NOT NULL,
@@ -735,7 +774,13 @@ CREATE TABLE IF NOT EXISTS public.leave_balance_ledger (
   CONSTRAINT leave_balance_ledger_staff_fk
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
-  CONSTRAINT leave_balance_ledger_intent_uq UNIQUE (tenant_id, staff_id, intent_id)
+  CONSTRAINT leave_balance_ledger_intent_uq UNIQUE (tenant_id, staff_id, intent_id),
+  CONSTRAINT leave_balance_ledger_policy_version_id_fk
+    FOREIGN KEY (tenant_id, policy_version_id)
+    REFERENCES public.leave_policy_versions (tenant_id, id),
+  CONSTRAINT leave_balance_ledger_leave_request_version_id_fk
+    FOREIGN KEY (tenant_id, leave_request_version_id)
+    REFERENCES public.leave_request_versions (tenant_id, id)
 );
 CREATE INDEX IF NOT EXISTS idx_leave_balance_ledger_balance
   ON public.leave_balance_ledger (tenant_id, staff_id, leave_type_ref);
@@ -754,7 +799,7 @@ CREATE TABLE IF NOT EXISTS public.leave_evidence (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id         uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
   organization_id   uuid NOT NULL,
-  leave_request_id  uuid NOT NULL REFERENCES public.staff_leave_requests (id),
+  leave_request_id  uuid NOT NULL,
   staff_id          uuid NOT NULL,
   category          text NOT NULL CHECK (category IN ('HEALTH', 'PREGNANCY', 'DISABILITY', 'FAMILY', 'BEREAVEMENT', 'OTHER')),
   evidence_ref      text NOT NULL,
@@ -767,7 +812,10 @@ CREATE TABLE IF NOT EXISTS public.leave_evidence (
   CONSTRAINT leave_evidence_staff_fk
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
-  CONSTRAINT leave_evidence_category_uq UNIQUE (leave_request_id, category)
+  CONSTRAINT leave_evidence_category_uq UNIQUE (leave_request_id, category),
+  CONSTRAINT leave_evidence_leave_request_id_fk
+    FOREIGN KEY (tenant_id, leave_request_id)
+    REFERENCES public.staff_leave_requests (tenant_id, id)
 );
 DROP TRIGGER IF EXISTS leave_evidence_guard ON public.leave_evidence;
 CREATE TRIGGER leave_evidence_guard
@@ -785,7 +833,7 @@ CREATE TABLE IF NOT EXISTS public.manual_emergency_leave_records (
   paper_ref              text NOT NULL CHECK (char_length(paper_ref) BETWEEN 1 AND 200 AND public.wl_is_reference(paper_ref)),
   recorded_by            uuid NOT NULL,
   recorded_at            timestamptz NOT NULL DEFAULT now(),
-  reconciled_request_id  uuid UNIQUE REFERENCES public.staff_leave_requests (id),
+  reconciled_request_id  uuid UNIQUE,
   reconciled_at          timestamptz,
   reconciled_by          uuid,
   intent_id              uuid NOT NULL,
@@ -795,7 +843,10 @@ CREATE TABLE IF NOT EXISTS public.manual_emergency_leave_records (
   CONSTRAINT manual_emergency_leave_staff_fk
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
-  CONSTRAINT manual_emergency_leave_intent_uq UNIQUE (tenant_id, intent_id)
+  CONSTRAINT manual_emergency_leave_intent_uq UNIQUE (tenant_id, intent_id),
+  CONSTRAINT manual_emergency_leave_records_reconciled_request_id_fk
+    FOREIGN KEY (tenant_id, reconciled_request_id)
+    REFERENCES public.staff_leave_requests (tenant_id, id)
 );
 DROP TRIGGER IF EXISTS manual_emergency_leave_guard ON public.manual_emergency_leave_records;
 CREATE TRIGGER manual_emergency_leave_guard
@@ -825,7 +876,8 @@ CREATE TABLE IF NOT EXISTS public.performance_criteria_versions (
   CONSTRAINT performance_criteria_intent_uq UNIQUE (tenant_id, intent_id),
   CONSTRAINT performance_criteria_sources_chk CHECK (
     NOT (permitted_sources && ARRAY['HEALTH', 'PROTECTED_TRAIT', 'OPAQUE_ANALYTIC']::text[])
-  )
+  ),
+  CONSTRAINT performance_criteria_versions_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 DROP TRIGGER IF EXISTS performance_criteria_versions_guard ON public.performance_criteria_versions;
 CREATE TRIGGER performance_criteria_versions_guard
@@ -842,18 +894,19 @@ CREATE TABLE IF NOT EXISTS public.performance_assessments (
   created_at       timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT performance_assessments_staff_fk
     FOREIGN KEY (tenant_id, organization_id, staff_id)
-    REFERENCES public.staff (tenant_id, organization_id, id)
+    REFERENCES public.staff (tenant_id, organization_id, id),
+  CONSTRAINT performance_assessments_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 
 CREATE TABLE IF NOT EXISTS public.performance_assessment_versions (
   id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id            uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
   organization_id      uuid NOT NULL,
-  assessment_id        uuid NOT NULL REFERENCES public.performance_assessments (id),
+  assessment_id        uuid NOT NULL,
   staff_id             uuid NOT NULL,
   subject_user_id      uuid NOT NULL,
   version              integer NOT NULL CHECK (version >= 1),
-  criteria_version_id  uuid NOT NULL REFERENCES public.performance_criteria_versions (id),
+  criteria_version_id  uuid NOT NULL,
   assessor_user_id     uuid NOT NULL,
   purpose              text NOT NULL CHECK (purpose IN ('PERFORMANCE_REVIEW', 'DEVELOPMENT')),
   ratings              jsonb NOT NULL,
@@ -870,7 +923,13 @@ CREATE TABLE IF NOT EXISTS public.performance_assessment_versions (
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
   CONSTRAINT performance_assessment_version_uq UNIQUE (assessment_id, version),
-  CONSTRAINT performance_assessment_intent_uq UNIQUE (tenant_id, intent_id)
+  CONSTRAINT performance_assessment_intent_uq UNIQUE (tenant_id, intent_id),
+  CONSTRAINT performance_assessment_versions_assessment_id_fk
+    FOREIGN KEY (tenant_id, assessment_id)
+    REFERENCES public.performance_assessments (tenant_id, id),
+  CONSTRAINT performance_assessment_versions_criteria_version_id_fk
+    FOREIGN KEY (tenant_id, criteria_version_id)
+    REFERENCES public.performance_criteria_versions (tenant_id, id)
 );
 DROP TRIGGER IF EXISTS performance_assessment_versions_guard ON public.performance_assessment_versions;
 CREATE TRIGGER performance_assessment_versions_guard
@@ -881,7 +940,7 @@ CREATE TABLE IF NOT EXISTS public.performance_responses (
   id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id           uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
   organization_id     uuid NOT NULL,
-  assessment_id       uuid NOT NULL REFERENCES public.performance_assessments (id),
+  assessment_id       uuid NOT NULL,
   assessment_version  integer NOT NULL CHECK (assessment_version >= 1),
   staff_id            uuid NOT NULL,
   kind                text NOT NULL CHECK (kind IN ('RESPONSE', 'ACCOMMODATION', 'APPEAL')),
@@ -893,7 +952,10 @@ CREATE TABLE IF NOT EXISTS public.performance_responses (
   CONSTRAINT performance_responses_staff_fk
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
-  CONSTRAINT performance_responses_intent_uq UNIQUE (tenant_id, intent_id)
+  CONSTRAINT performance_responses_intent_uq UNIQUE (tenant_id, intent_id),
+  CONSTRAINT performance_responses_assessment_id_fk
+    FOREIGN KEY (tenant_id, assessment_id)
+    REFERENCES public.performance_assessments (tenant_id, id)
 );
 DROP TRIGGER IF EXISTS performance_responses_guard ON public.performance_responses;
 CREATE TRIGGER performance_responses_guard
@@ -910,11 +972,11 @@ CREATE TABLE IF NOT EXISTS public.payroll_time_inputs (
   staff_id                      uuid NOT NULL,
   cohort_id                     uuid NOT NULL,
   source_kind                   text NOT NULL CHECK (source_kind IN ('TIMESHEET', 'LEAVE')),
-  source_timesheet_version_id   uuid REFERENCES public.timesheet_versions (id),
-  source_leave_decision_id      uuid REFERENCES public.leave_decisions (id),
+  source_timesheet_version_id   uuid,
+  source_leave_decision_id      uuid,
   unit                          text NOT NULL CHECK (unit IN ('MINUTES', 'DAYS')),
   quantity                      numeric(10, 2) NOT NULL CHECK (quantity > 0),
-  adjusts_id                    uuid REFERENCES public.payroll_time_inputs (id),
+  adjusts_id                    uuid,
   policy_ref                    text NOT NULL CHECK (char_length(policy_ref) BETWEEN 1 AND 200),
   created_by                    uuid NOT NULL,
   intent_id                     uuid NOT NULL,
@@ -927,7 +989,17 @@ CREATE TABLE IF NOT EXISTS public.payroll_time_inputs (
   CONSTRAINT payroll_time_inputs_staff_fk
     FOREIGN KEY (tenant_id, organization_id, staff_id)
     REFERENCES public.staff (tenant_id, organization_id, id),
-  CONSTRAINT payroll_time_inputs_intent_uq UNIQUE (tenant_id, intent_id)
+  CONSTRAINT payroll_time_inputs_intent_uq UNIQUE (tenant_id, intent_id),
+  CONSTRAINT payroll_time_inputs_source_timesheet_version_id_fk
+    FOREIGN KEY (tenant_id, source_timesheet_version_id)
+    REFERENCES public.timesheet_versions (tenant_id, id),
+  CONSTRAINT payroll_time_inputs_source_leave_decision_id_fk
+    FOREIGN KEY (tenant_id, source_leave_decision_id)
+    REFERENCES public.leave_decisions (tenant_id, id),
+  CONSTRAINT payroll_time_inputs_adjusts_id_fk
+    FOREIGN KEY (tenant_id, adjusts_id)
+    REFERENCES public.payroll_time_inputs (tenant_id, id),
+  CONSTRAINT payroll_time_inputs_tenant_id_id_uq UNIQUE (tenant_id, id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS payroll_time_inputs_slot_uq
   ON public.payroll_time_inputs (cohort_id, staff_id, source_kind)

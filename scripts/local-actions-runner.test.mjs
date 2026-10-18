@@ -24,6 +24,7 @@ function sandbox({ docker, gh }) {
     ...process.env,
     PATH: `${bin}:${process.env.PATH}`,
     BP_RUNNER_STATE: join(dir, 'state'),
+    BP_RUNNER_BASE: join(dir, 'base'),
     DOCKER_LOG: join(dir, 'docker.log'),
   };
   return { dir, env, state: join(dir, 'state') };
@@ -32,6 +33,14 @@ function sandbox({ docker, gh }) {
 function bash(code, env) {
   return spawnSync('bash', ['-c', `source ${SCRIPT}; ${code}`], { env, encoding: 'utf8' });
 }
+
+test('BP_RUNNER_BASE overrides the macOS-only default workdir root', () => {
+  const sb = sandbox({ docker: 'exit 0', gh: 'exit 0' });
+  const r = bash('echo "$BASE"', sb.env);
+  assert.equal(r.stdout.trim(), join(sb.dir, 'base'));
+  const d = bash('echo "$BASE"', { ...sb.env, BP_RUNNER_BASE: '' });
+  assert.equal(d.stdout.trim(), '/private/tmp/bp-runner');
+});
 
 test('supervisor_pid rejects a non-numeric or negative pid file', () => {
   const sb = sandbox({ docker: 'exit 0', gh: 'exit 0' });

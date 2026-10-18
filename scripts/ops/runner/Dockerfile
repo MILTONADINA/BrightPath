@@ -7,6 +7,7 @@
 #   shellcheck           ci-local-gates.sh and workflow guard tests
 #   unzip zip xz-utils   tool-cache archives (setup-go/deno/node), artifacts
 #   build-essential      native npm modules (node-gyp)
+#   procps uuid-runtime  ps and uuidgen, used by scripts/ops/local-actions-runner.sh (spec runs in-job)
 #   curl git             post-deploy-smoke, gate scripts
 #   ripgrep rsync openssh-client wget ca-certificates   gate scripts and actions
 FROM myoung34/github-runner@sha256:1b947d2475cc6f4c3edf0e91dd879b091857e41a311be917016243479bb34101
@@ -19,6 +20,7 @@ RUN apt-get update \
         git \
         jq \
         openssh-client \
+        procps \
         python3 \
         python3-pip \
         python3-venv \
@@ -27,6 +29,7 @@ RUN apt-get update \
         ruby \
         shellcheck \
         unzip \
+        uuid-runtime \
         wget \
         xz-utils \
         zip \

@@ -18,7 +18,8 @@
 set -euo pipefail
 
 REPO="MILTONADINA/BrightPath"
-BASE="/private/tmp/bp-runner"
+# Override (BP_RUNNER_BASE) exists for the spec on Linux, where /private is not creatable.
+BASE="${BP_RUNNER_BASE:-/private/tmp/bp-runner}"
 # Supervisor pid files and logs live OUTSIDE ${BASE}: the VM mounts ${BASE}
 # writable, so a job holding docker.sock could otherwise rewrite a pid file.
 STATE="${BP_RUNNER_STATE:-${HOME}/.local/state/bp-runner}"

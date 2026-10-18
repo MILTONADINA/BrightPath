@@ -43,7 +43,7 @@ Docker Desktop is not required and is not used.
 
 Each slot is a host-side supervisor loop. Its pid file and log live in
 `~/.local/state/bp-runner/` (override: `BP_RUNNER_STATE`), deliberately outside
-`/private/tmp/bp-runner/`, which the VM mounts writable. `stop` and `status`
+`/private/tmp/bp-runner/` (override: `BP_RUNNER_BASE`, meant only for the supervisor spec on Linux), which the VM mounts writable. `stop` and `status`
 trust a pid file only if it holds digits and that process is this script's
 `supervise` loop. Container output (for example an image that crashes at
 startup) goes to the same log. Per iteration it:

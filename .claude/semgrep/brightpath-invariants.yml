@@ -684,9 +684,15 @@ rules:
               - pattern: "$X ? $X : ''"
               - pattern: $X ?? ``
               - pattern: $X || ``
+              - pattern: $X ??= ''
+              - pattern: $X ||= ''
+              - pattern: $X ??= ``
+              - pattern: $X ||= ``
+          # Dotted/optional/non-null member access OR a computed string key
+          # such as user['tenant_id'].
           - metavariable-regex:
               metavariable: $X
-              regex: '^(.*[.?!])?([tT]enant_?[iI]d|sub|userId|actorId|actor_id|user_id)$'
+              regex: '^(.*[.?!])?([tT]enant_?[iI]d|sub|userId|actorId|actor_id|user_id)$|^.*\[\s*["''`]([tT]enant_?[iI]d|sub|userId|actorId|actor_id|user_id)["''`]\s*\]$'
       # Object-literal coercion: { tenantId: '' }, { userId: "" }.
       - patterns:
           - pattern-either:
@@ -696,3 +702,9 @@ rules:
           - metavariable-regex:
               metavariable: $K
               regex: '^([tT]enant_?[iI]d|userId|actorId|actor_id|user_id|sub)$'
+      # Destructuring default: const { tenantId = '' } = user, a renamed
+      # { tenantId: t = '' }, and function/arrow parameter destructuring. A
+      # regex because the structural `$K: $V = ''` pattern also matches a
+      # plain shorthand property.
+      - pattern-regex: |-
+          [{,]\s*([tT]enant_?[iI]d|userId|actorId|actor_id|user_id|sub)\s*(:\s*[\w$]+\s*)?=\s*(''|""|``)\s*[,}]

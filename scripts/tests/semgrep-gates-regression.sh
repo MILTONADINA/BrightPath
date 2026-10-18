@@ -1150,7 +1150,15 @@ export function positive(user: { tenant_id?: string; tenantId?: string; sub?: st
   const t = { actorId: `` };
   const u = row.user_id ?? '';
   const v = row?.actor_id || "";
-  return [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v];
+  tenantId ??= '';
+  user.sub ||= "";
+  const w = user['tenant_id'] ?? '';
+  const x = user["sub"] || "";
+  const { tenantId: t1 = '' } = user;
+  const { userId: u1 = "" } = user;
+  function fn({ actorId = '' }: { actorId?: string }) { return actorId; }
+  const ar = ({ sub = '' }: { sub?: string }) => sub;
+  return [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, t1, u1, fn, ar];
 }
 TS
   cat >"$IDENT_DIR/backend/src/demo/negative.ts" <<'TS'
@@ -1161,7 +1169,10 @@ export function negative(q?: string, name?: string) {
   const subj = row.subject_id ?? '';
   const who = user.sub ? user.sub : 'anonymous';
   const body = { name: '', note: '', tenantId: tenantId, userId: null };
-  return [filter, label, mail, subj, who, body];
+  const { sub = 'x', courseId, tenantId: t = tenantId } = user;
+  const { programId, tenantId } = params;
+  const meta = user['email'] ?? '';
+  return [filter, label, mail, subj, who, body, sub, courseId, t, programId, meta];
 }
 TS
   cat >"$IDENT_DIR/backend/src/demo/positive.spec.ts" <<'TS'
@@ -1177,8 +1188,8 @@ hits = [r for r in json.load(open(sys.argv[1]))["results"]
 print(",".join(sorted("%s:%d" % (r["path"].split("/")[-1], r["start"]["line"]) for r in hits)))
 PY
 )
-  if [ "$IDENT_PATHS" = "positive.ts:10,positive.ts:11,positive.ts:12,positive.ts:13,positive.ts:14,positive.ts:15,positive.ts:16,positive.ts:17,positive.ts:18,positive.ts:19,positive.ts:2,positive.ts:20,positive.ts:21,positive.ts:22,positive.ts:23,positive.ts:3,positive.ts:4,positive.ts:5,positive.ts:6,positive.ts:7,positive.ts:8,positive.ts:9" ]; then
-    pass "empty-identity rule fires on every positive spelling (including object literals) and ignores q ?? '' and spec files"
+  if [ "$IDENT_PATHS" = "positive.ts:10,positive.ts:11,positive.ts:12,positive.ts:13,positive.ts:14,positive.ts:15,positive.ts:16,positive.ts:17,positive.ts:18,positive.ts:19,positive.ts:2,positive.ts:20,positive.ts:21,positive.ts:22,positive.ts:23,positive.ts:24,positive.ts:25,positive.ts:26,positive.ts:27,positive.ts:28,positive.ts:29,positive.ts:3,positive.ts:30,positive.ts:31,positive.ts:4,positive.ts:5,positive.ts:6,positive.ts:7,positive.ts:8,positive.ts:9" ]; then
+    pass "empty-identity rule fires on every positive spelling (object literals, ??=, ||=, computed keys, destructuring defaults) and ignores q ?? '' and spec files"
   else
     fail "empty-identity rule fixture mismatch: $IDENT_PATHS"
   fi

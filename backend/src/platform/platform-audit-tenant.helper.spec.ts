@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { prototypeFixture } from '../../test/prototype-fixture';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -32,5 +33,15 @@ describe.each([
   it('returns null when the optional table is absent', async () => {
     const q = jest.fn().mockRejectedValue(new Error('relation does not exist'));
     await expect(find(prismaWith(q), 'id-1')).resolves.toBeNull();
+  });
+
+  it('logs a non-missing-table DB failure at error level, not warn', async () => {
+    const err = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const q = jest.fn().mockRejectedValue(new Error('connection reset'));
+    await expect(find(prismaWith(q), 'id-1')).resolves.toBeNull();
+    expect(err).toHaveBeenCalledWith(expect.stringContaining('is LOST'));
+    err.mockRestore();
   });
 });

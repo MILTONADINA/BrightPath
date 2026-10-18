@@ -1758,7 +1758,8 @@ destroys the runner-owned database container afterward.
 ### INV-TENANCY-012 — A missing tenant or actor MUST be refused, never coerced to the empty string
 
 **Applies to:** every `backend/src/**` controller, service and helper that reads
-`tenant_id`, `tenantId` or `sub` from a JWT payload or request context
+`tenant_id`, `tenantId`, `sub`, `userId`, `actorId`, `actor_id` or `user_id`
+from a JWT payload, request context, argument or database row
 
 **Normative:** An authenticated route that needs a tenant MUST obtain it through
 `requireTenantId` (`backend/src/common/require-tenant-id.ts`), which throws 403
@@ -1775,17 +1776,22 @@ have no tenant or actor MUST declare an honest optional type (`string |
 undefined`) instead of `''`. Optional non-identity inputs such as a search
 filter `q ?? ''` are outside this clause.
 
-**Falsified by:** `<expr> ?? ''`, `<expr> || ''`, the same with an empty template literal, or `<expr> ? <expr> : ''`, in single or double quotes, where
-`<expr>` is a bare or member expression ending in `tenant_id`, `tenantId`,
-`sub`, `userId` or `actorId` (for example `user.tenantId`, `req.user.tenant_id`,
-`app_metadata?.tenant_id`, `req.user!.sub`, `args.userId`), in non-spec
-`backend/src/**/*.ts`; a request with no tenant reaching a service with `''`; a
-request with no `sub` recorded as an actor of `''`. Database-row projections
-such as `row.user_id ?? ''` are outside the rule. Object literals that assign
-an empty string (single/double quotes or an empty template literal) to
-a key matching `[tT]enant_?[iI]d`, or to `userId`, `actorId`, `actor_id`,
-`user_id` or `sub` also falsify the gate,
-for example `{ tenantId: '' }` or `{ userId: "" }`.
+**Falsified by:** `<expr> ?? ''`, `<expr> || ''`, `<expr> ??= ''`,
+`<expr> ||= ''`, the same with an empty template literal, or
+`<expr> ? <expr> : ''`, in single or double quotes, where `<expr>` is a bare or
+member expression, or a computed string key such as `user['tenant_id']`, ending
+in `tenant_id`, `tenantId`, `sub`, `userId`, `actorId`, `actor_id` or `user_id`
+(for example `user.tenantId`, `req.user.tenant_id`, `app_metadata?.tenant_id`,
+`req.user!.sub`, `args.userId`, `row.user_id`), in non-spec `backend/src/**/*.ts`;
+a request with no tenant reaching a service with `''`; a request with no `sub`
+recorded as an actor of `''`. Database-row projections such as
+`row.user_id ?? ''` are NOT exempt: an absent owner column is a missing identity
+and must stay `null`/`undefined`. Object literals that assign an empty string
+(single/double quotes or an empty template literal) to a key matching
+`[tT]enant_?[iI]d`, or to `userId`, `actorId`, `actor_id`, `user_id` or `sub`
+also falsify the gate, for example `{ tenantId: '' }` or `{ userId: "" }`, as do
+destructuring defaults to an empty string for those keys, for example
+`const { tenantId = '' } = user`, `{ tenantId: t = '' }` or `({ sub = '' }) =>`.
 
 **Why:** Coercing a missing identity to `''` turns an authorization failure
 into a silent unscoped read or an unattributed write, and the type system no

@@ -3,6 +3,19 @@ import type { PrismaService } from '../prisma/prisma.service';
 
 const logger = new Logger('PlatformAuditTenant');
 
+/**
+ * The lookup runs AFTER the mutation committed, so it cannot fail the request
+ * (a 5xx would invite a retry of a write that already landed). It must still
+ * not be silent: a missing relation is "no tenant"; any other DB error means
+ * the audit row for a committed change is lost, which is an error, not a warn.
+ */
+function reportLookupFailure(what: string, error: Error): void {
+  const missing = /does not exist|undefined_table|42P01/i.test(error.message);
+  const message = `${what} tenant lookup failed: ${error.message}`;
+  if (missing) logger.warn(message);
+  else logger.error(`${message}; audit row for a committed change is LOST`);
+}
+
 type TenantRow = { tenant_id: string | null };
 
 /**
@@ -20,9 +33,7 @@ export async function findSupportTicketTenantId(
     `;
     return rows?.[0]?.tenant_id ?? null;
   } catch (error) {
-    logger.warn(
-      `support ticket tenant lookup failed: ${(error as Error).message}`,
-    );
+    reportLookupFailure('support ticket', error as Error);
     return null;
   }
 }
@@ -38,9 +49,7 @@ export async function findScheduledJobTenantId(
     `;
     return rows?.[0]?.tenant_id ?? null;
   } catch (error) {
-    logger.warn(
-      `scheduled job tenant lookup failed: ${(error as Error).message}`,
-    );
+    reportLookupFailure('scheduled job', error as Error);
     return null;
   }
 }

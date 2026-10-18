@@ -71,7 +71,7 @@ export class MustChangePasswordGuard implements CanActivate {
 
     // Global-guard path: verify the bearer JWT ourselves and read the flag.
     const authHeader = request.headers?.authorization;
-    const userId = resolveAuthenticatedUserId(
+    const userId = await resolveAuthenticatedUserId(
       typeof authHeader === 'string' ? authHeader : undefined,
     );
     // No / invalid token → let the request fall through to SupabaseGuard, which

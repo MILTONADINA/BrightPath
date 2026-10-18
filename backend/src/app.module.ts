@@ -1,3 +1,4 @@
+import { supabaseVerificationConfig } from './auth/supabase-verification-config.helper';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import * as Joi from 'joi';
@@ -116,9 +117,8 @@ import { ImportModule } from './import/import.module';
       isGlobal: true,
       validationSchema: Joi.object({
         DATABASE_URL: Joi.string().required(),
-        SUPABASE_URL: Joi.string().required(),
+        ...supabaseVerificationConfig,
         SUPABASE_SERVICE_ROLE_KEY: Joi.string().required(),
-        SUPABASE_JWT_SECRET: Joi.string().required(),
         ENCRYPTION_KEY: Joi.string().required(),
         FRONTEND_URL: Joi.string().required(),
         NODE_ENV: Joi.string()

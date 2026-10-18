@@ -1,4 +1,4 @@
-import * as jwt from 'jsonwebtoken';
+import { verifySupabaseToken } from '../../auth/supabase-token-verification.helper';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -15,7 +15,7 @@ import { PrismaService } from '../../prisma/prisma.service';
  * tenant's id. That is a fail-open revenue-enforcement hole.
  *
  * Fix: verify the bearer JWT here (mirroring SupabaseStrategy / EventsGateway —
- * HS256 + secret + audience + issuer) and resolve the tenant from the
+ * shared algorithm/key binding + audience + issuer) and resolve the tenant from the
  * `profiles` row keyed by the verified `sub`. No bearer token / invalid token /
  * no profile → undefined, which makes the guard skip the check and let the
  * request proceed to the real SupabaseGuard, which rejects unauthenticated
@@ -30,21 +30,9 @@ export async function resolveAuthenticatedTenantId(
   const token = match?.[1];
   if (!token) return undefined;
 
-  const secret = process.env.SUPABASE_JWT_SECRET;
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  // Without secret/issuer we cannot verify the principal; fail toward "no
-  // tenant" (skip the check) rather than trusting an unverified claim. The
-  // request still hits the per-controller SupabaseGuard which fails closed.
-  if (!secret || !supabaseUrl) return undefined;
-  const issuer = `${supabaseUrl.replace(/\/$/, '')}/auth/v1`;
-
   let payload: Record<string, unknown>;
   try {
-    payload = jwt.verify(token, secret, {
-      algorithms: ['HS256'],
-      audience: 'authenticated',
-      issuer,
-    }) as Record<string, unknown>;
+    payload = await verifySupabaseToken(token);
   } catch {
     return undefined;
   }
@@ -72,26 +60,17 @@ export interface AuthenticatedBearerPrincipal {
 }
 
 /** Verify a bearer and return the identity claims used by global guards. */
-export function resolveAuthenticatedPrincipal(
+export async function resolveAuthenticatedPrincipal(
   authorizationHeader: string | undefined,
-): AuthenticatedBearerPrincipal | undefined {
+): Promise<AuthenticatedBearerPrincipal | undefined> {
   if (typeof authorizationHeader !== 'string') return undefined;
   const match = /^Bearer\s+(.+)$/i.exec(authorizationHeader.trim());
   const token = match?.[1];
   if (!token) return undefined;
 
-  const secret = process.env.SUPABASE_JWT_SECRET;
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  if (!secret || !supabaseUrl) return undefined;
-  const issuer = `${supabaseUrl.replace(/\/$/, '')}/auth/v1`;
-
   let payload: Record<string, unknown>;
   try {
-    payload = jwt.verify(token, secret, {
-      algorithms: ['HS256'],
-      audience: 'authenticated',
-      issuer,
-    }) as Record<string, unknown>;
+    payload = await verifySupabaseToken(token);
   } catch {
     return undefined;
   }
@@ -113,8 +92,8 @@ export function resolveAuthenticatedPrincipal(
  * Resolve the authenticated user id (JWT `sub`) STRICTLY from a verified bearer
  * token. Used by the throttle tracker so shared-NAT users are metered per-user.
  */
-export function resolveAuthenticatedUserId(
+export async function resolveAuthenticatedUserId(
   authorizationHeader: string | undefined,
-): string | undefined {
-  return resolveAuthenticatedPrincipal(authorizationHeader)?.userId;
+): Promise<string | undefined> {
+  return (await resolveAuthenticatedPrincipal(authorizationHeader))?.userId;
 }

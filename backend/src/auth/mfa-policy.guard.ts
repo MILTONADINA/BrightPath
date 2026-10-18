@@ -84,7 +84,7 @@ export class MfaPolicyGuard implements CanActivate {
       typeof request.headers?.authorization === 'string'
         ? request.headers.authorization
         : undefined;
-    const bearerPrincipal = resolveAuthenticatedPrincipal(authorization);
+    const bearerPrincipal = await resolveAuthenticatedPrincipal(authorization);
     const userId = request.user?.sub ?? bearerPrincipal?.userId;
     const sessionId = request.user?.sessionId ?? bearerPrincipal?.sessionId;
     // No / invalid token → fall through to SupabaseGuard, which fails closed on

@@ -38,6 +38,11 @@ describe('subscription-tenant-resolver', () => {
       viteUrl: process.env.VITE_SUPABASE_URL,
     };
     process.env.SUPABASE_JWT_SECRET = 'test-secret';
+    jest.mocked(jwt.decode).mockReturnValue({
+      header: { alg: 'HS256' },
+      payload: {},
+      signature: '',
+    });
     process.env.SUPABASE_URL = 'https://proj.supabase.co';
     delete process.env.VITE_SUPABASE_URL;
   });
@@ -191,29 +196,32 @@ describe('subscription-tenant-resolver', () => {
       ['a missing header', undefined],
       ['a bearer scheme with no token', 'Bearer'],
       ['a non-bearer scheme', 'Token abc.def'],
-    ])('returns no principal for %s', (_label, header) => {
-      expect(resolveAuthenticatedPrincipal(header)).toBeUndefined();
+    ])('returns no principal for %s', async (_label, header) => {
+      expect(await resolveAuthenticatedPrincipal(header)).toBeUndefined();
       expect(verify).not.toHaveBeenCalled();
     });
 
     it.each<[string, 'SUPABASE_JWT_SECRET' | 'SUPABASE_URL']>([
       ['the signing secret', 'SUPABASE_JWT_SECRET'],
       ['the project URL', 'SUPABASE_URL'],
-    ])('returns no principal when %s is not configured', (_label, missing) => {
-      delete process.env[missing];
+    ])(
+      'returns no principal when %s is not configured',
+      async (_label, missing) => {
+        delete process.env[missing];
 
-      expect(
-        resolveAuthenticatedPrincipal('Bearer some.jwt.token'),
-      ).toBeUndefined();
-      expect(verify).not.toHaveBeenCalled();
-    });
+        expect(
+          await resolveAuthenticatedPrincipal('Bearer some.jwt.token'),
+        ).toBeUndefined();
+        expect(verify).not.toHaveBeenCalled();
+      },
+    );
 
-    it('derives the issuer from VITE_SUPABASE_URL when SUPABASE_URL is unset', () => {
+    it('derives the issuer from VITE_SUPABASE_URL when SUPABASE_URL is unset', async () => {
       delete process.env.SUPABASE_URL;
       process.env.VITE_SUPABASE_URL = 'https://vite-proj.supabase.co';
       verify.mockReturnValue({ sub: 'user-3', role: 'authenticated' });
 
-      expect(resolveAuthenticatedPrincipal('Bearer good.token')).toEqual({
+      expect(await resolveAuthenticatedPrincipal('Bearer good.token')).toEqual({
         userId: 'user-3',
         sessionId: null,
       });
@@ -226,21 +234,21 @@ describe('subscription-tenant-resolver', () => {
       );
     });
 
-    it('returns no principal when verification throws', () => {
+    it('returns no principal when verification throws', async () => {
       verify.mockImplementation(() => {
         throw new Error('jwt expired');
       });
 
       expect(
-        resolveAuthenticatedPrincipal('Bearer expired.token'),
+        await resolveAuthenticatedPrincipal('Bearer expired.token'),
       ).toBeUndefined();
     });
 
-    it('returns no principal for a verified non-user role', () => {
+    it('returns no principal for a verified non-user role', async () => {
       verify.mockReturnValue({ sub: 'user-1', role: 'anon' });
 
       expect(
-        resolveAuthenticatedPrincipal('Bearer anon.token'),
+        await resolveAuthenticatedPrincipal('Bearer anon.token'),
       ).toBeUndefined();
     });
 
@@ -248,20 +256,22 @@ describe('subscription-tenant-resolver', () => {
       ['missing', undefined],
       ['numeric', 42],
       ['an empty string', ''],
-    ])('returns no principal when the subject is %s', (_label, sub) => {
+    ])('returns no principal when the subject is %s', async (_label, sub) => {
       verify.mockReturnValue({ sub, role: 'authenticated' });
 
-      expect(resolveAuthenticatedPrincipal('Bearer odd.token')).toBeUndefined();
+      expect(
+        await resolveAuthenticatedPrincipal('Bearer odd.token'),
+      ).toBeUndefined();
     });
 
-    it('returns the session id when the token carries one', () => {
+    it('returns the session id when the token carries one', async () => {
       verify.mockReturnValue({
         sub: 'user-5',
         role: 'authenticated',
         session_id: 'session-abc',
       });
 
-      expect(resolveAuthenticatedPrincipal('Bearer good.token')).toEqual({
+      expect(await resolveAuthenticatedPrincipal('Bearer good.token')).toEqual({
         userId: 'user-5',
         sessionId: 'session-abc',
       });
@@ -271,14 +281,14 @@ describe('subscription-tenant-resolver', () => {
       ['absent', undefined],
       ['empty', ''],
       ['not a string', 99],
-    ])('normalises a %s session id to null', (_label, sessionId) => {
+    ])('normalises a %s session id to null', async (_label, sessionId) => {
       verify.mockReturnValue({
         sub: 'user-5',
         role: 'authenticated',
         session_id: sessionId,
       });
 
-      expect(resolveAuthenticatedPrincipal('Bearer good.token')).toEqual({
+      expect(await resolveAuthenticatedPrincipal('Bearer good.token')).toEqual({
         userId: 'user-5',
         sessionId: null,
       });
@@ -286,22 +296,26 @@ describe('subscription-tenant-resolver', () => {
   });
 
   describe('resolveAuthenticatedUserId', () => {
-    it('returns the verified subject', () => {
+    it('returns the verified subject', async () => {
       verify.mockReturnValue({
         sub: 'user-8',
         role: 'authenticated',
         session_id: 'session-8',
       });
 
-      expect(resolveAuthenticatedUserId('Bearer good.token')).toBe('user-8');
+      expect(await resolveAuthenticatedUserId('Bearer good.token')).toBe(
+        'user-8',
+      );
     });
 
-    it('returns undefined for an unusable bearer so the throttler falls back to IP', () => {
+    it('returns undefined for an unusable bearer so the throttler falls back to IP', async () => {
       verify.mockImplementation(() => {
         throw new Error('invalid signature');
       });
 
-      expect(resolveAuthenticatedUserId('Bearer forged.token')).toBeUndefined();
+      expect(
+        await resolveAuthenticatedUserId('Bearer forged.token'),
+      ).toBeUndefined();
     });
   });
 });

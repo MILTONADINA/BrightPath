@@ -454,6 +454,11 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
 
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
@@ -499,6 +504,11 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
 
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
@@ -530,6 +540,11 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       (jwt.verify as jest.Mock).mockReturnValue({
@@ -555,6 +570,11 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       (jwt.verify as jest.Mock).mockReturnValue({

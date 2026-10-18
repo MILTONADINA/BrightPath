@@ -1,17 +1,20 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { updateActiveStudentAtomically } from './student-atomic-update.helper';
 
 // students.organization_id is REQUIRED: a NULL branch makes Prisma reject the
 // query (HTTP 500). An empty scope must match nothing, never the tenant.
 function prismaWith(updated: unknown[]) {
   const updateManyAndReturn = jest.fn().mockResolvedValue(updated);
-  const prisma = {
-    profiles: {
-      findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+  const prisma: PrismaService = Object.assign(
+    Object.create(PrismaService.prototype),
+    {
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      },
+      students: { updateManyAndReturn },
     },
-    students: { updateManyAndReturn },
-  };
-  return { prisma: prisma as unknown as PrismaService, updateManyAndReturn };
+  );
+  return { prisma, updateManyAndReturn };
 }
 
 describe('updateActiveStudentAtomically school scope', () => {

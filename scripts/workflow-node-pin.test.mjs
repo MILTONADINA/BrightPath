@@ -29,7 +29,7 @@ export function setupNodeSteps(src) {
   const lines = src.split('\n');
   const out = [];
   lines.forEach((line, i) => {
-    const m = line.match(/^(\s*)(-\s+)?uses:\s*actions\/setup-node@/);
+    const m = line.match(/^(\s*)(-\s+)?uses:\s*(['"]?)actions\/setup-node@/);
     if (!m) return;
     const dashIndent = m[2] ? m[1].length : indentOf(line) - 2;
     // Walk back to the first line of the step when `uses:` is not its first key.
@@ -59,6 +59,9 @@ export function setupNodeSteps(src) {
   });
   return out;
 }
+
+// Raw mentions of the action anywhere; must equal the detected steps so no spelling escapes.
+export const countMentions = (src) => (src.match(/actions\/setup-node@/g) ?? []).length;
 
 export function violations(file, src) {
   return setupNodeSteps(src)
@@ -93,6 +96,16 @@ test('fixture: a node-version outside the with map does not count', () => {
 test('fixture: allow-list is per file and exact value', () => {
   assert.equal(violations('other.yml', step('${{ matrix.node-version }}')).length, 1);
 });
+test('fixture: quoted action names are still seen as setup-node steps', () => {
+  for (const q of ['"', "'"]) {
+    const src = `    steps:\n      - uses: ${q}actions/setup-node@v7${q}\n        with:\n          node-version: 24\n`;
+    assert.equal(violations('x.yml', src).length, 1, `quote ${q}`);
+  }
+});
+test('fixture: every setup-node mention is a detected step', () => {
+  assert.equal(setupNodeSteps('      - uses: actions/setup-node@v7\n').length, countMentions('      - uses: actions/setup-node@v7\n'));
+  assert.notEqual(setupNodeSteps('      - uses: x/y # actions/setup-node@v7\n').length, countMentions('      - uses: x/y # actions/setup-node@v7\n'));
+});
 test('fixture: both .yml and .yaml are scanned as workflows', () => {
   const names = ['a.yml', 'b.yaml', 'c.txt', 'd.yml.bak', 'e.yamlx'];
   assert.deepEqual(names.filter(isWorkflowFile), ['a.yml', 'b.yaml']);
@@ -106,6 +119,11 @@ test('floor: scanned workflows and setup-node steps are non-trivial', () => {
   const steps = all.reduce((n, { src }) => n + setupNodeSteps(src).length, 0);
   assert.ok(files.length >= 20, `only ${files.length} workflows scanned`);
   assert.ok(steps >= 25, `only ${steps} setup-node steps scanned`);
+});
+
+test('every actions/setup-node mention in a workflow is a detected step', () => {
+  const bad = all.filter(({ src }) => setupNodeSteps(src).length !== countMentions(src)).map(({ f }) => f);
+  assert.deepEqual(bad, []);
 });
 
 test('every setup-node step pins an exact version', () => {

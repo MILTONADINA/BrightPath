@@ -2649,6 +2649,7 @@
 "backend/src/assessments/assessment-grade-floor-update.helper.ts",
 "backend/src/assessments/assessment-max-marks-guard.ts",
 "backend/src/assessments/assessment-ownership.ts",
+"backend/src/assessments/assessment-read-roles.ts",
 "backend/src/assessments/assessment-read.helper.ts",
 "backend/src/assessments/assessment-soft-delete.proxy.ts",
 "backend/src/assessments/assessment-status-transition.ts",

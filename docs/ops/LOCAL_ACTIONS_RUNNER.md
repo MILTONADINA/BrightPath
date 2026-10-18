@@ -45,8 +45,10 @@ Each slot is a host-side supervisor loop (pid file and log under
 Errors back off exponentially from 5 s to 300 s (token minting failures, and
 containers that die in under 30 s). There is no persistent config volume and no
 `--restart`. Resource caps default to `--memory 10g` and `--cpus 6`; override
-with `BP_RUNNER_MEMORY` and `BP_RUNNER_CPUS`. Docker Desktop's VM is about 12 GB,
-so several slots at 10g each can oversubscribe it: size the VM to the slot count.
+with `BP_RUNNER_MEMORY` and `BP_RUNNER_CPUS`. Slots run inside the `bp-ci` colima
+VM (default 8 CPUs, 24 GB, override with `BP_RUNNER_VM_CPUS` and
+`BP_RUNNER_VM_MEMORY` before its first start); size the slots to fit it, e.g.
+`BP_RUNNER_CPUS=3 BP_RUNNER_MEMORY=7g ... start 3`.
 `stop` signals each supervisor, which `docker stop`s its container (the runner
 deregisters on SIGTERM), then removes any `bp-local-*` runner still listed as
 offline.
@@ -104,15 +106,20 @@ Three decisions, accepted by the CTO:
 2. **Runners are ephemeral**: one job per container, fresh workdir, then exit.
    Nothing a job writes (caches, tool installs, files outside the workspace)
    survives to the next job.
-3. **docker.sock stays mounted** (needed for `services:` containers and docker
-   steps such as `supabase db start` and the semgrep container). This is a
-   bounded, accepted risk. Access to the socket is root-equivalent inside the
-   Docker Desktop Linux VM and lets a job start privileged containers. It is
-   accepted because: the repository is private and takes no fork PRs; no
-   secret-bearing job runs on the runner, so there are no secrets to steal from
-   the VM; and Docker Desktop's VM sits between the jobs and macOS (host paths
-   are reachable only through the file shares Docker Desktop exposes, here
-   `/private/tmp/bp-runner`). Do not mount extra host paths into the runner.
+3. **Jobs run in a dedicated colima VM, never in Docker Desktop.** Runner
+   containers get the docker.sock of that VM (needed for `services:` containers
+   and docker steps such as `supabase db start` and the semgrep container), which
+   is root-equivalent inside the VM. Docker Desktop is NOT used because it shares
+   `/Users` with its VM by default: a job holding its socket could run
+   `docker run -v /Users/<you>:/h` and read `~/.config/gh` (an admin token),
+   `.env` files and everything else in the home directory. The `bp-ci` colima VM
+   mounts ONLY `/private/tmp/bp-runner`, and `start` refuses to launch slots
+   unless that is the VM's sole host share (checked from `/proc/mounts`; an empty
+   `/Users` directory that docker auto-creates for a missing bind source is not a
+   share). Verified 2026-10-17: a container in the VM that bind-mounts
+   `/Users/milto` sees an empty directory. The VM is started with
+   `--activate=false` so it never becomes the default Docker context for other
+   tooling. Never add host mounts to the `bp-ci` profile.
 
 Never enable the runners for fork PRs, never make the repo public while the
 variable is set, and never register runners at org level shared with other repos.
@@ -120,8 +127,8 @@ variable is set, and never register runners at org level shared with other repos
 ## Start at login (launchd)
 
 `~/Library/LaunchAgents/com.brightpath.actions-runner.plist` (replace paths; the
-agent needs `gh` already authenticated for your user and Docker Desktop set to
-start at login):
+agent needs `gh` already authenticated for your user and `colima` installed;
+`start` boots the `bp-ci` VM itself):
 
     <?xml version="1.0" encoding="UTF-8"?>
     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -161,9 +168,9 @@ survive Docker restarts by backing off and retrying.
   and `backend-deploy` build-and-test. Raise `BP_RUNNER_MEMORY` or move a job to
   `ubuntu-latest` if it is OOM-killed.
 - Jobs that start containers (`schema-validation` `supabase db start`, semgrep,
-  ZAP) use the host Docker daemon; stop any local Supabase stack that holds the
-  same container names or ports first.
-- The Mac must be awake and Docker running.
+  ZAP) use the `bp-ci` VM's Docker daemon, so they cannot collide with
+  containers or ports in Docker Desktop.
+- The Mac must be awake.
 
 ## Reverting when minutes renew
 

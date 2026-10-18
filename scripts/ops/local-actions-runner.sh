@@ -12,7 +12,7 @@
 # the per-job workdir, and loops. Errors back off exponentially (5s .. 300s).
 #
 # Env overrides: BP_RUNNER_MEMORY (default 10g), BP_RUNNER_CPUS (default 6).
-# Needs: docker (running) and an authenticated `gh` with admin on the repo.
+# Needs: colima, the docker CLI and an authenticated `gh` with admin on the repo.
 # The registration token is minted inline, passed to docker through the
 # environment (never argv), and never printed or written to a file.
 set -euo pipefail
@@ -25,6 +25,32 @@ MEMORY="${BP_RUNNER_MEMORY:-10g}"
 CPUS="${BP_RUNNER_CPUS:-6}"
 BACKOFF_MIN=5
 BACKOFF_MAX=300
+
+# Jobs run inside a DEDICATED colima VM, never Docker Desktop. Runner containers
+# get that VM's docker.sock (needed for services: and docker steps), so a job can
+# reach the VM's root, but the VM mounts ONLY ${BASE}: no /Users, no ~/.config/gh,
+# no .env files. Docker Desktop shares /Users by default, which is why it is not used.
+VM_PROFILE="${BP_RUNNER_VM:-bp-ci}"
+VM_CPUS="${BP_RUNNER_VM_CPUS:-8}"
+VM_MEMORY="${BP_RUNNER_VM_MEMORY:-24}"
+export DOCKER_HOST="unix://${HOME}/.colima/${VM_PROFILE}/docker.sock"
+
+ensure_vm() {
+  mkdir -p "$BASE"
+  if ! colima status --profile "$VM_PROFILE" >/dev/null 2>&1; then
+    colima start --profile "$VM_PROFILE" --vm-type vz --cpu "$VM_CPUS" \
+      --memory "$VM_MEMORY" --disk 120 --mount "${BASE}:w" --activate=false
+  fi
+  # Refuse to run jobs unless the VM's ONLY host share is ${BASE} (an empty /Users
+  # directory can exist: docker creates missing bind sources; only mounts matter).
+  local shares
+  shares="$(cd "$BASE" && colima ssh --profile "$VM_PROFILE" -- \
+    grep -E ' (virtiofs|9p|fuse\.sshfs) ' /proc/mounts | cut -d' ' -f2 | sort -u)"
+  if [ "$shares" != "$BASE" ]; then
+    echo "refusing: ${VM_PROFILE} VM host shares are [${shares//$'\n'/ }], expected only ${BASE}" >&2
+    exit 3
+  fi
+}
 
 usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
 
@@ -171,6 +197,7 @@ case "$cmd" in
     n="${2:-1}"
     [[ "$n" =~ ^[1-9][0-9]*$ ]] || { echo "slot count must be a positive integer" >&2; exit 2; }
     mkdir -p "$BASE"
+    ensure_vm
     ensure_image
     for ((i = 1; i <= n; i++)); do start_slot "$i"; done ;;
   supervise)

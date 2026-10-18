@@ -50,8 +50,6 @@ export class StudentGradeAssessmentDto {
   workflow_status!: string | null;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
   @ApiProperty({ format: 'date-time' }) updated_at!: string;
-  @ApiPropertyOptional({ nullable: true, type: String, format: 'date-time' })
-  deleted_at!: string | null;
   @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })
   class_section_id!: string | null;
   @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })

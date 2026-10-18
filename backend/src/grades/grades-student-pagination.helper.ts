@@ -15,7 +15,9 @@ export interface StudentGradesPageQuery {
 
 const STUDENT_GRADE_INCLUDE = {
   subjects: { select: SUBJECT_APPLIED_SELECT },
-  assessments: { include: { terms: true } },
+  // deleted_at is internal: the page's where clause already excludes
+  // tombstoned assessments, so the column is never part of the wire shape.
+  assessments: { omit: { deleted_at: true }, include: { terms: true } },
 } satisfies Prisma.gradesInclude;
 
 export async function listStudentGradesPage(

@@ -200,6 +200,57 @@ describe('assessment migration-gate 503 uses one wording', () => {
   });
 });
 
+describe('sync push routes keep their explicit error responses', () => {
+  const description = (target: object, status: string): string | undefined => {
+    const responses: Record<string, { description?: string }> | undefined =
+      Reflect.getMetadata('swagger/apiResponse', target);
+    return responses?.[status]?.description;
+  };
+
+  it.each([
+    [
+      'POST sync/record/:table',
+      SyncRecordController.prototype.syncRecordCreate,
+    ],
+    [
+      'PATCH sync/record/:table/:id',
+      SyncRecordController.prototype.syncRecordUpdate,
+    ],
+  ])('%s keeps its own 403 and plain 401/400', (_name, handler) => {
+    // The class-level replay 403 must not be overridden by a method-level one.
+    expect(description(handler, '403')).toBeUndefined();
+    expect(description(SyncRecordController, '403')).toContain(
+      'SYNC.USER_CONTEXT.MISMATCH',
+    );
+    expect(description(handler, '401')).toBe('Unauthorized');
+    expect(description(handler, '400')).toBe('Validation failed');
+  });
+
+  it('the sync push decorator adds no generic 400, 401 or 403', () => {
+    class Probe {
+      @ApiSyncPushBody()
+      push(): void {}
+    }
+    const responses = Reflect.getMetadata(
+      'swagger/apiResponse',
+      Probe.prototype.push,
+    );
+    expect(Object.keys(responses).sort()).toEqual(['404', '409', '503']);
+    expect(description(Probe.prototype.push, '404')).toContain(
+      'Grade table only',
+    );
+  });
+
+  it('teacher saveGrades documents 400 and 401 once', () => {
+    expect(
+      description(TeacherAssessmentsController.prototype.saveGrades, '400'),
+    ).toBe('Bad request - invalid grade');
+    expect(
+      description(TeacherAssessmentsController.prototype.saveGrades, '401'),
+    ).toBe('Unauthorized');
+  });
+});
+
 describe('grades assessment edit routes keep their 200 response', () => {
   it.each([
     ['update', GradesAssessmentsController.prototype.update],

@@ -101,8 +101,6 @@ export class TeacherAssessmentsController {
   @ApiOperation({ summary: 'Save grades for an assessment' })
   @ApiParam({ name: 'assessmentId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Grades saved' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiGradeWriteErrors()
   async saveGrades(
     @Request() req: RoleScopedRequest,

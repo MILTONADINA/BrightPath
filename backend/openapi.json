@@ -47217,10 +47217,10 @@
             "description": "Grades saved"
           },
           "400": {
-            "description": "Bad request - invalid grade\n\nValidation failed"
+            "description": "Bad request - invalid grade"
           },
           "401": {
-            "description": "Unauthorized\n\nUnauthorized"
+            "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden - insufficient role"
@@ -62668,19 +62668,19 @@
             "description": "Sync record pushed"
           },
           "400": {
-            "description": "Bad request - invalid grade\n\nValidation failed"
+            "description": "Validation failed"
           },
           "401": {
-            "description": "Unauthorized\n\nUnauthorized"
+            "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - insufficient role"
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
           },
           "404": {
-            "description": "Assessment not found - deleted, or not in this tenant"
+            "description": "Grade table only: Assessment not found - deleted, or not in this tenant"
           },
           "409": {
-            "description": "Conflict - assessment maximum changed concurrently; retry the grade write"
+            "description": "Grade table only: Conflict - assessment maximum changed concurrently; retry the grade write"
           },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"
@@ -62764,19 +62764,19 @@
             "description": "Sync record updated"
           },
           "400": {
-            "description": "Bad request - invalid grade\n\nValidation failed"
+            "description": "Validation failed"
           },
           "401": {
-            "description": "Unauthorized\n\nUnauthorized"
+            "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - insufficient role"
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
           },
           "404": {
-            "description": "Assessment not found - deleted, or not in this tenant"
+            "description": "Grade table only: Assessment not found - deleted, or not in this tenant"
           },
           "409": {
-            "description": "Conflict - assessment maximum changed concurrently; retry the grade write"
+            "description": "Grade table only: Conflict - assessment maximum changed concurrently; retry the grade write"
           },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"
@@ -62899,19 +62899,16 @@
             "description": "Sync data pushed"
           },
           "400": {
-            "description": "Validation failed\n\nBad request - invalid grade"
+            "description": "Validation failed"
           },
           "401": {
-            "description": "Unauthorized\n\nUnauthorized"
-          },
-          "403": {
-            "description": "Forbidden - insufficient role"
+            "description": "Unauthorized"
           },
           "404": {
-            "description": "Assessment not found - deleted, or not in this tenant"
+            "description": "Grade table only: Assessment not found - deleted, or not in this tenant"
           },
           "409": {
-            "description": "Sync conflict (server is newer)\n\nConflict - assessment maximum changed concurrently; retry the grade write"
+            "description": "Sync conflict (server is newer)\n\nGrade table only: Conflict - assessment maximum changed concurrently; retry the grade write"
           },
           "503": {
             "description": "Service unavailable - assessment soft-delete migration pending"
@@ -81224,11 +81221,6 @@
           },
           "updated_at": {
             "type": "string",
-            "format": "date-time"
-          },
-          "deleted_at": {
-            "type": "string",
-            "nullable": true,
             "format": "date-time"
           },
           "class_section_id": {

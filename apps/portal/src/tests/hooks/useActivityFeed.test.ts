@@ -18,6 +18,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 import { backendApi } from '@/lib/backend-api';
+import type { ActivityFeedItem } from '@/lib/api/activities';
 
 import {
   useActivities,
@@ -32,6 +33,25 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return React.createElement(QueryClientProvider, { client: qc }, children);
 };
+
+it.each([
+  ['tenant', () => useActivities()],
+  ['teacher', () => useRecentTeacherActivity('teacher-1')],
+])('renders a %s feed entry with no audit actor', async (_name, useHook) => {
+  const item: ActivityFeedItem = {
+    id: 'system-event', tenant_id: 't1', user_id: null,
+    action: 'student_created', entity_type: 'student', entity_id: 'student-1',
+    created_at: '2026-10-18T00:00:00.000Z',
+  };
+  vi.mocked(backendApi.get).mockResolvedValueOnce({ data: [item] });
+
+  const { result } = renderHook(useHook, { wrapper });
+
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  expect(result.current.data).toHaveLength(1);
+  expect(result.current.data?.[0].profiles).toBeNull();
+  expect(result.current.data?.map(formatActivityDescription)).toEqual(['Someone student created']);
+});
 
 describe('useActivities', () => {
   it('returns query result with data and isLoading', () => {

@@ -69,6 +69,7 @@ fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/test-verification-workflow-guar
 fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/test-verification-workflow-guards.py:generic-api-key:232
 fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/test-verification-workflow-guards.py:generic-api-key:233
 fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/test-verification-workflow-guards.py:generic-api-key:245
+18512d86bf203eb7f2591757116020ea89a87daa:scripts/test-verification-workflow-guards.py:generic-api-key:234
 
 # r124 stack triage (class FIXTURE): fake values inside spec/test files and the
 # migration-credential-scan self-test cases (dummy passwords, cipher factor names,

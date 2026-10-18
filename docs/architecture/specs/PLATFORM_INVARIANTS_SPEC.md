@@ -7394,6 +7394,10 @@ push, schedule or dispatch run MUST get its own group so none is dropped from
 the pending slot, with one disclosed exception: `backend-deploy.yml` keeps a
 per-ref group so deploys stay serialised per ref
 (`scripts/workflow-concurrency-policy.test.mjs`, `EXCEPTIONS`).
+CI toolchains installed by setup actions (for example `actions/setup-node`) MUST be
+pinned to an exact version, and moving the pin is a reviewed change; a floating
+major or minor lets an unreviewed upstream release break required checks
+(`scripts/workflow-node-pin.test.mjs`, `ALLOWED`).
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
@@ -7560,7 +7564,7 @@ passed the same specification gates. Requiring linear history plus squash or
 rebase on both permanent branches also made a second promotion/reconciliation
 cycle impossible because the first promotion discarded shared commit identity.
 
-**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and

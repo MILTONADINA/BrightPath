@@ -44,7 +44,7 @@ jobs:
           git fetch --no-tags --depth=1 origin "$GRAPH_PROOF_BASE_SHA"
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
-        with: { node-version: 24 }
+        with: { node-version: '24.21.0' }
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.9.0 }
       - name: Edge runner least-privilege contract
@@ -159,7 +159,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v7
-        with: { node-version: 24 }
+        with: { node-version: '24.21.0' }
       - name: Install backend dependencies
         working-directory: backend
         run: npm ci --workspaces=false --include-workspace-root=false
@@ -216,7 +216,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v7
-        with: { node-version: 24 }
+        with: { node-version: '24.21.0' }
       - name: Syntax-check the supervisor script
         run: bash -n scripts/ops/local-actions-runner.sh
       - name: Run the supervisor spec

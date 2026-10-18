@@ -51,7 +51,7 @@ export function TransportVehicleListResponse(): MethodDecorator {
 export function TransportVehicleDetailResponse(): MethodDecorator {
   return applyDecorators(
     ApiOperation({ summary: 'Get vehicle by ID' }),
-    ApiOkResponse({ type: TransportVehicleWithRecordsResponseDto }),
+    ApiOkResponse({ type: TransportVehicleListItemDto }),
     TransportByIdErrors('Vehicle'),
   );
 }

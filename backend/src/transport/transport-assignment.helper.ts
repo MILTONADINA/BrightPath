@@ -218,8 +218,13 @@ export function endTripAssignment(
     );
     return withDenialAudit(prisma, ctx, 'assignment', () =>
       prisma.$transaction(async (tx) => {
+        // The school predicate is part of the lock, so a seat outside the
+        // actor's schools is never row-locked (and never contended) at all.
+        const schools = scope.tenantWide
+          ? Prisma.empty
+          : Prisma.sql`AND organization_id = ANY(${scope.organizationIds}::uuid[])`;
         const [seat] = await tx.$queryRaw<LockedSeat[]>(
-          Prisma.sql`SELECT id, organization_id, trip_id, student_id, status FROM public.transport_trip_assignments WHERE id = ${assignmentId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`,
+          Prisma.sql`SELECT id, organization_id, trip_id, student_id, status FROM public.transport_trip_assignments WHERE id = ${assignmentId}::uuid AND tenant_id = ${tenantId}::uuid ${schools} FOR UPDATE`,
         );
         if (!seat || !scopeCovers(scope, seat.organization_id)) {
           throw new NotFoundException('Assignment not found');

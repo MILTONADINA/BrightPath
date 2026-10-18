@@ -22,6 +22,7 @@ import {
   TransportContext,
   orConflict,
   refusalException,
+  releaseRecipientConflict,
 } from './transport-core.helper';
 import {
   AlightingInput,
@@ -193,7 +194,17 @@ export function alightOnce(
     });
     if (verdict.outcome === 'refused') throw refusalException(verdict.reason);
     if (verdict.outcome === 'duplicate') {
-      return alightingView(terminalEvent(custody.events, custody.state), true);
+      const recorded = terminalEvent(custody.events, custody.state);
+      // A new request id is a new request: a confirmed release to someone other
+      // than the recorded recipient must not be answered as if it were honoured.
+      if (
+        dto.outcome !== 'uncertain' &&
+        (recorded.kind === 'alighted' || recorded.kind === 'uncertain') &&
+        (recorded.recipient_ref ?? null) !== (dto.recipient_ref ?? null)
+      ) {
+        throw releaseRecipientConflict();
+      }
+      return alightingView(recorded, true);
     }
     const row = await appendCustodyEvent(
       prisma,

@@ -55,12 +55,14 @@ export class TransportFleetService {
     tenantId: string,
     actorUserId: string,
     filters?: VehicleListFilters,
+    capabilityRoles?: readonly string[],
   ) {
     return findAllTransportVehicles(
       this.prisma,
       tenantId,
       actorUserId,
       filters,
+      capabilityRoles,
     );
   }
   async findVehicleById(

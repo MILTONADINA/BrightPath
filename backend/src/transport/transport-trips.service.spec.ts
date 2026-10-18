@@ -1165,6 +1165,21 @@ describe('BPA-TRANSPORT D3', () => {
     });
     expect(created()).toHaveLength(1);
 
+    // A new request id naming ANOTHER recipient for the released learner is a
+    // conflict, never a 200 "duplicate"; the recorded handover is unchanged.
+    const other: any = await alight({
+      event_id: uid(13),
+      student_id: STUDENT,
+      outcome: 'confirmed',
+      recipient_ref: 'someone-else',
+      verification_ref: 'id-check-78',
+    }).catch((e) => e);
+    expect(other).toBeInstanceOf(ConflictException);
+    expect(other.getResponse()).toMatchObject({
+      code: 'TRANSPORT.INTENT.CONFLICT',
+    });
+    expect(created()).toHaveLength(1);
+
     // A handover that cannot be confirmed is recorded as uncertain and stays
     // visible; neither a retry nor a sync (a later confirmed capture) clears it.
     const uncertain = await alight({

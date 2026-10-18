@@ -5495,7 +5495,8 @@ empty result. Without an independent floor, a broken scanner and a perfectly
 clean repository are observationally identical.
 
 **Enforced by:** `scripts/check-gate-floors.mjs` (gate `[35]`); gate `[17]`
-also pins the complete migration-file floor and independent R124 finance
+also pins the complete migration-file floor (`MINIMUM_MIGRATION_FILES=40`,
+`MINIMUM_PORTABLE_MIGRATION_TESTS=126`, `MINIMUM_MIGRATION_TESTS=177`) and independent R124 finance
 PGlite, focused production-helper, and full-schema production-call-graph
 real-PostgreSQL test floors, including the ADR-005 BFF session transition,
 privilege, epoch-fencing and event-atomicity cases, and the bpa_transport

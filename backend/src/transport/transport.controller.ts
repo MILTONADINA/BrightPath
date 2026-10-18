@@ -24,8 +24,11 @@ import {
   assertAssignedTransportId,
   requiresDriverAssignment,
 } from './transport-driver-scope.helper';
-import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scope.helper';
-import { pageAssignedVehicles } from './transport-assigned-vehicle-page.helper';
+import {
+  TRANSPORT_VEHICLE_DETAIL_ROLES,
+  TRANSPORT_VEHICLE_LIST_ROLES,
+} from './transport-read-organization-scope.helper';
+import { assignedVehicleFilters } from './transport-assigned-vehicle-page.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import {
   TransportVehicleDetailResponse,
@@ -56,27 +59,27 @@ export class TransportController {
     query: ListTransportVehiclesQueryDto = new ListTransportVehiclesQueryDto(),
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    if (requiresDriverAssignment(req.authorizedRoles)) {
-      const actor = req.user?.sub ?? '';
-      const { vehicleIds } = await assignedTransportIds(
-        this.prisma,
-        actor,
-        tenantId,
-      );
-      return pageAssignedVehicles(vehicleIds, query, (id) =>
-        this.transportService.findVehicleById(id, tenantId, actor),
-      );
+    const actor = req.user?.sub ?? '';
+    const filters = {
+      status: query.status,
+      search: query.search,
+      serviceDue: query.serviceDue === true,
+      page: query.page,
+      limit: query.limit,
+    };
+    if (!requiresDriverAssignment(req.authorizedRoles)) {
+      return this.transportService.findAllVehicles(tenantId, actor, filters);
     }
+    const { vehicleIds } = await assignedTransportIds(
+      this.prisma,
+      actor,
+      tenantId,
+    );
     return this.transportService.findAllVehicles(
       tenantId,
-      req.user?.sub ?? '',
-      {
-        status: query.status,
-        search: query.search,
-        serviceDue: query.serviceDue === true,
-        page: query.page,
-        limit: query.limit,
-      },
+      actor,
+      assignedVehicleFilters(vehicleIds, filters),
+      TRANSPORT_VEHICLE_DETAIL_ROLES,
     );
   }
 

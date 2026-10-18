@@ -8,6 +8,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { TRANSPORT_VEHICLE_DETAIL_ROLES } from './transport-read-organization-scope.helper';
 import { ListTransportVehiclesQueryDto } from './dto/list-transport-vehicles-query.dto';
 
 const vehicleQuery = (
@@ -164,74 +165,54 @@ describe('TransportController', () => {
       );
     });
 
-    it('returns only a DRIVER caller’s assigned vehicles', async () => {
+    const driverReq = () =>
+      transportRequest({
+        user: { tenant_id: 'tenant-1', sub: 'driver-user' },
+        userRoles: ['driver'],
+        authorizedRoles: ['driver'],
+      });
+
+    // The driver list is the ordinary list read (documented item shape,
+    // registration order, filters, paging) restricted to the assigned ids.
+    it('lists a DRIVER caller’s assigned vehicles through the ordinary list read', async () => {
       mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValue([
         { vehicle_id: 'vehicle-own-tag', route_id: 'route-own-tag' },
       ]);
-      mockTransportService.findVehicleById.mockResolvedValue({
-        id: 'vehicle-own-tag',
-      });
-      const req = transportRequest({
-        user: { tenant_id: 'tenant-1', sub: 'driver-user' },
-        userRoles: ['driver'],
-        authorizedRoles: ['driver'],
-      });
+      mockTransportService.findAllVehicles.mockResolvedValue([
+        { id: 'vehicle-own-tag' },
+      ]);
 
-      const result = await controller.findAllVehicles(req);
+      const result = await controller.findAllVehicles(
+        driverReq(),
+        vehicleQuery({ status: 'active', page: 2, limit: 25 }),
+      );
 
       expect(result).toEqual([{ id: 'vehicle-own-tag' }]);
-      expect(mockTransportService.findAllVehicles).not.toHaveBeenCalled();
-      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith(
-        'vehicle-own-tag',
+      expect(mockTransportService.findVehicleById).not.toHaveBeenCalled();
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
         'driver-user',
+        {
+          status: 'active',
+          search: undefined,
+          serviceDue: false,
+          page: 2,
+          limit: 25,
+          ids: ['vehicle-own-tag'],
+        },
+        TRANSPORT_VEHICLE_DETAIL_ROLES,
       );
     });
 
-    it('pages a DRIVER caller’s assigned vehicles instead of repeating one page', async () => {
-      const ids = Array.from(
-        { length: 150 },
-        (_, i) => `vehicle-${String(i).padStart(3, '0')}`,
+    it('scopes a DRIVER with no assignments to an empty id set, never the whole fleet', async () => {
+      mockPrisma.driver_vehicle_assignments.findMany.mockResolvedValue([]);
+      await controller.findAllVehicles(driverReq());
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
+        'tenant-1',
+        'driver-user',
+        expect.objectContaining({ ids: [] }),
+        TRANSPORT_VEHICLE_DETAIL_ROLES,
       );
-      const rows = ids.map((id, index) => ({
-        id: `assignment-${String(index).padStart(3, '0')}`,
-        vehicle_id: id,
-        route_id: null,
-        created_at: new Date(0),
-      }));
-      mockPrisma.driver_vehicle_assignments.findMany.mockImplementation(
-        (args: {
-          cursor?: { id: string };
-          skip?: number;
-          where: { id?: { gt?: string } };
-          take: number;
-        }) => {
-          const start = args.cursor
-            ? rows.findIndex((r) => r.id === args.cursor?.id) + (args.skip ?? 0)
-            : 0;
-          return Promise.resolve(rows.slice(start, start + args.take));
-        },
-      );
-      mockTransportService.findVehicleById.mockImplementation((id: string) =>
-        Promise.resolve({ id }),
-      );
-      const req = transportRequest({
-        user: { tenant_id: 'tenant-1', sub: 'driver-user' },
-        userRoles: ['driver'],
-        authorizedRoles: ['driver'],
-      });
-
-      const first = (await controller.findAllVehicles(
-        req,
-        vehicleQuery({ page: 1, limit: 100 }),
-      )) as Array<{ id: string }>;
-      const second = (await controller.findAllVehicles(
-        req,
-        vehicleQuery({ page: 2, limit: 100 }),
-      )) as Array<{ id: string }>;
-
-      expect(first).toHaveLength(100);
-      expect(second.map((v) => v.id)).toEqual(ids.slice(100));
     });
 
     it('preserves tenant-wide catalog read for TRANSPORT_OFFICER', async () => {

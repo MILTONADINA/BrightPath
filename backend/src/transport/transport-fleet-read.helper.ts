@@ -26,12 +26,13 @@ export async function findAllTransportVehicles(
   tenantId: string,
   actorUserId: string,
   filters?: VehicleListFilters,
+  capabilityRoles: readonly string[] = TRANSPORT_VEHICLE_LIST_ROLES,
 ) {
   const organizationWhere = await resolveTransportReadOrganizationWhere(
     prisma,
     tenantId,
     actorUserId,
-    TRANSPORT_VEHICLE_LIST_ROLES,
+    capabilityRoles,
   );
   const cutoff = await resolveServiceDueCutoff(prisma, tenantId);
   const limit = Math.min(Math.max(filters?.limit ?? 100, 1), 100);

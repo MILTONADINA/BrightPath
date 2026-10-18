@@ -277,6 +277,23 @@ describe('TransportService', () => {
       expect(unpaged).toEqual(expect.objectContaining({ skip: 0, take: 100 }));
     });
 
+    it('restricts to the assigned ids while keeping tenant scope and registration order', async () => {
+      mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
+
+      await service.findAllVehicles('tenant-1', 'actor-1', {
+        ids: ['v-1', 'v-2'],
+      });
+
+      expect(
+        mockPrismaService.transport_vehicles.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', id: { in: ['v-1', 'v-2'] } },
+          orderBy: [{ vehicle_registration: 'asc' }, { id: 'asc' }],
+        }),
+      );
+    });
+
     it('should apply status filter', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 

@@ -94,7 +94,11 @@ describe('transport handlers document every 409 they can answer', () => {
       'POST alightings',
       TransportTripsController,
       'alight',
-      ['TRANSPORT.CUSTODY.NOT_BOARDED', 'TRANSPORT.HANDOVER.UNCERTAIN_OPEN'],
+      [
+        'TRANSPORT.CUSTODY.NOT_BOARDED',
+        'TRANSPORT.HANDOVER.UNCERTAIN_OPEN',
+        'different recipient',
+      ],
     ],
     [
       'POST resolutions',
@@ -125,6 +129,18 @@ describe('transport handlers document every 409 they can answer', () => {
       TransportRouteStopsController,
       'publishRoute',
       ['TRANSPORT.INTENT.CONFLICT', 'concurrent'],
+    ],
+    [
+      'POST routes/:routeId/stops',
+      TransportRouteStopsController,
+      'addRouteStop',
+      ['stop_order'],
+    ],
+    [
+      'PATCH stops/:id',
+      TransportRouteStopsController,
+      'updateRouteStop',
+      ['stop_order'],
     ],
     [
       'DELETE stops/:id',

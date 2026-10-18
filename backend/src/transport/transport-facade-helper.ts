@@ -20,7 +20,7 @@ export class TransportFacadeHelper {
   ) {}
 
   createVehicle(data: Prisma.transport_vehiclesUncheckedCreateInput & { evidence?: VehicleEvidenceInput[] }, actor: string) { return this.fleet.createVehicle(data, actor); } // prettier-ignore
-  findAllVehicles(tenant: string, actor: string, filters?: VehicleListFilters) { return this.fleet.findAllVehicles(tenant, actor, filters); } // prettier-ignore
+  findAllVehicles(tenant: string, actor: string, filters?: VehicleListFilters, roles?: readonly string[]) { return this.fleet.findAllVehicles(tenant, actor, filters, roles); } // prettier-ignore
   findVehicleById(id: string, tenant: string, actor: string) { return this.fleet.findVehicleById(id, tenant, actor); } // prettier-ignore
   updateVehicle(id: string, tenant: string, data: Prisma.transport_vehiclesUncheckedUpdateInput & { evidence?: VehicleEvidenceInput[] }, actor: string) { return this.fleet.updateVehicle(id, tenant, data, actor); } // prettier-ignore
   getVehicleRecords(id: string, tenant: string, actor: string) { return this.fleet.getVehicleRecords(id, tenant, actor); } // prettier-ignore

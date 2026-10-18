@@ -55,6 +55,13 @@ describe('transport fleet and route-stop successes publish a concrete schema', (
       true,
     ],
     [
+      TransportController,
+      'findVehicle',
+      200,
+      TransportVehicleListItemDto,
+      false,
+    ],
+    [
       TransportRouteStopsController,
       'addRouteStop',
       201,

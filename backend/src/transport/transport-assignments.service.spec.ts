@@ -2258,6 +2258,28 @@ describe('BPA-TRANSPORT D3', () => {
     );
   });
 
+  it("takes the seat-end row lock on the actor's schools, not on tenant and id alone", async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const { assignment }: any = await assign(assigner(db), uid(1322));
+    db.roles['u-officer-other'] = [
+      { role: 'transport_officer', organization_id: 'org-9' },
+    ];
+    const lockCalls = () =>
+      db.$queryRaw.mock.calls
+        .map((call: any[]) => call[0])
+        .filter((q: { strings: string[] }) =>
+          q.strings.join('?').includes('FOR UPDATE'),
+        );
+    const before = lockCalls().length;
+    await expect(
+      endSeat(db, assignment.id, TENANT, 'u-officer-other'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const scoped = lockCalls().slice(before);
+    expect(scoped).toHaveLength(1);
+    expect(scoped[0].strings.join('?')).toContain('organization_id = ANY(');
+    expect(scoped[0].values).toContainEqual(['org-9']);
+  });
+
   it('a retried create never resurrects an ended seat, but a new request assigns it again', async () => {
     const db = makeDb({ capacity: 3, seatsTaken: 0 });
     const service = assigner(db);

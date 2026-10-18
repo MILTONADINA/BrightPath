@@ -85,6 +85,16 @@ describe('vehicle-service-due helper', () => {
       });
     });
 
+    it('restricts to the given ids, and an empty id set matches nothing', () => {
+      expect(
+        buildVehicleWhere('tenant-1', {}, cutoff, { ids: ['v-1', 'v-2'] }),
+      ).toEqual({ tenant_id: 'tenant-1', id: { in: ['v-1', 'v-2'] } });
+      expect(buildVehicleWhere('tenant-1', {}, cutoff, { ids: [] })).toEqual({
+        tenant_id: 'tenant-1',
+        id: { in: [] },
+      });
+    });
+
     it('preserves the resolved school predicate on every vehicle filter', () => {
       expect(
         buildVehicleWhere(

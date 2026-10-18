@@ -114,11 +114,15 @@ export function refusalException(
   });
 }
 
-export const intentConflict = () =>
-  new ConflictException({
-    code: 'TRANSPORT.INTENT.CONFLICT',
-    message: 'This request id was already used for a different request.',
-  });
+export const intentConflict = (
+  message = 'This request id was already used for a different request.',
+) => new ConflictException({ code: 'TRANSPORT.INTENT.CONFLICT', message });
+
+/** A new request id for a learner already released to someone else: never a silent 200. */
+export const releaseRecipientConflict = () =>
+  intentConflict(
+    'This learner was already released to a different recipient; the recorded handover is unchanged.',
+  );
 
 /** A winner we expected to find but cannot: the id belongs to a different request. */
 export function orConflict<T>(winner: T | null | undefined): T {

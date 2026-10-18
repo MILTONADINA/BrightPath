@@ -28722,7 +28722,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/TransportVehicleWithRecordsResponseDto"
+                      "$ref": "#/components/schemas/TransportVehicleListItemDto"
                     },
                     "message": {
                       "type": "string"
@@ -29675,6 +29675,9 @@
           },
           "404": {
             "description": "Route not found in the authorized scope"
+          },
+          "409": {
+            "description": "stop_order is already used by another stop on this route (unique per route)"
           }
         },
         "security": [
@@ -29756,6 +29759,9 @@
           },
           "404": {
             "description": "Route stop not found in the authorized scope"
+          },
+          "409": {
+            "description": "stop_order is already used by another stop on this route (unique per route)"
           }
         },
         "security": [
@@ -31446,7 +31452,7 @@
             "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
           },
           "409": {
-            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.CUSTODY.NOT_BOARDED: This learner has not been recorded as boarded.; TRANSPORT.HANDOVER.UNCERTAIN_OPEN: An uncertain handover is open and needs a named human resolution.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current."
+            "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.CUSTODY.NOT_BOARDED: This learner has not been recorded as boarded.; TRANSPORT.HANDOVER.UNCERTAIN_OPEN: An uncertain handover is open and needs a named human resolution.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current.; TRANSPORT.INTENT.CONFLICT: a new request id asked to release a learner already released to a different recipient; the recorded handover is unchanged"
           },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"

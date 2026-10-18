@@ -466,7 +466,7 @@ BULK_IMPORT_POSTGRES_TESTS=$(tap_metric "$BULK_IMPORT_POSTGRES_OUT" tests)
 # writing different custody kinds for one learner and trip are serialised, so
 # a release and an uncertain report never both commit. The TAP floor below is
 # selftested above, and the same clauses are cited by run-migration-regression-
-# gate.sh, which runs this runner as gate [17].
+# gate.sh, which ci-local-gates.sh runs as gate [17] and which runs this runner.
 if ! docker exec "$CONTAINER_NAME" \
     createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
       "$BPA_TRANSPORT_POSTGRES_DATABASE" >/dev/null 2>&1; then

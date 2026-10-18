@@ -100,6 +100,7 @@ export const RouteStopResponse = (
   applyDecorators(
     ApiResponse({ status, type: TransportRouteStopRowDto }),
     TransportByIdErrors(entity),
+    TransportConflictResponse('stopOrderTaken'),
   );
 
 /** DELETE /transport/assignments/:id */
@@ -141,6 +142,7 @@ const TRIP_RESPONSES = {
       'not_boarded',
       'handover_uncertain_open',
       'stale_authority',
+      'releaseRecipient',
     ),
   resolve: () =>
     created(

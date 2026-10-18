@@ -35,6 +35,8 @@ export const TRANSPORT_CONFLICTS = {
     'TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request',
   concurrentWrite:
     'a concurrent change won the race and bounded retries ran out; nothing was written, retry the request',
+  releaseRecipient:
+    'TRANSPORT.INTENT.CONFLICT: a new request id asked to release a learner already released to a different recipient; the recorded handover is unchanged',
   tripChanged: 'the trip changed during this update; reload and retry',
   tripRoutePinned:
     'TRANSPORT.TRIP.ROUTE_VERSION_PINNED: the trip was scheduled on a published route version, so its route cannot change',
@@ -47,6 +49,8 @@ export const TRANSPORT_CONFLICTS = {
     'student transport assignments still reference the route; reassign or remove them first',
   routeHasVersions:
     'the route has published versions, which are immutable history; trips and riders may reference them, so it cannot be deleted',
+  stopOrderTaken:
+    'stop_order is already used by another stop on this route (unique per route)',
   stopHasAssignments:
     'student transport assignments still use the stop as their boarding point',
   driverHasHistory:

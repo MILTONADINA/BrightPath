@@ -6,7 +6,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 
-// Claims follow the draft release profile under INV-TRUTH-027
+// Claims follow the draft release profile under INV-TRUTH-028
 // (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md).
 const features = [
   { title: 'Attendance', desc: 'Take registers in the web portal; every learner is marked deliberately.', icon: EventAvailableIcon },

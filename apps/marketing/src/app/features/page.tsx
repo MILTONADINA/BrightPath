@@ -15,7 +15,7 @@ import SecurityIcon from '@mui/icons-material/Security';
 import LanguageIcon from '@mui/icons-material/Language';
 
 // Public claims follow the draft release profile
-// (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) under INV-TRUTH-027:
+// (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) under INV-TRUTH-028:
 // no provider, curriculum, country or availability claim beyond that profile.
 const categories = [
   {

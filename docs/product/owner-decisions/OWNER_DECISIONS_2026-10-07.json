@@ -4840,8 +4840,8 @@
       "judge_refs": [
         "J-U01"
       ],
-      "decision": "Option A: counsel rewrites both pages to the first school's actual facts; the INV-TRUTH-027 exclusion ends only when the rewritten text passes the public-claims check against the approved providers and country. No agent drafts or edits legal text meanwhile (that would be generic text, Option B of LB-08). Flagged for counsel and owner: the live privacy page asserts compliance with POPIA, NDPR/NDPA, the Kenya Data Protection Act and the Malabo Convention and names 'BrightPath Education Technologies Ltd' as the operator, an entity no repository fact shows exists; it also describes cookies, analytics, a consent banner and a Sentry flow for which apps/marketing/src contains no matching code, and lists data classes (national ID, photographs) the first release does not collect. Counsel's first deliverable, due 2026-10-30, is a short interim notice for both pages that replaces the claim-bearing bodies; it rides the next promotion to main. Until then the pages stay exactly as they are, excluded and marked with the TODO.",
-      "rationale": "Follows the packet: each INV-TRUTH-027 hit needs counsel's decision, publishing as is is forbidden (BP-TRUTH-AC-001), pricing is already reconciled. Keeping the pages unchanged is the status quo (live since April, no school data processed through the product), so three more weeks add little risk, whereas an agent-written replacement would be unreviewed legal text. Asking counsel for a short interim notice first shortens the exposure without inventing legal conclusions.",
+      "decision": "Option A: counsel rewrites both pages to the first school's actual facts; the INV-TRUTH-028 exclusion ends only when the rewritten text passes the public-claims check against the approved providers and country. No agent drafts or edits legal text meanwhile (that would be generic text, Option B of LB-08). Flagged for counsel and owner: the live privacy page asserts compliance with POPIA, NDPR/NDPA, the Kenya Data Protection Act and the Malabo Convention and names 'BrightPath Education Technologies Ltd' as the operator, an entity no repository fact shows exists; it also describes cookies, analytics, a consent banner and a Sentry flow for which apps/marketing/src contains no matching code, and lists data classes (national ID, photographs) the first release does not collect. Counsel's first deliverable, due 2026-10-30, is a short interim notice for both pages that replaces the claim-bearing bodies; it rides the next promotion to main. Until then the pages stay exactly as they are, excluded and marked with the TODO.",
+      "rationale": "Follows the packet: each INV-TRUTH-028 hit needs counsel's decision, publishing as is is forbidden (BP-TRUTH-AC-001), pricing is already reconciled. Keeping the pages unchanged is the status quo (live since April, no school data processed through the product), so three more weeks add little risk, whereas an agent-written replacement would be unreviewed legal text. Asking counsel for a short interim notice first shortens the exposure without inventing legal conclusions.",
       "reverses_if": "The owner or counsel judges the live compliance claims urgent enough to unpublish before 2026-10-30 (then replace both bodies with a bare 'being updated' placeholder in an ordinary marketing PR), or the school's counsel objects to the text during due diligence.",
       "owner_action": "Tell counsel in the engagement email whether the entity named on the privacy page exists and where it is registered (the single fact only the owner has); if it does not, counsel advises which entity contracts with the school.",
       "owner_action_by": "2026-10-16",
@@ -4881,11 +4881,11 @@
           "origin/feature/release-profile-review:docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md (Public texts counsel must reconcile)"
         ],
         "options": [
-          "Counsel rewrites both pages to the first school's actual facts; the INV-TRUTH-027 exclusion ends only then",
+          "Counsel rewrites both pages to the first school's actual facts; the INV-TRUTH-028 exclusion ends only then",
           "Keep them excluded with the TODO",
           "Publish as is (forbidden by BP-TRUTH-AC-001)"
         ],
-        "packet_recommendation": "Each INV-TRUTH-027 hit (processors, countries, 30/90-day periods, free/trial, Kenya, uptime guarantee, Coming Soon) needs counsel's decision. Pricing is already reconciled (LB-27).",
+        "packet_recommendation": "Each INV-TRUTH-028 hit (processors, countries, 30/90-day periods, free/trial, Kenya, uptime guarantee, Coming Soon) needs counsel's decision. Pricing is already reconciled (LB-27).",
         "depends_on": [
           "LB-08",
           "OWNER-COMMERCIAL-001"

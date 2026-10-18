@@ -1106,7 +1106,7 @@ if [ "$MARKETING_BUILD_STATUS" -ne 0 ]; then
   fail=1
 else
   echo "PASS: marketing production build"
-  # INV-TRUTH-027: the floors count the public-claims vocabulary controls and
+  # INV-TRUTH-028: the floors count the public-claims vocabulary controls and
   # the Playwright public-claims case, and the title check fails the gate when
   # that case is skipped, renamed or deleted.
   MARKETING_CONTRACT_MIN_TESTS=19

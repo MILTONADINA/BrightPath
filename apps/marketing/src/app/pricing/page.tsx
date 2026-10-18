@@ -10,7 +10,7 @@ import ScheduleIcon from '@mui/icons-material/Schedule';
 import DevicesIcon from '@mui/icons-material/Devices';
 
 // Public claims follow the draft release profile
-// (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) under INV-TRUTH-027.
+// (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) under INV-TRUTH-028.
 // Prices, plans and trials wait on docs/product/owner-decisions/OWNER-COMMERCIAL-001.md.
 const firstRelease = [
   'Attendance registers taken in the web portal',

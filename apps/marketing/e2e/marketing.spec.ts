@@ -7,7 +7,7 @@ import {
 } from '../src/lib/constants';
 import { findUnsupportedClaims } from '../src/lib/public-claims';
 
-/** INV-TRUTH-027 named exclusion: legal texts that counsel reconciles (LB-08). */
+/** INV-TRUTH-028 named exclusion: legal texts that counsel reconciles (LB-08). */
 const LEGAL_EXCLUSIONS = new Set(['/privacy', '/terms']);
 
 /** Every App Router page route under `dir`; route groups add no segment. */
@@ -395,7 +395,7 @@ test.describe('Marketing Site — E2E', () => {
     }
   });
 
-  // INV-TRUTH-027: public copy and metadata claim nothing the draft release
+  // INV-TRUTH-028: public copy and metadata claim nothing the draft release
   // profile (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) does not
   // enable. The closed vocabulary and its per-class controls live in
   // src/lib/public-claims.ts and public-claims.test.ts. Every app route is read

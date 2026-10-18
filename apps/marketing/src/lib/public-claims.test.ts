@@ -8,7 +8,7 @@ import {
   type ClaimClass,
 } from './public-claims';
 
-// INV-TRUTH-027: each falsifier class must be detected (positive controls),
+// INV-TRUTH-028: each falsifier class must be detected (positive controls),
 // and today's approved copy must not be (negative controls). These are the
 // standing mutation proofs for the vocabulary the Playwright case applies to
 // every public page.
@@ -26,7 +26,7 @@ function assertDetects(claimClass: ClaimClass, samples: readonly string[]) {
   }
 }
 
-describe('INV-TRUTH-027 public-claim vocabulary', () => {
+describe('INV-TRUTH-028 public-claim vocabulary', () => {
   it('detects named payment and communication providers', () => {
     assertDetects('provider', [
       'Parents pay fees with M-Pesa.',

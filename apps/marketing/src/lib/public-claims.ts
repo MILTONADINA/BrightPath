@@ -1,5 +1,5 @@
 /**
- * Public-claim vocabulary for INV-TRUTH-027.
+ * Public-claim vocabulary for INV-TRUTH-028.
  *
  * The draft release profile
  * (docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md) enables no payment

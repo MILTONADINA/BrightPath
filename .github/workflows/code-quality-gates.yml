@@ -201,3 +201,16 @@ jobs:
               sys.exit(1)
           print("OK: zero unbounded findMany queries.")
           PY
+
+  runner-supervisor-spec:
+    # Regression guard for scripts/ops/local-actions-runner.sh (token never in
+    # argv, workdir removal, backoff, `stop` deregistering). No secrets: the
+    # spec fakes docker/gh/colima on PATH.
+    name: Runner supervisor spec
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Run the supervisor spec
+        run: node --test scripts/local-actions-runner.test.mjs

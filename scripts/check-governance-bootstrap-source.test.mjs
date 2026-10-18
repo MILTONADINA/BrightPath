@@ -217,3 +217,41 @@ test('reusable workflows without secrets, and hosted callees, stay allowed', () 
 test('a matrix runs-on on a privileged job is refused', () => {
   reject(withWorkflow('release', jobYaml('    environment: x\n', '${{ matrix.os }}')), /release\.yml job build declares environment/);
 });
+
+test('a workflow_run or issue_comment job on the runner variable is refused', () => {
+  reject(withWorkflow('chain', jobYaml('', ON_VARIABLE, 'on:\n  workflow_run:\n    workflows: [x]')),
+    /chain\.yml job build runs in a workflow_run workflow/);
+  reject(withWorkflow('chat', jobYaml('', ON_VARIABLE, 'on:\n  issue_comment:')),
+    /chat\.yml job build runs in a issue_comment workflow/);
+});
+
+const twoJobs = (consumer) => `name: x
+on: push
+jobs:
+  prep:
+    name: Prep
+    runs-on: ubuntu-latest
+    environment: staging
+    outputs:
+      o: \${{ secrets.TOKEN }}
+    steps:
+      - run: echo hi
+  use:
+    name: Use
+    needs: [prep]
+    runs-on: ${ON_VARIABLE}
+    steps:
+      - run: ${consumer}
+`;
+
+test('a runner-variable job consuming outputs of a privileged job is refused', () => {
+  reject(withWorkflow('relay', twoJobs('echo ${{ needs.prep.outputs.o }}')),
+    /relay\.yml job use consumes outputs of prep which outputs secrets\.TOKEN/);
+  reject(withWorkflow('relay', twoJobs("echo ${{ needs['prep'].outputs['o'] }}")),
+    /relay\.yml job use consumes outputs of prep/);
+  // an output that is not a secret (a deployment URL) stays allowed
+  const url = twoJobs('echo ${{ needs.prep.outputs.o }}').replace('${{ secrets.TOKEN }}', '${{ steps.s.outputs.url }}');
+  assert.deepEqual(sourceProblems({ ...current, ...withWorkflow('relay', url) }), []);
+  // needs.<id>.result carries no secret and stays allowed
+  assert.deepEqual(sourceProblems({ ...current, ...withWorkflow('relay', twoJobs('echo ${{ needs.prep.result }}')) }), []);
+});

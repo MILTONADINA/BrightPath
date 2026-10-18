@@ -100,9 +100,10 @@ masks. Those two jobs MUST run on the declared runner variable, exactly
 GitHub-hosted `ubuntu-latest` when `BP_LINUX_RUNNER` is unset; a hard-coded
 label or any other expression MUST be rejected. No secret-bearing or privileged
 job may run on the shared self-hosted runner: a job that declares `environment:`,
-lives in a `pull_request_target` workflow, lives in a `deploy-*`,
-`backup-database`, `branch-protection-check` or `pr-spec-contract` workflow,
-uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any spelling
+lives in a `pull_request_target`, `workflow_run` or `issue_comment` workflow,
+lives in a `deploy-*`, `backup-database`, `branch-protection-check` or
+`pr-spec-contract` workflow, reads `needs.<id>.outputs` of a job whose
+`outputs:` expose a secret, uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any spelling
 (`secrets.X`, `secrets['X']`, `toJSON(secrets)`, a bare `secrets`, a `secrets:`
 block or `secrets: inherit`), or requests `id-token: write` or `write-all`
 permissions MUST declare `runs-on` as exactly
@@ -287,7 +288,9 @@ cycle impossible because the first promotion discarded shared commit identity.
 `scripts/check-pr-spec-contract.test.mjs` and
 `scripts/branch-governance-maintenance.test.mjs`;
 `scripts/test-branch-graph-recurrence.py` for the actual verifier's two-cycle
-graph behavior; and the unfiltered,
+graph behavior; the runner-placement rule in `scripts/privileged-runner-rule.mjs`,
+applied by `scripts/check-governance-bootstrap-source.mjs` and proven by
+`scripts/check-governance-bootstrap-source.test.mjs`; and the unfiltered,
 mutation-proven bootstrap job in `.github/workflows/gate-integrity.yml`.
 The live branch verifier is deliberately fail-closed until its owner-controlled
 App, secret, ruleset, and branch transitions are configured and observed.

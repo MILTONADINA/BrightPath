@@ -96,7 +96,9 @@ delete the variable rather than waiting.
 Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
 
 - Secret-bearing or privileged (see Security model): every job with
-  `environment:`, every `pull_request_target` workflow, `deploy-production`,
+  `environment:`, every `pull_request_target`, `workflow_run` or `issue_comment`
+  workflow, any job reading `needs.<id>.outputs` of a job whose `outputs:` expose a secret,
+  `deploy-production`,
   `deploy-staging`, `backup-database`, `branch-protection-check`,
   `pr-spec-contract`, `e2e-tests` `e2e-backend` and `schema-validation`
   `advisor-gate` (both reference `secrets.`).
@@ -115,8 +117,9 @@ Required status contexts are unchanged: job names were not edited.
 Three decisions, accepted by the CTO:
 
 1. **Secret-bearing or privileged jobs never run on the self-hosted runner.**
-   That is every job with `environment:`, every `pull_request_target` workflow,
-   deploy-*, backup-database, branch-protection-check, pr-spec-contract, and any
+   That is every job with `environment:`, every `pull_request_target`,
+   `workflow_run` or `issue_comment` workflow, any job reading
+   `needs.<id>.outputs` of a job whose `outputs:` expose a secret, deploy-*, backup-database, branch-protection-check, pr-spec-contract, and any
    job that uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any
    spelling (`secrets.X`, `secrets['X']`, `toJSON(secrets)`, a bare `secrets`,
    a `secrets:` block or `secrets: inherit`), or requests `id-token: write` or
@@ -177,8 +180,16 @@ job can reach the Mac's loopback or LAN services through the VM's NAT gateway
 has not been tested; assume it can and keep nothing unauthenticated listening
 on the Mac that you would not expose to CI.
 
-Never enable the runners for fork PRs, never make the repo public while the
-variable is set, and never register runners at org level shared with other repos.
+Fork PRs must never reach the runner, but no workflow job enforces that: the
+jobs on the variable run on plain `pull_request` with no fork-head guard. The
+control is repository settings: forking of the private repo disabled and the
+private-fork Actions policy set to run no workflows from fork pull requests
+(Settings > Actions > General, fork pull request workflows). Both are checked
+by `.github/workflows/branch-protection-check.yml`, which fails when
+`allow_forking` is not false or the private-fork policy permits runs, approval,
+write tokens or secrets. If that verifier is red or has not run, treat the
+runner as exposed to fork code. Never make the repo public while the variable
+is set, and never register runners at org level shared with other repos.
 
 ## Start at login (launchd)
 

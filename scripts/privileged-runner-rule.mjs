@@ -3,7 +3,12 @@
 //
 // Privileged means any of:
 //   - the job declares `environment:`
-//   - the workflow triggers on `pull_request_target`
+//   - the workflow triggers on `pull_request_target`, `workflow_run` or
+//     `issue_comment` (default-branch triggers that run with secrets and a
+//     write token against attacker-influenced input)
+//   - the job consumes `needs.<id>.outputs` of a job whose `outputs:` expose a
+//     secret (an output can carry a secret out of a hosted job). Outputs that
+//     only come from steps, such as a deployment URL, are not treated as secrets.
 //   - the workflow is deploy-*, backup-database, branch-protection-check or
 //     pr-spec-contract
 //   - the job (or workflow-level env/defaults/on) uses the `secrets` context in
@@ -23,6 +28,7 @@ const HOSTED = ['ubuntu-latest', 'macos-latest'];
 const PRIVILEGED_WORKFLOWS = /^(deploy-.*|backup-database|branch-protection-check|pr-spec-contract)$/;
 const NAME_REASON = 'is in privileged workflow';
 const MAX_DEPTH = 8;
+const PRIVILEGED_TRIGGERS = ['pull_request_target', 'workflow_run', 'issue_comment'];
 
 function scanExpression(expression, found) {
   for (const match of expression.matchAll(/\bsecrets\b(?:\s*\.\s*([A-Za-z0-9_-]+)|(\s*\[))?/gi)) {
@@ -57,24 +63,65 @@ function oidcIn(permissions) {
   return null;
 }
 
+// True when `text` reads `needs.<id>.outputs` (dot or bracket spelling).
+function readsOutputsOf(text, id) {
+  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ref = `(?:\\.\\s*${escaped}\\b|\\[\\s*\\\\?['"]${escaped}\\\\?['"]\\s*\\])`;
+  return new RegExp(`\\bneeds\\s*${ref}\\s*(?:\\.\\s*outputs\\b|\\[\\s*\\\\?['"]outputs\\\\?['"])`).test(text);
+}
+
 function walk(path, workflow, inherited, workflows, depth, errors) {
   const base = path.split('/').pop().replace(/\.ya?ml$/, '');
   const events = workflow?.on ?? workflow?.true;
-  const targeted = Array.isArray(events) ? events.includes('pull_request_target')
-    : (events && typeof events === 'object' && 'pull_request_target' in events) ||
-      events === 'pull_request_target';
+  const triggers = Array.isArray(events) ? events
+    : (events && typeof events === 'object') ? Object.keys(events)
+      : (typeof events === 'string' ? [events] : []);
+  const privilegedTrigger = PRIVILEGED_TRIGGERS.find((trigger) => triggers.includes(trigger));
   const { jobs, ...header } = workflow ?? {};
   const headerSecrets = secretsIn(header);
   const headerOidc = oidcIn(header.permissions);
-  for (const [id, job] of Object.entries(jobs ?? {})) {
-    if (!job || typeof job !== 'object') continue;
-    const reasons = inherited ? [inherited] : [];
-    if ('environment' in job) reasons.push('declares environment');
-    if (targeted) reasons.push('runs in a pull_request_target workflow');
+  const entries = Object.entries(jobs ?? {}).filter(([, job]) => job && typeof job === 'object');
+  // Reasons that follow the job's content, not the workflow's name.
+  const carriedById = new Map();
+  for (const [id, job] of entries) {
+    const carried = inherited ? [inherited] : [];
+    if ('environment' in job) carried.push('declares environment');
+    if (privilegedTrigger) carried.push(`runs in a ${privilegedTrigger} workflow`);
     const names = [...new Set([...headerSecrets, ...secretsIn(job)])];
-    if (names.length) reasons.push(`references ${names[0]}`);
+    if (names.length) carried.push(`references ${names[0]}`);
     const oidc = headerOidc ?? oidcIn(job.permissions);
-    if (oidc) reasons.push(`requests ${oidc} permissions`);
+    if (oidc) carried.push(`requests ${oidc} permissions`);
+    carriedById.set(id, carried);
+  }
+  // A job reading `needs.<id>.outputs` of a job whose `outputs:` expose a secret
+  // (directly, or by relaying another such output) is privileged too. An output
+  // that merely comes from a step of a privileged job, like a deployment URL, is
+  // not treated as a secret: statically, only a declared secret reference is.
+  const leaks = new Map();
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const [id, job] of entries) {
+      if (leaks.has(id)) continue;
+      const outputs = JSON.stringify(job.outputs ?? {});
+      const names = secretsIn(job.outputs ?? {});
+      const relayed = [...leaks.keys()].find((other) => other !== id && readsOutputsOf(outputs, other));
+      if (names.length) leaks.set(id, `outputs ${names[0]}`);
+      else if (relayed) leaks.set(id, `relays outputs of ${relayed}`);
+      else continue;
+      changed = true;
+    }
+  }
+  for (const [id, job] of entries) {
+    const text = JSON.stringify(job);
+    for (const [other, how] of leaks) {
+      if (other === id || !readsOutputsOf(text, other)) continue;
+      carriedById.get(id).push(`consumes outputs of ${other} which ${how}`);
+      break;
+    }
+  }
+  for (const [id, job] of entries) {
+    const carried = carriedById.get(id);
+    const reasons = [...carried];
     if (PRIVILEGED_WORKFLOWS.test(base)) reasons.push(`${NAME_REASON} ${base}`);
     if ('runs-on' in job) {
       if (reasons.length && !HOSTED.includes(job['runs-on'])) {
@@ -84,7 +131,6 @@ function walk(path, workflow, inherited, workflows, depth, errors) {
     } else if (typeof job.uses === 'string') {
       // Name-based placement does not follow a call: post-deploy-smoke is called
       // by deploy-* workflows with only a target_url input.
-      const carried = reasons.filter((reason) => !reason.startsWith(NAME_REASON));
       if (!carried.length) continue;
       const callee = job.uses.startsWith('./') ? job.uses.slice(2) : null;
       if (!callee || !workflows.has(callee)) {

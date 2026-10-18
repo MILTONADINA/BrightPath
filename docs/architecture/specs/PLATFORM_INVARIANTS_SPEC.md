@@ -5366,7 +5366,9 @@ known platform trust boundary for an unproved outage/interception policy.
 
 **Enforced by:** `scripts/check-flutter-transport-trust.mjs` and its positive,
 negative, missing-input and empty-walk mutation proofs in
-`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; the walk skips
+`scripts/check-flutter-transport-trust.test.mjs` at gate `[58]`; `treeFloorProblems`
+requires non-empty per-root floors (380 Dart, 10 Android, 8 iOS files) so an
+empty walk fails; the walk skips
 only an untracked symlink that git ignores (a tracked symlink is always
 inspected even when it matches `.gitignore`, and an unanswerable ignore query
 refuses); runtime endpoint
@@ -7597,8 +7599,12 @@ behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `.github/workflows/gate-integrity.yml`. The runner-placement rule in
 `scripts/privileged-runner-rule.mjs` is applied by
 `scripts/check-governance-bootstrap-source.mjs` and proven by
-`scripts/check-governance-bootstrap-source.test.mjs`; the runner supervisor
-invariants in `scripts/ops/local-actions-runner.sh` are proven by
+`scripts/check-governance-bootstrap-source.test.mjs` and, for its zero-job
+floor, `scripts/privileged-runner-rule.test.mjs` (run by `node_test_floor` in
+`scripts/ci-local-gates.sh` at gate `[58]`); the runner supervisor
+invariants in `scripts/ops/local-actions-runner.sh`, including the
+`MIN_VM_RMDIR_ENTRIES=1` floor that makes `vm_rmdir` refuse a job directory the
+VM cannot see, are proven by
 `scripts/local-actions-runner.test.mjs` through the `Runner supervisor spec` job
 in `.github/workflows/code-quality-gates.yml`. Live owner-controlled App, secret,
 ruleset and branch transitions require separate observation; source checks

@@ -188,6 +188,52 @@ describe('TransportController', () => {
       );
     });
 
+    it('pages a DRIVER caller’s assigned vehicles instead of repeating one page', async () => {
+      const ids = Array.from(
+        { length: 150 },
+        (_, i) => `vehicle-${String(i).padStart(3, '0')}`,
+      );
+      const rows = ids.map((id, index) => ({
+        id: `assignment-${String(index).padStart(3, '0')}`,
+        vehicle_id: id,
+        route_id: null,
+        created_at: new Date(0),
+      }));
+      mockPrisma.driver_vehicle_assignments.findMany.mockImplementation(
+        (args: {
+          cursor?: { id: string };
+          skip?: number;
+          where: { id?: { gt?: string } };
+          take: number;
+        }) => {
+          const start = args.cursor
+            ? rows.findIndex((r) => r.id === args.cursor?.id) + (args.skip ?? 0)
+            : 0;
+          return Promise.resolve(rows.slice(start, start + args.take));
+        },
+      );
+      mockTransportService.findVehicleById.mockImplementation((id: string) =>
+        Promise.resolve({ id }),
+      );
+      const req = transportRequest({
+        user: { tenant_id: 'tenant-1', sub: 'driver-user' },
+        userRoles: ['driver'],
+        authorizedRoles: ['driver'],
+      });
+
+      const first = (await controller.findAllVehicles(
+        req,
+        vehicleQuery({ page: 1, limit: 100 }),
+      )) as Array<{ id: string }>;
+      const second = (await controller.findAllVehicles(
+        req,
+        vehicleQuery({ page: 2, limit: 100 }),
+      )) as Array<{ id: string }>;
+
+      expect(first).toHaveLength(100);
+      expect(second.map((v) => v.id)).toEqual(ids.slice(100));
+    });
+
     it('preserves tenant-wide catalog read for TRANSPORT_OFFICER', async () => {
       const req = transportRequest({
         user: { tenant_id: 'tenant-1', sub: 'officer-user' },

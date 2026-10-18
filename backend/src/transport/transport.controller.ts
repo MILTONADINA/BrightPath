@@ -25,6 +25,7 @@ import {
   requiresDriverAssignment,
 } from './transport-driver-scope.helper';
 import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scope.helper';
+import { pageAssignedVehicles } from './transport-assigned-vehicle-page.helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import {
   TransportVehicleDetailResponse,
@@ -62,10 +63,8 @@ export class TransportController {
         actor,
         tenantId,
       );
-      return Promise.all(
-        vehicleIds.map((id) =>
-          this.transportService.findVehicleById(id, tenantId, actor),
-        ),
+      return pageAssignedVehicles(vehicleIds, query, (id) =>
+        this.transportService.findVehicleById(id, tenantId, actor),
       );
     }
     return this.transportService.findAllVehicles(

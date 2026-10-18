@@ -212,11 +212,14 @@ export async function reorderTransportRouteStopsForActor(
         data: { stop_order: order + offset },
       });
     }
+    let count = 0;
     for (const { stopId, order } of stopOrders) {
-      await tx.route_stops.updateMany({
+      const done = await tx.route_stops.updateMany({
         where: { id: stopId, route_id: routeId },
         data: { stop_order: order },
       });
+      count += done.count;
     }
+    return { count };
   });
 }

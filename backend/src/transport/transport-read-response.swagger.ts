@@ -70,6 +70,7 @@ export function TransportVehicleUpdateResponse(): MethodDecorator {
 /** Query-DTO list read: the 200 page plus the 400 a failed query validation returns. */
 export function TransportRouteListResponse(): MethodDecorator {
   return applyDecorators(
+    ApiOperation({ summary: 'List routes (one page)' }),
     ApiOkResponse({ type: TransportRoutePageResponseDto }),
     TransportValidationResponse(),
   );

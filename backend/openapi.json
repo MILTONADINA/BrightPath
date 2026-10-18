@@ -28352,6 +28352,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -28465,6 +28468,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
@@ -28529,6 +28535,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -28662,6 +28671,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
@@ -28671,6 +28683,7 @@
             "supabase-jwt": []
           }
         ],
+        "summary": "List routes (one page)",
         "tags": [
           "Transport"
         ]
@@ -28725,6 +28738,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -28802,6 +28818,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -28874,6 +28893,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -28945,6 +28967,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -29015,6 +29040,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -29111,6 +29139,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
@@ -29175,6 +29206,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -29252,6 +29286,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -29317,6 +29354,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -29387,6 +29427,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -29466,6 +29509,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -29534,6 +29580,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -29552,6 +29601,7 @@
             "supabase-jwt": []
           }
         ],
+        "summary": "Delete a route",
         "tags": [
           "Transport"
         ]
@@ -29616,6 +29666,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -29695,6 +29748,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -29761,6 +29817,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -29808,10 +29867,42 @@
         },
         "responses": {
           "200": {
-            "description": "Stops reordered"
+            "description": "Stops reordered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransportReorderResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -29889,6 +29980,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
@@ -29983,6 +30077,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -30064,6 +30161,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -30135,6 +30235,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -30202,6 +30305,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Transport role or school access required"
@@ -30286,6 +30392,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Transport operator role required"
           },
@@ -30365,6 +30474,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person."
           },
@@ -30439,6 +30551,9 @@
           },
           "400": {
             "description": "Transport route is at full capacity (route path; the trip path answers 409 TRANSPORT.CAPACITY.EXCEEDED), or the request failed validation"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "TRANSPORT.CONSENT.REQUIRED: Guardian custody and consent are required for this assignment.; TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; Tenant context required: the caller carries no tenant, so nothing was read or written; Authenticated user required: the caller carries no subject, so nothing was written"
@@ -30558,6 +30673,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
@@ -30623,6 +30741,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written; Authenticated user required: the caller carries no subject, so nothing was written"
@@ -30698,6 +30819,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           },
@@ -30753,6 +30877,9 @@
               }
             }
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Tenant context required: the caller carries no tenant, so nothing was read or written"
           }
@@ -30775,6 +30902,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           }
         },
         "security": [
@@ -30854,6 +30984,9 @@
           "400": {
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Transport role or school access required"
           },
@@ -30919,6 +31052,9 @@
           },
           "400": {
             "description": "Request validation failed or a referenced transport resource is invalid"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Transport role or school access required"
@@ -31010,6 +31146,9 @@
           "400": {
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Transport role or school access required"
           },
@@ -31087,6 +31226,9 @@
           },
           "400": {
             "description": "Request validation failed or a referenced transport resource is invalid"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Transport role or school access required"
@@ -31172,6 +31314,9 @@
           "400": {
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "Transport role or school access required"
           },
@@ -31256,6 +31401,9 @@
           "400": {
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release."
           },
@@ -31329,6 +31477,9 @@
           },
           "400": {
             "description": "Request validation failed or a referenced transport resource is invalid"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "Transport role or school access required"
@@ -31423,6 +31574,9 @@
           "400": {
             "description": "Request validation failed or a referenced transport resource is invalid"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release."
           },
@@ -31502,6 +31656,9 @@
           "400": {
             "description": "Request validation failed (malformed id or body)"
           },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
           "403": {
             "description": "The caller lacks a role allowed to read or record transport fuel logs"
           },
@@ -31567,6 +31724,9 @@
           },
           "400": {
             "description": "Request validation failed (malformed id or body)"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           },
           "403": {
             "description": "The caller lacks a role allowed to read or record transport fuel logs"
@@ -81233,6 +81393,18 @@
         },
         "required": [
           "stops"
+        ]
+      },
+      "TransportReorderResultDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Stops re-ordered"
+          }
+        },
+        "required": [
+          "count"
         ]
       },
       "PublishRouteDto": {

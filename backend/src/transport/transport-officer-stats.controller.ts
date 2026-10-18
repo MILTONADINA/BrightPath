@@ -1,5 +1,6 @@
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { TransportBearerAuth } from './transport-tenant-controller.swagger';
 import { TransportOfficerStatsService } from './transport-officer-stats.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -8,7 +9,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 
 /** Transport-officer dashboard aggregate stats. */
 @ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
+@TransportBearerAuth()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportOfficerStatsController {

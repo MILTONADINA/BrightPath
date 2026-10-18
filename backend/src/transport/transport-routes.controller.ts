@@ -10,6 +10,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { ApiOperation } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -134,6 +135,7 @@ export class TransportRoutesController {
 
   @Delete('routes/:id')
   @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Delete a route' })
   @TransportDeleteResponse(
     'Route deleted',
     'routeHasAssignments',

@@ -964,6 +964,7 @@ describe('TransportService', () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r-1',
       });
+      mockPrismaService.route_stops.updateMany.mockResolvedValue({ count: 1 });
       const stopOrders = [
         { stopId: 's-1', order: 2 },
         { stopId: 's-2', order: 1 },

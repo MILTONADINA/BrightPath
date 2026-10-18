@@ -7,7 +7,8 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
+import { TransportBearerAuth } from './transport-tenant-controller.swagger';
 import { TransportFuelService } from './transport-fuel.service';
 import { CreateFuelLogDto, ListLimitQueryDto } from './dto/transport-trips.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -21,7 +22,7 @@ import {
 
 /** Transport fuel logs (portal /transport/fuel-logs). */
 @ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
+@TransportBearerAuth()
 @Controller('transport/fuel-logs')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportFuelController {

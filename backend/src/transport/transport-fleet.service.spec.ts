@@ -283,6 +283,28 @@ describe('TransportFleetService (vehicle delete guard)', () => {
       });
     });
 
+    it('clamps an out-of-range limit and page on the vehicle and driver lists', async () => {
+      mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
+      mockPrismaService.transport_drivers.findMany.mockResolvedValue([]);
+      mockPrismaService.transport_drivers.count.mockResolvedValue(0);
+
+      await service.findAllVehicles('tenant-1', 'actor-1', {
+        limit: 5000,
+        page: 0,
+      });
+      await service.findAllDrivers('tenant-1', 'actor-1', {
+        limit: 5000,
+        page: 0,
+      });
+
+      const vehicleArgs =
+        mockPrismaService.transport_vehicles.findMany.mock.calls[0][0];
+      const driverArgs =
+        mockPrismaService.transport_drivers.findMany.mock.calls[0][0];
+      expect([vehicleArgs.take, vehicleArgs.skip]).toEqual([100, 0]);
+      expect([driverArgs.take, driverArgs.skip]).toEqual([100, 0]);
+    });
+
     it('carries service_due on the detail read too', async () => {
       mockPrismaService.transport_vehicles.findFirst.mockResolvedValue({
         id: 'v1',

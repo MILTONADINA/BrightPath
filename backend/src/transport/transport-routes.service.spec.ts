@@ -545,7 +545,7 @@ describe('TransportRoutesService', () => {
         id: 'r1',
       });
       mockPrismaService.route_stops.updateMany.mockResolvedValue({ count: 1 });
-      await service.reorderRouteStops(
+      const result = await service.reorderRouteStops(
         'r1',
         [
           { stopId: 'st1', order: 2 },
@@ -553,6 +553,7 @@ describe('TransportRoutesService', () => {
         ],
         'tenant-1',
       );
+      expect(result).toEqual({ count: 2 });
       // Two passes × two stops = 4 scoped updateMany calls. Pass 1 parks the
       // stop in the +1_000_000 temp range to avoid the unique-constraint swap.
       expect(mockPrismaService.route_stops.updateMany).toHaveBeenCalledTimes(4);

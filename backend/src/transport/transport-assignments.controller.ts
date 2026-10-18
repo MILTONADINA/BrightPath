@@ -13,10 +13,10 @@ import {
   ApiTags,
   ApiOperation,
   ApiParam,
-  ApiBearerAuth,
   ApiOkResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
+import { TransportBearerAuth } from './transport-tenant-controller.swagger';
 import { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { TransportService } from './transport.service';
@@ -50,7 +50,7 @@ import {
 } from './transport-conflict-response.swagger';
 
 @ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
+@TransportBearerAuth()
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportAssignmentsController {

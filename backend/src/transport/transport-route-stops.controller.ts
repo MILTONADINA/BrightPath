@@ -11,7 +11,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { ApiOperation, ApiParam } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { TransportService } from './transport.service';
@@ -37,6 +37,7 @@ import {
 } from './transport-route-stops-helper';
 import { requireTenantId } from './transport-require-tenant.helper';
 import { TransportDeleteResponse } from './transport-conflict-response.swagger';
+import { TransportReorderResponse } from './transport-reorder-response.swagger';
 import { RouteStopResponse } from './transport-write-response.swagger';
 import { TransportByIdErrors } from './transport-client-error-response.swagger';
 import { TransportTenantScopedApi } from './transport-tenant-controller.swagger';
@@ -104,7 +105,7 @@ export class TransportRouteStopsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Reorder stops on a route' })
   @ApiParam({ name: 'routeId', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Stops reordered' })
+  @TransportReorderResponse()
   @TransportByIdErrors('Route')
   reorderStops(
     @Param('routeId', ParseUUIDPipe) routeId: string,

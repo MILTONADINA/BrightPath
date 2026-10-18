@@ -8,6 +8,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiResponse,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { AssignmentPageResponseDto } from './dto/transport.dto';
 import { TransportAssignmentRowDto } from './dto/transport-delete-response.dto';
@@ -164,6 +165,9 @@ export const TransportTripsErrors = () =>
   applyDecorators(
     ApiTags('Transport'),
     ApiBearerAuth('supabase-jwt'),
+    ApiUnauthorizedResponse({
+      description: 'Missing, expired or invalid bearer token',
+    }),
     ApiBadRequestResponse({
       description:
         'Request validation failed or a referenced transport resource is invalid',

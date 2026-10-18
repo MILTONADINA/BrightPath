@@ -27,3 +27,8 @@ export class TransportAssignmentRowDto {
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updated_at!: string;
 }
+
+/** Body of POST /transport/routes/:routeId/stops/reorder: how many stops now hold the requested order. */
+export class TransportReorderResultDto {
+  @ApiProperty({ description: 'Stops re-ordered' }) count!: number;
+}

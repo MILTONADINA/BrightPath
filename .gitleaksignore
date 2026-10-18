@@ -95,8 +95,8 @@ fe2eeb6731f40a779a95f1d15c758464f19c30b9:backend/src/finance/refund-create.helpe
 fe2eeb6731f40a779a95f1d15c758464f19c30b9:backend/src/finance/refund-create.helper.coverage-r124.spec.ts:generic-api-key:94
 
 # r124 stack triage (class PLACEHOLDER): CI-local placeholder VITE_STORAGE_ENCRYPTION_KEY
-# in scripts/ci-local-gates.sh. It is base64 that decodes to a fixed test phrase
-# (a 32-character test encryption key sentence). Not a real key. Keep the rule active
+# in scripts/ci-local-gates.sh. It is a 52-character base64 value that decodes to a
+# 38-character `test-...` constant. Not a real key. Keep the rule active
 # for every other value, path, commit, and line.
 1868c5d56ad6fe75967b8a27d542e6c39d2e5921:scripts/ci-local-gates.sh:generic-api-key:749
 e16f62ed25718e2e5a181eae1cb6d87cd07d1161:scripts/ci-local-gates.sh:generic-api-key:771

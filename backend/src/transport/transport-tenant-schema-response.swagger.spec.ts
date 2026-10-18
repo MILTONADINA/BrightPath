@@ -13,7 +13,7 @@ const PATH = 'path';
 const TENANT = 'Tenant context required';
 const OUTAGE = 'TRANSPORT.OUTAGE.MANUAL_PROCEDURE';
 
-type Controller = { prototype: object };
+type Controller = { name: string; prototype: object };
 type Responses = Record<string, { description?: string }>;
 
 const handlers = (controller: Controller): string[] =>
@@ -99,5 +99,23 @@ describe('handlers behind requireAppliedSchema document the 503', () => {
 
   it.each(cases)('%s', (_route, controller, name) => {
     expect(methodResponse(controller, name, '503')).toContain(OUTAGE);
+  });
+});
+
+describe('trips document runtime client errors', () => {
+  it.each(handlers(TransportTripsController))(
+    '%s documents validation, authorization and scoped not-found errors',
+    (name) => {
+      for (const status of ['400', '403', '404']) {
+        expect(documented(TransportTripsController, name, status)).toEqual(
+          expect.any(String),
+        );
+      }
+    },
+  );
+  it('documents the complete-manifest size refusal', () => {
+    expect(documented(TransportTripsController, 'manifest', '413')).toContain(
+      'complete trip manifest',
+    );
   });
 });

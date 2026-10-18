@@ -58,7 +58,7 @@ describe('TransportRoutesService', () => {
         .fn()
         .mockResolvedValue([{ role: 'admin', organization_id: null }]),
     },
-    $transaction: jest.fn((arg: unknown) =>
+    $transaction: jest.fn(async (arg: unknown): Promise<unknown> =>
       typeof arg === 'function'
         ? (arg as (tx: unknown) => unknown)(mockPrismaService)
         : Promise.resolve(arg),
@@ -846,7 +846,7 @@ describe('BPA-TRANSPORT D3', () => {
         vehicle_id: 'veh-1',
         route_id: 'route-1',
         trip_date: new Date('2026-10-12'),
-      } as any,
+      },
       { id: intent(11), digest: 'digest-1' },
     );
     expect(created[0].route_version_id).toBe('rv-1');
@@ -882,7 +882,7 @@ describe('BPA-TRANSPORT D3', () => {
         vehicle_id: 'veh-1',
         route_id: 'route-1',
         trip_date: new Date('2026-10-13'),
-      } as any,
+      },
       { id: intent(12), digest: 'digest-2' },
     );
     expect(created.map((t) => t.route_version_id)).toEqual(['rv-1', 'rv-2']);

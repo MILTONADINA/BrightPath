@@ -1,10 +1,11 @@
+import { AssignmentActiveFilter } from './dto/transport.dto';
+import { transportRequest } from '../../test/fixtures/transport-request';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportStudentAssignmentsController } from './transport-student-assignments.controller';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 
 describe('TransportStudentAssignmentsController', () => {
   let controller: TransportStudentAssignmentsController;
@@ -21,9 +22,9 @@ describe('TransportStudentAssignmentsController', () => {
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
-    ({
+    transportRequest({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
-    }) as unknown as Request;
+    });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -61,7 +62,10 @@ describe('TransportStudentAssignmentsController', () => {
 
     it('refuses a missing tenant on the route branch with 403, never an empty tenant', () => {
       expect(() =>
-        controller.assignStudent({ routeId: 'r1' } as any, {} as any),
+        controller.assignStudent(
+          { studentId: 's1', routeId: 'r1' },
+          transportRequest(),
+        ),
       ).toThrow(ForbiddenException);
       expect(mockTransportService.assignStudentToRoute).not.toHaveBeenCalled();
     });
@@ -73,22 +77,22 @@ describe('TransportStudentAssignmentsController', () => {
       tripId: 't1',
       consentRef: 'c1',
       intentId: 'i1',
-    } as any;
+    };
 
     it.each([
       ['no user', {}],
       ['no tenant_id', { user: { sub: 'user-1' } }],
     ])('refuses 403 before any service call with %s', (_l, req) => {
-      expect(() => controller.assignStudent(tripData, req as any)).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        controller.assignStudent(tripData, transportRequest(req)),
+      ).toThrow(ForbiddenException);
       expect(mockTransportService.assignLearnerToTrip).not.toHaveBeenCalled();
     });
 
     it('answers 400 when consentRef or intentId is absent, never forwarding undefined', () => {
       expect(() =>
         controller.assignStudent(
-          { studentId: 's1', tripId: 't1', intentId: 'i1' } as any,
+          { studentId: 's1', tripId: 't1', intentId: 'i1' },
           mockReq(),
         ),
       ).toThrow(BadRequestException);
@@ -97,7 +101,7 @@ describe('TransportStudentAssignmentsController', () => {
 
     it('answers 400 when neither tripId nor routeId is given', () => {
       expect(() =>
-        controller.assignStudent({ studentId: 's1' } as any, mockReq()),
+        controller.assignStudent({ studentId: 's1' }, mockReq()),
       ).toThrow(BadRequestException);
       expect(mockTransportService.assignStudentToRoute).not.toHaveBeenCalled();
     });
@@ -119,10 +123,10 @@ describe('TransportStudentAssignmentsController', () => {
       controller.findAssignments(mockReq(), {
         routeId: 'r1',
         studentId: 's1',
-        active: 'true',
+        active: AssignmentActiveFilter.TRUE,
         page: 2,
         limit: 10,
-      } as any);
+      });
       expect(mockTransportService.findStudentAssignments).toHaveBeenCalledWith(
         'tenant-1',
         {
@@ -137,7 +141,9 @@ describe('TransportStudentAssignmentsController', () => {
     });
 
     it('should parse active=false correctly', () => {
-      controller.findAssignments(mockReq(), { active: 'false' } as any);
+      controller.findAssignments(mockReq(), {
+        active: AssignmentActiveFilter.FALSE,
+      });
       expect(mockTransportService.findStudentAssignments).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ active: false }),
@@ -155,7 +161,7 @@ describe('TransportStudentAssignmentsController', () => {
     });
 
     it('refuses 403 before any service call when the session has no tenant', () => {
-      expect(() => controller.findAssignments({} as any, {})).toThrow(
+      expect(() => controller.findAssignments(transportRequest(), {})).toThrow(
         ForbiddenException,
       );
       expect(
@@ -178,7 +184,9 @@ describe('TransportStudentAssignmentsController', () => {
 
     it('refuses 403 with no service call when the user is missing', () => {
       jest.clearAllMocks();
-      expect(() => controller.getStats({} as any)).toThrow(ForbiddenException);
+      expect(() => controller.getStats(transportRequest())).toThrow(
+        ForbiddenException,
+      );
       expect(mockTransportService.getTransportStats).not.toHaveBeenCalled();
     });
   });
@@ -191,7 +199,7 @@ describe('TransportStudentAssignmentsController', () => {
         tripId: 't1',
         consentRef: 'c1',
         intentId: 'i1',
-      } as any;
+      };
       expect(controller.assignStudent(data, mockReq())).toBe('assigned');
       expect(mockTransportService.assignLearnerToTrip).toHaveBeenCalledWith(
         {
@@ -226,7 +234,7 @@ describe('TransportStudentAssignmentsController', () => {
       'refuses 403 before any service call when the session has %s',
       (_label, req) => {
         expect(() =>
-          controller.endTripAssignment('seat-1', req as any),
+          controller.endTripAssignment('seat-1', transportRequest(req)),
         ).toThrow(ForbiddenException);
         expect(mockTransportService.endTripAssignment).not.toHaveBeenCalled();
       },

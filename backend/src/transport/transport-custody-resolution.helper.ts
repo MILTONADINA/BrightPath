@@ -187,29 +187,53 @@ export async function getManifest(
   const access = await resolveTripAccess(prisma, ctx, tripId);
   return requireAppliedSchema(...TRANSPORT_SCHEMA, async () => {
     const base = schoolScope(ctx.tenantId, access.organizationId);
-    const assigned = await prisma.transport_trip_assignments.findMany({
-      where: { ...base, trip_id: access.trip.id, status: 'assigned' },
-      select: { student_id: true },
-      orderBy: { created_at: 'asc' },
-      take: MANIFEST_LIMIT + 1,
-    });
-    if (assigned.length >= MANIFEST_LIMIT + 1) throw manifestTooLarge();
-    const students = await prisma.students.findMany({
-      where: {
-        id: { in: assigned.map((row) => row.student_id) },
-        ...base,
-        deleted_at: null,
+    // One snapshot keeps a concurrent withdrawal/handover from mixing old
+    // membership with new custody. Open custody survives ended memberships and
+    // soft deletion; it disappears only after a recorded handover/resolution.
+    const { students, events } = await prisma.$transaction(
+      async (tx) => {
+        const events = await tx.transport_custody_events.findMany({
+          where: { ...base, trip_id: access.trip.id },
+          select: { student_id: true, kind: true },
+          take: MANIFEST_EVENT_LIMIT + 1,
+        });
+        if (events.length >= MANIFEST_EVENT_LIMIT + 1) throw manifestTooLarge();
+        const openCustody = [
+          ...new Set(events.map((event) => event.student_id)),
+        ].filter((studentId) => {
+          const state = deriveCustodyState({
+            assigned: true,
+            events: events
+              .filter((event) => event.student_id === studentId)
+              .map((event) => ({ kind: custodyEventKind(event.kind) })),
+          });
+          return state === 'boarded' || state === 'uncertain';
+        });
+        const assigned = await tx.transport_trip_assignments.findMany({
+          where: {
+            ...base,
+            trip_id: access.trip.id,
+            OR: [{ status: 'assigned' }, { student_id: { in: openCustody } }],
+          },
+          select: { student_id: true },
+          orderBy: { created_at: 'asc' },
+          take: MANIFEST_LIMIT + 1,
+        });
+        if (assigned.length >= MANIFEST_LIMIT + 1) throw manifestTooLarge();
+        const students = await tx.students.findMany({
+          where: {
+            id: { in: assigned.map((row) => row.student_id) },
+            ...base,
+            OR: [{ deleted_at: null }, { id: { in: openCustody } }],
+          },
+          select: STUDENT_IDENTITY_SELECT,
+          take: MANIFEST_LIMIT + 1,
+        });
+        if (students.length >= MANIFEST_LIMIT + 1) throw manifestTooLarge();
+        return { students, events };
       },
-      select: STUDENT_IDENTITY_SELECT,
-      take: MANIFEST_LIMIT + 1,
-    });
-    if (students.length >= MANIFEST_LIMIT + 1) throw manifestTooLarge();
-    const events = await prisma.transport_custody_events.findMany({
-      where: { ...base, trip_id: access.trip.id },
-      select: { student_id: true, kind: true },
-      take: MANIFEST_EVENT_LIMIT + 1,
-    });
-    if (events.length >= MANIFEST_EVENT_LIMIT + 1) throw manifestTooLarge();
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
     const { learners, counts } = summariseManifest(students, events);
     await auditTransport(
       prisma,

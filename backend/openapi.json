@@ -30178,6 +30178,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Request validation failed or a referenced transport resource is invalid"
+          },
+          "403": {
+            "description": "Transport role or school access required"
+          },
+          "404": {
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
           }
         },
         "security": [
@@ -30235,6 +30244,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Request validation failed or a referenced transport resource is invalid"
+          },
+          "403": {
+            "description": "Transport role or school access required"
+          },
+          "404": {
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; the vehicle status is not schedulable"
@@ -30315,6 +30333,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Request validation failed or a referenced transport resource is invalid"
+          },
+          "403": {
+            "description": "Transport role or school access required"
+          },
+          "404": {
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
           }
         },
         "security": [
@@ -30384,6 +30411,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Request validation failed or a referenced transport resource is invalid"
+          },
+          "403": {
+            "description": "Transport role or school access required"
+          },
+          "404": {
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
           },
           "409": {
             "description": "the trip changed during this update; reload and retry; TRANSPORT.TRIP.ROUTE_VERSION_PINNED: the trip was scheduled on a published route version, so its route cannot change"
@@ -30460,6 +30496,15 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed or a referenced transport resource is invalid"
+          },
+          "403": {
+            "description": "Transport role or school access required"
+          },
+          "404": {
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
+          },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current."
           },
@@ -30535,8 +30580,14 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed or a referenced transport resource is invalid"
+          },
           "403": {
             "description": "TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release."
+          },
+          "404": {
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.TRIP.WRONG: This learner is not assigned to this trip.; TRANSPORT.CUSTODY.NOT_BOARDED: This learner has not been recorded as boarded.; TRANSPORT.HANDOVER.UNCERTAIN_OPEN: An uncertain handover is open and needs a named human resolution.; TRANSPORT.AUTHORITY.STALE: The pickup authority is not current."
@@ -30602,6 +30653,18 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Request validation failed or a referenced transport resource is invalid"
+          },
+          "403": {
+            "description": "Transport role or school access required"
+          },
+          "404": {
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
+          },
+          "413": {
+            "description": "The complete trip manifest exceeds the supported size; no partial roster is returned"
           },
           "503": {
             "description": "TRANSPORT.OUTAGE.MANUAL_PROCEDURE: the write could not be confirmed, so nothing was recorded; follow the manual procedure and retry. Also answered while the transport database migration is not applied"
@@ -30684,8 +30747,14 @@
               }
             }
           },
+          "400": {
+            "description": "Request validation failed or a referenced transport resource is invalid"
+          },
           "403": {
             "description": "TRANSPORT.ACTOR.NOT_AUTHORIZED: This action needs a different authorized person.; TRANSPORT.HANDOVER.UNVERIFIED: The recipient could not be verified for release."
+          },
+          "404": {
+            "description": "Trip, learner, vehicle or custody event not found in the authorized scope"
           },
           "409": {
             "description": "TRANSPORT.INTENT.CONFLICT: this request id was already used for a different request; TRANSPORT.HANDOVER.NOT_OPEN: There is no open uncertain handover to resolve."

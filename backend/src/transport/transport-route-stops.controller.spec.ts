@@ -1,10 +1,10 @@
+import { transportRequest } from '../../test/fixtures/transport-request';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportRouteStopsController } from './transport-route-stops.controller';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 
 describe('TransportRouteStopsController', () => {
   let controller: TransportRouteStopsController;
@@ -21,9 +21,9 @@ describe('TransportRouteStopsController', () => {
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
-    ({
+    transportRequest({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
-    }) as unknown as Request;
+    });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -68,7 +68,11 @@ describe('TransportRouteStopsController', () => {
       jest.clearAllMocks();
       const data = { stop_name: 'Stop 1', stop_order: 1 } as any;
       expect(() =>
-        controller.addRouteStop('r1', data, { user: { sub: 'u1' } } as any),
+        controller.addRouteStop(
+          'r1',
+          data,
+          transportRequest({ user: { sub: 'u1' } }),
+        ),
       ).toThrow(ForbiddenException);
       expect(mockTransportService.addRouteStop).not.toHaveBeenCalled();
     });
@@ -117,13 +121,14 @@ describe('TransportRouteStopsController', () => {
   });
 
   describe('branch coverage — missing tenant_id', () => {
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoTenant = () =>
+      transportRequest(transportRequest({ user: { sub: 'u1' } }));
 
     it('updateRouteStop with missing tenant_id is a 403', () => {
       jest.clearAllMocks();
-      expect(() =>
-        controller.updateRouteStop('s1', {} as any, reqNoTenant()),
-      ).toThrow(ForbiddenException);
+      expect(() => controller.updateRouteStop('s1', {}, reqNoTenant())).toThrow(
+        ForbiddenException,
+      );
       expect(mockTransportService.updateRouteStop).not.toHaveBeenCalled();
     });
     it('deleteRouteStop with missing tenant_id is a 403', () => {
@@ -136,7 +141,7 @@ describe('TransportRouteStopsController', () => {
     it('reorderStops with missing tenant_id is a 403', () => {
       jest.clearAllMocks();
       expect(() =>
-        controller.reorderStops('r1', { stops: [] } as any, reqNoTenant()),
+        controller.reorderStops('r1', { stops: [] }, reqNoTenant()),
       ).toThrow(ForbiddenException);
       expect(mockTransportService.reorderRouteStops).not.toHaveBeenCalled();
     });
@@ -161,17 +166,14 @@ describe('TransportRouteStopsController', () => {
   });
 
   describe('BPA-TRANSPORT route versions', () => {
-    const authed = (tenant_id?: string) =>
-      ({ user: { tenant_id, sub: 'u-1' } }) as any;
+    const authed = (tenant_id?: string) => ({
+      user: { tenant_id, sub: 'u-1' },
+    });
 
     it('publishRoute delegates route, tenant, intent and actor', () => {
       mockTransportService.publishRoute.mockReturnValue('v1');
       expect(
-        controller.publishRoute(
-          'r1',
-          { intent_id: 'i1' } as any,
-          authed('tenant-1'),
-        ),
+        controller.publishRoute('r1', { intent_id: 'i1' }, authed('tenant-1')),
       ).toBe('v1');
       expect(mockTransportService.publishRoute).toHaveBeenCalledWith(
         'r1',

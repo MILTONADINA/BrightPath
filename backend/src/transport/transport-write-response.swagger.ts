@@ -1,5 +1,14 @@
 import { applyDecorators, Type } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiTags,
+  ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiResponse,
+} from '@nestjs/swagger';
 import {
   AlightingResponseDto,
   AssignStudentResponseDto,
@@ -82,3 +91,28 @@ const TRIP_RESPONSES = {
 export const TransportTripResponse = (
   write: keyof typeof TRIP_RESPONSES,
 ): MethodDecorator => TRIP_RESPONSES[write]();
+
+/** Shared trip failures from DTO/UUID validation, RolesGuard and scoped reads. */
+export const TransportTripsErrors = () =>
+  applyDecorators(
+    ApiTags('Transport'),
+    ApiBearerAuth('supabase-jwt'),
+    ApiBadRequestResponse({
+      description:
+        'Request validation failed or a referenced transport resource is invalid',
+    }),
+    ApiForbiddenResponse({
+      description: 'Transport role or school access required',
+    }),
+    ApiNotFoundResponse({
+      description:
+        'Trip, learner, vehicle or custody event not found in the authorized scope',
+    }),
+  );
+
+export const TransportManifestLimitResponse = () =>
+  ApiResponse({
+    status: 413,
+    description:
+      'The complete trip manifest exceeds the supported size; no partial roster is returned',
+  });

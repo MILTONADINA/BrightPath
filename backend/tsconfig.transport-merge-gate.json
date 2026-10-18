@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true, "incremental": false },
+  "include": [
+    "src/common/graph-transport-acceptance.spec.ts",
+    "src/transport/transport-assignments.controller.spec.ts",
+    "src/transport/transport-assignments.service.spec.ts",
+    "src/transport/transport-drivers.controller.spec.ts",
+    "src/transport/transport-fleet.service.spec.ts",
+    "src/transport/transport-incidents.service.spec.ts",
+    "src/transport/transport-route-stops.controller.spec.ts",
+    "src/transport/transport-routes.controller.spec.ts",
+    "src/transport/transport-routes.service.spec.ts",
+    "src/transport/transport-student-assignments.controller.spec.ts",
+    "src/transport/transport-tenant-schema-response.swagger.spec.ts",
+    "src/transport/transport-trips.controller.spec.ts",
+    "src/transport/transport-trips.service.spec.ts",
+    "src/transport/transport.controller.spec.ts",
+    "src/types/**/*.d.ts"
+  ],
+  "exclude": []
+}

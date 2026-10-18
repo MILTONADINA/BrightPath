@@ -1,3 +1,4 @@
+import { type AlightingInput } from './transport-custody-events.helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   NotFoundException,
@@ -132,9 +133,7 @@ describe('TransportTripsService', () => {
       prisma.transport_trips.findMany.mockResolvedValue([]);
       await service.today('u1');
       await service.today('u1', 9999, 3);
-      const [first, second] = prisma.transport_trips.findMany.mock.calls.map(
-        (c: unknown[]) => c[0],
-      );
+      const [[first], [second]] = prisma.transport_trips.findMany.mock.calls;
       expect(first.take).toBe(100);
       expect(first.skip).toBe(0);
       expect(second.take).toBe(100);
@@ -1029,12 +1028,17 @@ describe('BPA-TRANSPORT D3', () => {
       captured_at: new Date(capturedAt),
     });
     db.events.push(boardedEvent(STUDENT, 300), boardedEvent(STUDENT_2, 301));
-    const alight = (dto: Record<string, unknown>, userId = 'u-officer') =>
+    const alight = (
+      dto: Pick<AlightingInput, 'event_id' | 'student_id' | 'outcome'> &
+        Partial<AlightingInput> &
+        Record<string, unknown>,
+      userId = 'u-officer',
+    ) =>
       service.recordAlighting(userId, TRIP_ID, {
         captured_at: capturedAt,
         location_present: false,
         ...dto,
-      } as any);
+      });
     const created = () =>
       db.transport_custody_events.create.mock.calls.map((c: any) => c[0].data);
 
@@ -1139,7 +1143,7 @@ describe('BPA-TRANSPORT D3', () => {
     const manifest = await service.getManifest('u-officer', TRIP_ID);
     expect(manifest.counts).toMatchObject({ alighted: 1, uncertain: 1 });
     expect(
-      manifest.learners.find((l: any) => l.studentId === STUDENT_2).state,
+      manifest.learners.find((l: any) => l.studentId === STUDENT_2)?.state,
     ).toBe('uncertain');
 
     // Only a different officer clears it, by APPENDING a resolution; the
@@ -1206,14 +1210,14 @@ describe('BPA-TRANSPORT D3', () => {
     captured_at: new Date(capturedAt),
   });
   const aboard = (db: any, n = 300) => db.events.push(boardedRow(STUDENT, n));
-  const dto = (extra: Record<string, unknown> = {}) =>
-    ({
-      event_id: uid(60),
-      student_id: STUDENT,
-      captured_at: capturedAt,
-      location_present: false,
-      ...extra,
-    }) as any;
+  const dto = (extra: Partial<AlightingInput> = {}): AlightingInput => ({
+    outcome: 'confirmed',
+    event_id: uid(60),
+    student_id: STUDENT,
+    captured_at: capturedAt,
+    location_present: false,
+    ...extra,
+  });
 
   it('returns the twin when a concurrent boarding wins the unique race', async () => {
     const db = makeDb();
@@ -1759,13 +1763,20 @@ describe('BPA-TRANSPORT D3', () => {
     await service.getManifest('u-officer', TRIP_ID);
     expect(db.transport_trip_assignments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { ...school, trip_id: TRIP_ID, status: 'assigned' },
+        where: {
+          ...school,
+          trip_id: TRIP_ID,
+          OR: [{ status: 'assigned' }, { student_id: { in: [STUDENT] } }],
+        },
       }),
     );
-    // A withdrawn learner is never listed, whatever rows remain.
+    // Withdrawn learners are listed only while physical custody remains open.
     expect(db.students.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ ...school, deleted_at: null }),
+        where: expect.objectContaining({
+          ...school,
+          OR: [{ deleted_at: null }, { id: { in: [STUDENT] } }],
+        }),
       }),
     );
     expect(db.transport_custody_events.findMany).toHaveBeenLastCalledWith(
@@ -1875,7 +1886,7 @@ describe('BPA-TRANSPORT D3', () => {
         captured_at: capturedAt,
         location_present: false,
         ...extra,
-      } as any);
+      });
     expect(await alight()).toMatchObject({ duplicate: false });
     const writes = db.transport_custody_events.create.mock.calls.length;
 

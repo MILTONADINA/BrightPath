@@ -1,9 +1,9 @@
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import http from 'node:http';
 import https from 'node:https';
 import {
-  ExecutionContext,
   HttpException,
   Logger,
   ServiceUnavailableException,
@@ -262,7 +262,7 @@ class World {
     return this.tables[table];
   }
   insert(table: string, row: Row) {
-    const seeded = { id: `${table}-${++this.seq}`, ...row };
+    const seeded: Row = { id: `${table}-${++this.seq}`, ...row };
     this.tables[table].push(seeded);
     if (table === 'transport_trip_assignments') {
       // A seat created through the service records its intent; a seeded one
@@ -666,13 +666,13 @@ async function withMutant<T>(
   mutant: (...args: any[]) => unknown,
   run: () => Promise<T>,
 ): Promise<T> {
-  const spy = jest
-    .spyOn(policy as any, name as string)
-    .mockImplementation(mutant as any);
+  const descriptor = Object.getOwnPropertyDescriptor(policy, name);
+  if (!descriptor) throw new Error(`Missing policy export: ${name}`);
+  Object.defineProperty(policy, name, { ...descriptor, value: mutant });
   try {
     return await run();
   } finally {
-    spy.mockRestore();
+    Object.defineProperty(policy, name, descriptor);
   }
 }
 /** The genuine policy functions, captured before any test spies on the module. */
@@ -797,7 +797,7 @@ const alight = (
       location_present: false,
       outcome: 'confirmed',
       ...extra,
-    } as any),
+    }),
   );
 
 /** The adverse custody script shared by ALIGHT, BOARD and CHILD-CUSTODY. */
@@ -1042,7 +1042,7 @@ async function foreignActorProbes(s: Seed): Promise<string[]> {
     kind: 'delay',
     captured_at: AT,
     student_id: learnerId(3),
-  } as any);
+  });
   const tables = [
     'transport_custody_events',
     'transport_trip_assignments',
@@ -1074,7 +1074,7 @@ async function foreignActorProbes(s: Seed): Promise<string[]> {
         trip_id: TRIP,
         kind: 'delay',
         captured_at: AT,
-      } as any),
+      }),
     ),
     await attempt(() =>
       s.incidents.escalate(actor, 'idor-inc', {
@@ -1191,7 +1191,7 @@ describe('BPA-TRANSPORT D5', () => {
       ),
     );
     expect(first.ok).toBe(true);
-    expect(replays.every((r) => r.ok && (r as any).value.duplicate)).toBe(true);
+    expect(replays.every((r) => r.ok && r.value.duplicate)).toBe(true);
     expect(
       s.world
         .all('transport_custody_events')
@@ -1346,9 +1346,13 @@ describe('BPA-TRANSPORT D5', () => {
     );
     expect(loser.ok).toBe(false);
     for (const n of [1, 2, 3])
-      expect(JSON.stringify((loser as any).error.getResponse())).not.toContain(
-        learnerId(n),
-      );
+      expect(
+        JSON.stringify(
+          !loser.ok && loser.error instanceof HttpException
+            ? loser.error.getResponse()
+            : loser,
+        ),
+      ).not.toContain(learnerId(n));
 
     // Guardian adversaries: no path, no custody, no authority, no consent, all refused.
     const g = seedWorld({ capacity: 10, learners: 0 });
@@ -1373,7 +1377,7 @@ describe('BPA-TRANSPORT D5', () => {
             consentRef: 'consent',
             intentId: `gi-${n}`,
             ...extra,
-          } as any,
+          },
           'u-parent',
         ),
       );
@@ -1398,9 +1402,7 @@ describe('BPA-TRANSPORT D5', () => {
     });
     refusals.push(await asParent({ consentRef: '' }, 4));
     expect(
-      refusals.every(
-        (r) => !r.ok && (r as any).code === 'TRANSPORT.CONSENT.REQUIRED',
-      ),
+      refusals.every((r) => !r.ok && r.code === 'TRANSPORT.CONSENT.REQUIRED'),
     ).toBe(true);
     expect(g.world.all('transport_trip_assignments')).toHaveLength(0);
     expect((await asParent({}, 5)).ok).toBe(true);
@@ -1472,10 +1474,10 @@ describe('BPA-TRANSPORT D5', () => {
       ],
     ] as Array<[string, Row]>) {
       const refused = await windowed(override);
-      expect([label, (refused.outcome as any).code]).toEqual([
+      expect([
         label,
-        'TRANSPORT.CONSENT.REQUIRED',
-      ]);
+        !refused.outcome.ok ? refused.outcome.code : undefined,
+      ]).toEqual([label, 'TRANSPORT.CONSENT.REQUIRED']);
       expect(refused.seats).toHaveLength(0);
     }
     // ... and a CURRENT authority behind sixty lapsed ones is still found.
@@ -1513,9 +1515,13 @@ describe('BPA-TRANSPORT D5', () => {
       ok: false,
       code: 'TRANSPORT.CONSENT.REQUIRED',
     });
-    expect(JSON.stringify((probed as any).error.getResponse())).not.toContain(
-      'transport_trip_assignments-',
-    );
+    expect(
+      JSON.stringify(
+        !probed.ok && probed.error instanceof HttpException
+          ? probed.error.getResponse()
+          : probed,
+      ),
+    ).not.toContain('transport_trip_assignments-');
     // Mutant: answering the replay BEFORE the guardian is authorized leaks it.
     const replayFirst = (input: Row) =>
       input.alreadyAssigned
@@ -1585,7 +1591,7 @@ describe('BPA-TRANSPORT D5', () => {
     expect(
       await w.assignments.endTripAssignment(second.id, TENANT, 'u-officer'),
     ).toMatchObject({ ended: true, assignment: { status: 'ended' } });
-    expect((await seatFor(learnerId(2), 3)) as any).toMatchObject({
+    expect(await seatFor(learnerId(2), 3)).toMatchObject({
       ok: true,
       value: { replayed: false },
     });
@@ -1752,7 +1758,7 @@ describe('BPA-TRANSPORT D5', () => {
           captured_at: '2026-10-12T05:00:00.000Z',
         }),
       );
-      if (!early.ok || !(early as any).value.duplicate)
+      if (!early.ok || !early.value.duplicate)
         violations.push('reordered capture created a second boarding');
       violations.push(...custodyViolations(s.world));
       return violations;
@@ -1935,8 +1941,12 @@ describe('BPA-TRANSPORT D5', () => {
         .map((ev) => ev.tenant_id)
         .sort(),
     ).toEqual(['tenant-1', 'tenant-2']);
-    expect(JSON.stringify((mine as any).value)).not.toContain('tenant-2');
-    expect(JSON.stringify((theirs as any).value)).not.toContain(learnerId(1));
+    expect(JSON.stringify(mine.ok ? mine.value : mine)).not.toContain(
+      'tenant-2',
+    );
+    expect(JSON.stringify(theirs.ok ? theirs.value : theirs)).not.toContain(
+      learnerId(1),
+    );
 
     // A revoked-permission check that ignores revocation must be caught.
     const ignoresRevocation = (input: Row) =>
@@ -1961,7 +1971,7 @@ describe('BPA-TRANSPORT D5', () => {
     for (const ctrl of controllers) {
       const prefix = Reflect.getMetadata('path', ctrl);
       for (const name of Object.getOwnPropertyNames(ctrl.prototype)) {
-        const handler = (ctrl.prototype as any)[name];
+        const handler = ctrl.prototype[name];
         const sub =
           typeof handler === 'function'
             ? Reflect.getMetadata('path', handler)
@@ -1986,10 +1996,7 @@ describe('BPA-TRANSPORT D5', () => {
     expect(routes.length).toBeGreaterThan(40);
     const guard = new ReleaseAdmissionGuard(new Reflector());
     const context = (r: { ctrl: any; handler: any }) =>
-      ({
-        getHandler: () => r.handler,
-        getClass: () => r.ctrl,
-      }) as unknown as ExecutionContext;
+      new ExecutionContextHost([], r.ctrl, r.handler);
     const env = { NODE_ENV: process.env.NODE_ENV, VERCEL: process.env.VERCEL };
     try {
       process.env.NODE_ENV = 'production';
@@ -2043,11 +2050,11 @@ describe('BPA-TRANSPORT D5', () => {
             stop_label: 'Main gate',
             student_id: learnerId(1),
             ...extra,
-          } as any),
+          }),
         );
       const first = await record('inc-1');
       if (!first.ok) return [`record failed: ${first.code}`];
-      const view = (first as any).value.incident;
+      const view = first.value.incident;
       if (
         view.recordKind !== 'report' ||
         view.isFinding !== false ||
@@ -2108,11 +2115,11 @@ describe('BPA-TRANSPORT D5', () => {
       if (
         !done.ok ||
         !again.ok ||
-        !(again as any).value.duplicate ||
+        !again.value.duplicate ||
         s.world.all('transport_incident_escalations').length !== 1
       )
         violations.push('escalation not idempotent');
-      if ((done as any).value.outboundContact !== 'never')
+      if (!done.ok || done.value.outboundContact !== 'never')
         violations.push('escalation reports outbound contact');
       // Outage: physical process shown, nothing stored, replay creates one report.
       s.world.failNext(
@@ -2247,7 +2254,7 @@ describe('BPA-TRANSPORT D5', () => {
           'u-officer',
         ),
       );
-      if (enrol.ok || (enrol as any).code === undefined)
+      if (enrol.ok || enrol.code === undefined)
         violations.push('a rider was enrolled on a draft route');
       // The legacy route assignment is a draft's other door: shut as well.
       const legacy = await attempt(() =>
@@ -2256,9 +2263,9 @@ describe('BPA-TRANSPORT D5', () => {
           'u-admin',
         ),
       );
-      if (legacy.ok || (legacy as any).code !== 'TRANSPORT.ROUTE.NOT_PUBLISHED')
+      if (legacy.ok || legacy.code !== 'TRANSPORT.ROUTE.NOT_PUBLISHED')
         violations.push(
-          `a rider was enrolled on a draft route through the legacy assignment (${legacy.ok ? 'seated' : (legacy as any).code})`,
+          `a rider was enrolled on a draft route through the legacy assignment (${legacy.ok ? 'seated' : legacy.code})`,
         );
       if (s.world.all('transport_assignments').length > 0)
         violations.push('the legacy assignment wrote a rider on a draft');
@@ -2278,7 +2285,7 @@ describe('BPA-TRANSPORT D5', () => {
       );
       if (!published.ok)
         violations.push(
-          `a published route refused the legacy assignment (${(published as any).code})`,
+          `a published route refused the legacy assignment (${published.code})`,
         );
       const tripCreate = async (day: string) => {
         const created: Row[] = [];
@@ -2302,7 +2309,7 @@ describe('BPA-TRANSPORT D5', () => {
             vehicle_id: 'veh-1',
             route_id: 'route-1',
             trip_date: new Date(day),
-          } as any,
+          },
           {
             id: `00000000-0000-4000-8000-${day.replace(/\D/g, '').padStart(12, '0')}`,
             digest: day,
@@ -2533,6 +2540,47 @@ describe('BPA-TRANSPORT D5', () => {
     );
     expect(reused.ok).toBe(false); // the unique (route, version) key refuses a reused number
   });
+
+  it.each(['boarded', 'uncertain'] as const)(
+    'withdrawal retains unresolved %s custody in the manifest until handover',
+    async (state) => {
+      const s = seedWorld({ capacity: 3, learners: 1 });
+      const studentId = learnerId(1);
+      await board(s, studentId, 'withdraw-board');
+      if (state === 'uncertain')
+        await alight(s, studentId, 'withdraw-uncertain', {
+          outcome: 'uncertain',
+        });
+      s.world
+        .all('students')
+        .find((student) => student.id === studentId)!.deleted_at = new Date();
+      expect(
+        await endLearnerTripAssignments(
+          s.world.prisma,
+          TENANT,
+          studentId,
+          new Date(),
+        ),
+      ).toBe(1);
+      const manifest = await s.trips.getManifest('u-officer', TRIP);
+      expect(manifest.learners).toEqual([
+        expect.objectContaining({ studentId, state }),
+      ]);
+      expect(manifest.counts).toMatchObject({ total: 1, [state]: 1 });
+      // Ending membership frees the seat; it never resolves physical custody.
+      expect(s.world.all('transport_trip_assignments')[0].status).toBe('ended');
+      s.world.insert('transport_custody_events', {
+        tenant_id: TENANT,
+        organization_id: ORG,
+        trip_id: TRIP,
+        student_id: studentId,
+        kind: state === 'uncertain' ? 'uncertain_resolved' : 'alighted',
+      });
+      expect((await s.trips.getManifest('u-officer', TRIP)).counts.total).toBe(
+        0,
+      );
+    },
+  );
 
   it('BP-TRANSPORT-VEHICLE-AC-001: stale capacity or missing safety evidence blocks new assignments; no fitness claim', async () => {
     type Case = { name: string; mutate: (s: Seed) => void; blocked: boolean };

@@ -54,7 +54,7 @@ describe('TransportAssignmentsService', () => {
         .mockResolvedValue([{ role: 'admin', organization_id: null }]),
     },
     $queryRaw: jest.fn().mockResolvedValue([{ id: 's1' }]),
-    $transaction: jest.fn((arg: unknown) =>
+    $transaction: jest.fn(async (arg: unknown): Promise<unknown> =>
       typeof arg === 'function'
         ? (arg as (tx: unknown) => unknown)(mockPrismaService)
         : Promise.resolve(arg),
@@ -351,7 +351,7 @@ describe('TransportAssignmentsService', () => {
         .catch((e: unknown) => e);
       expect(refused).toBeInstanceOf(ConflictException);
       mockPrismaService.$transaction.mockReset();
-      mockPrismaService.$transaction.mockImplementation((arg: unknown) =>
+      mockPrismaService.$transaction.mockImplementation(async (arg: unknown) =>
         typeof arg === 'function'
           ? (arg as (tx: unknown) => unknown)(mockPrismaService)
           : Promise.resolve(arg),
@@ -1353,7 +1353,7 @@ describe('BPA-TRANSPORT D3', () => {
         consentRef: 'consent-2026-10',
         intentId: uid(Number(studentId.slice(-4)) + 5000),
         ...extra,
-      } as any,
+      },
       actor,
     );
 
@@ -1567,7 +1567,7 @@ describe('BPA-TRANSPORT D3', () => {
           studentId: uid(1005),
           consentRef: 'c',
           intentId: uid(7000),
-        } as any,
+        },
         'u-officer',
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -1603,7 +1603,7 @@ describe('BPA-TRANSPORT D3', () => {
         student_id: student,
         captured_at: at,
         location_present: false,
-      } as any);
+      });
     const alight = (eventId: string, extra: Row = {}) =>
       trips.recordAlighting('u-officer', TRIP, {
         event_id: eventId,
@@ -1614,9 +1614,17 @@ describe('BPA-TRANSPORT D3', () => {
         recipient_ref: 'guardian-1',
         verification_ref: 'id-check-1',
         ...extra,
-      } as any);
+      });
     const code = async (promise: Promise<unknown>) =>
-      ((await promise.catch((e) => e)) as any).getResponse?.().code;
+      promise.then(
+        () => undefined,
+        (error: unknown) =>
+          error instanceof ForbiddenException ||
+          error instanceof ConflictException ||
+          error instanceof ServiceUnavailableException
+            ? (error.getResponse() as { code?: string }).code
+            : undefined,
+      );
 
     // No assignment yet: nothing can change custody.
     expect(await code(board(uid(1)))).toBe('TRANSPORT.TRIP.WRONG');
@@ -2015,6 +2023,28 @@ describe('BPA-TRANSPORT D3', () => {
       ),
     );
     expect(noConsent).toBeInstanceOf(ForbiddenException);
+    expect(seatOf(db, learner).status).toBe('ended');
+  });
+
+  it('retains a duplicate assignment intent so its retry cannot resurrect an ended seat', async () => {
+    const db = makeDb({ capacity: 3, seatsTaken: 0 });
+    const service = assigner(db);
+    const learner = uid(1391);
+    const { assignment } = await assign(service, learner);
+    const duplicateIntent = uid(9391);
+    expect(
+      await assign(service, learner, { intentId: duplicateIntent }),
+    ).toMatchObject({ replayed: true });
+    await endSeat(db, assignment.id);
+    expect(
+      await assign(service, learner, { intentId: duplicateIntent }),
+    ).toMatchObject({
+      replayed: true,
+      assignment: { id: assignment.id, status: 'ended' },
+    });
+    expect(
+      db.intents.filter((intent: Row) => intent.intent_id === duplicateIntent),
+    ).toHaveLength(1);
     expect(seatOf(db, learner).status).toBe('ended');
   });
 

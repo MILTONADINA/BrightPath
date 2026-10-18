@@ -1,3 +1,4 @@
+import { transportRequest } from '../../test/fixtures/transport-request';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { TransportRoutesController } from './transport-routes.controller';
@@ -6,7 +7,6 @@ import { TransportService } from './transport.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('TransportRoutesController', () => {
@@ -37,10 +37,10 @@ describe('TransportRoutesController', () => {
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
-    ({
+    transportRequest({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
       userRoles: ['admin'],
-    }) as unknown as Request;
+    });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -91,7 +91,7 @@ describe('TransportRoutesController', () => {
     });
 
     it('should refuse 403 when tenant_id is empty', async () => {
-      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
+      const req = transportRequest({ user: { tenant_id: '', sub: 'u1' } });
       await expect(creation.createRoute({} as any, req)).rejects.toThrow(
         ForbiddenException,
       );
@@ -137,11 +137,11 @@ describe('TransportRoutesController', () => {
         data: [{ id: 'route-own-tag' }],
         meta: { total: 1, limit: 25, hasMore: false, nextCursor: null },
       });
-      const driverReq = {
+      const driverReq = transportRequest({
         user: { tenant_id: 'tenant-1', sub: 'driver-user' },
         userRoles: ['driver'],
         authorizedRoles: ['driver'],
-      } as unknown as Request;
+      });
 
       await expect(controller.findAllRoutes(driverReq)).resolves.toMatchObject({
         data: [{ id: 'route-own-tag' }],
@@ -186,10 +186,10 @@ describe('TransportRoutesController', () => {
     // roster of a route — findRouteById is called with includeRoster=false so a
     // parent sees the route + stops only, never other families' children.
     it('excludes the roster for a parent-only caller (includeRoster=false)', () => {
-      const parentReq = {
+      const parentReq = transportRequest({
         user: { tenant_id: 'tenant-1', sub: 'p1' },
         userRoles: ['parent'],
-      } as unknown as Request;
+      });
       controller.findRoute('r1', parentReq);
       expect(mockTransportService.findRouteById).toHaveBeenCalledWith(
         'r1',
@@ -200,10 +200,10 @@ describe('TransportRoutesController', () => {
     });
 
     it('includes the roster for a teacher caller', () => {
-      const teacherReq = {
+      const teacherReq = transportRequest({
         user: { tenant_id: 'tenant-1', sub: 't1' },
         userRoles: ['teacher'],
-      } as unknown as Request;
+      });
       controller.findRoute('r1', teacherReq);
       expect(mockTransportService.findRouteById).toHaveBeenCalledWith(
         'r1',
@@ -239,7 +239,7 @@ describe('TransportRoutesController', () => {
   });
 
   describe('branch coverage — missing tenant_id', () => {
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoTenant = () => transportRequest({ user: { sub: 'u1' } });
 
     it('createRoute with missing tenant_id is a 403', async () => {
       await expect(
@@ -279,7 +279,7 @@ describe('TransportRoutesController', () => {
     it('updateRoute with missing tenant_id is a 403', async () => {
       jest.clearAllMocks();
       await expect(
-        (async () => controller.updateRoute('r1', {} as any, reqNoTenant()))(),
+        (async () => controller.updateRoute('r1', {}, reqNoTenant()))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.updateRoute).not.toHaveBeenCalled();
     });

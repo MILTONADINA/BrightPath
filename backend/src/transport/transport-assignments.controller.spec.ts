@@ -1,3 +1,4 @@
+import { transportRequest } from '../../test/fixtures/transport-request';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportAssignmentsController } from './transport-assignments.controller';
@@ -5,7 +6,6 @@ import { TransportService } from './transport.service';
 import { TransportIncidentsService } from './transport-incidents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 
 describe('TransportAssignmentsController', () => {
   let controller: TransportAssignmentsController;
@@ -24,9 +24,9 @@ describe('TransportAssignmentsController', () => {
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
-    ({
+    transportRequest({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
-    }) as unknown as Request;
+    });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -69,8 +69,8 @@ describe('TransportAssignmentsController', () => {
       expect(() =>
         controller.assignDriverToVehicle(
           'd1',
-          { vehicleId: 'v1' } as any,
-          {} as any,
+          { vehicleId: 'v1' },
+          transportRequest(),
         ),
       ).toThrow(ForbiddenException);
       expect(mockTransportService.assignDriverToVehicle).not.toHaveBeenCalled();
@@ -78,9 +78,9 @@ describe('TransportAssignmentsController', () => {
 
     it('refuses 403 with no service call when tenant_id is nullish', () => {
       jest.clearAllMocks();
-      const req = { user: { sub: 'u1' } } as unknown as Request;
+      const req = transportRequest({ user: { sub: 'u1' } });
       expect(() =>
-        controller.assignDriverToVehicle('d1', { vehicleId: 'v1' } as any, req),
+        controller.assignDriverToVehicle('d1', { vehicleId: 'v1' }, req),
       ).toThrow(ForbiddenException);
       expect(mockTransportService.assignDriverToVehicle).not.toHaveBeenCalled();
     });
@@ -98,15 +98,15 @@ describe('TransportAssignmentsController', () => {
 
     it('refuses 403 with no service call when the user is missing', () => {
       jest.clearAllMocks();
-      expect(() => controller.endDriverAssignment('a1', {} as any)).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        controller.endDriverAssignment('a1', transportRequest()),
+      ).toThrow(ForbiddenException);
       expect(mockTransportService.endDriverAssignment).not.toHaveBeenCalled();
     });
 
     it('refuses 403 with no service call when tenant_id is nullish', () => {
       jest.clearAllMocks();
-      const req = { user: { sub: 'u1' } } as unknown as Request;
+      const req = transportRequest({ user: { sub: 'u1' } });
       expect(() => controller.endDriverAssignment('a1', req)).toThrow(
         ForbiddenException,
       );
@@ -115,11 +115,16 @@ describe('TransportAssignmentsController', () => {
   });
 
   describe('BPA-TRANSPORT incidents', () => {
-    const authed = (sub = 'u-9') => ({ user: { sub } }) as any;
+    const authed = (sub = 'u-9') => ({ user: { sub } });
 
     it('recordIncident delegates the actor and body to the incidents service', () => {
       mockIncidents.record.mockReturnValue('recorded');
-      const dto = { id: 'i1', trip_id: 't1', kind: 'delay' } as any;
+      const dto = {
+        id: 'i1',
+        trip_id: 't1',
+        kind: 'delay',
+        captured_at: '2026-10-12T06:40:00Z',
+      };
       expect(controller.recordIncident(authed(), dto)).toBe('recorded');
       expect(mockIncidents.record).toHaveBeenCalledWith('u-9', dto);
     });
@@ -136,7 +141,7 @@ describe('TransportAssignmentsController', () => {
         intent_id: 'e1',
         authority_class: 'school_leadership',
         reason: 'r',
-      } as any;
+      };
       expect(controller.escalateIncident(authed('u-2'), 'i1', dto)).toBe(
         'escalated',
       );

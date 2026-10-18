@@ -19,7 +19,7 @@ describe('TransportTripsController', () => {
     resolveHandover: jest.fn(),
   };
   const req = (sub = 'user-1') =>
-    ({ user: { sub } }) as unknown as AuthenticatedRequest;
+    ({ user: { sub } }) satisfies AuthenticatedRequest;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -56,7 +56,11 @@ describe('TransportTripsController', () => {
   });
 
   it('create → service.create(sub, dto)', () => {
-    const dto = { vehicle_id: 'v1', trip_date: '2026-07-14' };
+    const dto = {
+      intent_id: 'intent-1',
+      vehicle_id: 'v1',
+      trip_date: '2026-07-14',
+    };
     controller.create(req('a'), dto);
     expect(svc.create).toHaveBeenCalledWith('a', dto);
   });
@@ -69,7 +73,15 @@ describe('TransportTripsController', () => {
 
   describe('BPA-TRANSPORT custody', () => {
     it('board / alight / manifest / resolve delegate the actor, trip and body', () => {
-      const dto = { event_id: 'e1' } as any;
+      const dto = {
+        event_id: 'e1',
+        student_id: 's1',
+        captured_at: '2026-10-12T06:40:00Z',
+        outcome: 'uncertain' as const,
+        resolution_id: 'res-1',
+        reason: 'verified',
+        verification_ref: 'ref-1',
+      };
       svc.recordBoarding.mockReturnValue('b');
       svc.recordAlighting.mockReturnValue('a');
       svc.getManifest.mockReturnValue('m');

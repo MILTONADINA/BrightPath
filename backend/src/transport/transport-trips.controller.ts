@@ -10,13 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiOkResponse,
-  ApiParam,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiOkResponse, ApiParam } from '@nestjs/swagger';
 import { TransportTripsService } from './transport-trips.service';
 import {
   CreateTripDto,
@@ -36,12 +30,15 @@ import { Roles } from '../auth/roles.decorator';
 import { Throttle } from '@nestjs/throttler';
 import { TRANSPORT_OPERATION_ROLES } from './transport-read-organization-scope.helper';
 import { TRANSPORT_OPERATOR_ROLES } from './transport.helper';
-import { TransportTripResponse } from './transport-write-response.swagger';
+import {
+  TransportTripResponse,
+  TransportTripsErrors,
+  TransportManifestLimitResponse,
+} from './transport-write-response.swagger';
 import { TransportUnavailableResponse } from './transport-conflict-response.swagger';
 
 /** Transport trips (portal /transport/trips). */
-@ApiTags('Transport')
-@ApiBearerAuth('supabase-jwt')
+@TransportTripsErrors()
 @Controller('transport/trips')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportTripsController {
@@ -117,6 +114,7 @@ export class TransportTripsController {
   @Roles(...TRANSPORT_OPERATOR_ROLES)
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: "The operator's minimum manifest for this trip" })
+  @TransportManifestLimitResponse()
   @ApiOkResponse({ type: ManifestResponseDto })
   @TransportUnavailableResponse()
   @ApiParam({ name: 'tripId', format: 'uuid' })

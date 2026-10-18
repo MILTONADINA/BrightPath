@@ -1,3 +1,4 @@
+import { transportRequest } from '../../test/fixtures/transport-request';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { TransportController } from './transport.controller';
@@ -5,7 +6,6 @@ import { TransportCreationController } from './transport-creation.controller';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
@@ -27,9 +27,9 @@ describe('TransportController', () => {
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
-    ({
+    transportRequest({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
-    }) as unknown as Request;
+    });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -69,7 +69,7 @@ describe('TransportController', () => {
     });
 
     it('should refuse 403 when tenant_id is empty', () => {
-      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
+      const req = transportRequest({ user: { tenant_id: '', sub: 'u1' } });
       expect(() => creation.createVehicle({} as any, req)).toThrow(
         ForbiddenException,
       );
@@ -123,11 +123,11 @@ describe('TransportController', () => {
       mockTransportService.findVehicleById.mockResolvedValue({
         id: 'vehicle-own-tag',
       });
-      const req = {
+      const req = transportRequest({
         user: { tenant_id: 'tenant-1', sub: 'driver-user' },
         userRoles: ['driver'],
         authorizedRoles: ['driver'],
-      } as unknown as Request;
+      });
 
       const result = await controller.findAllVehicles(req);
 
@@ -141,10 +141,10 @@ describe('TransportController', () => {
     });
 
     it('preserves tenant-wide catalog read for TRANSPORT_OFFICER', async () => {
-      const req = {
+      const req = transportRequest({
         user: { tenant_id: 'tenant-1', sub: 'officer-user' },
         authorizedRoles: ['transport_officer'],
-      } as unknown as Request;
+      });
       await controller.findAllVehicles(req);
       expect(mockTransportService.findAllVehicles).toHaveBeenCalled();
       expect(
@@ -201,7 +201,7 @@ describe('TransportController', () => {
 
   // ========== Branch coverage ==========
   describe('branch coverage — missing tenant_id', () => {
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoTenant = () => transportRequest({ user: { sub: 'u1' } });
 
     it('createVehicle with missing tenant_id is a 403', () => {
       expect(() => creation.createVehicle({} as any, reqNoTenant())).toThrow(
@@ -225,8 +225,7 @@ describe('TransportController', () => {
     it('updateVehicle with missing tenant_id is a 403', async () => {
       jest.clearAllMocks();
       await expect(
-        (async () =>
-          controller.updateVehicle('v1', {} as any, reqNoTenant()))(),
+        (async () => controller.updateVehicle('v1', {}, reqNoTenant()))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.updateVehicle).not.toHaveBeenCalled();
     });

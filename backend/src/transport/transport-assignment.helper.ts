@@ -76,6 +76,18 @@ export async function assignLearnerToTrip(
             const first = orConflict(existing);
             if (priorIntent && priorIntent.assignment_id !== first.id)
               throw intentConflict();
+            // Even a second request that changes no seat needs a durable
+            // receipt: retrying it after an end must never re-seat the learner.
+            if (!priorIntent) {
+              await tx.transport_trip_assignment_intents.create({
+                data: {
+                  tenant_id: ctx.tenantId,
+                  organization_id: scope.organization_id,
+                  assignment_id: first.id,
+                  intent_id: input.intentId,
+                },
+              });
+            }
             return { assignment: projectAssignmentView(first), replayed: true };
           }
           if (priorIntent) throw intentConflict();
@@ -158,6 +170,9 @@ export async function assignLearnerToTrip(
     );
     const seat = orConflict(winner);
     if (claimed && claimed.assignment_id !== seat.id) throw intentConflict();
+    // A different intent can lose the learner's unique-seat race. Re-enter
+    // the serializable decision so that intent is retained before answering.
+    if (!claimed) return run();
     return { assignment: projectAssignmentView(seat), replayed: true };
   }
 }

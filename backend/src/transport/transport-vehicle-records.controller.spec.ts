@@ -29,7 +29,7 @@ describe('TransportVehicleRecordsController', () => {
     service.getVehicleRecords.mockReturnValue({ status: 'records_incomplete' });
     const req = {
       user: { tenant_id: 'tenant-1', sub: 'user-1' },
-    } as unknown as AuthenticatedRequest;
+    } satisfies AuthenticatedRequest;
     expect(controller.records('veh-1', req)).toEqual({
       status: 'records_incomplete',
     });
@@ -45,7 +45,7 @@ describe('TransportVehicleRecordsController', () => {
     (tenant_id) => {
       const req = {
         user: { sub: 'user-1', tenant_id },
-      } as unknown as AuthenticatedRequest;
+      } satisfies AuthenticatedRequest;
       expect(() => controller.records('veh-1', req)).toThrow(
         ForbiddenException,
       );

@@ -142,7 +142,7 @@ describe('BPA-TRANSPORT D3', () => {
           location_present: true,
           stop_label: 'Main gate',
           ...extra,
-        } as any);
+        });
 
       // Recorded as a REPORT: not a finding, not a confirmed safety status.
       const first = await report();
@@ -315,7 +315,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         trip_id: uid(999),
         kind: 'delay',
         captured_at: at,
-      } as any),
+      }),
     ).rejects.toBeInstanceOf(NotFoundException);
     // A driver not assigned to the trip's vehicle gets the same 404.
     db.driver_vehicle_assignments.findMany.mockResolvedValueOnce([
@@ -332,14 +332,14 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         trip_id: TRIP,
         kind: 'delay',
         captured_at: at,
-      } as any),
+      }),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       service.escalate('u-officer', uid(404), {
         intent_id: uid(60),
         authority_class: 'school_leadership',
         reason: 'x',
-      } as any),
+      }),
     ).rejects.toBeInstanceOf(NotFoundException);
     // Reusing a report id for a different trip is a conflict, never an overwrite.
     await service.record('u-officer', {
@@ -347,7 +347,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       trip_id: TRIP,
       kind: 'delay',
       captured_at: at,
-    } as any);
+    });
     db.incidents[0].trip_id = uid(777);
     await expect(
       service.record('u-officer', {
@@ -355,7 +355,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         trip_id: TRIP,
         kind: 'delay',
         captured_at: at,
-      } as any),
+      }),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -454,7 +454,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       trip_id: TRIP,
       kind: 'delay',
       captured_at: at,
-    } as any);
+    });
     expect(twin).toMatchObject({ duplicate: true, incident: { id: uid(30) } });
 
     db.transport_incident_escalations.create.mockImplementationOnce(
@@ -499,7 +499,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         trip_id: TRIP,
         kind: 'delay',
         captured_at: at,
-      } as any),
+      }),
     ).rejects.toBeInstanceOf(TypeError);
   });
 
@@ -519,7 +519,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         kind: 'medical',
         student_id: uid(5),
         captured_at: at,
-      } as any),
+      }),
     ).rejects.toBeInstanceOf(NotFoundException);
     const stored = await service.record('u-driver', {
       id: uid(41),
@@ -527,7 +527,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       kind: 'medical',
       student_id: uid(5),
       captured_at: at,
-    } as any);
+    });
     expect(db.transport_incidents.create.mock.calls[0][0].data.student_id).toBe(
       uid(5),
     );
@@ -542,7 +542,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
       trip_id: TRIP,
       kind: 'delay',
       captured_at: at,
-    } as any);
+    });
     await service.escalate('u-officer', uid(41), {
       intent_id: uid(80),
       authority_class: 'school_leadership',
@@ -646,7 +646,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         trip_id: TRIP,
         kind: 'delay',
         captured_at: at,
-      } as any)
+      })
       .catch((e) => e);
     expect(refused).toBeInstanceOf(ConflictException);
     expect(refused.getResponse()).toMatchObject({
@@ -667,7 +667,7 @@ describe('TransportIncidentsService (access, listing and edge cases)', () => {
         trip_id: TRIP,
         kind: 'delay',
         captured_at: at,
-      } as any)
+      })
       .catch((e) => e);
     expect(refused).toBeInstanceOf(ConflictException);
     expect(JSON.stringify(refused.getResponse())).not.toContain(uid(999));
@@ -743,7 +743,7 @@ describe('TransportIncidentsService replay payload', () => {
         location_present: true,
         stop_label: 'Main gate',
         ...extra,
-      } as any);
+      });
     expect(await report()).toMatchObject({ duplicate: false });
     expect(db.transport_incidents.create).toHaveBeenCalledTimes(1);
 

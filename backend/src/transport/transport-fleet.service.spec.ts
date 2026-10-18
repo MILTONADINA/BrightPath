@@ -1,3 +1,4 @@
+import { UpdateVehicleDto } from './dto/transport.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { TransportFleetService } from './transport-fleet.service';
@@ -26,7 +27,7 @@ describe('TransportFleetService (vehicle delete guard)', () => {
     // between can no longer be cascade-erased while both requests report
     // success. $queryRaw returns the locked row; a [] would mean "vanished".
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'veh-1' }]),
-    $transaction: jest.fn((arg: unknown) =>
+    $transaction: jest.fn(async (arg: unknown): Promise<unknown> =>
       typeof arg === 'function'
         ? (arg as (tx: unknown) => unknown)(mockPrismaService)
         : Promise.all(arg as Promise<unknown>[]),
@@ -516,7 +517,7 @@ describe('BPA-TRANSPORT D3', () => {
             reference: 'insp-1',
           },
         ],
-      } as any,
+      },
       'u-admin',
     );
     expect(
@@ -548,18 +549,19 @@ describe('BPA-TRANSPORT D3', () => {
       assignable: true,
     });
     // Updating the capacity evidence to a lapsed date makes the records stale.
-    const updated: any = await fleet.updateVehicle(
+    const evidenceUpdate: UpdateVehicleDto = {
+      evidence: [
+        {
+          kind: 'capacity',
+          expires_at: past(1).toISOString(),
+          reference: 'plate-30',
+        },
+      ],
+    };
+    const updated = await fleet.updateVehicle(
       'veh-1',
       TENANT,
-      {
-        evidence: [
-          {
-            kind: 'capacity',
-            expires_at: past(1).toISOString(),
-            reference: 'plate-30',
-          },
-        ],
-      } as any,
+      evidenceUpdate,
       'u-admin',
     );
     expect(
@@ -581,7 +583,7 @@ describe('BPA-TRANSPORT D3', () => {
           studentId: STUDENT,
           consentRef: 'consent-1',
           intentId: '00000000-0000-4000-8000-000000009001',
-        } as any,
+        },
         'u-admin',
       );
     const blocked: any = await assign().catch((e) => e);

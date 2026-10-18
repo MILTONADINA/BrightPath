@@ -4161,6 +4161,7 @@
 "backend/src/lab/lab.controller.ts",
 "backend/src/lab/lab.module.ts",
 "backend/src/lab/lab.service.ts",
+"backend/src/library/dto/bounded-json.decorator.ts",
 "backend/src/library/dto/library-book-delete-response.dto.ts",
 "backend/src/library/dto/library-error-response.dto.ts",
 "backend/src/library/dto/library-fine-page-response.dto.ts",

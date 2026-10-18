@@ -263,6 +263,7 @@ export async function unresolvedLedgerMinor(
   const stored = await prisma.library_fine_obligations.findMany({
     where: {
       tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
       intent_id: { in: [...byIntent.keys()] },
     },
     select: { intent_id: true },

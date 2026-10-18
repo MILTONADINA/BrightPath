@@ -58,6 +58,7 @@ describe('attachLibraryBorrowerIdentities', () => {
         where: {
           tenant_id: 'tenant-1',
           id: { in: ['student-1'] },
+          organization_id: { in: ['org-1'] },
           deleted_at: null,
         },
       }),
@@ -108,5 +109,24 @@ describe('attachLibraryBorrowerIdentities', () => {
 
     expect(rows.map((row) => row.borrower)).toEqual([null, null]);
     expect(prisma.staff.findMany).not.toHaveBeenCalled();
+  });
+
+  it('scopes the staff lookup to the borrowing books organizations at query level', async () => {
+    await attachLibraryBorrowerIdentities(prisma, 'tenant-1', [
+      {
+        borrower_id: 'staff-1',
+        borrower_type: 'staff',
+        library_books: { organization_id: 'org-1' },
+      },
+    ]);
+
+    expect(prisma.staff.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          organization_id: { in: ['org-1'] },
+        }),
+      }),
+    );
   });
 });

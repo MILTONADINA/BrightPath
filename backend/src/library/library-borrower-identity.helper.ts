@@ -37,6 +37,13 @@ export async function attachLibraryBorrowerIdentities<T extends BorrowingRow>(
 ): Promise<Array<T & { borrower: LibraryBorrowerIdentity | null }>> {
   const studentIds = uniqueIds(rows, 'student');
   const staffIds = uniqueIds(rows, 'staff');
+  const organizationIds = [
+    ...new Set(
+      rows.flatMap((row) =>
+        row.library_books ? [row.library_books.organization_id] : [],
+      ),
+    ),
+  ];
 
   const [students, staff] = await Promise.all([
     studentIds.length
@@ -44,6 +51,7 @@ export async function attachLibraryBorrowerIdentities<T extends BorrowingRow>(
           where: {
             tenant_id: tenantId,
             id: { in: studentIds },
+            organization_id: { in: organizationIds },
             deleted_at: null,
           },
           take: studentIds.length,
@@ -65,6 +73,7 @@ export async function attachLibraryBorrowerIdentities<T extends BorrowingRow>(
           where: {
             tenant_id: tenantId,
             id: { in: staffIds },
+            organization_id: { in: organizationIds },
             deleted_at: null,
           },
           take: staffIds.length,

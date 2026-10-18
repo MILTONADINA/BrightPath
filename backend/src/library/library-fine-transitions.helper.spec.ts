@@ -583,6 +583,30 @@ describe('Library D4 joined journey', () => {
     expect(rowsOf('library_fine_obligations')).toHaveLength(0);
   });
 
+  it('a loss version row filed under another school does not count as the loss review', async () => {
+    const loss = await recordLibraryLoss(prisma, librarian, {
+      intent_id: intent(),
+      copy_id: copy.id,
+      loan_id: loan.id,
+      kind: 'LOST',
+      notes: 'Borrower reports it lost',
+    } as any);
+    await reviewLibraryLoss(prisma, head, loss.id, {
+      intent_id: intent(),
+      expected_version: 1,
+      decision: 'CONFIRM',
+      notes: 'Confirmed at the desk',
+    } as any);
+    for (const version of rowsOf('library_loss_versions')) {
+      if (version.loss_id === loss.id) version.organization_id = S2;
+    }
+    const refused = await refusal(
+      assess(librarian, { source_kind: 'LOSS', source_id: loss.id }),
+    );
+    expect(refused.response.code).toBe('LIBRARY.FINE.SOURCE_NOT_ELIGIBLE');
+    expect(ledger.postObligation).not.toHaveBeenCalled();
+  });
+
   it('headroom spent by a competing assessor before the transaction posts nothing to the ledger', async () => {
     const restore = afterFirstRead(
       'library_fine_obligations',

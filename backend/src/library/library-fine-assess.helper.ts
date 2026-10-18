@@ -106,6 +106,7 @@ function resolveFineSource(
         loss_id: loss.id,
         version: loss.latest_version,
         tenant_id: actor.tenantId,
+        organization_id: loss.organization_id,
       },
       select: { reviewed_by: true },
     });

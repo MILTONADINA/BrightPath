@@ -348,7 +348,11 @@ export class LibraryCursorMetaDto {
 }
 
 export class LibraryTitlePageResponseDto {
-  @ApiProperty({ type: LibraryTitleListItemDto, isArray: true })
+  @ApiProperty({
+    type: LibraryTitleListItemDto,
+    isArray: true,
+    maxItems: 100,
+  })
   data!: LibraryTitleListItemDto[];
 
   @ApiProperty({ type: LibraryCursorMetaDto })
@@ -437,7 +441,11 @@ export class LibraryReservationResponseDto {
 }
 
 export class LibraryReservationPageResponseDto {
-  @ApiProperty({ type: LibraryReservationResponseDto, isArray: true })
+  @ApiProperty({
+    type: LibraryReservationResponseDto,
+    isArray: true,
+    maxItems: 100,
+  })
   data!: LibraryReservationResponseDto[];
 
   @ApiProperty({ type: LibraryCursorMetaDto })

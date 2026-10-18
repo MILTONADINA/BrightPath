@@ -31033,6 +31033,29 @@
         "operationId": "LibraryResourcesController_list",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "integer"
+            }
+          },
+          {
             "name": "resource_type",
             "required": false,
             "in": "query",
@@ -31040,23 +31063,76 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Max rows to return (1-100)",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 100,
-              "type": "integer"
-            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Shared resources returned"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "data",
+                        "meta"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "maxItems": 100,
+                          "items": {
+                            "$ref": "#/components/schemas/SharedResourceResponseDto"
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "hasMore"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000
+                            },
+                            "limit": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request",
@@ -81071,6 +81147,7 @@
         "type": "object",
         "properties": {
           "data": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LibraryTitleListItemDto"
@@ -81197,6 +81274,7 @@
         "type": "object",
         "properties": {
           "data": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LibraryReservationResponseDto"
@@ -81736,6 +81814,85 @@
           "expected_version",
           "decision",
           "notes"
+        ]
+      },
+      "SharedResourceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "resource_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "download_count": {
+            "type": "integer"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "school_id",
+          "organization_id",
+          "resource_type",
+          "title",
+          "description",
+          "content",
+          "is_published",
+          "published_at",
+          "download_count",
+          "created_by",
+          "created_at",
+          "updated_at"
         ]
       },
       "CreateSharedResourceDto": {

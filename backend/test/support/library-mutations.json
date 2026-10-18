@@ -504,9 +504,18 @@
       "id": "tenant:fileLibraryFineAppeal:fine",
       "kind": "tenant-predicate",
       "file": "backend/src/library/library-fine-appeal-file.helper.ts",
-      "find": "      where: { id: fineId, tenant_id: actor.tenantId },\n",
-      "replace": "      where: { id: fineId },\n",
+      "find": "      where: {\n        id: fineId,\n        tenant_id: actor.tenantId,\n        ...(await ownBorrowerFineWhere(prisma, actor)),\n      },\n",
+      "replace": "      where: {\n        id: fineId,\n        ...(await ownBorrowerFineWhere(prisma, actor)),\n      },\n",
       "description": "fileLibraryFineAppeal: the tenant predicate is removed from the fine lookup",
+      "expect": "KILLED"
+    },
+    {
+      "id": "borrower:fileLibraryFineAppeal:fine",
+      "kind": "borrower-predicate",
+      "file": "backend/src/library/library-fine-appeal-file.helper.ts",
+      "find": "      where: {\n        id: fineId,\n        tenant_id: actor.tenantId,\n        ...(await ownBorrowerFineWhere(prisma, actor)),\n      },\n",
+      "replace": "      where: {\n        id: fineId,\n        tenant_id: actor.tenantId,\n      },\n",
+      "description": "fileLibraryFineAppeal: the caller-borrower predicate is removed from the fine lookup",
       "expect": "KILLED"
     },
     {

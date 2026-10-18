@@ -330,6 +330,23 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       expect(rows('library_reservations')).toHaveLength(0);
     });
 
+    it('refuses to hold a RETIRED copy and leaves it retired', async () => {
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'C-001');
+      await service.retireCopy(librarian, copy.id, {
+        intent_id: intent(),
+        expected_version: 1,
+        reason: 'Withdrawn from the shelf',
+      } as any);
+      expect(copyRow(copy.id).custody_state).toBe('RETIRED');
+
+      const refused = await refusalOf(hold(learner, 'COPY', copy.id));
+
+      expect(refused.response.code).toBe('LIBRARY.CUSTODY.COPY_UNAVAILABLE');
+      expect(copyRow(copy.id).custody_state).toBe('RETIRED');
+      expect(rows('library_reservations')).toHaveLength(0);
+    });
+
     /** `count` reserved copies of one title, the first and last by id holding a lapsed hold. */
     async function reservedShelf(count: number) {
       const title = await newTitle();

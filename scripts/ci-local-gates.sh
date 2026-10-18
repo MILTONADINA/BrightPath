@@ -1904,13 +1904,13 @@ node scripts/check-ratchet-maintenance-policy.mjs --selftest \
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[59] BPA-LIBRARY mutation catalogue and real-PostgreSQL proof runner are current."
-# INV-VERIFY-001 / INV-VERIFY-013: the library mutation catalogue is derived from
-# every school predicate and audit write; a stale catalogue means an unproven
-# check. INV-VERIFY-002: the catalogue and the runner selftest assert a floor.
+# INV-VERIFY-013: the library mutation catalogue is derived from every school
+# predicate and audit write; a stale catalogue means an unproven check.
+# INV-VERIFY-002: the catalogue and the runner selftest assert a floor.
 # The heavy runs stay out of this gate by design: `library-mutation-proof.mjs`
 # re-runs six suites per mutant (its receipts are checked in the backend jest run
 # by library-mutation-receipts.spec.ts) and `run-r23-library-postgres-proof.sh`
-# needs a disposable PostgreSQL server (INV-AUTHZ-003, INV-TENANCY-009).
+# needs a disposable PostgreSQL server; only its selftest runs here.
 python3 scripts/library-mutation-catalogue.py --check
 [ $? -ne 0 ] && fail=1
 lib_mutants=$(node scripts/library-mutation-proof.mjs --list | awk '/^[0-9]+ mutants$/ {print $1}' | tail -1)

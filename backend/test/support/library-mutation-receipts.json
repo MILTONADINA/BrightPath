@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generated_at": "2026-10-18T02:38:51.482Z",
-  "base_commit": "c32e777d27db38ecd7e7f43362abd5c08cb88a43",
+  "generated_at": "2026-10-18T05:00:03.884Z",
+  "base_commit": "f52ee11761e31c304939fbe721bf7f17d48c7cec",
   "specs": [
     "src/common/graph-library-policy-helper.spec.ts",
     "src/library/library.controller.spec.ts",
@@ -11,15 +11,15 @@
     "src/common/graph-library-acceptance.spec.ts"
   ],
   "baseline": {
-    "tests": 272,
-    "passed": 272
+    "tests": 273,
+    "passed": 273
   },
   "source_sha256": {
     "backend/src/library/library-circulation.service.ts": "08a483d5a280e91e3651a1853c1c66ace2944c13022f0ec0a8e4c7fdc43e8daa",
     "backend/src/library/library-copy.helper.ts": "9371489c797788c885cb752ed0fc876507734d8e17b09059b2f0f3ee7ed55f68",
     "backend/src/library/library-custody.helper.ts": "35fae32322cbcb01b1cbdd5c92e8ae9a7037adc139679286f8698afe8cc32acf",
     "backend/src/library/library-fine-appeal-decide.helper.ts": "aeb25e568adac270619fa6b278ccb8df63e363c6c7e1f65cd1dc7f35c549e3d6",
-    "backend/src/library/library-fine-appeal-file.helper.ts": "9eaf52ff4418000a7569b9081d63188687726aa6a19f0cffdd03ec946a18426c",
+    "backend/src/library/library-fine-appeal-file.helper.ts": "263e82eba38d5229b9bd10e5174bf7da9f24dccb2eaf701e82d245e172d17bb9",
     "backend/src/library/library-fine-assess.helper.ts": "4c9477300a51272eae7741f2d8617b8cc3bf0b0b8e36c225e62afcd6ace56d69",
     "backend/src/library/library-licence.helper.ts": "96298e1b0300e97ed8cea442726ad3a9a941d7d30dece147f118f3d9f75d11f3",
     "backend/src/library/library-loan-commit.helper.ts": "8784ca95d53ca88f835e051cf416e4727ca29a90e7623477b0a42f9549a4529f",
@@ -32,8 +32,8 @@
     "backend/src/library/library-views.helper.ts": "27ca85cf7f4659ce6de7238dd528e2db08679a8939ca5b6d4db207a16b859e12"
   },
   "summary": {
-    "mutants": 60,
-    "killed": 57,
+    "mutants": 61,
+    "killed": 58,
     "survived": 3,
     "invalid": 0,
     "unexpected": 0
@@ -70,8 +70,7 @@
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
-        "Library D4 joined journey isolation: sibling school and foreign tenant reads never cross a school or a tenant",
-        "Library acceptance BP-LIBRARY-COPY-REGISTER-AC-001 duplicated copy identifiers or wrong-school acquisition cannot"
+        "Library D4 joined journey isolation: sibling school and foreign tenant reads never cross a school or a tenant"
       ]
     },
     {
@@ -624,7 +623,17 @@
       "expect": "KILLED",
       "result": "KILLED",
       "failing_tests": [
-        "Library D4 joined journey isolation: sibling school and foreign tenant a TENANT-WIDE desk and head of another tenant, and its borrower, are refused every fine operation"
+        "Library D4 joined journey isolation: sibling school and foreign tenant does not load another tenant's fine even when its borrower id equals the caller's own"
+      ]
+    },
+    {
+      "id": "borrower:fileLibraryFineAppeal:fine",
+      "kind": "borrower-predicate",
+      "file": "backend/src/library/library-fine-appeal-file.helper.ts",
+      "expect": "KILLED",
+      "result": "KILLED",
+      "failing_tests": [
+        "Library D4 joined journey isolation: sibling school and foreign tenant a desk, head and borrower of ANOTHER SCHOOL of the same tenant are refused every fine operation"
       ]
     },
     {

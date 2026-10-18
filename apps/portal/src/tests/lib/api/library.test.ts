@@ -359,7 +359,25 @@ describe('api/library', () => {
       expect(SHARED_RESOURCES_AVAILABLE).toBe(true);
       await fetchSharedResources();
       expect(mockGet).toHaveBeenCalledWith('/library/resources', {
-        params: { limit: 100 },
+        params: { page: 1, limit: 100 },
+      });
+    });
+
+    it('walks every numbered page so a large tenant is not truncated', async () => {
+      const row = (id: string) => ({
+        id,
+        tenant_id: 't1',
+        title: id,
+        created_at: '2026-01-01',
+        updated_at: '2026-01-02',
+      });
+      mockGet
+        .mockResolvedValueOnce({ meta: { page: 1, limit: 100, hasMore: true }, data: [row('r1')] })
+        .mockResolvedValueOnce({ meta: { page: 2, limit: 100, hasMore: false }, data: [row('r2')] });
+      const resources = await fetchSharedResources();
+      expect(resources.map((r) => r.id)).toEqual(['r1', 'r2']);
+      expect(mockGet).toHaveBeenLastCalledWith('/library/resources', {
+        params: { page: 2, limit: 100 },
       });
     });
 

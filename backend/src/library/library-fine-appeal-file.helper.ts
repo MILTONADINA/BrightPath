@@ -30,6 +30,7 @@ import {
   LibraryFineLedgerPort,
   callLedger,
 } from './library-fine-ledger.helper';
+import { ownBorrowerFineWhere } from './library-own-fine-scope.helper';
 import { readAppeal, viewLibraryFineAppeal } from './library-fine-views.helper';
 
 export function fileLibraryFineAppeal(
@@ -42,7 +43,11 @@ export function fileLibraryFineAppeal(
   return requireAppliedSchema(LIBRARY_FEATURE, LIBRARY_MIGRATION, async () => {
     assertLibraryActor(actor);
     const fine = await prisma.library_fine_obligations.findFirst({
-      where: { id: fineId, tenant_id: actor.tenantId },
+      where: {
+        id: fineId,
+        tenant_id: actor.tenantId,
+        ...(await ownBorrowerFineWhere(prisma, actor)),
+      },
     });
     if (!fine) {
       throw libraryNotFound('library.appeal.file', actor, 'Fine not found');

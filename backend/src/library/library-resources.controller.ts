@@ -12,6 +12,8 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { LibraryPageResponse } from './library-page.swagger';
+import { SharedResourceResponseDto } from './dto/library-resource-response.dto';
 import { LibraryApi } from './library-money.swagger';
 import { LibraryResourcesService } from './library-resources.service';
 import {
@@ -45,7 +47,7 @@ export class LibraryResourcesController {
     UserRole.TEACHER,
   )
   @ApiOperation({ summary: 'List shared resources in the caller tenant' })
-  @ApiResponse({ status: 200, description: 'Shared resources returned' })
+  @LibraryPageResponse(SharedResourceResponseDto)
   list(
     @Query() query: ListSharedResourcesQueryDto,
     @Req() req: AuthenticatedRequest,

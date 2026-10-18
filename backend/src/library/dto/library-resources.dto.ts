@@ -1,5 +1,5 @@
+import { LibraryPageQueryDto } from './library-list-query.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import {
   IsString,
   IsOptional,
@@ -9,10 +9,7 @@ import {
   IsObject,
   IsArray,
   IsBoolean,
-  IsInt,
   IsIn,
-  Min,
-  Max,
   MaxLength,
   ArrayMaxSize,
 } from 'class-validator';
@@ -134,26 +131,12 @@ export class CreateSharedResourceDto {
   organization_id?: string;
 }
 
-export class ListSharedResourcesQueryDto {
+export class ListSharedResourcesQueryDto extends LibraryPageQueryDto {
   @ApiPropertyOptional({ description: 'Filter by resource type' })
   @IsOptional()
   @IsString()
   @MaxLength(60)
   resource_type?: string;
-
-  @ApiPropertyOptional({
-    description: 'Max rows to return (1-100)',
-    type: 'integer',
-    minimum: 1,
-    maximum: 100,
-    default: 100,
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  limit?: number;
 }
 
 export class LogResourceUsageDto {

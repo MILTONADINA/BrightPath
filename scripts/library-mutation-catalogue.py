@@ -223,10 +223,14 @@ add('tenant:readTitleAvailability:counts', 'tenant-predicate', VIEWS, avail_tena
     avail_tenant.replace("        tenant_id: tenantId,\n", ''),
     'readTitleAvailability: the tenant predicate is removed from the custody counts')
 
-fine_lookup = "      where: { id: fineId, tenant_id: actor.tenantId },\n"
+fine_lookup = ("      where: {\n        id: fineId,\n        tenant_id: actor.tenantId,\n"
+               "        ...(await ownBorrowerFineWhere(prisma, actor)),\n      },\n")
 add('tenant:fileLibraryFineAppeal:fine', 'tenant-predicate', FA, fine_lookup,
-    "      where: { id: fineId },\n",
+    fine_lookup.replace("        tenant_id: actor.tenantId,\n", ''),
     'fileLibraryFineAppeal: the tenant predicate is removed from the fine lookup')
+add('borrower:fileLibraryFineAppeal:fine', 'borrower-predicate', FA, fine_lookup,
+    fine_lookup.replace("        ...(await ownBorrowerFineWhere(prisma, actor)),\n", ''),
+    'fileLibraryFineAppeal: the caller-borrower predicate is removed from the fine lookup')
 
 reserve_scoped = "    const scoped = { id: dto.target_id, tenant_id: actor.tenantId };\n"
 add('tenant:reserveLibraryTarget:target', 'tenant-predicate', RESERVE, reserve_scoped,

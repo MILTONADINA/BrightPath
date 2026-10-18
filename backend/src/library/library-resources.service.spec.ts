@@ -212,7 +212,7 @@ describe('LibraryResourcesService', () => {
     it("hides another author's unpublished draft from a teacher with no grant", async () => {
       wireData([]);
 
-      const rows = await service.list('u1', {});
+      const { data: rows } = await service.list('u1', {});
       const ids = idsOf(rows);
 
       expect(ids.length).toBeGreaterThan(0);
@@ -232,7 +232,7 @@ describe('LibraryResourcesService', () => {
     it('reveals a draft to the grantee, and only for a live in-tenant grant', async () => {
       wireData();
 
-      const ids = idsOf(await service.list('u1', {}));
+      const ids = idsOf((await service.list('u1', {})).data);
 
       expect(ids).toContain('draft-granted');
       expect(ids).not.toContain('draft-other');
@@ -242,7 +242,7 @@ describe('LibraryResourcesService', () => {
     it('still returns published resources to a teacher holding no grants', async () => {
       wireData([]);
 
-      const rows = await service.list('u1', {});
+      const { data: rows } = await service.list('u1', {});
 
       expect(rows.length).toBeGreaterThan(0);
       expect(idsOf(rows)).toContain('pub-1');
@@ -252,7 +252,7 @@ describe('LibraryResourcesService', () => {
       wireData([]);
       prisma.user_roles.findMany.mockResolvedValue([{ role: 'headmaster' }]);
 
-      const ids = idsOf(await service.list('u1', {}));
+      const ids = idsOf((await service.list('u1', {})).data);
 
       expect(ids).toContain('draft-other');
       expect(ids).toContain('draft-mine');
@@ -263,7 +263,7 @@ describe('LibraryResourcesService', () => {
       wireData([]);
 
       const ids = idsOf(
-        await service.list('u1', { resource_type: 'assessment' }),
+        (await service.list('u1', { resource_type: 'assessment' })).data,
       );
 
       expect(ids).toEqual(['draft-mine']);
@@ -272,22 +272,31 @@ describe('LibraryResourcesService', () => {
       expect(ids).not.toContain('pub-1'); // course_material, filtered out by type
     });
 
-    it('caps the page at 100 by default and honours an explicit limit', async () => {
+    it('pages with a lookahead row, a stable order and an honest hasMore', async () => {
       wireData([]);
 
-      await service.list('u1', {});
-      expect(prisma.shared_resources.findMany.mock.calls[0][0].take).toBe(100);
+      const first = await service.list('u1', { limit: 1 });
+      expect(first.data).toHaveLength(1);
+      expect(first.meta).toEqual({ page: 1, limit: 1, hasMore: true });
+      const args = prisma.shared_resources.findMany.mock.calls[0][0];
+      expect(args.take).toBe(2);
+      expect(args.skip).toBe(0);
+      expect(args.orderBy).toEqual([{ created_at: 'desc' }, { id: 'desc' }]);
 
-      const limited = await service.list('u1', { limit: 1 });
-      expect(limited).toHaveLength(1);
-      expect(prisma.shared_resources.findMany.mock.calls[1][0].take).toBe(1);
+      await service.list('u1', { page: 3, limit: 10 });
+      const third = prisma.shared_resources.findMany.mock.calls[1][0];
+      expect(third.skip).toBe(20);
+      expect(third.take).toBe(11);
     });
 
-    it('returns an empty list when the tenant genuinely has nothing readable', async () => {
+    it('returns an empty page when the tenant genuinely has nothing readable', async () => {
       wireData([]);
       prisma.shared_resources.findMany.mockResolvedValue([]);
 
-      await expect(service.list('u1', {})).resolves.toEqual([]);
+      await expect(service.list('u1', {})).resolves.toEqual({
+        data: [],
+        meta: { page: 1, limit: 25, hasMore: false },
+      });
     });
   });
 

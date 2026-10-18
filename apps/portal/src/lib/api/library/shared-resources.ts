@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllNumberedRows } from '../pagination';
 
 export const SHARED_RESOURCES_AVAILABLE = true;
 
@@ -77,10 +78,14 @@ function mapSharedResource(row: RawSharedResource): SharedResource {
 }
 
 export async function fetchSharedResources(resourceType?: string): Promise<SharedResource[]> {
-  const { data } = await backendApi.get<RawSharedResource[]>('/library/resources', {
-    params: { ...(resourceType ? { resource_type: resourceType } : {}), limit: 100 },
-  });
-  return (data || []).map(mapSharedResource);
+  const rows = await fetchAllNumberedRows<RawSharedResource>(
+    (page) =>
+      backendApi.get<RawSharedResource[]>('/library/resources', {
+        params: { ...(resourceType ? { resource_type: resourceType } : {}), page, limit: 100 },
+      }),
+    { resource: 'Shared resources', maxRows: 10_000 }
+  );
+  return rows.map(mapSharedResource);
 }
 
 export async function createSharedResource(

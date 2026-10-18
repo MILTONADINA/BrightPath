@@ -6,6 +6,7 @@ import {
   assertResourceReadable,
   buildResourceListWhere,
 } from './library-resource-access.helper';
+import { libraryPageArgs, toLibraryPage } from './library-page.helper';
 import {
   CreateSharedResourceDto,
   GrantResourcePermissionDto,
@@ -50,11 +51,14 @@ export class LibraryResourcesService {
       now: new Date(),
       resourceType: query.resource_type,
     });
-    return this.prisma.shared_resources.findMany({
+    const rows = await this.prisma.shared_resources.findMany({
       where,
-      orderBy: { created_at: 'desc' },
-      take: query.limit ?? 100,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...libraryPageArgs(query),
     });
+    // Numbered pages with an authoritative hasMore: a tenant with more than
+    // one page of resources is never silently truncated.
+    return toLibraryPage(rows, query);
   }
 
   /** Create a shared resource owned by the caller's tenant. */

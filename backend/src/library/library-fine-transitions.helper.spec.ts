@@ -1103,10 +1103,10 @@ describe('Library D4 joined journey', () => {
         ['library.fine.assess', 'SCOPE_MISS'],
         ['library.loss.review', 'SCOPE_MISS'],
         ['library.appeal.decide', 'SCOPE_MISS'],
-        // The borrower's standing, not the record's existence, is what they lack: the
-        // caller holds no role in the fine's school at all.
-        ['library.borrower.resolve', 'CAPABILITY_MISS'],
-        ['library.appeal.file', 'STANDING_MISS'],
+        // The fine lookup itself carries the caller's own borrower predicate, so
+        // another borrower's fine is never loaded: a plain scope miss, with no
+        // borrower resolution against the fine's school.
+        ['library.appeal.file', 'SCOPE_MISS'],
       ]);
     });
 
@@ -1139,6 +1139,29 @@ describe('Library D4 joined journey', () => {
         // A fine of another tenant is not found at all, before any standing is judged.
         ['library.appeal.file', 'SCOPE_MISS'],
       ]);
+    });
+
+    it("does not load another tenant's fine even when its borrower id equals the caller's own", async () => {
+      const source = rowsOf('library_fine_obligations').find(
+        (row) => row.id === foreign.fineId,
+      );
+      const planted = await (prisma as any).library_fine_obligations.create({
+        data: {
+          ...source,
+          id: 'f0000000-0000-4000-8000-0000000000f1',
+          intent_id: intent(),
+          tenant_id: TENANT_B,
+          organization_id: S1,
+          borrower_type: 'student',
+          borrower_id: LEARNER,
+        },
+      });
+      const before = snapshot();
+
+      const refused = await refusal(appeal(learner, planted.id));
+
+      expect(refused?.constructor?.name).toBe('NotFoundException');
+      expect(snapshot()).toEqual(before);
     });
   });
 

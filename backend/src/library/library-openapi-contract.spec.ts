@@ -76,4 +76,48 @@ describe('BPA-LIBRARY OpenAPI contract', () => {
       ]);
     }
   });
+
+  it('caps the data array of every library page response at 100 items', () => {
+    const named = Object.entries<any>(spec.components.schemas)
+      .filter(([name]) => name.startsWith('Library'))
+      .filter(([, schema]) => schema.properties?.data?.type === 'array')
+      .map(([name, schema]) => [name, schema.properties.data.maxItems]);
+    expect(named.length).toBeGreaterThanOrEqual(3);
+    for (const [name, maxItems] of named) {
+      expect([name, maxItems]).toEqual([name, 100]);
+    }
+    const inline = operations
+      .filter(({ method }) => method === 'get')
+      .map(({ path, op }) => [path, op.responses?.['200']?.content])
+      .map(([path, content]) => [
+        path,
+        // The response envelope wraps the page body under `data`.
+        content?.['application/json']?.schema?.properties?.data?.properties
+          ?.data,
+      ])
+      .filter(([, data]) => data?.type === 'array');
+    expect(inline.length).toBeGreaterThanOrEqual(3);
+    for (const [path, data] of inline) {
+      expect([path, data.maxItems]).toEqual([path, 100]);
+    }
+  });
+
+  it('documents a typed, paged 200 for the shared-resources list', () => {
+    const list = operations.find(
+      ({ path, method }) =>
+        path === '/api/v1/library/resources' && method === 'get',
+    );
+    const schema =
+      list?.op.responses['200'].content['application/json'].schema.properties
+        .data;
+    expect(schema.properties.data.maxItems).toBe(100);
+    expect(schema.properties.data.items).toEqual({
+      $ref: '#/components/schemas/SharedResourceResponseDto',
+    });
+    expect(schema.properties.meta.required).toEqual([
+      'page',
+      'limit',
+      'hasMore',
+    ]);
+  });
 });

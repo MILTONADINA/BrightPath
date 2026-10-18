@@ -8,10 +8,8 @@ import { fetchLibraryRows } from './pagination';
  *                                    GET /library/borrowings (?status=overdue)
  *   library-fines.controller      → GET /library/fines (read-only here; pay and waive were
  *                                    removed, a waiver is an appeal decision)
- *   library-resources.controller  → ONLY POST :id/publish, POST :id/usage, POST permissions
- *                                    (NO bare @Get list, NO bare @Post create)
- * The list/create shared-resource endpoints are NOT implemented, so those helpers
- * degrade honestly instead of firing guaranteed-404 requests.
+ *   library-resources.controller  → GET (numbered pages) and POST /library/resources,
+ *                                    POST :id/publish, POST :id/usage, POST permissions
  */
 
 import { backendApi } from '../backendApi';

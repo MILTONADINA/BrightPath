@@ -5811,8 +5811,9 @@ separate rounds because each pass covered only the reported instances. This
 clause is why SPECIFY exists.
 
 **Enforced by:** the Semgrep mutation suite at gate `[8]`, the controller/DTO
-semantic parser at gate `[46]`, and the round's clause-bound mutation manifest;
-cross-surface completeness remains a process obligation of the FIX step.
+semantic parser at gate `[46]`, the round's clause-bound mutation manifest, and
+gate `[59]` for BPA-LIBRARY (its mutation catalogue is derived from every school
+predicate and audit write and fails when stale); cross-surface completeness remains a process obligation of the FIX step.
 
 ### INV-VERIFY-014 — A delegated lane whose runner was blocked is unverified
 

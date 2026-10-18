@@ -17,6 +17,10 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import {
+  ApiAssessmentDeleteErrors,
+  ApiAssessmentUnavailable,
+} from '../assessments/assessment-delete-responses.decorator';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -31,6 +35,7 @@ import {
 } from './dto/assessment-roster.dto';
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiAssessmentUnavailable()
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherAssessmentsController {
@@ -53,7 +58,7 @@ export class TeacherAssessmentsController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete an assessment' })
   @ApiParam({ name: 'assessmentId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Assessment deleted' })
+  @ApiAssessmentDeleteErrors()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   async deleteAssessment(

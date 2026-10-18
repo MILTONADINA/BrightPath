@@ -345,6 +345,8 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
 else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
+echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 1
 [ $? -ne 0 ] && fail=1
 
@@ -1321,6 +1323,7 @@ python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-schema-validation-guards.py
 [ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
 python3 scripts/test-branch-graph-recurrence.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test_brightpath_semgrep_rules.py

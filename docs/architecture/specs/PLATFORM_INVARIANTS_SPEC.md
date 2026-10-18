@@ -3525,7 +3525,9 @@ selftest, which refuses an unwrapped client and a bare unproxied
 `backend/src/assessments/assessment-soft-delete.proxy.spec.ts`,
 `backend/src/assessments/assessment-soft-delete-reads.spec.ts` and
 `backend/src/assessments/assessment-delete-guard.spec.ts`, plus the relation-filter
-case in `backend/src/hod/hod-analytics.service.spec.ts`.
+case in `backend/src/hod/hod-analytics.service.spec.ts`; and the migration-index
+test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of
+`scripts/ci-local-gates.sh`.
 
 ---
 
@@ -7545,7 +7547,8 @@ The bootstrap additionally enforces the source contract through
 `scripts/check-governance-bootstrap-source.test.mjs`, and the two-cycle graph
 behavior through `scripts/test-branch-graph-recurrence.py`, invoked by
 `scripts/run-governance-bootstrap-proof.mjs` in the unfiltered
-`.github/workflows/gate-integrity.yml`. Live owner-controlled App, secret,
+`.github/workflows/gate-integrity.yml` and directly by
+`scripts/ci-local-gates.sh` at gate `[30]`. Live owner-controlled App, secret,
 ruleset and branch transitions require separate observation; source checks
 do not grant approval or establish production readiness.
 

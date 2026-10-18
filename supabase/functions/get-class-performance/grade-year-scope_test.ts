@@ -44,3 +44,9 @@ Deno.test("class performance excludes grades from another section or academic ye
     "grades must be restricted to target-year term ids; student_id alone also matches historical grades",
   );
 });
+
+Deno.test("INV-CONTRACT-031: assessment details exclude tombstoned assessments", async () => {
+  const source = await readSource();
+  const block = queryBlock(source, "assessments");
+  assert(block.includes('.is("deleted_at", null)'));
+});

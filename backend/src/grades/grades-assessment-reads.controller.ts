@@ -20,6 +20,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 /**
  * Batch grade reads backing the teacher analytics + grade-entry completion
@@ -29,6 +30,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
  */
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
+@ApiAssessmentUnavailable()
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesAssessmentReadsController {

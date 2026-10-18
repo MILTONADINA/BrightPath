@@ -1510,5 +1510,6 @@ ON CONFLICT (key) DO NOTHING;
 --     public.wl_head_version_exists_guard(), public.wl_head_advance_guard(), public.wl_leave_request_defaults(),
 --     public.wl_time_observation_guard(), public.wl_reconcile_once_guard(),
 --     public.wl_leave_ledger_guard(), public.wl_schedule_version_guard(),
---     public.wl_closable_version_guard(), public.wl_forbid_mutation();
+--     public.wl_closable_version_guard(), public.wl_forbid_mutation(),
+--     public.wl_staff_current_leaf_guard();
 -- ---------------------------------------------------------------------------

@@ -17,9 +17,9 @@ const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrationsDirectory = resolve(
   process.env.MIGRATIONS_DIR ?? join(thisDirectory, ".."),
 );
-const MIGRATION = "20261009004300_bpa_work_and_leave.sql";
-const FOLLOW_UP = "20261009004400_bpa_staff_employment_status_no_default.sql";
-const SINGLE_CORRECTION = "20261009004500_bpa_time_observation_single_correction.sql";
+const MIGRATION = "20261018020000_bpa_work_and_leave.sql";
+const FOLLOW_UP = "20261018020100_bpa_staff_employment_status_no_default.sql";
+const SINGLE_CORRECTION = "20261018020200_bpa_time_observation_single_correction.sql";
 
 const T = "aaaaaaaa-0000-0000-0000-000000000001";
 const T2 = "bbbbbbbb-0000-0000-0000-000000000002";
@@ -945,7 +945,22 @@ test("#BPA-43 payroll admits an input only into a frozen cohort of the same tena
       `UPDATE public.payroll_cohorts SET status = 'FROZEN', frozen_at = now() WHERE id = '${COHORT}'`,
     );
     await database.exec(input());
+    // one base input per cohort, staff member and source kind: a second base
+    // input is refused (it must be an adjustment, adjusts_id set)
+    await refused(database, input(), "23505");
   });
+});
+
+test("#BPA-43 the manual rollback drops every wl_ function the migration creates", async () => {
+  const sql = await readFile(join(migrationsDirectory, MIGRATION), "utf8");
+  const created = new Set(
+    [...sql.matchAll(/^CREATE OR REPLACE FUNCTION public\.(wl_\w+)\(/gm)].map((m) => m[1]),
+  );
+  const rollback = sql.slice(sql.indexOf("DROP FUNCTION IF EXISTS"));
+  assert.ok(created.size > 0);
+  for (const name of created) {
+    assert.ok(rollback.includes(`public.${name}(`), `rollback omits ${name}`);
+  }
 });
 
 test("#BPA-43 a staff transfer is not blocked by the work-and-leave history of the employee", async () => {

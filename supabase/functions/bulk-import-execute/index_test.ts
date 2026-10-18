@@ -178,7 +178,7 @@ Deno.test("audit_logs insert supplies every NOT-NULL column", () => {
 
 Deno.test("importStaff leaves employment_status to the NestJS staff saga, which writes it explicitly", () => {
   // The 'probation' column default recorded an employment fact nobody approved
-  // (FR-001, BP-EMPLOYMENT-CHANGE-001) and migration 20261009004400 drops it.
+  // (FR-001, BP-EMPLOYMENT-CHANGE-001) and migration 20261018020100 drops it.
   // importStaff no longer inserts into public.staff: the canonical backend
   // saga does, and states employment_status itself (asserted in
   // backend/src/staff/staff-core.service.spec.ts). So the Edge function must

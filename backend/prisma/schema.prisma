@@ -8120,7 +8120,7 @@ model time_observations {
   @@unique([tenant_id, staff_id, id], map: "time_observations_staff_id_uq")
   @@unique([tenant_id, intent_id], map: "time_observations_intent_uq")
   // time_observations_one_correction_uq is a PARTIAL unique index (SQL only;
-  // Prisma cannot express a WHERE predicate): see migration 20261009004500.
+  // Prisma cannot express a WHERE predicate): see migration 20261018020200.
   @@index([tenant_id, staff_id, observed_at(sort: Desc)], map: "idx_time_observations_staff_time")
   @@schema("public")
 }
@@ -8409,6 +8409,11 @@ model payroll_time_inputs {
   created_at                  DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "payroll_time_inputs_intent_uq")
+  // payroll_time_inputs_slot_uq is a PARTIAL unique index (SQL only; Prisma
+  // cannot express a WHERE predicate): UNIQUE (cohort_id, staff_id, source_kind)
+  // WHERE adjusts_id IS NULL. One base input per cohort, staff member and
+  // source kind; any further input must be an adjustment (adjusts_id set).
+  // See migration 20261018020000.
   @@unique([tenant_id, id], map: "payroll_time_inputs_tenant_id_id_uq")
   @@schema("public")
 }

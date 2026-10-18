@@ -12,13 +12,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -36,9 +30,12 @@ import { LIB_CAP } from './library-organization-scope.helper';
 import { LegacyCirculationRoute } from './library-circulation-mode.guard';
 import { libraryActor } from './library.helper';
 import { requireTenantId } from '../common/require-tenant-id';
-import { LibraryRoute, LibraryReturnResponse } from './library-money.swagger';
-@ApiTags('Library')
-@ApiBearerAuth('supabase-jwt')
+import {
+  LibraryApi,
+  LibraryRoute,
+  LibraryReturnResponse,
+} from './library-money.swagger';
+@LibraryApi()
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryCirculationController {

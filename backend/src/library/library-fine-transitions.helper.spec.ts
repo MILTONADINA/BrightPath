@@ -493,6 +493,14 @@ describe('Library D4 joined journey', () => {
     expect(rowsOf('library_fine_obligations')[0].state).toBe('ASSESSED');
   });
 
+  it('refuses an assessment for a school with no configured currency', async () => {
+    db.tables.tenants.rows[0].currency = null;
+    const refused = await refusal(assess(librarian));
+    expect(refused.getStatus()).toBe(404);
+    expect(rowsOf('library_fine_obligations')).toHaveLength(0);
+    expect(ledger.postObligation).not.toHaveBeenCalled();
+  });
+
   // -------------------------------------------------------------------------
   // Supporting cases: one refusal, replay or race branch each. "Between the
   // check and the transaction" is modelled by a hook that lets a competing

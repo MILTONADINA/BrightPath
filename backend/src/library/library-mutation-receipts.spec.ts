@@ -55,8 +55,16 @@ const receipts: {
 } = JSON.parse(read('test/support/library-mutation-receipts.json'));
 
 const HELPERS = [
-  'src/library/library.helper.ts',
+  'src/library/library-custody.helper.ts',
+  'src/library/library-views.helper.ts',
+  'src/library/library-title.helper.ts',
+  'src/library/library-copy.helper.ts',
+  'src/library/library-licence.helper.ts',
+  'src/library/library-loss.helper.ts',
   'src/library/library-return.helper.ts',
+  'src/library/library-reservation-core.helper.ts',
+  'src/library/library-reservation-expiry.helper.ts',
+  'src/library/library-reservation-reserve.helper.ts',
   'src/library/library-reservation-cancel.helper.ts',
   'src/library/library-fine-transitions.helper.ts',
   'src/library/library-circulation.service.ts',

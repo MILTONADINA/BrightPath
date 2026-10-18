@@ -23,6 +23,19 @@ import { logLibraryDenial } from './library-observability.helper';
  * `library_books.organization_id` is NOT NULL (as is every BPA-LIBRARY table's),
  * so the predicate is the school list alone: see `libraryRecordScopeWhere`.
  */
+/**
+ * The SQL twin of `libraryRecordScopeWhere` for a `SELECT ... FOR UPDATE`: a
+ * lock is taken only on a row in the caller's schools, so locking never holds,
+ * nor by its wait distinguishes, another school's book from a missing one.
+ */
+export function libraryLockSchoolPredicate(
+  scope: ActorOrganizationScope,
+): Prisma.Sql {
+  return scope.tenantWide
+    ? Prisma.empty
+    : Prisma.sql`AND organization_id = ANY(${scope.organizationIds}::uuid[])`;
+}
+
 export function libraryBookOrganizationWhere(
   scope: ActorOrganizationScope,
 ): Prisma.library_booksWhereInput {

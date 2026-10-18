@@ -771,7 +771,12 @@ abstract class LibraryCursorQueryDto {
   @MaxLength(2048)
   cursor?: string;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
+    default: 25,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

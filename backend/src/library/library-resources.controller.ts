@@ -11,13 +11,8 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { LibraryApi } from './library-money.swagger';
 import { LibraryResourcesService } from './library-resources.service';
 import {
   CreateSharedResourceDto,
@@ -34,8 +29,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
  * LibraryResourcesController — shared-library resource publish / permission /
  * usage routes. Tenant is resolved from the JWT, never from the request.
  */
-@ApiTags('Library')
-@ApiBearerAuth('supabase-jwt')
+@LibraryApi()
 @Controller('library/resources')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryResourcesController {

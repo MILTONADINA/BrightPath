@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertNoActiveLibraryDependents } from './library-delete-guard';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { assertLibraryBookOrganization } from './library-organization-scope.helper';
+import {
+  assertLibraryBookOrganization,
+  libraryLockSchoolPredicate,
+} from './library-organization-scope.helper';
 
 /**
  * Hard-delete a never-used catalogue row without racing a new dependent.
@@ -26,6 +29,7 @@ export async function deleteUnusedLibraryBook(
     >(Prisma.sql`
       SELECT id, organization_id FROM public.library_books
       WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
+        ${libraryLockSchoolPredicate(scope)}
       FOR UPDATE
     `);
     if (locked.length === 0) throw new NotFoundException('Book not found');

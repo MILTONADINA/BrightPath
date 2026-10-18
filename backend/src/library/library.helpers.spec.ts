@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { assertBorrowerInBookOrganization } from './library-organization-scope.helper';
 import {
   allocateLibraryBookCopy,
-  assertBorrowerInTenant,
   BorrowerClient,
   lockLiveLibraryBorrower,
   normalizeBookStockOnCreate,
@@ -34,7 +34,7 @@ describe('library.helpers — new-book stock normalization', () => {
   });
 });
 
-describe('library.helpers — assertBorrowerInTenant (R9-05)', () => {
+describe('library.helpers — borrower guard is tenant and school scoped (R9-05)', () => {
   function makeClient(): {
     client: BorrowerClient;
     studentsFindFirst: jest.Mock;
@@ -49,31 +49,53 @@ describe('library.helpers — assertBorrowerInTenant (R9-05)', () => {
     return { client, studentsFindFirst, staffFindFirst };
   }
 
-  it('resolves a student borrower against the students table, tenant-scoped', async () => {
+  it('resolves a student borrower against the students table, tenant- and school-scoped', async () => {
     const { client, studentsFindFirst, staffFindFirst } = makeClient();
     studentsFindFirst.mockResolvedValue({ id: 's-1' });
 
     await expect(
-      assertBorrowerInTenant(client, 's-1', 'tenant-1', 'student'),
+      assertBorrowerInBookOrganization(
+        client,
+        's-1',
+        'tenant-1',
+        'student',
+        'org-1',
+      ),
     ).resolves.toBeUndefined();
 
     expect(studentsFindFirst).toHaveBeenCalledWith({
-      where: { id: 's-1', tenant_id: 'tenant-1', deleted_at: null },
+      where: {
+        id: 's-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        deleted_at: null,
+      },
       select: { id: true },
     });
     expect(staffFindFirst).not.toHaveBeenCalled();
   });
 
-  it('resolves a staff borrower against the staff table, tenant-scoped', async () => {
+  it('resolves a staff borrower against the staff table, tenant- and school-scoped', async () => {
     const { client, studentsFindFirst, staffFindFirst } = makeClient();
     staffFindFirst.mockResolvedValue({ id: 'st-1' });
 
     await expect(
-      assertBorrowerInTenant(client, 'st-1', 'tenant-1', 'staff'),
+      assertBorrowerInBookOrganization(
+        client,
+        'st-1',
+        'tenant-1',
+        'staff',
+        'org-1',
+      ),
     ).resolves.toBeUndefined();
 
     expect(staffFindFirst).toHaveBeenCalledWith({
-      where: { id: 'st-1', tenant_id: 'tenant-1', deleted_at: null },
+      where: {
+        id: 'st-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        deleted_at: null,
+      },
       select: { id: true },
     });
     expect(studentsFindFirst).not.toHaveBeenCalled();
@@ -84,7 +106,13 @@ describe('library.helpers — assertBorrowerInTenant (R9-05)', () => {
     studentsFindFirst.mockResolvedValue(null);
 
     await expect(
-      assertBorrowerInTenant(client, 'foreign', 'tenant-1', 'student'),
+      assertBorrowerInBookOrganization(
+        client,
+        'foreign',
+        'tenant-1',
+        'student',
+        'org-1',
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -93,7 +121,13 @@ describe('library.helpers — assertBorrowerInTenant (R9-05)', () => {
     staffFindFirst.mockResolvedValue(null);
 
     await expect(
-      assertBorrowerInTenant(client, 'foreign', 'tenant-1', 'staff'),
+      assertBorrowerInBookOrganization(
+        client,
+        'foreign',
+        'tenant-1',
+        'staff',
+        'org-1',
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

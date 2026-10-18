@@ -1815,7 +1815,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -1843,7 +1843,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -2634,7 +2635,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -2662,7 +2663,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -3060,7 +3062,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -3088,7 +3090,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -3338,7 +3341,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -3366,7 +3369,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -4221,7 +4225,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -4249,7 +4253,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -9260,7 +9265,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -9288,7 +9293,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -10704,7 +10710,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -10732,7 +10738,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -11103,7 +11110,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -11131,7 +11138,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -11174,7 +11182,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -11202,7 +11210,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -11844,7 +11853,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -11872,7 +11881,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -12056,7 +12066,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -12084,7 +12094,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -12501,7 +12512,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -12529,7 +12540,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -12877,7 +12889,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -12905,7 +12917,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -13291,7 +13304,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -13319,7 +13332,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -13362,7 +13376,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -13390,7 +13404,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -13919,7 +13934,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -13947,7 +13962,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -14592,7 +14608,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -14620,7 +14636,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -14663,7 +14680,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -14691,7 +14708,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -15696,7 +15714,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -15724,7 +15742,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -17385,7 +17404,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -17413,7 +17432,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -18349,7 +18369,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -18377,7 +18397,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -18702,7 +18723,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -18730,7 +18751,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -18913,7 +18935,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -18941,7 +18963,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -20214,7 +20237,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -20242,7 +20265,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -20406,7 +20430,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -20434,7 +20458,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -20717,7 +20742,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -20745,7 +20770,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -20864,7 +20890,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -20892,7 +20918,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -24713,7 +24740,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -24741,7 +24768,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -25019,7 +25047,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -25047,7 +25075,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -25854,7 +25883,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -25864,7 +25893,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -27117,7 +27147,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -27145,7 +27175,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -27210,7 +27241,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -27238,7 +27269,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -27450,6 +27482,66 @@
         "responses": {
           "201": {
             "description": "Book created"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -27474,7 +27566,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -27484,7 +27576,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -27558,7 +27651,8 @@
                           "properties": {
                             "page": {
                               "type": "integer",
-                              "minimum": 1
+                              "minimum": 1,
+                              "maximum": 100000
                             },
                             "limit": {
                               "type": "integer",
@@ -27580,6 +27674,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -27613,6 +27767,66 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -27651,6 +27865,66 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -27679,6 +27953,66 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -27725,6 +28059,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -27787,6 +28181,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -27819,7 +28273,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -27870,6 +28324,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -27941,6 +28455,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -27997,6 +28571,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -28068,6 +28702,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28098,6 +28792,66 @@
         "responses": {
           "201": {
             "description": "Book issued"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28157,6 +28911,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28183,7 +28997,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -28193,7 +29007,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -28282,7 +29097,8 @@
                           "properties": {
                             "page": {
                               "type": "integer",
-                              "minimum": 1
+                              "minimum": 1,
+                              "maximum": 100000
                             },
                             "limit": {
                               "type": "integer",
@@ -28304,6 +29120,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -28363,6 +29239,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -28434,6 +29370,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28490,6 +29486,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -28561,6 +29617,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28596,7 +29712,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -28606,7 +29722,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           }
         ],
@@ -28652,7 +29769,8 @@
                           "properties": {
                             "page": {
                               "type": "integer",
-                              "minimum": 1
+                              "minimum": 1,
+                              "maximum": 100000
                             },
                             "limit": {
                               "type": "integer",
@@ -28674,6 +29792,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -28736,6 +29914,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28768,7 +30006,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -28811,6 +30049,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -28882,6 +30180,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -28908,7 +30266,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -28918,7 +30276,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -28976,6 +30335,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29030,6 +30449,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -29101,6 +30580,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29169,6 +30708,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29225,6 +30824,66 @@
                     }
                   },
                   "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
                 }
               }
             }
@@ -29296,6 +30955,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29338,6 +31057,66 @@
         "responses": {
           "200": {
             "description": "Shared resources returned"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29366,6 +31145,66 @@
         "responses": {
           "201": {
             "description": "Shared resource created"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or outside the caller tenant and school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29397,8 +31236,58 @@
           "201": {
             "description": "Permission granted"
           },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Shared resource not found"
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29430,8 +31319,58 @@
           "200": {
             "description": "Shared resource published"
           },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Shared resource not found"
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29473,8 +31412,58 @@
           "201": {
             "description": "Usage logged"
           },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No authority for this operation in the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Shared resource not found"
+          },
+          "409": {
+            "description": "Conflicts with the current state of the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29780,7 +31769,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -29808,7 +31797,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -30900,7 +32890,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -30928,7 +32918,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -33322,7 +35313,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -33350,7 +35341,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -33676,7 +35668,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -33704,7 +35696,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -33889,7 +35882,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -33917,7 +35910,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -35860,7 +37854,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -35888,7 +37882,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -36210,7 +38205,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -36238,7 +38233,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -36369,7 +38365,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -36397,7 +38393,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -38853,7 +40850,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -38881,7 +40878,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -39142,7 +41140,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -39170,7 +41168,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -42443,7 +44442,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -42471,7 +44470,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -42967,7 +44967,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -42995,7 +44995,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -43130,7 +45131,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -43158,7 +45159,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -43260,7 +45262,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -43288,7 +45290,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -43503,7 +45506,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -43531,7 +45534,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -46174,7 +48178,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -46202,7 +48206,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -49407,7 +51412,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -49435,7 +51440,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -49478,7 +51484,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -49506,7 +51512,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -49549,7 +51556,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -49577,7 +51584,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -49831,7 +51839,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -49859,7 +51867,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -49976,7 +51985,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -50004,7 +52013,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -55372,7 +57382,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -55400,7 +57410,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -56122,7 +58133,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -56150,7 +58161,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -57206,7 +59218,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -57234,7 +59246,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -58567,7 +60580,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -58595,7 +60608,8 @@
             "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
               "minimum": 1,
-              "type": "number"
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -77695,6 +79709,39 @@
           }
         }
       },
+      "LibraryErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 409
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable refusal code, e.g. LIBRARY.RESERVATION.STALE"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
       "CreateBookDto": {
         "type": "object",
         "properties": {
@@ -79251,7 +81298,8 @@
         "properties": {
           "page": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000
           },
           "limit": {
             "type": "integer",

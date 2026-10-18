@@ -10,7 +10,6 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -25,7 +24,11 @@ import {
 } from './dto/library.dto';
 import * as R from './dto/library-money-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
-import { LibraryFineListResponse, LibraryRoute } from './library-money.swagger';
+import {
+  LibraryApi,
+  LibraryFineListResponse,
+  LibraryRoute,
+} from './library-money.swagger';
 import {
   LIBRARY_BORROWER_ROLES,
   LIB_CAP,
@@ -37,8 +40,7 @@ import { libraryActor } from './library.helper';
  * ledger and a waiver is an appeal decision by `library.fine.decide-appeal`
  * (FR-021): there is no pay or waive route here.
  */
-@ApiTags('Library')
-@ApiBearerAuth('supabase-jwt')
+@LibraryApi()
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryFinesController {

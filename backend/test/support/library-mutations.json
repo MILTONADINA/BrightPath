@@ -5,7 +5,7 @@
     {
       "id": "school:reviseLibraryTitle:library_titles",
       "kind": "school-scope",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-title.helper.ts",
       "find": "      where: {\n        id: titleId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_titlesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: titleId,\n        tenant_id: actor.tenantId,\n",
       "description": "reviseLibraryTitle: the school scope is removed from the library_titles lookup",
@@ -14,7 +14,7 @@
     {
       "id": "tenant:reviseLibraryTitle:library_titles",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-title.helper.ts",
       "find": "      where: {\n        id: titleId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_titlesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: titleId,\n        ...libraryRecordScopeWhere<Prisma.library_titlesWhereInput>(scope),\n",
       "description": "reviseLibraryTitle: the tenant predicate is removed from the library_titles lookup",
@@ -23,7 +23,7 @@
     {
       "id": "school:listLibraryTitles:library_titles",
       "kind": "school-scope",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-title.helper.ts",
       "find": "    const search = query.search?.trim();\n    const where: Prisma.library_titlesWhereInput = {\n      tenant_id: actor.tenantId,\n      ...libraryRecordScopeWhere<Prisma.library_titlesWhereInput>(scope),\n",
       "replace": "    const search = query.search?.trim();\n    const where: Prisma.library_titlesWhereInput = {\n      tenant_id: actor.tenantId,\n",
       "description": "listLibraryTitles: the school scope is removed from the library_titles lookup",
@@ -32,7 +32,7 @@
     {
       "id": "tenant:listLibraryTitles:library_titles",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-title.helper.ts",
       "find": "    const search = query.search?.trim();\n    const where: Prisma.library_titlesWhereInput = {\n      tenant_id: actor.tenantId,\n      ...libraryRecordScopeWhere<Prisma.library_titlesWhereInput>(scope),\n",
       "replace": "    const search = query.search?.trim();\n    const where: Prisma.library_titlesWhereInput = {\n      ...libraryRecordScopeWhere<Prisma.library_titlesWhereInput>(scope),\n",
       "description": "listLibraryTitles: the tenant predicate is removed from the library_titles lookup",
@@ -41,7 +41,7 @@
     {
       "id": "school:retireLibraryCopy:library_copies",
       "kind": "school-scope",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-copy.helper.ts",
       "find": "      where: {\n        id: copyId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: copyId,\n        tenant_id: actor.tenantId,\n",
       "description": "retireLibraryCopy: the school scope is removed from the library_copies lookup",
@@ -50,7 +50,7 @@
     {
       "id": "tenant:retireLibraryCopy:library_copies",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-copy.helper.ts",
       "find": "      where: {\n        id: copyId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: copyId,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
       "description": "retireLibraryCopy: the tenant predicate is removed from the library_copies lookup",
@@ -59,7 +59,7 @@
     {
       "id": "school:changeLibraryLicence:library_licences",
       "kind": "school-scope",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-licence.helper.ts",
       "find": "      where: {\n        id: licenceId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_licencesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: licenceId,\n        tenant_id: actor.tenantId,\n",
       "description": "changeLibraryLicence: the school scope is removed from the library_licences lookup",
@@ -68,7 +68,7 @@
     {
       "id": "tenant:changeLibraryLicence:library_licences",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-licence.helper.ts",
       "find": "      where: {\n        id: licenceId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_licencesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: licenceId,\n        ...libraryRecordScopeWhere<Prisma.library_licencesWhereInput>(scope),\n",
       "description": "changeLibraryLicence: the tenant predicate is removed from the library_licences lookup",
@@ -77,7 +77,7 @@
     {
       "id": "school:recordLibraryLoss:library_copies",
       "kind": "school-scope",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-loss.helper.ts",
       "find": "      where: {\n        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n",
       "description": "recordLibraryLoss: the school scope is removed from the library_copies lookup",
@@ -86,7 +86,7 @@
     {
       "id": "tenant:recordLibraryLoss:library_copies",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-loss.helper.ts",
       "find": "      where: {\n        id: dto.copy_id,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: dto.copy_id,\n        ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n",
       "description": "recordLibraryLoss: the tenant predicate is removed from the library_copies lookup",
@@ -95,7 +95,7 @@
     {
       "id": "school:reviewLibraryLoss:library_losses",
       "kind": "school-scope",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-loss.helper.ts",
       "find": "      where: {\n        id: lossId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_lossesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: lossId,\n        tenant_id: actor.tenantId,\n",
       "description": "reviewLibraryLoss: the school scope is removed from the library_losses lookup",
@@ -104,7 +104,7 @@
     {
       "id": "tenant:reviewLibraryLoss:library_losses",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-loss.helper.ts",
       "find": "      where: {\n        id: lossId,\n        tenant_id: actor.tenantId,\n        ...libraryRecordScopeWhere<Prisma.library_lossesWhereInput>(scope),\n",
       "replace": "      where: {\n        id: lossId,\n        ...libraryRecordScopeWhere<Prisma.library_lossesWhereInput>(scope),\n",
       "description": "reviewLibraryLoss: the tenant predicate is removed from the library_losses lookup",
@@ -149,7 +149,7 @@
     {
       "id": "school:reserveLibraryTarget:library_copies",
       "kind": "school-scope",
-      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "file": "backend/src/library/library-reservation-reserve.helper.ts",
       "find": "        ? await prisma.library_copies.findFirst({\n            where: {\n              ...scoped,\n              ...libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(\n                scope,\n              ),\n",
       "replace": "        ? await prisma.library_copies.findFirst({\n            where: {\n              ...scoped,\n",
       "description": "reserveLibraryTarget: the school scope is removed from the library_copies lookup",
@@ -158,7 +158,7 @@
     {
       "id": "school:reserveLibraryTarget:library_licences",
       "kind": "school-scope",
-      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "file": "backend/src/library/library-reservation-reserve.helper.ts",
       "find": "        : await prisma.library_licences.findFirst({\n            where: {\n              ...scoped,\n              ...libraryRecordScopeWhere<Prisma.library_licencesWhereInput>(\n                scope,\n              ),\n",
       "replace": "        : await prisma.library_licences.findFirst({\n            where: {\n              ...scoped,\n",
       "description": "reserveLibraryTarget: the school scope is removed from the library_licences lookup",
@@ -230,7 +230,7 @@
     {
       "id": "audit:library.title.revised@createLibraryTitle",
       "kind": "audit-write",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-title.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          ctx,\n          'library.title.revised',\n          'library_title',\n          row.id,\n          { change: 'created' },\n        );\n",
       "replace": "",
       "description": "createLibraryTitle: the audit write for library.title.revised is removed",
@@ -239,7 +239,7 @@
     {
       "id": "audit:library.title.revised@reviseLibraryTitle",
       "kind": "audit-write",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-title.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          ctx,\n          'library.title.revised',\n          'library_title',\n          titleId,\n          { change: 'revised' },\n        );\n",
       "replace": "",
       "description": "reviseLibraryTitle: the audit write for library.title.revised is removed",
@@ -248,7 +248,7 @@
     {
       "id": "audit:library.copy.registered",
       "kind": "audit-write",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-copy.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          ctx,\n          'library.copy.registered',\n          'library_copy',\n          row.id,\n        );\n",
       "replace": "",
       "description": "registerLibraryCopy: the audit write for library.copy.registered is removed",
@@ -257,7 +257,7 @@
     {
       "id": "audit:library.copy.retired",
       "kind": "audit-write",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-copy.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          ctx,\n          'library.copy.retired',\n          'library_copy',\n          copyId,\n        );\n",
       "replace": "",
       "description": "retireLibraryCopy: the audit write for library.copy.retired is removed",
@@ -266,7 +266,7 @@
     {
       "id": "audit:library.licence.registered",
       "kind": "audit-write",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-licence.helper.ts",
       "find": "      await appendLibraryAudit(\n        tx,\n        ctx,\n        'library.licence.registered',\n        'library_licence',\n        row.id,\n      );\n",
       "replace": "",
       "description": "registerLibraryLicence: the audit write for library.licence.registered is removed",
@@ -275,7 +275,7 @@
     {
       "id": "audit:library.licence.changed",
       "kind": "audit-write",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-licence.helper.ts",
       "find": "      await appendLibraryAudit(\n        tx,\n        ctx,\n        'library.licence.changed',\n        'library_licence',\n        licenceId,\n      );\n",
       "replace": "",
       "description": "changeLibraryLicence: the audit write for library.licence.changed is removed",
@@ -284,7 +284,7 @@
     {
       "id": "audit:library.loss.recorded",
       "kind": "audit-write",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-loss.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          ctx,\n          'library.loss.recorded',\n          'library_loss',\n          loss.id,\n          { kind: dto.kind },\n        );\n",
       "replace": "",
       "description": "recordLibraryLoss: the audit write for library.loss.recorded is removed",
@@ -293,7 +293,7 @@
     {
       "id": "audit:library.loss.corrected|library.loss.reviewed",
       "kind": "audit-write",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-loss.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          ctx,\n          dto.decision === 'CORRECT'\n            ? 'library.loss.corrected'\n            : 'library.loss.reviewed',\n          'library_loss',\n          lossId,\n          { version: plan.nextVersion },\n        );\n",
       "replace": "",
       "description": "reviewLibraryLoss: the audit write for library.loss.corrected|library.loss.reviewed is removed",
@@ -320,7 +320,7 @@
     {
       "id": "audit:library.reservation.expired@releaseExpiredFor",
       "kind": "audit-write",
-      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "file": "backend/src/library/library-reservation-expiry.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          system,\n          'library.reservation.expired',\n          'library_reservation',\n          reservation.id,\n        );\n",
       "replace": "",
       "description": "releaseExpiredFor: the audit write for library.reservation.expired is removed",
@@ -329,7 +329,7 @@
     {
       "id": "audit:library.reservation.expired@expireTenantReservations",
       "kind": "audit-write",
-      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "file": "backend/src/library/library-reservation-expiry.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          ctx,\n          'library.reservation.expired',\n          'library_reservation',\n          reservation.id,\n        );\n",
       "replace": "",
       "description": "expireTenantReservations: the audit write for library.reservation.expired is removed",
@@ -338,7 +338,7 @@
     {
       "id": "audit:library.reservation.created",
       "kind": "audit-write",
-      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "file": "backend/src/library/library-reservation-reserve.helper.ts",
       "find": "        await appendLibraryAudit(\n          tx,\n          ctx,\n          'library.reservation.created',\n          'library_reservation',\n          reservationId,\n          { target_kind: dto.target_kind },\n        );\n",
       "replace": "",
       "description": "reserveLibraryTarget: the audit write for library.reservation.created is removed",
@@ -392,7 +392,7 @@
     {
       "id": "cas:tenant",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-custody.helper.ts",
       "find": "        id: args.copy.id,\n        tenant_id: ctx.actor.tenantId,\n        organization_id: ctx.organizationId,\n        version: args.copy.version,\n        custody_state: { in: [...args.from] },\n",
       "replace": "        id: args.copy.id,\n        organization_id: ctx.organizationId,\n        version: args.copy.version,\n        custody_state: { in: [...args.from] },\n",
       "description": "casCopyTransition: the tenant predicate is removed from the compare-and-set",
@@ -401,7 +401,7 @@
     {
       "id": "cas:school",
       "kind": "school-scope",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-custody.helper.ts",
       "find": "        id: args.copy.id,\n        tenant_id: ctx.actor.tenantId,\n        organization_id: ctx.organizationId,\n        version: args.copy.version,\n        custody_state: { in: [...args.from] },\n",
       "replace": "        id: args.copy.id,\n        tenant_id: ctx.actor.tenantId,\n        version: args.copy.version,\n        custody_state: { in: [...args.from] },\n",
       "description": "casCopyTransition: the school predicate is removed from the compare-and-set",
@@ -410,7 +410,7 @@
     {
       "id": "cas:version",
       "kind": "guard",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-custody.helper.ts",
       "find": "        id: args.copy.id,\n        tenant_id: ctx.actor.tenantId,\n        organization_id: ctx.organizationId,\n        version: args.copy.version,\n        custody_state: { in: [...args.from] },\n",
       "replace": "        id: args.copy.id,\n        tenant_id: ctx.actor.tenantId,\n        organization_id: ctx.organizationId,\n        custody_state: { in: [...args.from] },\n",
       "description": "casCopyTransition: the version predicate is removed from the compare-and-set",
@@ -419,7 +419,7 @@
     {
       "id": "cas:state",
       "kind": "guard",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-custody.helper.ts",
       "find": "        id: args.copy.id,\n        tenant_id: ctx.actor.tenantId,\n        organization_id: ctx.organizationId,\n        version: args.copy.version,\n        custody_state: { in: [...args.from] },\n",
       "replace": "        id: args.copy.id,\n        tenant_id: ctx.actor.tenantId,\n        organization_id: ctx.organizationId,\n        version: args.copy.version,\n",
       "description": "casCopyTransition: the custody-state predicate is removed from the compare-and-set",
@@ -428,7 +428,7 @@
     {
       "id": "tenant:readTitle",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-title.helper.ts",
       "find": "    const row = await client.library_titles.findFirst({\n      where: { id, tenant_id: tenantId, organization_id: organizationId },\n",
       "replace": "    const row = await client.library_titles.findFirst({\n      where: { id, organization_id: organizationId },\n",
       "description": "readTitle: the tenant predicate is removed",
@@ -437,7 +437,7 @@
     {
       "id": "tenant:readCopy",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-copy.helper.ts",
       "find": "    const row = await client.library_copies.findFirst({\n      where: { id, tenant_id: tenantId, organization_id: organizationId },\n",
       "replace": "    const row = await client.library_copies.findFirst({\n      where: { id, organization_id: organizationId },\n",
       "description": "readCopy: the tenant predicate is removed",
@@ -446,7 +446,7 @@
     {
       "id": "tenant:retireLibraryCopy:inner",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-copy.helper.ts",
       "find": "        const copy = await tx.library_copies.findFirst({\n          where: {\n            id: copyId,\n            tenant_id: actor.tenantId,\n            organization_id: organizationId,\n          },\n        });\n        if (!copy) {\n",
       "replace": "        const copy = await tx.library_copies.findFirst({\n          where: {\n            id: copyId,\n            organization_id: organizationId,\n          },\n        });\n        if (!copy) {\n",
       "description": "retireLibraryCopy: the tenant predicate is removed from the in-transaction copy lookup",
@@ -485,7 +485,7 @@
     {
       "id": "school:listLibraryTitles:availability",
       "kind": "school-scope",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-title.helper.ts",
       "find": "      libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n      page.data.map((row) => row.id),\n",
       "replace": "      {},\n      page.data.map((row) => row.id),\n",
       "description": "listLibraryTitles: the school scope is removed from the availability counts",
@@ -494,7 +494,7 @@
     {
       "id": "tenant:readTitleAvailability:counts",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library.helper.ts",
+      "file": "backend/src/library/library-views.helper.ts",
       "find": "      where: {\n        tenant_id: tenantId,\n        ...scopeWhere,\n        title_id: { in: [...titleIds] },\n      },\n      _count: { _all: true },\n",
       "replace": "      where: {\n        ...scopeWhere,\n        title_id: { in: [...titleIds] },\n      },\n      _count: { _all: true },\n",
       "description": "readTitleAvailability: the tenant predicate is removed from the custody counts",
@@ -512,7 +512,7 @@
     {
       "id": "tenant:reserveLibraryTarget:target",
       "kind": "tenant-predicate",
-      "file": "backend/src/library/library-reservation-cancel.helper.ts",
+      "file": "backend/src/library/library-reservation-reserve.helper.ts",
       "find": "    const scoped = { id: dto.target_id, tenant_id: actor.tenantId };\n",
       "replace": "    const scoped = { id: dto.target_id };\n",
       "description": "reserveLibraryTarget: the tenant predicate is removed from the target lookups",

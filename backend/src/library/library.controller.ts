@@ -13,13 +13,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { Request } from 'express';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LibraryService } from './library.service';
@@ -37,13 +31,16 @@ import {
 import * as R from './dto/library-money-response.dto';
 import { LIB_CAP } from './library-organization-scope.helper';
 import { libraryActor } from './library.helper';
-import { LibraryRoute, LibraryStatsResponse } from './library-money.swagger';
+import {
+  LibraryApi,
+  LibraryRoute,
+  LibraryStatsResponse,
+} from './library-money.swagger';
 
 const who = (req: Request) =>
   [requireTenantId(req.user?.tenant_id), req.user?.sub ?? ''] as const;
 
-@ApiTags('Library')
-@ApiBearerAuth('supabase-jwt')
+@LibraryApi()
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryController {

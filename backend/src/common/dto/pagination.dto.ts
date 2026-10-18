@@ -22,6 +22,7 @@ import { Transform } from 'class-transformer';
 export class PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Number of items per page',
+    type: 'integer',
     default: 25,
     minimum: 1,
     maximum: 100,
@@ -51,7 +52,9 @@ export class PaginationQueryDto {
   @ApiPropertyOptional({
     description:
       'Page number (1-based) — use for offset pagination on admin screens',
+    type: 'integer',
     minimum: 1,
+    maximum: 100000,
   })
   @IsOptional()
   @IsInt()

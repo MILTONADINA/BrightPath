@@ -19,7 +19,7 @@ export function LibraryPageResponse(type: Type<unknown>): MethodDecorator {
             type: 'object',
             required: ['page', 'limit', 'hasMore'],
             properties: {
-              page: { type: 'integer', minimum: 1 },
+              page: { type: 'integer', minimum: 1, maximum: 100000 },
               limit: { type: 'integer', minimum: 1, maximum: 100 },
               hasMore: { type: 'boolean' },
             },

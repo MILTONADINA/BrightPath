@@ -360,6 +360,22 @@ describe('[PENDING MIGRATION — NOT DEPLOYED: library_titles] [PENDING MIGRATIO
       });
     });
 
+    it('treats a legacy hold with no target as no claim, a not-found rather than a coerced empty id', async () => {
+      const title = await newTitle();
+      const copy = await newCopy(title.id, 'C-001');
+      const reservation = await hold(learner, 'COPY', copy.id);
+      const stored = rows('library_reservations').find(
+        (r) => r.id === reservation.id,
+      );
+      stored.target_id = null;
+
+      const refused = await refusalOf(
+        lend(copy.id, LEARNER, { reservation_id: reservation.id }),
+      );
+      expect(refused).toBeInstanceOf(NotFoundException);
+      expect(rows('library_loans')).toHaveLength(0);
+    });
+
     it('keeps a live hold for its holder: another borrower is still refused, and it still shows as reserved', async () => {
       const title = await newTitle();
       const copy = await newCopy(title.id, 'C-001');

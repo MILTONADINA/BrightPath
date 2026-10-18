@@ -31,7 +31,7 @@ readonly MIGRATIONS_DIR="supabase/migrations"
 # is queued and replayed in timestamp order.
 readonly APPLIED_LEDGER_END="20260726140338"
 readonly PGLITE_TEST="supabase/migrations/tests/r23_bpa_library.test.mjs"
-readonly PGLITE_FLOOR=9
+readonly PGLITE_FLOOR=10
 readonly JEST_SPEC="src/library/library-operations.postgres.integration.spec.ts"
 readonly JEST_FLOOR=20
 # Queued migrations whose preflight needs hosted-Supabase state (or a hosted-only
@@ -82,15 +82,15 @@ require_jest_floor() { # label status floor passed total
 }
 
 selftest() {
-  _ok='# tests 9
-# pass 9
+  _ok='# tests 10
+# pass 10
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0'
-  require_tap_floor selftest 0 9 "$_ok" >/dev/null || { echo "FAIL: floor rejected a complete suite"; return 1; }
-  require_tap_floor selftest 0 9 "${_ok//9/8}" >/dev/null && { echo "FAIL: floor admitted a shrunken suite"; return 1; }
-  require_tap_floor selftest 1 9 "$_ok" >/dev/null && { echo "FAIL: floor ignored the exit status"; return 1; }
+  require_tap_floor selftest 0 10 "$_ok" >/dev/null || { echo "FAIL: floor rejected a complete suite"; return 1; }
+  require_tap_floor selftest 0 10 "${_ok//10/9}" >/dev/null && { echo "FAIL: floor admitted a shrunken suite"; return 1; }
+  require_tap_floor selftest 1 10 "$_ok" >/dev/null && { echo "FAIL: floor ignored the exit status"; return 1; }
   require_tap_floor selftest 0 9 "${_ok/skipped 0/skipped 1}" >/dev/null && { echo "FAIL: floor admitted a skipped test"; return 1; }
   require_jest_floor selftest 0 20 20 20 >/dev/null || { echo "FAIL: jest floor rejected a complete suite"; return 1; }
   require_jest_floor selftest 0 20 19 19 >/dev/null && { echo "FAIL: jest floor admitted a shrunken suite"; return 1; }

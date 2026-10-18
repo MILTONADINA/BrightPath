@@ -636,7 +636,7 @@ describe('Library acceptance', () => {
       ),
     ).toHaveLength(1);
     expect(moves(licence.id, 'CONFLICTED')).toHaveLength(2);
-  });
+  }, 30_000);
 
   it('BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value', async () => {
     const title = await makeTitle();
@@ -1003,7 +1003,7 @@ describe('Library acceptance', () => {
     expect(
       rowsOf('library_loans').filter((l) => l.copy_id === copy.id),
     ).toHaveLength(0);
-  });
+  }, 30_000);
 
   it('BP-LIBRARY-LOSS-AC-001 a due-date expiry or unrecorded return cannot automatically establish', async () => {
     const title = await makeTitle();

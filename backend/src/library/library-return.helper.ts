@@ -286,6 +286,18 @@ function commitInTransaction(
         organizationId,
       );
     }
+    // A legacy hold (no target or status) is not a claim on this copy.
+    const claimState = reservation?.status ?? null;
+    const claimTarget = reservation?.target_id ?? null;
+    if (reservation && (!claimTarget || !claimState)) {
+      throw libraryNotFound(
+        'library.loan.commit',
+        actor,
+        'Reservation not found',
+        'SCOPE_MISS',
+        organizationId,
+      );
+    }
     const plan = planLoanCommit({
       callerOrganizationId: organizationId,
       copyOrganizationId: copy.organization_id,
@@ -293,15 +305,18 @@ function commitInTransaction(
       borrowerRef,
       copyId: copy.id,
       copyState: copy.custody_state as LibraryCustodyState,
-      reservation: reservation && {
-        kind: (reservation.target_kind ?? 'COPY') as 'COPY' | 'LICENCE',
-        state: reservation.status ?? '',
-        holderRef: reservation.student_id
-          ? `student:${reservation.student_id}`
-          : `staff:${reservation.staff_id}`,
-        expiresAt: reservation.expiry_date,
-        targetId: reservation.target_id ?? '',
-      },
+      reservation:
+        reservation && claimTarget && claimState
+          ? {
+              kind: (reservation.target_kind ?? 'COPY') as 'COPY' | 'LICENCE',
+              state: claimState,
+              holderRef: reservation.student_id
+                ? `student:${reservation.student_id}`
+                : `staff:${reservation.staff_id}`,
+              expiresAt: reservation.expiry_date,
+              targetId: claimTarget,
+            }
+          : null,
       now,
     });
     const seen = copy.custody_state;

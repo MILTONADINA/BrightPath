@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { LibraryFineResponseDto } from './library-money-response.dto';
 
 export class LibraryPageMetaDto {
-  @ApiProperty({ type: 'integer', minimum: 1 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 100000 })
   page!: number;
 
   @ApiProperty({ type: 'integer', minimum: 1, maximum: 100 })

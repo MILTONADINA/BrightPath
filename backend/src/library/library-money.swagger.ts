@@ -1,10 +1,19 @@
 import { applyDecorators, type Type } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { LibraryErrorResponseDto } from './dto/library-error-response.dto';
 import { LibraryFinePageResponseDto } from './dto/library-fine-page-response.dto';
 import { Roles } from '../auth/roles.decorator';
 import type { AppRole } from '../auth/app-roles';
@@ -74,5 +83,34 @@ export function LibraryStatsResponse(): MethodDecorator {
   return applyDecorators(
     ApiOperation({ summary: 'Get library statistics' }),
     ApiOkResponse({ type: LibraryStatsResponseDto }),
+  );
+}
+
+/**
+ * Class-level tag, bearer auth plus the refusals every BPA-LIBRARY route can answer: invalid
+ * input, no session, no authority in the school, an id outside the caller's
+ * scope, a state conflict (stale version, duplicate, open dependants), and the
+ * per-principal rate limit.
+ */
+export function LibraryApi(): ClassDecorator {
+  const type = LibraryErrorResponseDto;
+  return applyDecorators(
+    ApiTags('Library'),
+    ApiBearerAuth('supabase-jwt'),
+    ApiBadRequestResponse({ description: 'Invalid request', type }),
+    ApiUnauthorizedResponse({ description: 'No valid session', type }),
+    ApiForbiddenResponse({
+      description: 'No authority for this operation in the school',
+      type,
+    }),
+    ApiNotFoundResponse({
+      description: 'Not found, or outside the caller tenant and school',
+      type,
+    }),
+    ApiConflictResponse({
+      description: 'Conflicts with the current state of the record',
+      type,
+    }),
+    ApiTooManyRequestsResponse({ description: 'Rate limit exceeded', type }),
   );
 }

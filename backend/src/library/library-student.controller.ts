@@ -12,12 +12,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam } from '@nestjs/swagger';
 import { Request } from 'express';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LibraryService } from './library.service';
@@ -39,7 +34,7 @@ import {
 } from './dto/library-money-response.dto';
 import { LIB_CAP } from './library-organization-scope.helper';
 import { libraryActor } from './library.helper';
-import { LibraryRoute } from './library-money.swagger';
+import { LibraryApi, LibraryRoute } from './library-money.swagger';
 
 /**
  * Library borrower-facing controller
@@ -57,8 +52,7 @@ import { LibraryRoute } from './library-money.swagger';
  * borrower reserves only for themselves; a desk role may act for another
  * borrower of the same school.
  */
-@ApiTags('Library')
-@ApiBearerAuth('supabase-jwt')
+@LibraryApi()
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryStudentController {

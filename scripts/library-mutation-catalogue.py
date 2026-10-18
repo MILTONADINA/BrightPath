@@ -25,8 +25,16 @@ import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LIB = 'backend/src/library/'
 HELPERS = [
-    LIB + 'library.helper.ts',
+    LIB + 'library-custody.helper.ts',
+    LIB + 'library-views.helper.ts',
+    LIB + 'library-title.helper.ts',
+    LIB + 'library-copy.helper.ts',
+    LIB + 'library-licence.helper.ts',
+    LIB + 'library-loss.helper.ts',
     LIB + 'library-return.helper.ts',
+    LIB + 'library-reservation-core.helper.ts',
+    LIB + 'library-reservation-expiry.helper.ts',
+    LIB + 'library-reservation-reserve.helper.ts',
     LIB + 'library-reservation-cancel.helper.ts',
     LIB + 'library-fine-transitions.helper.ts',
     LIB + 'library-circulation.service.ts',
@@ -121,9 +129,13 @@ for file, call, action, fn in audit_sites:
 # ---------------------------------------------------------------------------
 # 3. Named single-site defences.
 # ---------------------------------------------------------------------------
-H = LIB + 'library.helper.ts'
+CUSTODY = LIB + 'library-custody.helper.ts'
+VIEWS = LIB + 'library-views.helper.ts'
+TITLE = LIB + 'library-title.helper.ts'
+COPY = LIB + 'library-copy.helper.ts'
 R = LIB + 'library-return.helper.ts'
 C = LIB + 'library-reservation-cancel.helper.ts'
+RESERVE = LIB + 'library-reservation-reserve.helper.ts'
 F = LIB + 'library-fine-transitions.helper.ts'
 
 
@@ -134,27 +146,27 @@ def sub(text_find, text_replace):
 cas_block = ("        id: args.copy.id,\n        tenant_id: ctx.actor.tenantId,\n"
              "        organization_id: ctx.organizationId,\n        version: args.copy.version,\n"
              "        custody_state: { in: [...args.from] },\n")
-add('cas:tenant', 'tenant-predicate', H, cas_block,
+add('cas:tenant', 'tenant-predicate', CUSTODY, cas_block,
     cas_block.replace("        tenant_id: ctx.actor.tenantId,\n", ''),
     'casCopyTransition: the tenant predicate is removed from the compare-and-set')
-add('cas:school', 'school-scope', H, cas_block,
+add('cas:school', 'school-scope', CUSTODY, cas_block,
     cas_block.replace("        organization_id: ctx.organizationId,\n", ''),
     'casCopyTransition: the school predicate is removed from the compare-and-set')
-add('cas:version', 'guard', H, cas_block,
+add('cas:version', 'guard', CUSTODY, cas_block,
     cas_block.replace("        version: args.copy.version,\n", ''),
     'casCopyTransition: the version predicate is removed from the compare-and-set')
-add('cas:state', 'guard', H, cas_block,
+add('cas:state', 'guard', CUSTODY, cas_block,
     cas_block.replace("        custody_state: { in: [...args.from] },\n", ''),
     'casCopyTransition: the custody-state predicate is removed from the compare-and-set')
 
 title_read = ("    const row = await client.library_titles.findFirst({\n"
               "      where: { id, tenant_id: tenantId, organization_id: organizationId },\n")
-add('tenant:readTitle', 'tenant-predicate', H, title_read,
+add('tenant:readTitle', 'tenant-predicate', TITLE, title_read,
     title_read.replace('tenant_id: tenantId, ', ''),
     'readTitle: the tenant predicate is removed')
 copy_read = ("    const row = await client.library_copies.findFirst({\n"
              "      where: { id, tenant_id: tenantId, organization_id: organizationId },\n")
-add('tenant:readCopy', 'tenant-predicate', H, copy_read,
+add('tenant:readCopy', 'tenant-predicate', COPY, copy_read,
     copy_read.replace('tenant_id: tenantId, ', ''),
     'readCopy: the tenant predicate is removed')
 
@@ -162,7 +174,7 @@ retire_inner = ("        const copy = await tx.library_copies.findFirst({\n     
                 "            id: copyId,\n            tenant_id: actor.tenantId,\n"
                 "            organization_id: organizationId,\n          },\n        });\n"
                 "        if (!copy) {\n")
-add('tenant:retireLibraryCopy:inner', 'tenant-predicate', H, retire_inner,
+add('tenant:retireLibraryCopy:inner', 'tenant-predicate', COPY, retire_inner,
     retire_inner.replace("            tenant_id: actor.tenantId,\n", ''),
     'retireLibraryCopy: the tenant predicate is removed from the in-transaction copy lookup',
     expect='EQUIVALENT', reason=REASON)
@@ -191,12 +203,12 @@ add('guard:return:open-loan-only', 'guard', R, return_guard,
 
 avail_scope = ("      libraryRecordScopeWhere<Prisma.library_copiesWhereInput>(scope),\n"
                "      page.data.map((row) => row.id),\n")
-add('school:listLibraryTitles:availability', 'school-scope', H, avail_scope,
+add('school:listLibraryTitles:availability', 'school-scope', TITLE, avail_scope,
     "      {},\n      page.data.map((row) => row.id),\n",
     'listLibraryTitles: the school scope is removed from the availability counts')
 avail_tenant = ("      where: {\n        tenant_id: tenantId,\n        ...scopeWhere,\n"
                 "        title_id: { in: [...titleIds] },\n      },\n      _count: { _all: true },\n")
-add('tenant:readTitleAvailability:counts', 'tenant-predicate', H, avail_tenant,
+add('tenant:readTitleAvailability:counts', 'tenant-predicate', VIEWS, avail_tenant,
     avail_tenant.replace("        tenant_id: tenantId,\n", ''),
     'readTitleAvailability: the tenant predicate is removed from the custody counts')
 
@@ -206,7 +218,7 @@ add('tenant:fileLibraryFineAppeal:fine', 'tenant-predicate', F, fine_lookup,
     'fileLibraryFineAppeal: the tenant predicate is removed from the fine lookup')
 
 reserve_scoped = "    const scoped = { id: dto.target_id, tenant_id: actor.tenantId };\n"
-add('tenant:reserveLibraryTarget:target', 'tenant-predicate', C, reserve_scoped,
+add('tenant:reserveLibraryTarget:target', 'tenant-predicate', RESERVE, reserve_scoped,
     "    const scoped = { id: dto.target_id };\n",
     'reserveLibraryTarget: the tenant predicate is removed from the target lookups')
 

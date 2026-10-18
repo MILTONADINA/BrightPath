@@ -321,3 +321,14 @@ test('a new VM is created without any --mount share', () => {
   assert.match(log, /^start .*--mount none/m);
   assert.doesNotMatch(log, /--mount \//);
 });
+
+test('INV-VERIFY-050 names the supervisor spec job, its test and the script', () => {
+  const spec = readFileSync(resolve('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md'), 'utf8');
+  const wf = readFileSync(resolve('.github/workflows/code-quality-gates.yml'), 'utf8');
+  const jobName = /^\s+name: (Runner supervisor spec)$/m.exec(wf);
+  assert.ok(jobName, 'code-quality-gates.yml lost the Runner supervisor spec job');
+  const clause = spec.slice(spec.indexOf('### INV-VERIFY-050'));
+  for (const needle of [jobName[1], 'scripts/ops/local-actions-runner.sh', 'scripts/local-actions-runner.test.mjs']) {
+    assert.ok(clause.includes(needle), `INV-VERIFY-050 does not name ${needle}`);
+  }
+});

@@ -115,6 +115,16 @@ rejects every other value, including `BP_LINUX_RUNNER` and matrix or expression
 values. Full semantic allowlisting of every required job is still needed before final governance
 admission.
 
+The local runner supervisor `scripts/ops/local-actions-runner.sh` that serves
+`BP_LINUX_RUNNER` MUST keep these invariants, proven by the
+`Runner supervisor spec` job: the registration token MUST reach the runner
+container only through its environment and MUST NOT appear in argv, logs or on
+host disk; each job workdir MUST be removed after the job; a failing token mint
+MUST back off (doubling, capped at 300 seconds) and leave no workdir behind;
+`stop` MUST deregister stale offline `bp-local-*` runners; and the runner VM
+MUST NOT expose any host share and MUST be refused when its mount table is
+unreadable.
+
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a
 broader enforcement source. The sole `scripts/` exception is an ordinary v3 PR
@@ -290,7 +300,10 @@ cycle impossible because the first promotion discarded shared commit identity.
 `scripts/test-branch-graph-recurrence.py` for the actual verifier's two-cycle
 graph behavior; the runner-placement rule in `scripts/privileged-runner-rule.mjs`,
 applied by `scripts/check-governance-bootstrap-source.mjs` and proven by
-`scripts/check-governance-bootstrap-source.test.mjs`; and the unfiltered,
+`scripts/check-governance-bootstrap-source.test.mjs`; the runner supervisor
+invariants in `scripts/ops/local-actions-runner.sh`, proven by
+`scripts/local-actions-runner.test.mjs` through the `Runner supervisor spec` job
+in `.github/workflows/code-quality-gates.yml`; and the unfiltered,
 mutation-proven bootstrap job in `.github/workflows/gate-integrity.yml`.
 The live branch verifier is deliberately fail-closed until its owner-controlled
 App, secret, ruleset, and branch transitions are configured and observed.

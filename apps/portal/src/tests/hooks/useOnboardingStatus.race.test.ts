@@ -97,4 +97,20 @@ describe('useOnboardingStatus race and timeout paths', () => {
     expect(result.current.error).toBeUndefined();
     expect(result.current.isComplete).toBe(true);
   });
+
+  it('refetch with no signed-in user ends loading with an explicit error, not a 10s spinner', async () => {
+    vi.useFakeTimers();
+    fx.auth.user = null;
+    const { result } = renderHook(() => useOnboardingStatus());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await act(async () => {
+      result.current.refetch();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.error).toBeInstanceOf(Error);
+    expect(fx.fetchUserProfile).not.toHaveBeenCalled();
+  });
 });

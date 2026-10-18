@@ -236,9 +236,23 @@ export function useOnboardingStatus() {
   }, [userId, checkOnboardingStatus]);
 
   const refetch = React.useCallback(() => {
+    if (!userId) {
+      // Nothing to verify: end loading with an explicit error instead of
+      // leaving the spinner up until the 10s timeout.
+      runRef.current += 1;
+      setStatus({
+        isLoading: false,
+        isComplete: false,
+        persona: null,
+        shouldRedirect: false,
+        redirectPath: null,
+        error: new Error('Cannot verify onboarding status without a signed-in user'),
+      });
+      return;
+    }
     setStatus((current) => ({ ...current, isLoading: true, error: undefined }));
     void checkOnboardingStatus();
-  }, [checkOnboardingStatus]);
+  }, [userId, checkOnboardingStatus]);
 
   return { ...status, refetch };
 }

@@ -140,10 +140,18 @@ supervise() {
       -v "${jobdir}:${jobdir}" \
       "$tag" >&2 &
     child=$!
+    # A TERM that ran on_term between the fork and this assignment saw an empty
+    # child and no container; replay the shutdown now that the pid is known.
+    if [ "$stopping" = 1 ]; then
+      kill -TERM "$child" 2>/dev/null || true
+      docker stop -t 60 "$(container "$slot")" >/dev/null 2>&1 || true
+    fi
     # Container output goes to the supervisor log; it never contains the token.
     token=""
     status=0
     wait "$child" || status=$?
+    # Never let a later on_term signal this (soon recycled) pid.
+    child=""
     find "$jobdir" -delete 2>/dev/null || echo "slot ${slot}: could not remove ${jobdir}; leaked" >&2
     if [ "$stopping" = 1 ]; then break; fi
     if [ "$status" != 0 ] && [ $(($(date +%s) - began)) -lt 30 ]; then

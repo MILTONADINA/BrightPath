@@ -195,3 +195,43 @@ test('TERM between the stopping check and container creation leaves no docker ru
   if (alive) process.kill(runPid, 'SIGKILL');
   assert.equal(alive, false, 'docker run client outlived the supervisor');
 });
+
+// Run supervise inside a sourced shell so the spec can shadow `kill` / `docker`.
+function inShell(sb, prelude) {
+  return spawn('bash', ['-c', `source ${SCRIPT}; ${prelude}; supervise 1`], { env: sb.env });
+}
+
+test('TERM during a later iteration never signals the previous job pid', async () => {
+  const sb = sandbox({
+    docker: 'if [ "$1" = run ]; then echo $$ >>"$DOCKER_LOG.pid"; fi; exit 0',
+    gh: 'n="$DOCKER_LOG.n"; if [ -e "$n" ]; then sleep 3; fi; touch "$n"; echo tok',
+  });
+  const klog = `${sb.env.DOCKER_LOG}.kill`;
+  const child = inShell(sb, `kill() { echo "$*" >>"${klog}"; builtin kill "$@"; }`);
+  await new Promise((r) => setTimeout(r, 2000));
+  child.kill('SIGTERM');
+  await waitExit(child);
+  const oldPid = readFileSync(`${sb.env.DOCKER_LOG}.pid`, 'utf8').trim().split('\n')[0];
+  const kills = existsSync(klog) ? readFileSync(klog, 'utf8') : '';
+  assert.doesNotMatch(kills, new RegExp(`-TERM ${oldPid}\\b`), kills);
+});
+
+test('TERM landing right after the docker run fork still stops the supervisor', async () => {
+  const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
+  const pidf = `${sb.env.DOCKER_LOG}.pid`;
+  // The backgrounded docker run signals its supervisor immediately, so on_term
+  // can run before the parent records child=$!: no child, no container yet.
+  const child = inShell(
+    sb,
+    `docker() { if [ "$1" = run ]; then builtin kill -TERM $$; exec sh -c 'echo $$ >"${pidf}"; exec sleep 30'; fi; return 0; }`,
+  );
+  const exited = await Promise.race([
+    waitExit(child).then(() => true),
+    new Promise((r) => setTimeout(() => r(false), 5000)),
+  ]);
+  try {
+    process.kill(Number(readFileSync(pidf, 'utf8')), 'SIGKILL');
+  } catch {}
+  if (!exited) child.kill('SIGKILL');
+  assert.equal(exited, true, 'supervisor hung in wait after TERM');
+});

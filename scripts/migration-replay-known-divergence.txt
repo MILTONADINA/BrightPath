@@ -1,7 +1,9 @@
 # Forward drift the gate tolerates (RATCHET: may only shrink; the gate fails on a
 # listed line that no longer drifts, and on any new drift).
 #
-# Each line is "<kind> <object>" as printed by scripts/lib/prisma-schema-drift.mjs.
+# Each *_mismatch line is PINNED: "<kind> <object> expected=[..] actual=[..]" exactly as
+# the FORWARD line of a real replay prints it; a bare entry is blocking. Missing-*
+# entries (none today) are "<kind> <object>". Objects as printed by scripts/lib/prisma-schema-drift.mjs.
 # These are columns / FKs that exist in BOTH the migration-built schema and
 # backend/prisma/schema.prisma but with a different nullability, default, type
 # or ON DELETE action. Do NOT add lines here to make the gate pass.
@@ -17,14 +19,15 @@
 #     not editable by the replay work), or
 #   - confirm the migration was applied on hosted.
 # Delete a line here as soon as schema.prisma agrees with its migration.
-column_mismatch public.audit_logs.tenant_id  # 20260324000001_fix_nullable_tenant_ids.sql:21 SET NOT NULL; schema.prisma has String?
-column_mismatch public.dormitory_rooms.tenant_id  # 20260324000001_fix_nullable_tenant_ids.sql:24 SET NOT NULL; schema.prisma has String?
-column_mismatch public.hostel_rooms.tenant_id  # 20260324000001_fix_nullable_tenant_ids.sql:25 SET NOT NULL; schema.prisma has String?
-column_mismatch public.inventory_items.item_code  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
-column_mismatch public.inventory_items.category  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
-column_mismatch public.inventory_items.unit_of_measure  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
-column_mismatch public.inventory_items.reorder_level  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL + DROP DEFAULT
-column_mismatch public.invoices.balance  # 20260726170000_invoices_balance_default_and_backfill.sql header: schema.prisma @default(dbgenerated) cannot be a plain column DEFAULT
+column_mismatch public.audit_logs.tenant_id expected=[String? @db.Uuid] actual=[String @db.Uuid]  # 20260324000001_fix_nullable_tenant_ids.sql:21 SET NOT NULL; schema.prisma has String?
+column_mismatch public.dormitory_rooms.tenant_id expected=[String? @db.Uuid] actual=[String @db.Uuid]  # 20260324000001_fix_nullable_tenant_ids.sql:24 SET NOT NULL; schema.prisma has String?
+column_mismatch public.hostel_rooms.tenant_id expected=[String? @db.Uuid] actual=[String @db.Uuid]  # 20260324000001_fix_nullable_tenant_ids.sql:25 SET NOT NULL; schema.prisma has String?
+column_mismatch public.inventory_items.item_code expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
+column_mismatch public.inventory_items.category expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
+column_mismatch public.inventory_items.unit_of_measure expected=[String? @db.VarChar] actual=[String? @db.VarChar(50)]  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
+column_mismatch public.inventory_items.reorder_level expected=[Decimal? @db.Decimal] actual=[Decimal? @db.Decimal(10, 2)]  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL + DROP DEFAULT
+column_mismatch public.invoices.balance expected=[Decimal? @default(dbgenerated("(total_amount - amount_paid)")) @db.Decimal(15, 2)] actual=[Decimal? @db.Decimal(15, 2)]  # 20260726170000_invoices_balance_default_and_backfill.sql header: schema.prisma @default(dbgenerated) cannot be a plain column DEFAULT
+column_mismatch public.conversation_messages.client_message_id expected=[String? @db.VarChar(64)] actual=[String? @db.VarChar(255)]  # 20260731202700_widen_client_message_id_to_api_contract.sql:9 ALTER COLUMN TYPE varchar(255); schema.prisma:1367 still has VarChar(64)
 #
 # ======================================================================
 # SECTION 2 - UNKNOWN-NEEDS-HOSTED-DUMP
@@ -32,80 +35,80 @@ column_mismatch public.invoices.balance  # 20260726170000_invoices_balance_defau
 # No committed migration decides these. Two causes are indistinguishable from the
 # repo alone:
 #   (a) schema.prisma is stale (introspected 2026-07-14, migrations run to
-#       2026-08-03 - e.g. conversation_messages.client_message_id was widened to
-#       255 by 20260731202700), or
+#       2026-08-03), or
 #   (b) the hosted DB diverged from the migrations (tables created before
 #       migrations existed, so CREATE TABLE IF NOT EXISTS was a no-op there).
-# Resolving each needs `pg_dump --schema-only` of the HOSTED db - owner-only.
-column_mismatch public.alumni_event_registrations.updated_at
-column_mismatch public.attachment_logbooks.hours_worked
-column_mismatch public.conversation_messages.client_message_id
-column_mismatch public.inventory_items.item_name
-column_mismatch public.inventory_items.current_stock
-column_mismatch public.inventory_items.unit_cost
-column_mismatch public.inventory_items.supplier
-column_mismatch public.jss_practical_scores.updated_at
-column_mismatch public.student_pathway_selections.selection_date
-column_mismatch public.user_sessions.updated_at
-column_mismatch public.visitor_logs.check_in_time
-column_mismatch public.visitor_logs.status
-column_mismatch public.visitor_logs.created_at
-column_mismatch public.visitor_logs.updated_at
-column_mismatch public.gate_passes.status
-column_mismatch public.gate_passes.created_at
-column_mismatch public.gate_passes.updated_at
-column_mismatch public.security_incidents.severity
-column_mismatch public.security_incidents.status
-column_mismatch public.security_incidents.attachments
-column_mismatch public.security_incidents.created_at
-column_mismatch public.security_incidents.updated_at
-column_mismatch public.api_keys.scopes
-column_mismatch public.api_keys.rate_limit_per_hour
-column_mismatch public.tenant_security_settings.session_timeout_minutes
-column_mismatch public.tenant_security_settings.lockout_duration_minutes
-column_mismatch public.user_security_preferences.created_at
-column_mismatch public.user_security_preferences.updated_at
-column_mismatch public.credit_note_applications.updated_at
-column_mismatch public.communications.priority
-column_mismatch public.communications.status
-column_mismatch public.subscription_invoices.amount
-column_mismatch public.subscription_invoices.tax_amount
-column_mismatch public.subscription_invoices.total_amount
-column_mismatch public.subscription_payments.amount
-column_mismatch public.subscription_addons.price_monthly
-column_mismatch public.purchase_requisitions.title
-column_mismatch public.purchase_requisitions.category
-column_mismatch public.purchase_requisitions.estimated_cost
-column_mismatch public.purchase_requisitions.priority
-column_mismatch public.purchase_requisitions.status
-column_mismatch public.purchase_requisitions.created_at
-column_mismatch public.purchase_requisitions.updated_at
-column_mismatch public.purchase_orders.po_number
-column_mismatch public.purchase_orders.order_date
-column_mismatch public.purchase_orders.total_amount
-column_mismatch public.purchase_orders.status
-column_mismatch public.purchase_orders.payment_status
-column_mismatch public.purchase_orders.created_at
-column_mismatch public.purchase_orders.updated_at
-column_mismatch public.suppliers.name
-column_mismatch public.suppliers.category
-column_mismatch public.suppliers.contact_person
-column_mismatch public.suppliers.contact_email
-column_mismatch public.suppliers.contact_phone
-column_mismatch public.suppliers.tax_id
-column_mismatch public.suppliers.payment_terms
-column_mismatch public.suppliers.created_at
-column_mismatch public.suppliers.updated_at
-fk_mismatch public.assets(asset_category_id)->public.asset_categories(id)
-fk_mismatch public.audit_logs(user_id)->public.users(id)
-fk_mismatch public.class_subjects(teacher_id)->public.users(id)
-fk_mismatch public.classes(grade_level_id)->public.grade_levels(id)
-fk_mismatch public.credit_notes(created_by)->auth.users(id)
-fk_mismatch public.exeat_requests(approved_by)->public.users(id)
-fk_mismatch public.exeat_requests(sign_in_by)->public.users(id)
-fk_mismatch public.exeat_requests(sign_out_by)->public.users(id)
-fk_mismatch public.guardians(user_id)->public.users(id)
-fk_mismatch public.refunds(approved_by)->auth.users(id)
-fk_mismatch public.refunds(requested_by)->auth.users(id)
-fk_mismatch public.student_enrollments(grade_level_id)->public.grade_levels(id)
-fk_mismatch public.security_audit_events(user_id)->auth.users(id)
+# Every table here was made by CREATE TABLE IF NOT EXISTS / ADD COLUMN IF NOT EXISTS
+# (checked against supabase/migrations: none has an ALTER COLUMN ... TYPE/SET/DROP that
+# decides it), so on hosted those statements may have been no-ops. Resolving each needs `pg_dump --schema-only` of the HOSTED db - owner-only.
+column_mismatch public.alumni_event_registrations.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.attachment_logbooks.hours_worked expected=[Int?] actual=[Int? @default(0)]
+column_mismatch public.inventory_items.item_name expected=[String @db.VarChar] actual=[String @db.VarChar(255)]
+column_mismatch public.inventory_items.current_stock expected=[Decimal @default(0) @db.Decimal] actual=[Decimal @default(0) @db.Decimal(10, 2)]
+column_mismatch public.inventory_items.unit_cost expected=[Decimal? @db.Decimal] actual=[Decimal? @db.Decimal(10, 2)]
+column_mismatch public.inventory_items.supplier expected=[String? @db.VarChar] actual=[String? @db.VarChar(255)]
+column_mismatch public.jss_practical_scores.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.student_pathway_selections.selection_date expected=[DateTime @default(now()) @db.Date] actual=[DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date]
+column_mismatch public.user_sessions.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.visitor_logs.check_in_time expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.visitor_logs.status expected=[String] actual=[String @default("checked_in")]
+column_mismatch public.visitor_logs.created_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.visitor_logs.updated_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.gate_passes.status expected=[String] actual=[String @default("pending")]
+column_mismatch public.gate_passes.created_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.gate_passes.updated_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.security_incidents.severity expected=[String] actual=[String @default("low")]
+column_mismatch public.security_incidents.status expected=[String] actual=[String @default("open")]
+column_mismatch public.security_incidents.attachments expected=[Json?] actual=[Json? @default("[]")]
+column_mismatch public.security_incidents.created_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.security_incidents.updated_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.api_keys.scopes expected=[String[]] actual=[String[] @default([])]
+column_mismatch public.api_keys.rate_limit_per_hour expected=[Int?] actual=[Int? @default(1000)]
+column_mismatch public.tenant_security_settings.session_timeout_minutes expected=[Int? @default(60)] actual=[Int? @default(480)]
+column_mismatch public.tenant_security_settings.lockout_duration_minutes expected=[Int? @default(15)] actual=[Int? @default(30)]
+column_mismatch public.user_security_preferences.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.user_security_preferences.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.credit_note_applications.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.communications.priority expected=[String?] actual=[String? @default("normal")]
+column_mismatch public.communications.status expected=[String?] actual=[String? @default("draft")]
+column_mismatch public.subscription_invoices.amount expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(10, 2)]
+column_mismatch public.subscription_invoices.tax_amount expected=[Decimal? @default(0) @db.Decimal(15, 2)] actual=[Decimal? @default(0) @db.Decimal(10, 2)]
+column_mismatch public.subscription_invoices.total_amount expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(10, 2)]
+column_mismatch public.subscription_payments.amount expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(10, 2)]
+column_mismatch public.subscription_addons.price_monthly expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(10, 2)]
+column_mismatch public.purchase_requisitions.title expected=[String] actual=[String @db.VarChar(255)]
+column_mismatch public.purchase_requisitions.category expected=[String] actual=[String @db.VarChar(100)]
+column_mismatch public.purchase_requisitions.estimated_cost expected=[Decimal? @db.Decimal(15, 2)] actual=[Decimal? @db.Decimal(12, 2)]
+column_mismatch public.purchase_requisitions.priority expected=[String? @default("normal")] actual=[String? @default("normal") @db.VarChar(50)]
+column_mismatch public.purchase_requisitions.status expected=[String? @default("pending")] actual=[String? @default("pending") @db.VarChar(50)]
+column_mismatch public.purchase_requisitions.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.purchase_requisitions.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.purchase_orders.po_number expected=[String] actual=[String @db.VarChar(100)]
+column_mismatch public.purchase_orders.order_date expected=[DateTime? @db.Date] actual=[DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date]
+column_mismatch public.purchase_orders.total_amount expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(12, 2)]
+column_mismatch public.purchase_orders.status expected=[String? @default("pending")] actual=[String? @default("pending") @db.VarChar(50)]
+column_mismatch public.purchase_orders.payment_status expected=[String? @default("pending")] actual=[String? @default("unpaid") @db.VarChar(50)]
+column_mismatch public.purchase_orders.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.purchase_orders.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.suppliers.name expected=[String] actual=[String @db.VarChar(255)]
+column_mismatch public.suppliers.category expected=[String?] actual=[String? @db.VarChar(100)]
+column_mismatch public.suppliers.contact_person expected=[String?] actual=[String? @db.VarChar(255)]
+column_mismatch public.suppliers.contact_email expected=[String?] actual=[String? @db.VarChar(255)]
+column_mismatch public.suppliers.contact_phone expected=[String?] actual=[String? @db.VarChar(50)]
+column_mismatch public.suppliers.tax_id expected=[String?] actual=[String? @db.VarChar(100)]
+column_mismatch public.suppliers.payment_terms expected=[String?] actual=[String? @db.VarChar(100)]
+column_mismatch public.suppliers.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+column_mismatch public.suppliers.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
+fk_mismatch public.assets(asset_category_id)->public.asset_categories(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]
+fk_mismatch public.audit_logs(user_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
+fk_mismatch public.class_subjects(teacher_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
+fk_mismatch public.classes(grade_level_id)->public.grade_levels(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]
+fk_mismatch public.credit_notes(created_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
+fk_mismatch public.exeat_requests(approved_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
+fk_mismatch public.exeat_requests(sign_in_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
+fk_mismatch public.exeat_requests(sign_out_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
+fk_mismatch public.guardians(user_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
+fk_mismatch public.refunds(approved_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
+fk_mismatch public.refunds(requested_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]
+fk_mismatch public.student_enrollments(grade_level_id)->public.grade_levels(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]
+fk_mismatch public.security_audit_events(user_id)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]

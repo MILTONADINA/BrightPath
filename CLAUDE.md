@@ -222,7 +222,7 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
   and named volumes, and binds PASS to exact HEAD, staged/unstaged tracked state,
   and non-ignored untracked backend inputs.
   Coverage gate: 99/99/99/80 (lines/stmts/funcs/branches).
-- Fast local CI mirror: `bash scripts/ci-local-gates.sh` — 28 gates. The tsc gate
+- Fast local CI mirror: `bash scripts/ci-local-gates.sh` — 29 gates. The tsc gate
   matters: ts-jest is transpile-only, so
   unit tests DON'T catch type errors that break the deploy build.
 - Edge functions: `deno test --no-lock --no-check --allow-all supabase/functions/<fn>/<test>.ts`

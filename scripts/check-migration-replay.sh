@@ -107,15 +107,39 @@ if [ "$STATUS" -ne 0 ]; then echo "check-migration-replay: DRIFT (see FORWARD li
 echo "check-migration-replay: rebuilt schema matches backend/prisma/schema.prisma"
 
 if [ "$SELFTEST" -eq 1 ]; then
-  VICTIM=visitor_logs
-  docker exec "$DB_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -qc "DROP TABLE public.${VICTIM} CASCADE" >/dev/null \
-    || { echo "selftest: could not plant missing table" >&2; exit 1; }
+  # Plant one drift of each structural kind in the rebuilt DB; each must be caught.
+  # visitor_logs -> missing_table; invigilator_assignments -> column, type, index and FK.
+  PLANT_SQL="
+    DROP TABLE public.visitor_logs CASCADE;
+    ALTER TABLE public.invigilator_assignments DROP COLUMN notes;
+    ALTER TABLE public.invigilator_assignments ALTER COLUMN room TYPE varchar(10);
+    DROP INDEX public.idx_invigilator_staff;
+    DO \$\$ DECLARE c text; BEGIN
+      SELECT conname INTO STRICT c FROM pg_constraint WHERE contype = 'f'
+        AND conrelid = 'public.invigilator_assignments'::regclass AND confrelid = 'public.staff'::regclass;
+      EXECUTE format('ALTER TABLE public.invigilator_assignments DROP CONSTRAINT %I', c);
+      ALTER TABLE public.invigilator_assignments ADD FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE RESTRICT;
+    END \$\$;"
+  docker exec "$DB_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -qc "$PLANT_SQL" >/dev/null \
+    || { echo "selftest: could not plant drift" >&2; exit 1; }
   pull "$WORK/planted.prisma" || exit 1
   OUT=$(drift "$WORK/planted.prisma" 2>&1); RC=$?
-  if [ "$RC" -ne 0 ] && grep -q "^FORWARD missing_table public\.${VICTIM}\$" <<<"$OUT"; then
-    echo "selftest ok: planted missing table public.${VICTIM} was caught (exit $RC)"
+  EXPECT=(
+    '^FORWARD missing_table public\.visitor_logs$'
+    '^FORWARD missing_column public\.invigilator_assignments\.notes$'
+    '^FORWARD column_mismatch public\.invigilator_assignments\.room '
+    '^FORWARD missing_index .*invigilator_assignments'
+    '^FORWARD fk_mismatch public\.invigilator_assignments[(]staff_id[)]'
+  )
+  MISSED=0
+  for pat in "${EXPECT[@]}"; do
+    grep -q "$pat" <<<"$OUT" || { echo "selftest FAILED: planted drift not caught: $pat" >&2; MISSED=1; }
+  done
+  if [ "$RC" -ne 0 ] && [ "$MISSED" -eq 0 ]; then
+    echo "selftest ok: ${#EXPECT[@]} planted drifts (table, column, type, index, FK) were caught (exit $RC)"
   else
-    echo "selftest FAILED: planted missing table public.${VICTIM} was NOT caught (exit $RC)" >&2
+    echo "selftest FAILED: exit $RC, missed=$MISSED. Planted-side FORWARD lines not in the allow-list:" >&2
+    grep '^FORWARD' <<<"$OUT" | grep -v '(allowed)$' | cut -c1-220 >&2
     exit 1
   fi
 fi

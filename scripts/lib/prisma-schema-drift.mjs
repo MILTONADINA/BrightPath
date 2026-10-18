@@ -11,9 +11,9 @@
 // --allow file: one entry per line (# comments) naming documented forward items that
 // must not fail the gate. Missing-* entries are "<kind> <object>"; *_mismatch entries
 // also pin the values: "<kind> <object> expected=[<e>] actual=[<a>]", so a later,
-// different change to an allowed column is NOT hidden. A legacy bare
-// "<kind> <object>" mismatch entry still matches but is reported as UNPINNED-ALLOW;
-// pin it by copying the values from the FORWARD line of a real replay.
+// different change to an allowed column is NOT hidden. A bare
+// "<kind> <object>" mismatch entry is BLOCKING (reported as UNPINNED-ALLOW with the
+// pin to use): copy the values from the FORWARD line of a real replay.
 import { readFileSync } from 'node:fs';
 
 const FIELD = /^(\w+)\s+(Unsupported\("[^"]*"\)|[\w.]+)(\[\]|\?)?\s*(.*)$/;
@@ -184,7 +184,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { forward, reverse } = diff(readFileSync(pos[0], 'utf8'), readFileSync(pos[1], 'utf8'));
   const bareKey = (d) => `${d.kind} ${d.object}`;
   const unpinned = forward.filter((d) => d.expected !== undefined && !allow.has(allowKey(d)) && allow.has(bareKey(d)));
-  const isAllowed = (d) => allow.has(allowKey(d)) || unpinned.includes(d);
+  // A bare entry no longer allows anything: it would hide a later, different change.
+  const isAllowed = (d) => allow.has(allowKey(d));
   const blocking = forward.filter((d) => !isAllowed(d));
   if (flag('--json')) console.log(JSON.stringify({ forward, reverse, blocking }, null, 1));
   else {
@@ -197,5 +198,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const s of stale) console.log(`STALE-ALLOW ${s}  (no longer drifts: remove it from the allow file)`);
   for (const d of unpinned) console.log(`UNPINNED-ALLOW ${bareKey(d)}  (pin: ${allowKey(d)})`);
   console.log(`drift: forward=${forward.length} blocking=${blocking.length} reverse=${reverse.length} stale_allow=${stale.length} unpinned_allow=${unpinned.length}`);
-  process.exit(blocking.length || stale.length ? 1 : 0);
+  process.exit(blocking.length || stale.length || unpinned.length ? 1 : 0);
 }

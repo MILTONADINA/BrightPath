@@ -115,10 +115,10 @@ test('CLI: allow-list entries suppress drift, stale entries and unlisted drift f
   writeFileSync(allow, '');
   assert.equal(run().status, 1, 'unlisted drift must fail');
 
-  writeFileSync(allow, 'column_mismatch public.kids.note\n');
+  writeFileSync(allow, 'column_mismatch public.kids.note expected=[String?] actual=[String]\n');
   assert.equal(run().status, 0, 'listed drift must pass');
 
-  writeFileSync(allow, 'column_mismatch public.kids.note\ncolumn_mismatch public.kids.name\n');
+  writeFileSync(allow, 'column_mismatch public.kids.note expected=[String?] actual=[String]\ncolumn_mismatch public.kids.name\n');
   const stale = run();
   assert.equal(stale.status, 1, 'a stale allow entry must fail');
   assert.match(stale.stdout, /STALE-ALLOW column_mismatch public\.kids\.name/);
@@ -143,11 +143,13 @@ test('CLI: a pinned allow entry hides only the pinned values, not a later differ
   assert.equal(changed.status, 1, 'a different change to an allowed column must fail');
   assert.match(changed.stdout, /FORWARD column_mismatch public\.kids\.note/);
 
-  // A legacy bare entry still matches, but is reported as unpinned.
+  // A bare entry would hide any later change, so it is blocking and names the pin to use.
+  writeFileSync(act, mutate('note      String?', 'note      String'));
   writeFileSync(allow, 'column_mismatch public.kids.note\n');
   const bare = run();
-  assert.equal(bare.status, 0);
+  assert.equal(bare.status, 1, 'an unpinned mismatch entry must fail the gate');
   assert.match(bare.stdout, /UNPINNED-ALLOW column_mismatch public\.kids\.note/);
+  assert.match(bare.stdout, /FORWARD column_mismatch public\.kids\.note.*expected=\[String\?\] actual=\[String\]$/m);
 });
 
 test('a // inside a quoted default does not truncate the line', () => {

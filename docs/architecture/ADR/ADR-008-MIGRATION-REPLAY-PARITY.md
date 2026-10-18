@@ -49,12 +49,12 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   by `20260731202700`); others are hosted-vs-migration divergence (tables that pre-date
   migrations, where `CREATE TABLE IF NOT EXISTS` was a no-op). Which side is right needs a
   hosted `pg_dump --schema-only`. They are listed in
-  `scripts/migration-replay-known-divergence.txt`. Section 1 (8 lines) is DECIDED BY THE
+  `scripts/migration-replay-known-divergence.txt`. Section 1 (9 lines, incl. `conversation_messages.client_message_id`: `20260731202700` widens it to varchar(255), `schema.prisma` still says 64) is DECIDED BY THE
   REPO: a committed migration states the target (`20260324000001` SET NOT NULL on
   `audit_logs`/`dormitory_rooms`/`hostel_rooms` `tenant_id`; `20260607193100` DROP NOT NULL
   on four `inventory_items` columns; `invoices.balance` is a Prisma `dbgenerated` default
   no plain column DEFAULT can reproduce), so they need an owner decision (refresh
-  schema.prisma or confirm hosted), not a dump. Section 2 (72 lines) is
+  schema.prisma or confirm hosted), not a dump. Section 2 (71 lines, none decided by an ALTER in the migrations) is
   UNKNOWN-NEEDS-HOSTED-DUMP. The gate
   tolerates exactly those lines, fails on any new divergence, and fails when a listed line
   stops drifting (ratchet: the list only shrinks).
@@ -62,7 +62,7 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   `scripts/ci-local-gates.sh`): `supabase stop --no-backup` + `supabase start` (a brand-new
   database, all migrations + seed), `prisma db pull` against 127.0.0.1 into a temp file, and
   `scripts/lib/prisma-schema-drift.mjs` diff. Docker unreachable is exit 2, never a pass.
-  `--selftest` drops `public.visitor_logs` from the rebuilt DB and requires the diff to
+  `--selftest` plants a missing table, column, column type, index and FK change in the rebuilt DB and requires the diff to
   report it. Replay uses stop+start instead of `db reset` because the worker sandbox that
   produced this ADR blocks `db reset`; both start from an empty database.
   Fail-closed: a failed `supabase stop`, a DB container still running after it, an
@@ -108,13 +108,9 @@ constraint; `supabase/seed.sql` is outside this task's editable paths.
   Nobody has shown that `supabase start` completes on that runner, so it is UNVERIFIED
   whether gate [29] can pass in CI. If it cannot, the gate fails closed (exit 2 / 1), never green.
 - **seed.sql.** The "Open item" above is about the r124 stack. On THIS base (dev + the
-  `20261018010000` index migration) the replay including `seed.sql` has not been re-run since
-  the round-2 review: the shared local Supabase stack was held by another job
-  (`supabase_db_BrightPath` held 213 migrations, this tree has 166), and the gate's
-  `supabase stop --no-backup` would destroy it. Whether `seed.sql` passes here is therefore
-  UNVERIFIED; the earlier dev result is the only evidence (see Context, item 2).
-- **Allow-list pinning.** `*_mismatch` entries in `scripts/migration-replay-known-divergence.txt`
-  are still bare `<kind> <object>`. The diff tool now accepts pinned entries
-  (`<kind> <object> expected=[..] actual=[..]`) that do not hide a later, different change, and
-  prints `UNPINNED-ALLOW` for each bare one. Pinning the existing lines needs the values from a
-  real replay (FORWARD lines) on a free stack — OWNER/next-run step.
+  `20261018010000` index migration) the 2026-10-18 replay on a free local stack applied all 166
+  migrations plus `seed.sql` from empty with no error (`replay ok: 166 migrations applied from
+  empty (schema_migrations=166)`), so `seed.sql` passes here.
+- **Allow-list pinning.** Every `*_mismatch` entry in `scripts/migration-replay-known-divergence.txt`
+  is pinned (`<kind> <object> expected=[..] actual=[..]`, values copied from a real replay). A bare
+  `<kind> <object>` mismatch entry is blocking: the tool exits 1 and prints `UNPINNED-ALLOW` with the pin.

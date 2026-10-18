@@ -211,9 +211,7 @@ describe('grade write routes document the assessment-maximum 409', () => {
       expect.arrayContaining(['404', '409', '503']),
     );
   });
-});
 
-describe('grade write routes document the assessment-maximum 409', () => {
   const descriptionOf = (target: object): unknown => {
     const responses: Record<string, { description?: string }> | undefined =
       Reflect.getMetadata('swagger/apiResponse', target);

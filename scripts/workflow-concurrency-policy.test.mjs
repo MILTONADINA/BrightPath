@@ -1,3 +1,4 @@
+// Spec clause: INV-VERIFY-050 (workflow concurrency and runner policy).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

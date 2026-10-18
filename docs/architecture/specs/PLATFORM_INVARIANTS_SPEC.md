@@ -5567,9 +5567,9 @@ or an analyzer crash into success; a genuinely clean analysis MUST pass.
 
 **Falsified by:** an invalid workflow; a required command absent, filtered,
 conditional, failure-masked, or allowed to continue; a malformed or missing
-input reported green; or an aggregate success job that can run without a
-declared blocking dependency succeeding; or a failing step that exits without printing which
-proof failed and its output.
+input reported green; an aggregate success job that can run without a
+declared blocking dependency succeeding; or a failing step that exits without
+printing which proof failed and its output.
 
 **Why:** the branch-protection workflow requested
 `administration: read`, which is not a grantable permission, so the file was

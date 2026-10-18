@@ -1,3 +1,4 @@
+// Spec clause: INV-VERIFY-007 (verification workflows fail closed and name the failed proof).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

@@ -15,6 +15,17 @@ describe('PaginationQueryDto', () => {
     expect(errors.length).toBeGreaterThan(0);
   });
 
+  it('accepts the page maximum and rejects one above it', async () => {
+    const ok = await validate(
+      plainToInstance(PaginationQueryDto, { page: 100000 }),
+    );
+    expect(ok).toHaveLength(0);
+    const bad = await validate(
+      plainToInstance(PaginationQueryDto, { page: 100001 }),
+    );
+    expect(bad.find((e) => e.property === 'page')).toBeDefined();
+  });
+
   it('should fail with invalid sort format', async () => {
     const dto = plainToInstance(PaginationQueryDto, { sort: 'bad_format' });
     const errors = await validate(dto);

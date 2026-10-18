@@ -82555,21 +82555,26 @@
           },
           "content": {
             "type": "object",
-            "description": "Structured resource content"
+            "description": "Structured resource content (max 65536 bytes, depth 6, 500 entries)",
+            "additionalProperties": true
           },
           "file_paths": {
-            "description": "Storage object paths for attached files",
-            "type": "array",
+            "description": "Relative storage object paths for attached files (no leading slash, no \".\" or \"..\" segments, no backslashes or control characters)",
+            "maxItems": 50,
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 512
+            },
+            "type": "array"
           },
           "tags": {
             "description": "Search tags",
-            "type": "array",
+            "maxItems": 30,
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 60
+            },
+            "type": "array"
           },
           "is_published": {
             "type": "boolean",
@@ -82709,7 +82714,8 @@
           },
           "metadata": {
             "type": "object",
-            "description": "Free-form telemetry metadata"
+            "description": "Free-form telemetry metadata (max 4096 bytes, depth 4, 50 entries)",
+            "additionalProperties": true
           }
         }
       },

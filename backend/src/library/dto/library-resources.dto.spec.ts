@@ -57,6 +57,66 @@ describe('CreateSharedResourceDto', () => {
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'organization_id')).toBeDefined();
   });
+
+  const invalid = async (extra: Record<string, unknown>, prop: string) => {
+    const dto = plainToInstance(CreateSharedResourceDto, {
+      title: 'Notes',
+      ...extra,
+    });
+    const errors = await validate(dto);
+    return errors.find((e) => e.property === prop) !== undefined;
+  };
+
+  it('rejects content above the byte bound', async () => {
+    expect(
+      await invalid({ content: { body: 'x'.repeat(70000) } }, 'content'),
+    ).toBe(true);
+  });
+
+  it('rejects content nested deeper than the bound', async () => {
+    let deep: Record<string, unknown> = { leaf: 1 };
+    for (let i = 0; i < 10; i++) deep = { n: deep };
+    expect(await invalid({ content: deep }, 'content')).toBe(true);
+  });
+
+  it('rejects content with too many entries', async () => {
+    const wide = Object.fromEntries(
+      Array.from({ length: 600 }, (_, i) => [`k${i}`, 1]),
+    );
+    expect(await invalid({ content: wide }, 'content')).toBe(true);
+  });
+
+  it('rejects array content', async () => {
+    expect(await invalid({ content: [1] }, 'content')).toBe(true);
+  });
+
+  it('rejects over-long tag entries', async () => {
+    expect(await invalid({ tags: ['x'.repeat(61)] }, 'tags')).toBe(true);
+  });
+
+  it('rejects over-long file path entries', async () => {
+    expect(
+      await invalid({ file_paths: ['a/' + 'x'.repeat(520)] }, 'file_paths'),
+    ).toBe(true);
+  });
+
+  it.each([
+    '/etc/passwd',
+    '../x.pdf',
+    'a/../b.pdf',
+    'a/./b.pdf',
+    'a\\b.pdf',
+    'a\nb.pdf',
+    '',
+  ])('rejects file path %j', async (p) => {
+    expect(await invalid({ file_paths: [p] }, 'file_paths')).toBe(true);
+  });
+
+  it('accepts nested relative file paths', async () => {
+    expect(
+      await invalid({ file_paths: ['t1/s1/a.v2.pdf'] }, 'file_paths'),
+    ).toBe(false);
+  });
 });
 
 describe('ListSharedResourcesQueryDto', () => {
@@ -159,6 +219,14 @@ describe('LogResourceUsageDto', () => {
 
   it('rejects non-object metadata', async () => {
     const dto = plainToInstance(LogResourceUsageDto, { metadata: 'oops' });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'metadata')).toBeDefined();
+  });
+
+  it('rejects oversized metadata', async () => {
+    const dto = plainToInstance(LogResourceUsageDto, {
+      metadata: { blob: 'x'.repeat(5000) },
+    });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'metadata')).toBeDefined();
   });

@@ -143,3 +143,13 @@ test('accessibility.yml matrix node-version is exactly [20.x] (the disclosed exc
   const lists = [...src.matchAll(/^\s*node-version:\s*\[(.*?)\]\s*$/gm)].map((m) => m[1].split(',').map((s) => s.trim().replace(/^(['"])(.*)\1$/, '$2')));
   assert.deepEqual(lists, [['20.x']]);
 });
+
+// The floor registered in workflow-guard-tests.yml must equal the real test count, so deleting a
+// test cannot pass under a looser floor. Every test is a top-level test( call in this file.
+test('registered floor equals the real test count', () => {
+  const guard = readFileSync(join(dir, 'workflow-guard-tests.yml'), 'utf8');
+  const m = guard.match(/run_proof scripts\/workflow-node-pin\.test\.mjs (\d+)/);
+  assert.ok(m, 'floor registration missing from workflow-guard-tests.yml');
+  const own = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+  assert.equal(Number(m[1]), [...own.matchAll(/^test\(/gm)].length);
+});

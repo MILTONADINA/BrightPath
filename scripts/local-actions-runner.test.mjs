@@ -268,13 +268,17 @@ test('runbook lists every apt package the Dockerfile installs', () => {
   for (const p of pkgs) assert.ok(doc.includes('`' + p + '`'), `runbook missing ${p}`);
 });
 
-// ensure_vm: colima stub whose `ssh` prints the given share lines.
-function vmSandbox(shares, start = 'exit 0') {
+// ensure_vm: colima stub whose `ssh` prints a realistic /proc/mounts: the VM's own
+// disk plus one virtiofs line per given share (sshExit simulates an unreachable VM).
+function vmSandbox(shares, start = 'exit 0', sshExit = 0) {
   const sb = sandbox({ docker: 'exit 0', gh: 'exit 0' });
   const f = join(sb.dir, 'bin', 'colima');
+  const table = ['/dev/vda1 / ext4 rw,relatime 0 0', 'proc /proc proc rw 0 0']
+    .concat(shares ? shares.split('\n').map((s) => `mount0 ${s} virtiofs rw,relatime 0 0`) : [])
+    .join('\n');
   writeFileSync(
     f,
-    `#!/bin/bash\necho \"$@\" >>\"$DOCKER_LOG.colima\"\ncase \"$1\" in ssh) printf '%s' '${shares}';; start) ${start};; esac\nexit 0\n`,
+    `#!/bin/bash\necho \"$@\" >>\"$DOCKER_LOG.colima\"\ncase \"$1\" in ssh) [ ${sshExit} = 0 ] || exit ${sshExit}; printf '%s\\n' '${table}';; start) ${start};; esac\nexit 0\n`,
   );
   chmodSync(f, 0o755);
   return sb;
@@ -294,6 +298,13 @@ test('ensure_vm refuses ANY host share, including the old BASE-only share', () =
     assert.match(r.stderr, /refusing: .* has host shares .* expected none/);
     assert.match(r.stderr, /recreate it without shares/);
   }
+});
+
+test('ensure_vm refuses when the VM mount table cannot be read', () => {
+  const sb = vmSandbox('', 'exit 0', 1);
+  const r = bash('ensure_vm; echo "rc=$?"', sb.env);
+  assert.doesNotMatch(r.stdout, /rc=0/);
+  assert.match(r.stderr, /refusing: cannot read the .* VM mount table/);
 });
 
 test('a new VM is created without any --mount share', () => {

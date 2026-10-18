@@ -58,9 +58,15 @@ ensure_vm() {
   fi
   # Refuse to run jobs if the VM has ANY host share (an empty /Users directory can
   # exist: docker creates missing bind sources; only mounts matter).
-  local shares
-  shares="$(cd / && colima ssh --profile "$VM_PROFILE" -- \
-    grep -E ' (virtiofs|9p|fuse\.sshfs) ' /proc/mounts | cut -d' ' -f2 | sort -u)"
+  # Read the whole mount table (cat cannot "fail" on no match the way grep does)
+  # and filter on the host; an unreadable table refuses rather than passing.
+  local mounts shares
+  if ! mounts="$(cd / && colima ssh --profile "$VM_PROFILE" -- cat /proc/mounts)" \
+      || [ -z "$mounts" ]; then
+    echo "refusing: cannot read the ${VM_PROFILE} VM mount table" >&2
+    exit 3
+  fi
+  shares="$(printf '%s\n' "$mounts" | awk '$3 ~ /^(virtiofs|9p|fuse\.sshfs)$/ {print $2}' | sort -u)"
   if [ -n "$shares" ]; then
     echo "refusing: ${VM_PROFILE} VM has host shares [${shares//$'\n'/ }], expected none" >&2
     echo "recreate it without shares: run '$0 stop', then remove the ${VM_PROFILE}" \

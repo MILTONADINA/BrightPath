@@ -151,3 +151,5 @@ export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/staff/Le
 // Advanced Features
 export const HouseManagement = lazyWithRetry(() => import("@/components/house/HouseManagement").then(module => ({ default: module.HouseManagementPage })), "HouseManagement");
 export const ClinicManagement = lazyWithRetry(() => import("@/components/health/ClinicManagement").then(module => ({ default: module.ClinicManagementPage })), "ClinicManagement");
+export const Profile = lazyWithRetry(() => import("@/pages/Profile"), "Profile");
+export const SubscriptionRequired = lazyWithRetry(() => import("@/pages/SubscriptionRequired"), "SubscriptionRequired");

@@ -523,6 +523,60 @@ describe('api/backend-api-client', () => {
     });
   });
 
+  describe('SubscriptionGuard 402 handling', () => {
+    const originalLocation = window.location;
+    let assign: ReturnType<typeof vi.fn>;
+    const denial = {
+      response: {
+        status: 402,
+        data: { statusCode: 402, error: 'Payment Required' },
+      },
+      config: { headers: {} },
+    };
+
+    const setPath = (pathname: string) => {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { pathname, assign },
+      });
+    };
+
+    beforeEach(() => {
+      assign = vi.fn();
+      setPath('/dashboard');
+    });
+
+    afterEach(() => {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+    });
+
+    it('shows the billing state (not a generic error) on a 402 denial', async () => {
+      const adapter = vi.fn().mockRejectedValue(denial);
+      await expect(backendApi.get('/students', { adapter })).rejects.toBe(denial);
+      expect(assign).toHaveBeenCalledWith('/subscription-required');
+    });
+
+    it.each(['/subscription-required', '/finance/subscription-billing', '/owner/billing'])(
+      'does not redirect away from %s (loop guard)',
+      async (path) => {
+        setPath(path);
+        const adapter = vi.fn().mockRejectedValue(denial);
+        await expect(backendApi.get('/students', { adapter })).rejects.toBe(denial);
+        expect(assign).not.toHaveBeenCalled();
+      },
+    );
+
+    it('does not redirect for other statuses', async () => {
+      const err = { response: { status: 404, data: {} }, config: { headers: {} } };
+      const adapter = vi.fn().mockRejectedValue(err);
+      await expect(backendApi.get('/students', { adapter })).rejects.toBe(err);
+      expect(assign).not.toHaveBeenCalled();
+    });
+  });
+
   describe('checkBackendHealth', () => {
     it('returns false when VITE env vars are not set', async () => {
       // In test env, VITE_ vars are not set

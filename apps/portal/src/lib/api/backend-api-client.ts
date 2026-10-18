@@ -73,6 +73,25 @@ function hasCanonicalMfaError(error: unknown): boolean {
         (envelopeError as { code?: unknown }).code === 'MFA_REQUIRED';
 }
 
+// SubscriptionGuard denies a lapsed tenant with HTTP 402 Payment Required.
+// Billing pages and the explanation page make their own calls, so never
+// redirect away from them (avoids loops).
+const SUBSCRIPTION_SAFE_PATHS = [
+    '/subscription-required', '/settings/billing', '/finance/subscription-billing', '/owner/billing',
+];
+
+function redirectToSubscriptionRequired(): void {
+    if (typeof window === 'undefined') return;
+    const here = window.location.pathname;
+    if (SUBSCRIPTION_SAFE_PATHS.some((path) => here === path || here.startsWith(path + '/'))) return;
+    window.location.assign('/subscription-required');
+}
+
+function isPaymentRequired(error: unknown): boolean {
+    return typeof error === 'object' && error !== null &&
+        (error as { response?: { status?: number } }).response?.status === 402;
+}
+
 export const backendApi = createAuthenticatedApiClient({
     baseURL: finalBaseURL,
     timeout: config.api.timeout,
@@ -138,6 +157,7 @@ backendApi.interceptors.response.use(
     (response) => response,
     (error: unknown) => {
         if (hasCanonicalMfaError(error)) redirectToMfa();
+        if (isPaymentRequired(error)) redirectToSubscriptionRequired();
         return Promise.reject(error);
     },
 );

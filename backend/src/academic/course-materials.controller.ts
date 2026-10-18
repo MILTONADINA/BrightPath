@@ -25,6 +25,7 @@ import {
   ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
 } from './academic-course-material-policy.roles';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -66,7 +67,7 @@ export class CourseMaterialsController {
     // caller is staff in another school.
     return this.materialsQuery.listRawForClass({
       tenantId,
-      userId: req.user?.sub,
+      userId: requireActorId(req.user?.sub),
       userRoles: req.userRoles ?? [],
       classId: id,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
@@ -101,7 +102,7 @@ export class CourseMaterialsController {
     // requested course ids; a non-enrolled student receives [].
     return this.materialsQuery.listRawForCourses({
       tenantId,
-      userId: req.user?.sub,
+      userId: requireActorId(req.user?.sub),
       userRoles: req.userRoles ?? [],
       courseIds: ids,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,

@@ -27,7 +27,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_GRADER_ROLES } from './assignment-route-roles';
-import { requireTenantId } from '../common/require-tenant-id';
+import { requestActorId, requestTenantId } from '../common/request-identity';
 /**
  * Submission endpoints for assignment_submissions — shares the @Controller('assignments')
  * prefix with AssignmentsAdminController. Object-level ownership enforced in the service.
@@ -52,8 +52,8 @@ export class AssignmentSubmissionsController {
     @Body() dto: CreateSubmissionDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.submissions.create(id, tenantId, dto, req.user?.sub);
+    const tenantId = requestTenantId(req);
+    return this.submissions.create(id, tenantId, dto, requestActorId(req));
   }
   @Patch(':id/draft')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
@@ -67,8 +67,8 @@ export class AssignmentSubmissionsController {
     @Body() dto: SaveDraftDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.submissions.saveDraft(id, tenantId, dto, req.user?.sub);
+    const tenantId = requestTenantId(req);
+    return this.submissions.saveDraft(id, tenantId, dto, requestActorId(req));
   }
   @Get(':id/submissions')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
@@ -82,11 +82,11 @@ export class AssignmentSubmissionsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+    const tenantId = requestTenantId(req);
     return this.submissions.listForAssignment(
       id,
       tenantId,
-      req.user?.sub,
+      requestActorId(req),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -102,12 +102,12 @@ export class AssignmentSubmissionsController {
     @Body() dto: GradeSubmissionDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+    const tenantId = requestTenantId(req);
     return this.submissions.grade(
       id,
       tenantId,
       dto,
-      req.user?.sub,
+      requestActorId(req),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -123,12 +123,12 @@ export class AssignmentSubmissionsController {
     @Body() dto: ReturnSubmissionDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+    const tenantId = requestTenantId(req);
     return this.submissions.returnToStudent(
       id,
       tenantId,
       dto,
-      req.user?.sub,
+      requestActorId(req),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -143,8 +143,8 @@ export class AssignmentSubmissionsController {
   ) {
     return this.submissions.getStudentSubmission(
       assignmentId,
-      requireTenantId(req.user?.tenant_id),
-      req.user?.sub,
+      requestTenantId(req),
+      requestActorId(req),
     );
   }
 }

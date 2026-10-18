@@ -406,7 +406,7 @@ describe('AttendanceController', () => {
 
   describe('upsertEntry (lines 68-69)', () => {
     it('should call service.upsertEntry', async () => {
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = { user: { tenant_id: 'tenant-1', sub: 'u1' } } as any;
       mockAttendanceService.upsertEntry = jest
         .fn()
         .mockResolvedValue({ id: 'e1' });
@@ -417,7 +417,7 @@ describe('AttendanceController', () => {
 
   describe('bulkUpsertEntries (lines 78-79)', () => {
     it('should call service.bulkUpsertEntries', async () => {
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = { user: { tenant_id: 'tenant-1', sub: 'u1' } } as any;
       mockAttendanceService.bulkUpsertEntries = jest.fn().mockResolvedValue([]);
       const result = await controller.bulkUpsertEntries([], req);
       expect(result).toBeDefined();

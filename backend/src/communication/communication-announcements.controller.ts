@@ -107,7 +107,7 @@ export class CommunicationAnnouncementsController {
       id,
       tenantId,
       req.userRoles ?? [],
-      req.user?.sub ?? req.user?.userId,
+      requireActorId(req.user?.sub ?? req.user?.userId),
       req.authorizedRoleRows ?? [],
     );
   }

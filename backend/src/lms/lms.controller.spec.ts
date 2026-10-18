@@ -62,13 +62,21 @@ describe('LmsController', () => {
       expect(materialsQuery.listDetailed).not.toHaveBeenCalled();
     });
 
-    it('should default userRoles to [] and pass undefined userId/classId', async () => {
-      materialsQuery.listDetailed.mockResolvedValue([]);
+    it('refuses (401) a request with no actor, before querying', async () => {
       const req: any = { tenantId: 't1', user: undefined };
+      await expect(controller.getMaterialsDetailed(req)).rejects.toThrow(
+        'Authenticated actor required',
+      );
+      expect(materialsQuery.listDetailed).not.toHaveBeenCalled();
+    });
+
+    it('should default userRoles to [] and pass undefined classId', async () => {
+      materialsQuery.listDetailed.mockResolvedValue([]);
+      const req: any = { tenantId: 't1', user: { sub: 'u1' } };
       await controller.getMaterialsDetailed(req);
       expect(materialsQuery.listDetailed).toHaveBeenCalledWith({
         tenantId: 't1',
-        userId: undefined,
+        userId: 'u1',
         userRoles: [],
         classId: undefined,
       });

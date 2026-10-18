@@ -71,7 +71,7 @@ export class AttendanceWriteController {
       tenantId,
       // Object-level authz: forward caller id + roles so a plain teacher can
       // only upsert an entry into a class assigned to them (mirrors mark path).
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.userRoles,
     );
   }
@@ -98,7 +98,7 @@ export class AttendanceWriteController {
       tenantId,
       // Object-level authz: forward caller id + roles so a plain teacher can
       // only upsert entries into a class assigned to them (mirrors mark path).
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.userRoles,
     );
   }

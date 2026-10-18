@@ -76,7 +76,7 @@ export class AssignmentsAdminController {
       id,
       tenantId,
       updateAssignmentDto,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -99,7 +99,7 @@ export class AssignmentsAdminController {
     return this.assignmentsService.publish(
       id,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -119,7 +119,7 @@ export class AssignmentsAdminController {
     return this.assignmentsService.close(
       id,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
@@ -139,7 +139,7 @@ export class AssignmentsAdminController {
     return this.assignmentsService.remove(
       id,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }

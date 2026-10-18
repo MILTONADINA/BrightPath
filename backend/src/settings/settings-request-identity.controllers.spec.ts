@@ -1,5 +1,9 @@
 import 'reflect-metadata';
-import { ForbiddenException, RequestMethod } from '@nestjs/common';
+import {
+  ForbiddenException,
+  RequestMethod,
+  UnauthorizedException,
+} from '@nestjs/common';
 import {
   METHOD_METADATA,
   PATH_METADATA,
@@ -46,7 +50,7 @@ const CASES: Array<[Ctor, Array<[string, Need]>]> = [
       ['upsertAdmissionNumberSettings', 'tenant'],
     ],
   ],
-  [SettingsDataPrivacyController, [['requestDeletion', 'tenant']]],
+  [SettingsDataPrivacyController, [['requestDeletion', 'both']]],
   [
     SettingsIntegrationsController,
     [
@@ -72,7 +76,7 @@ const CASES: Array<[Ctor, Array<[string, Need]>]> = [
     [
       ['getSystem', 'tenant'],
       ['updateTenant', 'tenant'],
-      ['upsertSystem', 'tenant'],
+      ['upsertSystem', 'both'],
     ],
   ],
 ];
@@ -101,6 +105,7 @@ const scope = {
   userRoles: ['admin'],
 };
 const withoutTenant = { ...scope, user: { sub: 'actor-1' } };
+const withoutActor = { ...scope, user: { tenant_id: 'tenant-1' } };
 
 /** Place the request ONLY in the slot its @Req()/@Request() decorator occupies. */
 function argsFor(ctor: Ctor, handler: string, req: object): unknown[] {
@@ -177,6 +182,16 @@ describe('settings request identity (fail closed)', () => {
     async (_label, ctor, handler) => {
       await expect(invoke(ctor, handler, withoutTenant)).rejects.toBeInstanceOf(
         ForbiddenException,
+      );
+      expect(serviceCalls).toEqual([]);
+    },
+  );
+
+  it.each(rows.filter(([, , , need]) => need !== 'tenant'))(
+    '%s refuses a request with no actor (401)',
+    async (_label, ctor, handler) => {
+      await expect(invoke(ctor, handler, withoutActor)).rejects.toBeInstanceOf(
+        UnauthorizedException,
       );
       expect(serviceCalls).toEqual([]);
     },

@@ -121,7 +121,7 @@ export class AttendanceController {
       id,
       dto,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.userRoles,
     );
   }
@@ -139,7 +139,7 @@ export class AttendanceController {
     return this.attendanceService.removeRecord(
       id,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.userRoles,
     );
   }

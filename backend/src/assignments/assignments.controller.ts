@@ -23,6 +23,7 @@ import { RoleScopedRequest } from '../auth/roles.guard';
 import { AssignmentListQueryDto } from './dto/assignment-list-query.dto';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -62,7 +63,7 @@ export class AssignmentsController {
         query.termId,
         query.status,
         req.authorizedRoles ?? req.userRoles ?? [],
-        req.user?.sub,
+        requireActorId(req.user?.sub),
         { limit: query.limit, after: query.after },
       )
       .then((page) => ({
@@ -109,7 +110,7 @@ export class AssignmentsController {
     return this.assignmentsService.findOne(
       id,
       tenantId,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
       req.authorizedRoles ?? req.userRoles ?? [],
     );
   }

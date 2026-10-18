@@ -58,7 +58,7 @@ export class PrincipalHodController {
   async assignHod(@Body() dto: PrincipalAssignHodDto, @Req() req: AuthedReq) {
     const tenantId = await this.principal.resolveTenantId(
       req.user?.tenant_id,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
     );
     return this.hod.assignHod(
       tenantId,

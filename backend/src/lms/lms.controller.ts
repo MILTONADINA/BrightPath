@@ -13,6 +13,7 @@ import {
   LmsMaterialsQueryService,
   CourseMaterialWithDetails,
 } from './lms-materials-query.service';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
@@ -55,7 +56,7 @@ export class LmsController {
     try {
       return await this.materialsQuery.listDetailed({
         tenantId,
-        userId: req.user?.sub,
+        userId: requireActorId(req.user?.sub),
         userRoles: req.userRoles ?? [],
         classId,
       });

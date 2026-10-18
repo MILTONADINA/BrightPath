@@ -24,9 +24,16 @@ on:
       - 'scripts/lighthouse-ci.test.mjs'
       - 'scripts/run-lighthouse-assertions.mjs'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lighthouse:
     name: Lighthouse CI
+    # Stays GitHub-hosted: Lighthouse CI needs Google Chrome, which has no linux-arm64 build.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

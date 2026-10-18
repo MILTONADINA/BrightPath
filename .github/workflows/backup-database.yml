@@ -10,6 +10,7 @@ on:
 jobs:
   backup:
     name: Backup Supabase PostgreSQL
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
     runs-on: ubuntu-latest
 
     steps:

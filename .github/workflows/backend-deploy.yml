@@ -19,10 +19,16 @@ on:
 
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Deploys of one ref stay serialised: a running deploy always completes, and a newer push
+  # replaces a still-pending one (latest wins). Only PR runs cancel in progress.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build-and-test:
     name: Build & Test Backend
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     defaults:
       run:
         working-directory: backend

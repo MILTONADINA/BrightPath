@@ -314,4 +314,24 @@ describe('BPA-TRANSPORT vehicle evidence and trip assignment DTOs', () => {
       }),
     ).toEqual(expect.arrayContaining(['consentRef', 'intentId']));
   });
+
+  it('treats a null tripId as absent and validates a routeId whenever it is sent', async () => {
+    expect(
+      await props(AssignStudentDto, {
+        studentId: UUID,
+        tripId: null,
+        consentRef: 'c',
+        intentId: UUID,
+      }),
+    ).toContain('routeId');
+    expect(
+      await props(AssignStudentDto, {
+        studentId: UUID,
+        tripId: UUID,
+        routeId: 'garbage',
+        consentRef: 'c',
+        intentId: UUID,
+      }),
+    ).toEqual(['routeId']);
+  });
 });

@@ -600,10 +600,11 @@ export class AssignStudentDto {
   studentId!: string;
 
   @ApiPropertyOptional({
-    description: 'Route ID (required unless tripId is given)',
+    description:
+      'Route ID. Exactly one assignment mode applies: route mode (routeId required, tripId absent) or trip mode (tripId, consentRef and intentId required; routeId, when sent, must still be a UUID).',
     format: 'uuid',
   })
-  @ValidateIf((o: AssignStudentDto) => o.tripId === undefined)
+  @ValidateIf((o: AssignStudentDto) => o.tripId == null || o.routeId != null)
   @IsUUID()
   routeId?: string;
 
@@ -626,7 +627,7 @@ export class AssignStudentDto {
       'Reference to the recorded guardian consent (required with tripId)',
     maxLength: 100,
   })
-  @ValidateIf((o: AssignStudentDto) => o.tripId !== undefined)
+  @ValidateIf((o: AssignStudentDto) => o.tripId != null)
   @IsString()
   @MinLength(1)
   @MaxLength(100)
@@ -637,7 +638,7 @@ export class AssignStudentDto {
       'Idempotency intent id (required with tripId); a replay returns the first assignment',
     format: 'uuid',
   })
-  @ValidateIf((o: AssignStudentDto) => o.tripId !== undefined)
+  @ValidateIf((o: AssignStudentDto) => o.tripId != null)
   @IsUUID()
   intentId?: string;
 }
@@ -650,7 +651,7 @@ export enum AssignmentActiveFilter {
 /** Page-size ceiling for the assignments list (AGENTS.md: max 100). */
 export const ASSIGNMENT_LIST_MAX_LIMIT = 100;
 
-export class AssignmentListQueryDto {
+export class TransportAssignmentListQueryDto {
   @ApiPropertyOptional({ description: 'Only this route', format: 'uuid' })
   @IsOptional()
   @IsUUID()

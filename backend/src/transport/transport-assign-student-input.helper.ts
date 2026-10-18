@@ -24,7 +24,7 @@ export function narrowAssignStudent(
   tenantId: string,
 ): AssignStudentInput {
   const { tripId, consentRef, intentId, routeId } = data;
-  if (tripId !== undefined) {
+  if (tripId != null) {
     if (consentRef === undefined || intentId === undefined) {
       throw new BadRequestException('consentRef and intentId are required');
     }
@@ -39,7 +39,7 @@ export function narrowAssignStudent(
       },
     };
   }
-  if (routeId === undefined) {
+  if (routeId == null) {
     throw new BadRequestException('routeId is required');
   }
   return {

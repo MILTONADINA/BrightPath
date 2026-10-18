@@ -80173,7 +80173,7 @@
           },
           "routeId": {
             "type": "string",
-            "description": "Route ID (required unless tripId is given)",
+            "description": "Route ID. Exactly one assignment mode applies: route mode (routeId required, tripId absent) or trip mode (tripId, consentRef and intentId required; routeId, when sent, must still be a UUID).",
             "format": "uuid"
           },
           "stopId": {
@@ -80464,12 +80464,12 @@
             "format": "uuid"
           },
           "route_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "driver_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -80479,15 +80479,15 @@
             "description": "Date-only (@db.Date)"
           },
           "departure_time": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "arrival_time": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "purpose": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "status": {
@@ -80498,7 +80498,7 @@
             "nullable": true
           },
           "notes": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "created_at": {

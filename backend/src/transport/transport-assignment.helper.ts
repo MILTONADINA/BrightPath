@@ -275,6 +275,25 @@ export async function endLearnerTripAssignments(
       where: { tenant_id: tenantId, student_id: studentId, status: 'assigned' },
       data: { status: 'ended', ended_at: now, updated_at: now },
     });
+    if (ended.count > 0) {
+      // A system cascade (no officer acts), audited like an officer's end so
+      // released seats are never a silent change to a custody roster.
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: tenantId,
+          user_id: null,
+          action: 'transport.assignment.ended',
+          resource_type: 'transport_trip_assignment',
+          resource_id: null,
+          changes: {
+            student_id: studentId,
+            seats_ended: ended.count,
+            cause: 'learner_withdrawn',
+          },
+          status: 'success',
+        },
+      });
+    }
     return ended.count;
   });
 }

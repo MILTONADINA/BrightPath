@@ -1,15 +1,17 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { AssignmentListQueryDto } from './transport.dto';
+import { TransportAssignmentListQueryDto } from './transport.dto';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 
 async function errorsFor(raw: Record<string, unknown>) {
-  const errors = await validate(plainToInstance(AssignmentListQueryDto, raw));
+  const errors = await validate(
+    plainToInstance(TransportAssignmentListQueryDto, raw),
+  );
   return errors.map((e) => e.property);
 }
 
-describe('AssignmentListQueryDto', () => {
+describe('TransportAssignmentListQueryDto', () => {
   it('accepts an empty query and a full valid one', async () => {
     expect(await errorsFor({})).toEqual([]);
     expect(

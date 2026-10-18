@@ -28,6 +28,7 @@ describe('releaseStudentMemberships', () => {
     transport_trip_assignments: {
       updateMany: jest.fn().mockResolvedValue({ count: 2 }),
     },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     // The existence probe for the transport tables (a migrated deployment).
     $queryRaw: jest.fn().mockResolvedValue([{ present: true }]),
     $executeRaw: jest.fn().mockResolvedValue(1),
@@ -153,6 +154,27 @@ describe('releaseStudentMemberships', () => {
       where: { tenant_id: TENANT, student_id: STUDENT, status: 'assigned' },
       data: { status: 'ended', ended_at: NOW, updated_at: NOW },
     });
+  });
+
+  it('audits the seats it ends, and writes nothing when none were held', async () => {
+    const tx = makeTx();
+    await run(tx);
+    expect(tx.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: TENANT,
+        user_id: null,
+        action: 'transport.assignment.ended',
+        changes: {
+          student_id: STUDENT,
+          seats_ended: 2,
+          cause: 'learner_withdrawn',
+        },
+      }),
+    });
+    const none = makeTx();
+    none.transport_trip_assignments.updateMany.mockResolvedValue({ count: 0 });
+    await run(none);
+    expect(none.audit_logs.create).not.toHaveBeenCalled();
   });
 
   it('leaves a deployment without the transport tables untouched', async () => {

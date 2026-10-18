@@ -784,18 +784,21 @@ export class TransportTripDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
   @ApiProperty({ format: 'uuid' }) vehicle_id!: string;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   route_id?: string | null;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   driver_id?: string | null;
   @ApiProperty({ format: 'date-time', description: 'Date-only (@db.Date)' })
   trip_date!: string;
-  @ApiPropertyOptional({ nullable: true }) departure_time?: string | null;
-  @ApiPropertyOptional({ nullable: true }) arrival_time?: string | null;
-  @ApiPropertyOptional({ nullable: true }) purpose?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) departure_time?:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) arrival_time?:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) purpose?:
+    string | null;
   @ApiProperty() status!: string;
   @ApiPropertyOptional({ nullable: true }) passengers?: number | null;
-  @ApiPropertyOptional({ nullable: true }) notes?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) notes?: string | null;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
   @ApiProperty({ format: 'date-time' }) updated_at!: string;
 }

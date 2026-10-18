@@ -24,7 +24,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   AssignmentActiveFilter,
-  AssignmentListQueryDto,
+  TransportAssignmentListQueryDto,
   AssignmentPageResponseDto,
   AssignStudentDto,
 } from './dto/transport.dto';
@@ -109,7 +109,10 @@ export class TransportStudentAssignmentsController {
     summary: 'List student transport assignments (paginated, max 100 per page)',
   })
   @ApiOkResponse({ type: AssignmentPageResponseDto })
-  findAssignments(@Req() req: Request, @Query() query: AssignmentListQueryDto) {
+  findAssignments(
+    @Req() req: Request,
+    @Query() query: TransportAssignmentListQueryDto,
+  ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const { routeId, studentId, active, page, limit } = query;
     return this.transportService.findStudentAssignments(

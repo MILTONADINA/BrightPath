@@ -7,7 +7,6 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -48,7 +47,6 @@ export class FinanceRefundsWorkflowController {
     @Body() _dto: ApproveRefundDto,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    if (!tenantId) throw new BadRequestException('Tenant not found');
     return this.refundsService.approve(
       id,
       tenantId,
@@ -69,7 +67,6 @@ export class FinanceRefundsWorkflowController {
     @Body() dto: ApproveRefundDto,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    if (!tenantId) throw new BadRequestException('Tenant not found');
     return this.refundsService.reject(
       id,
       tenantId,
@@ -91,7 +88,6 @@ export class FinanceRefundsWorkflowController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    if (!tenantId) throw new BadRequestException('Tenant not found');
     return this.refundsService.process(
       id,
       tenantId,
@@ -110,7 +106,6 @@ export class FinanceRefundsWorkflowController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    if (!tenantId) throw new BadRequestException('Tenant not found');
     return this.refundsService.softDelete(
       id,
       tenantId,

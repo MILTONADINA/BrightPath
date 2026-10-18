@@ -33,7 +33,6 @@ export async function getScopedAdvancedAnalyticsOverview(
     : await resolveAnalyticsDashboardScope(prisma, userId);
   const tenantId = requireTenantId(context?.tenantId ?? legacyScope?.tenantId);
   const organizationId = legacyScope?.organizationId ?? null;
-  if (!tenantId) return null;
 
   const organizationWhere = context
     ? dashboardRoleScopeOrganizationWhere(context.organizationScope)

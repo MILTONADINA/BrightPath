@@ -9,7 +9,6 @@ import {
   Request,
   Headers,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -72,7 +71,6 @@ export class FinanceRefundsController {
     @Headers('idempotency-key') operationKey?: string,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    if (!tenantId) throw new BadRequestException('Tenant not found');
     const key = requireRefundIdempotencyKey(dto.payment_id, operationKey);
     return this.refundsService.createFull(
       tenantId,
@@ -101,7 +99,6 @@ export class FinanceRefundsController {
     @Headers('idempotency-key') operationKey?: string,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    if (!tenantId) throw new BadRequestException('Tenant not found');
     const key = requireRefundIdempotencyKey(dto.payment_id, operationKey);
     return this.refundsService.create(
       tenantId,
@@ -121,7 +118,6 @@ export class FinanceRefundsController {
     @Query() query: RefundsQueryDto,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    if (!tenantId) throw new BadRequestException('Tenant not found');
     const limit = query.limit ?? 25;
     return this.refundsService.findAll(
       tenantId,
@@ -144,7 +140,6 @@ export class FinanceRefundsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    if (!tenantId) throw new BadRequestException('Tenant not found');
     return this.refundsService.findOne(id, tenantId, req.organizationScope);
   }
 }

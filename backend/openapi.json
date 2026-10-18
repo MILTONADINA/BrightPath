@@ -29551,6 +29551,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "minimum": 1,
               "maximum": 100,
               "default": 25,
               "type": "number"
@@ -29795,6 +29796,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "minimum": 1,
               "maximum": 100,
               "default": 25,
               "type": "number"
@@ -30328,6 +30330,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "minimum": 1,
               "maximum": 100,
               "default": 20,
               "type": "number"
@@ -30483,6 +30486,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "minimum": 1,
               "maximum": 100,
               "default": 100,
               "type": "number"
@@ -30985,6 +30989,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "minimum": 1,
               "maximum": 100,
               "default": 20,
               "type": "number"
@@ -78953,7 +78958,8 @@
           "kind": {
             "type": "string",
             "description": "Evidence kind, e.g. capacity, insurance, inspection, service. \"capacity\" is always required.",
-            "example": "insurance"
+            "example": "insurance",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$"
           },
           "expires_at": {
             "type": "string",
@@ -80154,7 +80160,8 @@
           "kind": {
             "type": "string",
             "example": "breakdown",
-            "description": "Lower-case token"
+            "description": "Lower-case token",
+            "pattern": "^[a-z][a-z0-9_]{1,39}$"
           },
           "summary": {
             "type": "string",
@@ -80366,7 +80373,8 @@
           "authority_class": {
             "type": "string",
             "example": "emergency_services",
-            "description": "Lower-case token"
+            "description": "Lower-case token",
+            "pattern": "^[a-z][a-z0-9_]{1,39}$"
           },
           "reason": {
             "type": "string",

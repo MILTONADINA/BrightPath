@@ -35,6 +35,9 @@ function makeDb() {
     'u-driver': [{ role: 'driver', organization_id: null }],
     'u-officer': [{ role: 'transport_officer', organization_id: ORG }],
     'u-officer-2': [{ role: 'transport_officer', organization_id: ORG }],
+    'u-officer-other': [
+      { role: 'transport_officer', organization_id: 'org-other' },
+    ],
   };
   const db: any = {
     incidents,
@@ -762,5 +765,50 @@ describe('TransportIncidentsService replay payload', () => {
     }
     expect(db.transport_incidents.create).toHaveBeenCalledTimes(1);
     expect(await report()).toMatchObject({ duplicate: true });
+  });
+});
+
+describe('BPA-TRANSPORT incident escalation school scope', () => {
+  const escalation = (n: number) => ({
+    intent_id: uid(n),
+    authority_class: 'school_leadership',
+    reason: 'x',
+  });
+
+  it('an officer of another school gets the same 404 as for an absent incident', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    await service.record('u-driver', {
+      id: uid(1),
+      trip_id: TRIP,
+      kind: 'delay',
+      captured_at: at,
+    });
+    const other: any = await service
+      .escalate('u-officer-other', uid(1), escalation(70))
+      .catch((e) => e);
+    const absent: any = await service
+      .escalate('u-officer-other', uid(404), escalation(71))
+      .catch((e) => e);
+    expect(other).toBeInstanceOf(NotFoundException);
+    expect(other.message).toBe('Incident not found');
+    expect(other.getResponse()).toEqual(absent.getResponse());
+    expect(db.escalations).toHaveLength(0);
+  });
+
+  it('an incident filed under another school than its trip is not found', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    await service.record('u-driver', {
+      id: uid(1),
+      trip_id: TRIP,
+      kind: 'delay',
+      captured_at: at,
+    });
+    db.incidents[0].organization_id = 'org-other';
+    await expect(
+      service.escalate('u-officer-2', uid(1), escalation(72)),
+    ).rejects.toThrow('Incident not found');
+    expect(db.escalations).toHaveLength(0);
   });
 });

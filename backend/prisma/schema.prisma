@@ -3544,6 +3544,7 @@ model organizations {
 
   @@index([created_at(sort: Desc)], map: "idx_organizations_created_at")
   @@index([parent_organization_id], map: "idx_organizations_parent_organization_id_fk")
+  @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
   @@index([tenant_id], map: "idx_organizations_tenant")
   @@schema("public")
 }
@@ -4802,6 +4803,7 @@ model students {
   @@index([created_at(sort: Desc)], map: "idx_students_created_at")
   @@index([first_name, last_name, admission_number], map: "idx_students_search")
   @@index([tenant_id, current_status], map: "idx_students_tenant_status")
+  @@unique([tenant_id, organization_id, id], map: "idx_students_tenant_org_identity")
   @@index([current_status], map: "idx_students_status")
   @@schema("public")
 }

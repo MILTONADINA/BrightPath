@@ -34,6 +34,7 @@ export class VehicleEvidenceDto {
     description:
       'Evidence kind, e.g. capacity, insurance, inspection, service. "capacity" is always required.',
     example: 'insurance',
+    pattern: '^[a-z][a-z0-9_]{0,39}$',
   })
   @Matches(/^[a-z][a-z0-9_]{0,39}$/)
   kind!: string;

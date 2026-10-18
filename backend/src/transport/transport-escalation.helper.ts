@@ -60,7 +60,21 @@ export function escalateIncident(
         where: { id: incidentId, tenant_id: ctx.tenantId },
       });
       if (!incident) throw new NotFoundException('Incident not found');
-      const access = await resolveTripAccess(prisma, ctx, incident.trip_id);
+      // An incident outside the actor's school must look exactly like one that
+      // does not exist: the trip's 404 is re-spoken as the incident's.
+      const access = await resolveTripAccess(
+        prisma,
+        ctx,
+        incident.trip_id,
+      ).catch((error: unknown) => {
+        if (error instanceof NotFoundException) {
+          throw new NotFoundException('Incident not found');
+        }
+        throw error;
+      });
+      if (incident.organization_id !== access.organizationId) {
+        throw new NotFoundException('Incident not found');
+      }
       const scope = schoolScope(ctx.tenantId, access.organizationId);
       const first = await findEscalation(
         prisma,

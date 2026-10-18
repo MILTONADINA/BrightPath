@@ -223,7 +223,11 @@ export class CreateFuelLogDto {
 export const TRANSPORT_LIST_MAX_LIMIT = 100;
 
 export class ListLimitQueryDto {
-  @ApiPropertyOptional({ default: 20, maximum: TRANSPORT_LIST_MAX_LIMIT })
+  @ApiPropertyOptional({
+    default: 20,
+    minimum: 1,
+    maximum: TRANSPORT_LIST_MAX_LIMIT,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -245,7 +249,11 @@ export class ListTripsQueryDto extends ListLimitQueryDto {
 
 /** Today's trips are paged: clients request page 2.. until a short page. */
 export class TodayTripsQueryDto {
-  @ApiPropertyOptional({ default: 100, maximum: TRANSPORT_LIST_MAX_LIMIT })
+  @ApiPropertyOptional({
+    default: 100,
+    minimum: 1,
+    maximum: TRANSPORT_LIST_MAX_LIMIT,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -383,7 +391,11 @@ export class RecordIncidentDto {
   @IsUUID()
   trip_id!: string;
 
-  @ApiProperty({ example: 'breakdown', description: 'Lower-case token' })
+  @ApiProperty({
+    example: 'breakdown',
+    description: 'Lower-case token',
+    pattern: TOKEN.source,
+  })
   @Matches(TOKEN)
   kind!: string;
 
@@ -423,6 +435,7 @@ export class EscalateIncidentDto {
   @ApiProperty({
     example: 'emergency_services',
     description: 'Lower-case token',
+    pattern: TOKEN.source,
   })
   @Matches(TOKEN)
   authority_class!: string;
@@ -435,7 +448,7 @@ export class EscalateIncidentDto {
 }
 
 export class IncidentListQueryDto {
-  @ApiPropertyOptional({ default: 25, maximum: 100 })
+  @ApiPropertyOptional({ default: 25, minimum: 1, maximum: 100 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -459,7 +472,7 @@ export class PublishRouteDto {
 }
 
 export class RouteVersionListQueryDto {
-  @ApiPropertyOptional({ default: 25, maximum: 100 })
+  @ApiPropertyOptional({ default: 25, minimum: 1, maximum: 100 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

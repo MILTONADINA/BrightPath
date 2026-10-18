@@ -48,7 +48,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -74,7 +74,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run TypeScript type check
@@ -136,7 +136,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run ESLint (zero warnings, fail closed)
@@ -170,7 +170,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Verify Vitest discovers the complete portal test inventory
@@ -218,7 +218,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Build production
@@ -271,7 +271,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run pnpm audit
@@ -289,7 +289,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run accessibility tests
@@ -316,7 +316,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright browser
@@ -340,7 +340,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright browsers

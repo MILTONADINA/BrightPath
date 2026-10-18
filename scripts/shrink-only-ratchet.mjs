@@ -257,7 +257,7 @@ function testOnlyPause(flag, marker) {
   // A hostile CLI proof holds stdin open, lets a concurrent stricter update
   // publish, then closes stdin. In normal execution stdin is already at EOF;
   // this seam can delay or fail a command, never make it accept wider debt.
-  readFileSync(0, 'utf8');
+  readFileSync(0);
 }
 
 function testOnlyPauseAfterPreparation() {

@@ -692,7 +692,7 @@ rules:
           # such as user['tenant_id'].
           - metavariable-regex:
               metavariable: $X
-              regex: '^(.*[.?!])?([tT]enant_?[iI]d|sub|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d)$|^.*\[\s*["''`]([tT]enant_?[iI]d|sub|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d)["''`]\s*\]$'
+              regex: '^(.*[.?!])?([tT]enant_?[iI]d|sub|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d)$|^.*\[\s*["''`]([tT]enant_?[iI]d|sub|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d)["''`]\s*\]$'
       # Object-literal coercion: { tenantId: '' }, { userId: "" }.
       - patterns:
           - pattern-either:
@@ -701,10 +701,10 @@ rules:
               - pattern: "{ ..., $K: ``, ... }"
           - metavariable-regex:
               metavariable: $K
-              regex: '^([tT]enant_?[iI]d|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|sub)$'
+              regex: '^([tT]enant_?[iI]d|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d|sub)$'
       # Destructuring default: const { tenantId = '' } = user, a renamed
       # { tenantId: t = '' }, and function/arrow parameter destructuring. A
       # regex because the structural `$K: $V = ''` pattern also matches a
       # plain shorthand property.
       - pattern-regex: |-
-          [{,]\s*([tT]enant_?[iI]d|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|sub)\s*(:\s*[\w$]+\s*)?=\s*(''|""|``)\s*[,}]
+          [{,]\s*([tT]enant_?[iI]d|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d|sub)\s*(:\s*[\w$]+\s*)?=\s*(''|""|``)\s*[,}]

@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthImpersonationController } from './auth-impersonation.controller';
 import { ImpersonationService } from './impersonation.service';
@@ -152,6 +152,22 @@ describe('AuthImpersonationController', () => {
         'tenant-1',
         dto,
       );
+    });
+  });
+
+  describe('missing actor is refused', () => {
+    it('startImpersonation without sub -> 401, service not called', async () => {
+      const noSub = {
+        user: { tenant_id: 'tenant-1' },
+        authorizedRoles: ['admin'],
+      } as never;
+      await expect(
+        controller.startImpersonation(noSub, {
+          targetUserId: 't',
+          reason: 'r',
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(impersonation.startImpersonation).not.toHaveBeenCalled();
     });
   });
 });

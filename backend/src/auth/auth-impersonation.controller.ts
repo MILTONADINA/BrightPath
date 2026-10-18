@@ -31,6 +31,7 @@ import {
   ImpersonationStatsQueryDto,
 } from './dto/auth.dto';
 import type { RoleScopedRequest } from './roles.guard';
+import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 
 class EndImpersonationDto {
@@ -40,7 +41,8 @@ class EndImpersonationDto {
   notes?: string;
 }
 
-const actorId = (req: RoleScopedRequest) => req.user.actorSub ?? req.user.sub;
+const actorId = (req: RoleScopedRequest) =>
+  requireActorId(req.user.actorSub ?? req.user.sub);
 const isGlobalPlatformAdmin = (req: RoleScopedRequest) =>
   !req.user.tenant_id &&
   req.authorizedRoles?.includes(UserRole.PLATFORM_ADMIN) === true;

@@ -550,9 +550,9 @@ describe('SecurityController', () => {
       );
     });
 
-    it('should default method to totp and tolerate a missing tenant', async () => {
+    it('should default method to totp', async () => {
       mockSecurityService.enableMFA.mockResolvedValue(undefined);
-      const req = { user: { sub: 'user-1' } } as any;
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
       await controller.enableMfa('user-1', {} as any, req);
       expect(mockSecurityService.enableMFA).toHaveBeenCalledWith(
         'user-1',
@@ -561,8 +561,16 @@ describe('SecurityController', () => {
       );
       expect(mockBackupCodesService.regenerate).toHaveBeenCalledWith(
         'user-1',
-        undefined,
+        'tenant-1',
       );
+    });
+
+    it('should refuse a missing tenant (403) before enabling MFA', async () => {
+      const req = { user: { sub: 'user-1' } } as any;
+      await expect(
+        controller.enableMfa('user-1', {} as any, req),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockSecurityService.enableMFA).not.toHaveBeenCalled();
     });
   });
 
@@ -620,13 +628,12 @@ describe('SecurityController', () => {
       );
     });
 
-    it('should tolerate a missing tenant on the request', async () => {
+    it('should refuse a missing tenant on the request (403)', async () => {
       const req = { user: { sub: 'user-1' } } as any;
-      await controller.regenerateBackupCodes('user-1', req);
-      expect(mockBackupCodesService.regenerate).toHaveBeenCalledWith(
-        'user-1',
-        undefined,
-      );
+      await expect(
+        controller.regenerateBackupCodes('user-1', req),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockBackupCodesService.regenerate).not.toHaveBeenCalled();
     });
   });
 

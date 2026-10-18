@@ -221,6 +221,16 @@ function fakeMatch(row: Row, where: Row | undefined): boolean {
 type Ordered = number;
 
 function fakeField(value: unknown, cond: unknown): boolean {
+  // Prisma's JSON filter: `{ path: [...keys], equals }` compares one nested value.
+  if (typeof cond === 'object' && cond !== null && 'path' in cond) {
+    const { path, ...rest } = cond as { path: string[] } & Row;
+    const nested = path.reduce<unknown>(
+      (at, key) =>
+        typeof at === 'object' && at !== null ? (at as Row)[key] : undefined,
+      value,
+    );
+    return fakeField(nested, rest);
+  }
   if (cond === null) return value === null || value === undefined;
   if (cond instanceof Date) return value instanceof Date && +value === +cond;
   if (typeof cond !== 'object') return value === cond;

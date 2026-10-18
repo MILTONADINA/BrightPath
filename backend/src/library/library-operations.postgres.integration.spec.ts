@@ -18,6 +18,7 @@ import { LibraryService } from './library.service';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryCirculationService } from './library-circulation.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
+import { AssessLibraryFineDto } from './dto/library.dto';
 import { libraryRecordScopeWhere } from './library-organization-scope.helper';
 
 /**
@@ -689,20 +690,23 @@ describePg(
     // =========================================================================
     describe('the legacy catalogue reads work for a school-bound caller', () => {
       it('findAllBooks, getLibraryStats, findBorrowings and findFines no longer fail on a null school arm', async () => {
-        await expect(service.findAllBooks(T1, U.lib)).resolves.toEqual(
-          expect.any(Array),
-        );
+        await expect(service.findAllBooks(T1, U.lib)).resolves.toEqual({
+          data: expect.any(Array),
+          meta: expect.objectContaining({ page: 1, hasMore: false }),
+        });
         await expect(service.getLibraryStats(T1, U.lib)).resolves.toMatchObject(
           {
             totalTitles: expect.any(Number),
           },
         );
-        await expect(service.findBorrowings(T1, U.lib)).resolves.toEqual(
-          expect.any(Array),
-        );
-        await expect(service.findFines(T1, U.lib)).resolves.toEqual(
-          expect.any(Array),
-        );
+        await expect(service.findBorrowings(T1, U.lib)).resolves.toEqual({
+          data: expect.any(Array),
+          meta: expect.objectContaining({ page: 1, hasMore: false }),
+        });
+        await expect(service.findFines(T1, U.lib)).resolves.toEqual({
+          data: expect.any(Array),
+          meta: expect.objectContaining({ page: 1, hasMore: false }),
+        });
       });
 
       it('documents the root cause on the real client: a null filter on a required column is a validation error', async () => {
@@ -1287,6 +1291,129 @@ describePg(
           'pending',
           'refused',
         ]);
+      });
+
+      describe('an unknown ledger outcome and a withdrawn borrower (real jsonb, row locks)', () => {
+        const fineFor = (loanId: string, intentId: string, amount: number) =>
+          service.assessFine(
+            actor(U.lib),
+            Object.assign(new AssessLibraryFineDto(), {
+              intent_id: intentId,
+              source_kind: 'LOAN' as const,
+              source_id: loanId,
+              amount_minor: amount,
+              currency: 'KES',
+              policy_version: POLICY.T1,
+            }),
+          );
+        const obligations = async () =>
+          (await q(`SELECT count(*)::int AS n FROM library_fine_obligations`))
+            .rows[0].n;
+        const loanOnL0 = async () => {
+          const title = await newTitle();
+          const copy = await newCopy(title.id, `UNK-${randomUUID()}`);
+          return lend(copy.id, L[0]);
+        };
+        const realPost = () => ledger.postObligation;
+        const loseOnce = () => {
+          const original = realPost();
+          let lost = false;
+          ledger.postObligation = async (
+            input: Parameters<typeof original>[0],
+          ) => {
+            const answer = await original(input);
+            if (!lost) {
+              lost = true;
+              throw new Error('socket hang up');
+            }
+            return answer;
+          };
+          return () => {
+            ledger.postObligation = original;
+          };
+        };
+
+        it('refuses changed content under an intent whose first effect has an unknown outcome', async () => {
+          const loan = await loanOnL0();
+          const restore = loseOnce();
+          const intentId = intent();
+          try {
+            await refusal(fineFor(loan.id, intentId, 1000));
+            const changed = await refusal(fineFor(loan.id, intentId, 2000));
+            expect(changed.getResponse()).toMatchObject({
+              code: 'LIBRARY.INTENT.REUSED',
+            });
+            expect(await obligations()).toBe(0);
+            const same = await fineFor(loan.id, intentId, 1000);
+            expect(same).toMatchObject({ amount_minor: 1000 });
+          } finally {
+            restore();
+          }
+        });
+
+        it('keeps the unresolved amount reserved against the cap until the original intent converges', async () => {
+          const loan = await loanOnL0();
+          const restore = loseOnce();
+          const lost = intent();
+          try {
+            await refusal(fineFor(loan.id, lost, 30000));
+            const other = await refusal(fineFor(loan.id, intent(), 30000));
+            expect(other.getResponse()).toMatchObject({
+              code: 'LIBRARY.FINE.NO_HEADROOM',
+            });
+            await expect(fineFor(loan.id, lost, 30000)).resolves.toMatchObject({
+              amount_minor: 30000,
+            });
+            expect(await obligations()).toBe(1);
+          } finally {
+            restore();
+          }
+        });
+
+        it('serialises an assessment behind a withdrawal that holds the borrower row and then refuses it', async () => {
+          const loan = await loanOnL0();
+          const posted = jest.fn();
+          const original = realPost();
+          ledger.postObligation = async (
+            input: Parameters<typeof original>[0],
+          ) => {
+            posted();
+            return original(input);
+          };
+          const holder = await admin.connect();
+          try {
+            await holder.query('BEGIN');
+            await holder.query(
+              `UPDATE students SET deleted_at = now() WHERE id = $1`,
+              [L[0]],
+            );
+            // The pre-flight sees the committed (live) row; only the lock inside the
+            // transaction can notice the withdrawal.
+            const pending = refusal(fineFor(loan.id, intent(), 1000));
+            for (let waited = 0; waited < 100; waited += 1) {
+              const blocked = await q(
+                `SELECT 1 FROM pg_stat_activity
+                  WHERE wait_event_type = 'Lock' AND query ILIKE '%public.students%FOR UPDATE%'`,
+              );
+              if (blocked.rowCount) break;
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+            await holder.query('COMMIT');
+            const refused = await pending;
+            expect(refused.getResponse()).toMatchObject({
+              code: 'LIBRARY.FINE.SCOPE_MISMATCH',
+            });
+            expect(posted).not.toHaveBeenCalled();
+            expect(await obligations()).toBe(0);
+          } finally {
+            await holder.query('ROLLBACK').catch(() => undefined);
+            holder.release();
+            ledger.postObligation = original;
+            await q(`UPDATE students SET deleted_at = NULL WHERE id = $1`, [
+              L[0],
+            ]);
+          }
+        });
       });
 
       it('refuses a role without the capability before any data is read', async () => {

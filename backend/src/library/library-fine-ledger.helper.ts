@@ -5,8 +5,14 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { LIBRARY_SYSTEM_ACTOR_ID, type LibraryCtx } from './library.helper';
+import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
+import {
+  LIBRARY_SYSTEM_ACTOR_ID,
+  libraryConflict,
+  type LibraryCtx,
+} from './library.helper';
 
 // ---------------------------------------------------------------------------
 // The finance ledger is a port: the money ledger (features 18 and 19) owns
@@ -86,6 +92,13 @@ export class UnavailableLibraryFineLedger implements LibraryFineLedgerPort {
 //     rather than dying with the transaction mid-call.
 //  3. the intent id as the ledger's idempotency key, so the caller's retry
 //     replays the same effect and converges instead of posting a second one.
+//  4. the effect's BINDING (what was asked of the ledger) written in that same
+//     fact. A lost acknowledgement rolls the transaction - and the intent digest
+//     with it - back, while the ledger may already hold the effect. The fact is
+//     therefore what stops the same intent being re-used for different content
+//     (it would converge on the ledger's FIRST payload while the local row
+//     recorded the second), and what keeps the unresolved amount reserved
+//     against the source's headroom until the effect resolves.
 // ---------------------------------------------------------------------------
 const logger = new Logger('LibraryLedger');
 
@@ -106,11 +119,20 @@ export class LibraryLedgerTimeoutException extends ServiceUnavailableException {
   }
 }
 
+/** What the call asks of the ledger: scalars only, so it is journaled verbatim. */
+export type LibraryLedgerBinding = Record<string, string | number>;
+
+const EFFECT_RESOURCE = 'library_ledger_effect';
+/** Journal rows read per intent / per source; one row is written per attempt. */
+const JOURNAL_READ_BOUND = 1000;
+
 function journalLedgerEffect(
   prisma: PrismaService,
   ctx: LibraryCtx,
   effect: LibraryLedgerEffect,
   status: 'pending' | 'refused',
+  binding: LibraryLedgerBinding,
+  bindingDigest: string,
 ): Promise<unknown> {
   return prisma.audit_logs.create({
     data: {
@@ -118,25 +140,153 @@ function journalLedgerEffect(
       user_id:
         ctx.actor.userId === LIBRARY_SYSTEM_ACTOR_ID ? null : ctx.actor.userId,
       action: `library.ledger.${status}`,
-      resource_type: 'library_ledger_effect',
+      resource_type: EFFECT_RESOURCE,
+      resource_id: ctx.intentId,
       changes: {
         organization_id: ctx.organizationId,
         intent_id: ctx.intentId,
         effect,
+        binding_digest: bindingDigest,
+        ...binding,
       },
       status,
     },
   });
 }
 
+interface EffectFact {
+  action: string;
+  changes: unknown;
+}
+
+/** Per binding digest: attempts sent minus attempts the ledger refused. */
+function openAttempts(facts: EffectFact[], effect?: string) {
+  const open = new Map<string, { intentId: string; sent: number }>();
+  for (const fact of facts) {
+    const c = fact.changes as Record<string, unknown> | null;
+    if (!c || (effect !== undefined && c.effect !== effect)) continue;
+    const digest = String(c.binding_digest);
+    const entry = open.get(digest) ?? {
+      intentId: String(c.intent_id),
+      sent: 0,
+    };
+    entry.sent += fact.action === 'library.ledger.pending' ? 1 : -1;
+    open.set(digest, entry);
+  }
+  return new Map([...open].filter(([, entry]) => entry.sent > 0));
+}
+
+/**
+ * An earlier attempt of THIS intent sent a different payload and never learned
+ * the outcome: the ledger may hold that payload, so this one is refused.
+ */
+async function assertNoDivergentEffect(
+  prisma: PrismaService,
+  ctx: LibraryCtx,
+  effect: LibraryLedgerEffect,
+  bindingDigest: string,
+): Promise<void> {
+  const facts = await prisma.audit_logs.findMany({
+    where: {
+      tenant_id: ctx.actor.tenantId,
+      resource_type: EFFECT_RESOURCE,
+      resource_id: ctx.intentId,
+    },
+    select: { action: true, changes: true },
+    take: JOURNAL_READ_BOUND,
+  });
+  const unresolved = openAttempts(facts, effect);
+  unresolved.delete(bindingDigest);
+  if (unresolved.size > 0) {
+    throw libraryConflict(
+      'LIBRARY.INTENT.REUSED',
+      'This intent already has an unresolved finance-ledger effect for different content.',
+    );
+  }
+}
+
+/**
+ * Minor units that other intents have sent to the ledger on a source and not
+ * resolved: they may already be posted, so they count against the headroom.
+ * `exceptIntentId` is the caller's own intent (its retry converges on the same
+ * effect, it must not be blocked by itself). An intent whose obligation is
+ * stored is already counted by the obligation rows.
+ */
+export async function unresolvedLedgerMinor(
+  prisma: PrismaService | Prisma.TransactionClient,
+  scope: {
+    tenantId: string;
+    organizationId: string;
+    sourceKind: string;
+    sourceId: string;
+    exceptIntentId: string;
+  },
+): Promise<number> {
+  const facts = await prisma.audit_logs.findMany({
+    where: {
+      tenant_id: scope.tenantId,
+      resource_type: EFFECT_RESOURCE,
+      AND: [
+        { changes: { path: ['effect'], equals: 'POST_OBLIGATION' } },
+        { changes: { path: ['source_id'], equals: scope.sourceId } },
+        { changes: { path: ['source_kind'], equals: scope.sourceKind } },
+        {
+          changes: { path: ['organization_id'], equals: scope.organizationId },
+        },
+      ],
+    },
+    select: { action: true, changes: true },
+    take: JOURNAL_READ_BOUND,
+  });
+  const byIntent = new Map<string, number>();
+  const intentOf = (digest: string) =>
+    facts.find(
+      (f) => (f.changes as Record<string, unknown>)?.binding_digest === digest,
+    );
+  for (const [digest, entry] of openAttempts(facts)) {
+    if (entry.intentId === scope.exceptIntentId) continue;
+    const amount = Number(
+      (intentOf(digest)?.changes as Record<string, unknown>).amount_minor,
+    );
+    byIntent.set(
+      entry.intentId,
+      Math.max(byIntent.get(entry.intentId) ?? 0, amount),
+    );
+  }
+  if (byIntent.size === 0) return 0;
+  const stored = await prisma.library_fine_obligations.findMany({
+    where: {
+      tenant_id: scope.tenantId,
+      intent_id: { in: [...byIntent.keys()] },
+    },
+    select: { intent_id: true },
+    take: byIntent.size,
+  });
+  for (const row of stored) byIntent.delete(row.intent_id);
+  return [...byIntent.values()].reduce((sum, amount) => sum + amount, 0);
+}
+
 export async function callLedger<T>(
   prisma: PrismaService,
   ctx: LibraryCtx,
   effect: LibraryLedgerEffect,
+  binding: LibraryLedgerBinding,
   call: () => Promise<T>,
 ): Promise<T> {
+  const bindingDigest = idempotencyFingerprint('brightpath-library-ledger-v1', {
+    effect,
+    binding,
+  });
+  await assertNoDivergentEffect(prisma, ctx, effect, bindingDigest);
   try {
-    await journalLedgerEffect(prisma, ctx, effect, 'pending');
+    await journalLedgerEffect(
+      prisma,
+      ctx,
+      effect,
+      'pending',
+      binding,
+      bindingDigest,
+    );
   } catch {
     throw new ServiceUnavailableException({
       code: 'LIBRARY.FINE.LEDGER_UNAVAILABLE',
@@ -161,9 +311,14 @@ export async function callLedger<T>(
       !(error instanceof LibraryLedgerTimeoutException)
     ) {
       // The ledger answered with a refusal: the call certainly had no effect.
-      await journalLedgerEffect(prisma, ctx, effect, 'refused').catch(
-        () => undefined,
-      );
+      await journalLedgerEffect(
+        prisma,
+        ctx,
+        effect,
+        'refused',
+        binding,
+        bindingDigest,
+      ).catch(() => undefined);
     } else {
       logger.error(
         JSON.stringify({

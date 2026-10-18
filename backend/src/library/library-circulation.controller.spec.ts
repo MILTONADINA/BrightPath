@@ -3,7 +3,10 @@ import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { LibraryLegacyCirculationGuard } from './library-circulation-mode.guard';
+import {
+  LibraryCustodyCirculationGuard,
+  LibraryLegacyCirculationGuard,
+} from './library-circulation-mode.guard';
 import {
   BadRequestException,
   ForbiddenException,
@@ -43,6 +46,8 @@ describe('LibraryCirculationController', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(LibraryLegacyCirculationGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LibraryCustodyCirculationGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

@@ -51,10 +51,12 @@ export class LibraryResourcesService {
       now: new Date(),
       resourceType: query.resource_type,
     });
+    const { skip, take } = libraryPageArgs(query);
     const rows = await this.prisma.shared_resources.findMany({
       where,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...libraryPageArgs(query),
+      skip,
+      take,
     });
     // Numbered pages with an authoritative hasMore: a tenant with more than
     // one page of resources is never silently truncated.

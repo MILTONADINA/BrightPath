@@ -231,7 +231,9 @@ describe('Library acceptance', () => {
     `e0000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`;
 
   async function boot(ledgerProvider: unknown = undefined) {
-    flags = { isEnabled: jest.fn().mockResolvedValue(false) };
+    // Custody mode (library.custody ON) is where the custody routes under test
+    // are writable; the legacy-mode test below switches it OFF explicitly.
+    flags = { isEnabled: jest.fn().mockResolvedValue(true) };
     ledger = makeLedger();
     db = seedDatabase();
     const moduleRef = await Test.createTestingModule({
@@ -248,7 +250,7 @@ describe('Library acceptance', () => {
         LibraryBorrowingsService,
         { provide: PrismaService, useValue: db.prisma },
         { provide: LIBRARY_FINE_LEDGER, useValue: ledgerProvider ?? ledger },
-        // The tenant's rollout flags (library.custody). Default OFF: legacy mode.
+        // The tenant's rollout flags (library.custody). Default ON: custody mode.
         { provide: FeatureFlagsService, useValue: flags },
       ],
     })
@@ -1215,10 +1217,19 @@ describe('Library acceptance', () => {
     const borrow = () => as(LIBRARIAN).post('/library/borrow', legacyBody);
     const giveBack = () => as(LIBRARIAN).post(`/library/return/${LEARNERS[2]}`);
 
-    // Default OFF (the rollout flag is server-evaluated per tenant): legacy mode.
+    // OFF (the rollout flag is server-evaluated per tenant): legacy mode. The
+    // custody writes answer the same disabled response, so the two systems are
+    // never both writable over the same stock.
+    flags.isEnabled.mockResolvedValue(false);
     ok(await borrow(), 201);
     ok(await giveBack(), 201);
     expect(flags.isEnabled).toHaveBeenCalledWith('library.custody', TENANT);
+    for (const res of [
+      await as(LIBRARIAN).post('/library/loans', {}),
+      await as(LIBRARIAN).post(`/library/loans/${LEARNERS[2]}/return`, {}),
+    ]) {
+      refused(res, 404, 'RELEASE.OPERATION.DISABLED');
+    }
 
     // ON: the custody transitions are the source of truth; the legacy writes
     // answer the single disabled-operation response and touch nothing.
@@ -1230,7 +1241,7 @@ describe('Library acceptance', () => {
     }
     expect(borrowBook).toHaveBeenCalledTimes(1);
     expect(returnBook).toHaveBeenCalledTimes(1);
-    // The custody routes are unaffected by the flag (validation answers, not 404).
+    // The custody routes are writable in this mode (validation answers, not 404).
     expect((await as(LIBRARIAN).post('/library/loans', {})).status).toBe(400);
 
     // Cannot read the mode: fail closed rather than write to the wrong source of truth.

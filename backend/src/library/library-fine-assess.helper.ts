@@ -6,6 +6,7 @@
  * justified: `amountMinor` is an exact INTEGER count of minor currency units
  * (FR-009, SC-005), never a float.
  */
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
@@ -32,7 +33,9 @@ import type { AssessLibraryFineDto } from './dto/library.dto';
 import {
   LibraryFineLedgerPort,
   callLedger,
+  unresolvedLedgerMinor,
 } from './library-fine-ledger.helper';
+import { lockLiveLibraryBorrower } from './library.helpers';
 import {
   readObligation,
   viewLibraryFineObligation,
@@ -151,11 +154,42 @@ async function borrowerInSchool(
   return row !== null;
 }
 
+/**
+ * Lock the borrower row and confirm it is still a live member of the school.
+ * A withdrawal updates the same row, so FOR UPDATE linearises the two: either
+ * the withdrawal commits first and this reports false, or the obligation is
+ * posted while the borrower is still enrolled.
+ */
+async function lockBorrowerInSchool(
+  tx: LibraryTx,
+  tenantId: string,
+  organizationId: string,
+  borrower: FineSource['borrower'],
+): Promise<boolean> {
+  try {
+    await lockLiveLibraryBorrower(
+      tx,
+      borrower.id,
+      tenantId,
+      borrower.type,
+      organizationId,
+    );
+    return true;
+  } catch (error) {
+    if (error instanceof NotFoundException) return false;
+    throw error;
+  }
+}
+
+/**
+ * Obligations on the source plus the amounts other intents sent to the ledger
+ * and have not resolved: a lost acknowledgement keeps its amount reserved.
+ */
 function assessedSoFar(
   client: LibraryClient,
   tenantId: string,
   organizationId: string,
-  dto: Pick<AssessLibraryFineDto, 'source_kind' | 'source_id'>,
+  dto: Pick<AssessLibraryFineDto, 'source_kind' | 'source_id' | 'intent_id'>,
 ): Promise<number> {
   return requireAppliedSchema(LIBRARY_FEATURE, LIBRARY_MIGRATION, async () => {
     const total = await client.library_fine_obligations.aggregate({
@@ -168,7 +202,16 @@ function assessedSoFar(
       },
       _sum: { amount_minor: true },
     });
-    return total._sum.amount_minor ?? 0;
+    return (
+      (total._sum.amount_minor ?? 0) +
+      (await unresolvedLedgerMinor(client, {
+        tenantId,
+        organizationId,
+        sourceKind: dto.source_kind,
+        sourceId: dto.source_id,
+        exceptIntentId: dto.intent_id,
+      }))
+    );
   });
 }
 
@@ -289,9 +332,16 @@ export function assessLibraryFine(
       await lockFineSource(tx, actor.tenantId, organizationId, dto);
       // Headroom is re-checked under the source lock: two assessors cannot
       // both pass a check that only one of them fits.
+      // The borrower is locked and re-read here too: the school check above ran
+      // outside this transaction and a withdrawal may have committed since.
       const again = plan(
         await assessedSoFar(tx, actor.tenantId, organizationId, dto),
-        true,
+        await lockBorrowerInSchool(
+          tx,
+          actor.tenantId,
+          organizationId,
+          source.borrower,
+        ),
       );
       if (!again.ok) {
         return libraryLost(
@@ -303,6 +353,14 @@ export function assessLibraryFine(
         prisma,
         ctx,
         'POST_OBLIGATION',
+        {
+          source_kind: dto.source_kind,
+          source_id: dto.source_id,
+          amount_minor: again.bind.amountMinor,
+          currency: again.bind.currency,
+          policy_version: again.bind.policyVersion,
+          borrower_ref: `${source.borrower.type}:${source.borrower.id}`,
+        },
         () =>
           ledger.postObligation({
             tenantId: actor.tenantId,

@@ -153,13 +153,21 @@ export function decideLibraryFineAppeal(
       if (outcome.appends.length > 0) {
         // A reversal APPENDS a financial fact; the disputed value stays on the appeal.
         correctionRef = (
-          await callLedger(prisma, ctx, 'REVERSE_OBLIGATION', () =>
-            ledger.reverseObligation(key),
+          await callLedger(
+            prisma,
+            ctx,
+            'REVERSE_OBLIGATION',
+            { ledger_ref: fine.ledger_ref },
+            () => ledger.reverseObligation(key),
           )
         ).correctionRef;
       } else {
-        await callLedger(prisma, ctx, 'RELEASE_HOLD', () =>
-          ledger.releaseHold(key),
+        await callLedger(
+          prisma,
+          ctx,
+          'RELEASE_HOLD',
+          { ledger_ref: fine.ledger_ref },
+          () => ledger.releaseHold(key),
         );
       }
       const decided = await tx.library_fine_appeals.updateMany({

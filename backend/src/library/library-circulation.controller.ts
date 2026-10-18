@@ -27,7 +27,10 @@ import {
 } from './dto/library.dto';
 import * as R from './dto/library-money-response.dto';
 import { LIB_CAP } from './library-organization-scope.helper';
-import { LegacyCirculationRoute } from './library-circulation-mode.guard';
+import {
+  CustodyCirculationRoute,
+  LegacyCirculationRoute,
+} from './library-circulation-mode.guard';
 import { libraryActor } from './library.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import {
@@ -80,11 +83,13 @@ export class LibraryCirculationController {
     );
   }
   @Post('loans')
+  @CustodyCirculationRoute()
   @LibraryRoute(LIB_CAP.loan, 'Commit a loan', R.LibraryLoanResponseDto)
   commitLoan(@Body() dto: CommitLibraryLoanDto, @Req() req: Request) {
     return this.libraryService.commitLoan(libraryActor(req), dto);
   }
   @Post('loans/:id/return')
+  @CustodyCirculationRoute()
   @LibraryRoute(LIB_CAP.ret, 'Record a return', R.LibraryLoanResponseDto)
   recordReturn(
     @Param('id', ParseUUIDPipe) id: string,

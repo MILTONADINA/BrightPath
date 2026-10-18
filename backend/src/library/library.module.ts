@@ -17,7 +17,10 @@ import {
 } from './library-fine-transitions.helper';
 import { PrismaModule } from '../prisma/prisma.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
-import { LibraryLegacyCirculationGuard } from './library-circulation-mode.guard';
+import {
+  LibraryCustodyCirculationGuard,
+  LibraryLegacyCirculationGuard,
+} from './library-circulation-mode.guard';
 
 @Module({
   imports: [PrismaModule, FeatureFlagsModule],
@@ -36,6 +39,7 @@ import { LibraryLegacyCirculationGuard } from './library-circulation-mode.guard'
     LibraryBorrowingsService,
     LibraryResourcesService,
     LibraryLegacyCirculationGuard,
+    LibraryCustodyCirculationGuard,
     CronSecretGuard,
     // The finance ledger (features 18/19) binds this port; until it does, no
     // obligation can be created (fail closed).

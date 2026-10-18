@@ -1192,10 +1192,18 @@ describe('Library D4 joined journey', () => {
           status: 'pending',
           resource_type: 'library_ledger_effect',
           user_id: LIBRARIAN,
+          resource_id: intentId,
           changes: {
             organization_id: S1,
             intent_id: intentId,
             effect: 'POST_OBLIGATION',
+            binding_digest: expect.stringMatching(/^[0-9a-f]{64}$/),
+            source_kind: 'LOAN',
+            source_id: loan.id,
+            amount_minor: 3000,
+            currency: 'KES',
+            policy_version: '2026-T1',
+            borrower_ref: `student:${LEARNER}`,
           },
         }),
       ]);
@@ -1285,6 +1293,95 @@ describe('Library D4 joined journey', () => {
       expect(String(error.mock.calls[0][0])).toContain(
         'library.ledger.indeterminate',
       );
+    });
+
+    it('refuses a changed retry of an intent whose first effect has an unknown outcome, and still converges for the same content', async () => {
+      jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      const intentId = intent();
+      ledger.postObligation.mockImplementationOnce(never);
+      await refusal(
+        assess(librarian, { intent_id: intentId, amount_minor: 1000 }),
+      );
+      // The transaction (and the intent digest) rolled back; the ledger may hold 1000.
+      expect(rowsOf('library_intents')).toHaveLength(0);
+
+      const changed = await refusal(
+        assess(librarian, { intent_id: intentId, amount_minor: 2000 }),
+      );
+      expect(changed.getStatus()).toBe(409);
+      expect(changed.response.code).toBe('LIBRARY.INTENT.REUSED');
+      expect(ledger.postObligation).toHaveBeenCalledTimes(1);
+      expect(rowsOf('library_fine_obligations')).toHaveLength(0);
+
+      const same = await assess(librarian, {
+        intent_id: intentId,
+        amount_minor: 1000,
+      });
+      expect(same.amount_minor).toBe(1000);
+      expect(ledger.postObligation).toHaveBeenCalledTimes(2);
+    });
+
+    it('allows changed content once the ledger itself refused the first attempt', async () => {
+      const intentId = intent();
+      ledger.postObligation.mockRejectedValueOnce(
+        new ConflictException({ code: 'LEDGER.PERIOD_CLOSED' }),
+      );
+      await refusal(
+        assess(librarian, { intent_id: intentId, amount_minor: 1000 }),
+      );
+      const fine = await assess(librarian, {
+        intent_id: intentId,
+        amount_minor: 2000,
+      });
+      expect(fine.amount_minor).toBe(2000);
+    });
+
+    it('keeps an unresolved ledger effect reserved against the headroom until it resolves', async () => {
+      jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      const lost = intent();
+      ledger.postObligation.mockImplementationOnce(never);
+      await refusal(
+        assess(librarian, { intent_id: lost, amount_minor: 30000 }),
+      );
+      // cap 50000: 30000 may already be posted, so another 30000 does not fit ...
+      const other = await refusal(assess(librarian, { amount_minor: 30000 }));
+      expect(other.getStatus()).toBe(422);
+      expect(other.response.code).toBe('LIBRARY.FINE.NO_HEADROOM');
+      expect(ledger.postObligation).toHaveBeenCalledTimes(1);
+      // ... an amount that fits beside it does, ...
+      await assess(librarian, { amount_minor: 20000 });
+      // ... and the original intent is not blocked by its own reservation.
+      const fine = await assess(librarian, {
+        intent_id: lost,
+        amount_minor: 30000,
+      });
+      expect(fine.amount_minor).toBe(30000);
+      expect(rowsOf('library_fine_obligations')).toHaveLength(2);
+    });
+
+    it('releases the reservation when the ledger definitively refused the effect', async () => {
+      ledger.postObligation.mockRejectedValueOnce(
+        new ConflictException({ code: 'LEDGER.PERIOD_CLOSED' }),
+      );
+      await refusal(assess(librarian, { amount_minor: 30000 }));
+      const fine = await assess(librarian, { amount_minor: 30000 });
+      expect(fine.amount_minor).toBe(30000);
+    });
+
+    it('revalidates the borrower under a lock inside the transaction', async () => {
+      const restore = afterFirstRead(
+        'library_fine_obligations',
+        'aggregate',
+        () => {
+          const student = rowsOf('students').find((r) => r.id === LEARNER);
+          student.deleted_at = START;
+        },
+      );
+      const refused = await refusal(assess(librarian)).finally(restore);
+      expect(refused.getStatus()).toBe(409);
+      expect(refused.response.code).toBe('LIBRARY.FINE.SCOPE_MISMATCH');
+      expect(ledger.postObligation).not.toHaveBeenCalled();
+      expect(rowsOf('library_fine_obligations')).toHaveLength(0);
     });
 
     it('sends nothing when the pending fact cannot be written', async () => {

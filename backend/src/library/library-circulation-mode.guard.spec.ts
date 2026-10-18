@@ -12,6 +12,7 @@ import { LibraryFinesController } from './library-fines.controller';
 import { LibraryStudentController } from './library-student.controller';
 import {
   LIBRARY_CUSTODY_FLAG,
+  LibraryCustodyCirculationGuard,
   LibraryLegacyCirculationGuard,
 } from './library-circulation-mode.guard';
 
@@ -66,6 +67,60 @@ describe('LibraryLegacyCirculationGuard (rollout step 4: one source of truth per
     isEnabled.mockResolvedValue(false);
     await guard.canActivate(contextFor(undefined));
     expect(isEnabled).toHaveBeenCalledWith(LIBRARY_CUSTODY_FLAG, undefined);
+  });
+});
+
+describe('LibraryCustodyCirculationGuard (the complement: custody writes need the flag ON)', () => {
+  const isEnabled = jest.fn();
+  const guard = new LibraryCustodyCirculationGuard(
+    Object.assign(Object.create(FeatureFlagsService.prototype), { isEnabled }),
+  );
+
+  beforeEach(() => isEnabled.mockReset());
+
+  it('allows a custody write once the tenant runs on custody transitions', async () => {
+    isEnabled.mockResolvedValue(true);
+    await expect(
+      guard.canActivate(contextFor({ tenant_id: TENANT })),
+    ).resolves.toBe(true);
+    expect(isEnabled).toHaveBeenCalledWith(LIBRARY_CUSTODY_FLAG, TENANT);
+  });
+
+  it('answers the single disabled-operation response while the tenant is on the legacy counters', async () => {
+    isEnabled.mockResolvedValue(false);
+    const refused = await guard
+      .canActivate(contextFor({ tenant_id: TENANT }))
+      .catch((error: unknown) => error as NotFoundException);
+    expect(refused).toBeInstanceOf(NotFoundException);
+    expect((refused as NotFoundException).getResponse()).toMatchObject({
+      statusCode: 404,
+      code: 'RELEASE.OPERATION.DISABLED',
+    });
+  });
+
+  it('fails closed when the mode cannot be read', async () => {
+    isEnabled.mockRejectedValue(new Error('flag store down'));
+    const refused = await guard
+      .canActivate(contextFor({ tenant_id: TENANT }))
+      .catch((error: unknown) => error as ServiceUnavailableException);
+    expect(refused).toBeInstanceOf(ServiceUnavailableException);
+    expect(
+      (refused as ServiceUnavailableException).getResponse(),
+    ).toMatchObject({ code: 'LIBRARY.CIRCULATION_MODE.UNAVAILABLE' });
+  });
+
+  it('gates exactly the custody loan and return writes, so the two modes never both write', () => {
+    const proto = LibraryCirculationController.prototype;
+    const guardsOf = (handler: () => unknown) =>
+      (Reflect.getMetadata(GUARDS_METADATA, handler) ?? []) as unknown[];
+    for (const handler of [proto.commitLoan, proto.recordReturn]) {
+      expect(guardsOf(handler)).toContain(LibraryCustodyCirculationGuard);
+      expect(guardsOf(handler)).not.toContain(LibraryLegacyCirculationGuard);
+    }
+    for (const handler of [proto.borrowBook, proto.returnBook]) {
+      expect(guardsOf(handler)).not.toContain(LibraryCustodyCirculationGuard);
+      expect(guardsOf(handler)).toContain(LibraryLegacyCirculationGuard);
+    }
   });
 });
 

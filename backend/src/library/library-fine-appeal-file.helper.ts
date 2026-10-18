@@ -163,12 +163,17 @@ export function fileLibraryFineAppeal(
           filed_intent_id: dto.intent_id,
         },
       });
-      await callLedger(prisma, ctx, 'HOLD_COLLECTION', () =>
-        ledger.holdCollection({
-          tenantId: actor.tenantId,
-          ledgerRef: fine.ledger_ref,
-          idempotencyKey: dto.intent_id,
-        }),
+      await callLedger(
+        prisma,
+        ctx,
+        'HOLD_COLLECTION',
+        { ledger_ref: fine.ledger_ref },
+        () =>
+          ledger.holdCollection({
+            tenantId: actor.tenantId,
+            ledgerRef: fine.ledger_ref,
+            idempotencyKey: dto.intent_id,
+          }),
       );
       await appendLibraryAudit(
         tx,

@@ -91,8 +91,8 @@ const PaymentsReceipts = () => {
         delete updated[paymentId];
         return updated;
       });
-    } catch (error) {
-      toast.error(`Reconciliation failed: ${error instanceof Error ? error.message : String(error)}`);
+    } catch {
+      // useReconcilePayment onError already toasts the failure
     } finally {
       setIsReconciling(false);
     }
@@ -173,7 +173,7 @@ const PaymentsReceipts = () => {
               onReceiptChange={(id, value) =>
                 setReceiptNumbers((prev) => ({ ...prev, [id]: value }))
               }
-              onReconcile={(a0) => { void handleManualReconcile(a0); /* handleManualReconcile catches its own errors */ }}
+              onReconcile={(a0) => { void handleManualReconcile(a0); /* handleManualReconcile swallows the rejection; useReconcilePayment onError toasts it */ }}
               isReconciling={isReconciling || reconcileMutation.isPending}
             />}
             {!isUnmatchedError && <PaymentContinuationControls fetchNextPage={fetchMoreUnmatched} hasNextPage={hasMoreUnmatched} isFetchingNextPage={isLoadingMoreUnmatched} loadMoreError={unmatchedLoadMoreError} loadButtonLabel="Load older pending payments" loadingButtonLabel="Loading older pending payments…" restartFromFirstPage={restartUnmatchedFromFirstPage} snapshotConflict={unmatchedSnapshotConflict} />}

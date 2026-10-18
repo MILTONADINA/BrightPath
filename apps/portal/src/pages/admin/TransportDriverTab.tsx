@@ -73,8 +73,8 @@ export function AssignStudentsDialog({
       }
       setSelectedStudents([]);
       toast.success(`Assigned ${selectedStudents.length} student(s) to route`);
-    } catch (error) {
-      toast.error(`Could not assign students: ${error instanceof Error ? error.message : String(error)}`);
+    } catch {
+      // useAssignStudentTransport onError already toasts the failure; keep the selection
     }
   };
 
@@ -161,7 +161,7 @@ export function AssignStudentsDialog({
 
             {selectedStudents.length > 0 && (
               <Button
-                onClick={() => { void handleAssignStudents(); /* handleAssignStudents catches its own errors */ }}
+                onClick={() => { void handleAssignStudents(); /* handleAssignStudents swallows the rejection; useAssignStudentTransport onError toasts it */ }}
                 disabled={assignMutation.isPending}
                 sx={{ width: '100%' }}
               >

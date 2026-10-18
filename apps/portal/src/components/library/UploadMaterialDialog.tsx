@@ -93,8 +93,8 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
       });
       setFile(null);
       onOpenChange(false);
-    } catch (error) {
-      toast.error(`Upload failed: ${error instanceof Error ? error.message : String(error)}`);
+    } catch {
+      // useUploadCourseMaterial onError already toasts the failure
     }
   };
 
@@ -127,7 +127,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
           </DialogDescription>
         </DialogHeader>
 
-        <Box component="form" onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(e); /* handleSubmit swallows the rejection; useUploadCourseMaterial onError toasts it */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="file">File *</Label>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>

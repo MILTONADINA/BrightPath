@@ -22,10 +22,6 @@
 column_mismatch public.audit_logs.tenant_id expected=[String? @db.Uuid] actual=[String @db.Uuid]  # 20260324000001_fix_nullable_tenant_ids.sql:21 SET NOT NULL; schema.prisma has String?
 column_mismatch public.dormitory_rooms.tenant_id expected=[String? @db.Uuid] actual=[String @db.Uuid]  # 20260324000001_fix_nullable_tenant_ids.sql:24 SET NOT NULL; schema.prisma has String?
 column_mismatch public.hostel_rooms.tenant_id expected=[String? @db.Uuid] actual=[String @db.Uuid]  # 20260324000001_fix_nullable_tenant_ids.sql:25 SET NOT NULL; schema.prisma has String?
-column_mismatch public.inventory_items.item_code expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
-column_mismatch public.inventory_items.category expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
-column_mismatch public.inventory_items.unit_of_measure expected=[String? @db.VarChar] actual=[String? @db.VarChar(50)]  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL
-column_mismatch public.inventory_items.reorder_level expected=[Decimal? @db.Decimal] actual=[Decimal? @db.Decimal(10, 2)]  # 20260607193100_inventory_items_align_portal_contract.sql DROP NOT NULL + DROP DEFAULT
 column_mismatch public.invoices.balance expected=[Decimal? @default(dbgenerated("(total_amount - amount_paid)")) @db.Decimal(15, 2)] actual=[Decimal? @db.Decimal(15, 2)]  # 20260726170000_invoices_balance_default_and_backfill.sql header: schema.prisma @default(dbgenerated) cannot be a plain column DEFAULT
 column_mismatch public.conversation_messages.client_message_id expected=[String? @db.VarChar(64)] actual=[String? @db.VarChar(255)]  # 20260731202700_widen_client_message_id_to_api_contract.sql:9 ALTER COLUMN TYPE varchar(255); schema.prisma:1367 still has VarChar(64)
 #
@@ -43,6 +39,10 @@ column_mismatch public.conversation_messages.client_message_id expected=[String?
 # decides it), so on hosted those statements may have been no-ops. Resolving each needs `pg_dump --schema-only` of the HOSTED db - owner-only.
 column_mismatch public.alumni_event_registrations.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
 column_mismatch public.attachment_logbooks.hours_worked expected=[Int?] actual=[Int? @default(0)]
+column_mismatch public.inventory_items.item_code expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]
+column_mismatch public.inventory_items.category expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]
+column_mismatch public.inventory_items.unit_of_measure expected=[String? @db.VarChar] actual=[String? @db.VarChar(50)]
+column_mismatch public.inventory_items.reorder_level expected=[Decimal? @db.Decimal] actual=[Decimal? @db.Decimal(10, 2)]
 column_mismatch public.inventory_items.item_name expected=[String @db.VarChar] actual=[String @db.VarChar(255)]
 column_mismatch public.inventory_items.current_stock expected=[Decimal @default(0) @db.Decimal] actual=[Decimal @default(0) @db.Decimal(10, 2)]
 column_mismatch public.inventory_items.unit_cost expected=[Decimal? @db.Decimal] actual=[Decimal? @db.Decimal(10, 2)]

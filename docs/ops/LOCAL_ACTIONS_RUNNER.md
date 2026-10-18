@@ -41,12 +41,18 @@ Docker Desktop is not required and is not used.
     scripts/ops/local-actions-runner.sh stop        # stop supervisors, deregister
     scripts/ops/local-actions-runner.sh status      # supervisors, containers, GitHub state
 
-Each slot is a host-side supervisor loop (pid file and log under
-`/private/tmp/bp-runner/`). Per iteration it:
+Each slot is a host-side supervisor loop. Its pid file and log live in
+`~/.local/state/bp-runner/` (override: `BP_RUNNER_STATE`), deliberately outside
+`/private/tmp/bp-runner/`, which the VM mounts writable. `stop` and `status`
+trust a pid file only if it holds digits and that process is this script's
+`supervise` loop. Container output (for example an image that crashes at
+startup) goes to the same log. Per iteration it:
 
 1. mints a registration token inline with `gh api -X POST
    .../registration-token --jq .token` (held in a shell variable; never echoed,
-   never written to disk, passed to Docker by environment, not argv);
+   never written to a host file, passed to Docker by environment, not argv;
+   the Docker daemon in the VM does keep container environment in its container
+   config for the container's lifetime, see Security model);
 2. creates a fresh workdir `/private/tmp/bp-runner/<slot>/<uuid>`;
 3. runs `docker run --rm -e EPHEMERAL=1 -e RUNNER_TOKEN ...` with that workdir
    mounted at the same path (so container jobs and service containers resolve
@@ -149,8 +155,18 @@ variable. The image's `/entrypoint.sh` runs `export -n RUNNER_TOKEN`, so
 processes it starts do not inherit it, and it unsets it only when
 `UNSET_CONFIG_VARS=true` (not set here, because the exit-time deregistration
 needs the token). Whether a job with `sudo` can read it from `/proc/1/environ`
-was not tested. Treat a compromised job as able to hold a registration token
+was not tested. The VM's Docker daemon also stores the container environment in
+its container config while the container exists. A job holding docker.sock can
+therefore `docker inspect` the sibling slots' containers and read their
+`RUNNER_TOKEN`. Treat a compromised job as able to obtain registration tokens
 (valid for one hour) and so to register a rogue runner for the repo.
+
+The writable shared directory `/private/tmp/bp-runner` is also visible to such a
+job: it can read or tamper with other slots' workdirs (source checkouts, caches,
+artifacts) while they run. Supervisor pid files and logs are kept out of that
+directory, and the scripts verify a pid before signalling it, so a job cannot
+make `stop` signal arbitrary host processes. Slots are isolated from each other
+only by being ephemeral, not by any boundary against a job with docker.sock.
 
 Never enable the runners for fork PRs, never make the repo public while the
 variable is set, and never register runners at org level shared with other repos.
@@ -186,7 +202,9 @@ installed, see Prerequisites; `start` boots the `bp-ci` VM itself):
     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.brightpath.actions-runner.plist
 
 `start` returns after launching the detached supervisors, hence
-`AbandonProcessGroup`. `/private/tmp` can be cleared on reboot; `start` recreates it.
+`AbandonProcessGroup`. `/private/tmp` can be cleared on reboot; `start` recreates it. After a reboot
+the VM and supervisors are down; `stop` still works (it tolerates an unreachable
+Docker daemon) and removes stale offline runners.
 `start` fails if `colima`, `docker` or `gh` is not on the agent's PATH, if `gh`
 is not authenticated, if the VM cannot boot, or if the `bp-ci` VM has any host
 share other than `/private/tmp/bp-runner` (exit 3); read `launchd.log`. Once
@@ -214,7 +232,7 @@ running, the supervisors back off and retry through a VM or Docker restart.
 4. `scripts/ops/local-actions-runner.sh stop` (deregisters the runners).
 5. Remove the VM, with its `bp-actions-runner:*` images and containers:
    `colima stop --profile bp-ci`, then `colima delete --profile bp-ci`.
-6. Optional: delete `/private/tmp/bp-runner`.
+6. Optional: delete `/private/tmp/bp-runner` and `~/.local/state/bp-runner`.
 
 The workflow edits can stay; with the variable unset they behave as before. The
 secret-bearing job pins are permanent and correct either way. The governance guard

@@ -19,6 +19,9 @@ set -euo pipefail
 
 REPO="MILTONADINA/BrightPath"
 BASE="/private/tmp/bp-runner"
+# Supervisor pid files and logs live OUTSIDE ${BASE}: the VM mounts ${BASE}
+# writable, so a job holding docker.sock could otherwise rewrite a pid file.
+STATE="${BP_RUNNER_STATE:-${HOME}/.local/state/bp-runner}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTEXT="${HERE}/runner"
 MEMORY="${BP_RUNNER_MEMORY:-10g}"
@@ -36,7 +39,7 @@ VM_MEMORY="${BP_RUNNER_VM_MEMORY:-24}"
 export DOCKER_HOST="unix://${HOME}/.colima/${VM_PROFILE}/docker.sock"
 
 ensure_vm() {
-  mkdir -p "$BASE"
+  mkdir -p "$BASE" "$STATE"
   if ! colima status --profile "$VM_PROFILE" >/dev/null 2>&1; then
     colima start --profile "$VM_PROFILE" --vm-type vz --cpu "$VM_CPUS" \
       --memory "$VM_MEMORY" --disk 120 --mount "${BASE}:w" --activate=false
@@ -71,14 +74,21 @@ ensure_image() {
 }
 
 container() { echo "bp-runner-$1"; }
-pidfile() { echo "${BASE}/supervisor-$1.pid"; }
+pidfile() { echo "${STATE}/supervisor-$1.pid"; }
 
 supervisor_pid() {
   local f pid
   f="$(pidfile "$1")"
   [ -f "$f" ] || return 1
   pid="$(cat "$f")"
+  # Digits only (a "-1" would make kill -0/-TERM hit every process we own), and
+  # the process must really be this script's supervisor, not a recycled pid.
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
   kill -0 "$pid" 2>/dev/null || return 1
+  case "$(ps -p "$pid" -o command= 2>/dev/null)" in
+    *local-actions-runner.sh*" supervise "*) ;;
+    *) return 1 ;;
+  esac
   echo "$pid"
 }
 
@@ -105,6 +115,8 @@ supervise() {
       backoff="$(next_backoff "$backoff")"
       continue
     fi
+    # A TERM that arrived while minting only runs the trap after gh returned.
+    if [ "$stopping" = 1 ]; then find "$jobdir" -delete 2>/dev/null || true; break; fi
     began="$(date +%s)"
     # Token lives only in this command's environment.
     RUNNER_TOKEN="$token" docker run --rm \
@@ -121,8 +133,9 @@ supervise() {
       -e RUNNER_WORKDIR="$jobdir" \
       -v /var/run/docker.sock:/var/run/docker.sock \
       -v "${jobdir}:${jobdir}" \
-      "$tag" >/dev/null 2>&1 &
+      "$tag" >&2 &
     child=$!
+    # Container output goes to the supervisor log; it never contains the token.
     token=""
     status=0
     wait "$child" || status=$?
@@ -142,15 +155,15 @@ supervise() {
 start_slot() {
   local slot="$1" pid
   if pid="$(supervisor_pid "$slot")"; then echo "slot ${slot} already supervised (pid ${pid})"; return; fi
-  mkdir -p "${BASE}/${slot}"
-  nohup "$0" supervise "$slot" >>"${BASE}/supervisor-${slot}.log" 2>&1 &
+  mkdir -p "${BASE}/${slot}" "$STATE"
+  nohup "$0" supervise "$slot" >>"${STATE}/supervisor-${slot}.log" 2>&1 &
   echo $! >"$(pidfile "$slot")"
   echo "started slot ${slot} (runner bp-local-${slot}, pid $!, ${CPUS} cpus, ${MEMORY})"
 }
 
 stop_all() {
   local f slot pid name id any=0 names
-  for f in "${BASE}"/supervisor-*.pid; do
+  for f in "${STATE}"/supervisor-*.pid; do
     [ -e "$f" ] || continue
     slot="${f##*supervisor-}"; slot="${slot%.pid}"
     if pid="$(supervisor_pid "$slot")"; then
@@ -162,7 +175,7 @@ stop_all() {
     find "$f" -delete
   done
   # Containers left over without a supervisor (a graceful stop deregisters the runner).
-  names="$(docker ps --filter 'name=^bp-runner-' --format '{{.Names}}')"
+  names="$(docker ps --filter 'name=^bp-runner-' --format '{{.Names}}' 2>/dev/null || true)"
   while IFS= read -r name; do
     [ -n "$name" ] || continue
     any=1
@@ -179,7 +192,7 @@ stop_all() {
 
 status_all() {
   local f slot pid
-  for f in "${BASE}"/supervisor-*.pid; do
+  for f in "${STATE}"/supervisor-*.pid; do
     [ -e "$f" ] || continue
     slot="${f##*supervisor-}"; slot="${slot%.pid}"
     if pid="$(supervisor_pid "$slot")"; then echo "slot ${slot}: supervisor pid ${pid}"
@@ -190,6 +203,9 @@ status_all() {
   gh api "repos/${REPO}/actions/runners" --paginate \
     --jq '.runners[] | "\(.name)\t\(.status)\tbusy=\(.busy)\t\([.labels[].name] | join(","))"'
 }
+
+# Sourced (by the spec) rather than executed: expose the functions only.
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then return 0; fi
 
 cmd="${1:-}"
 case "$cmd" in

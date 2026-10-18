@@ -8027,6 +8027,7 @@ model employment_term_versions {
   @@unique([tenant_id, staff_id, version], map: "employment_term_versions_version_uq")
   @@unique([tenant_id, intent_id], map: "employment_term_versions_intent_uq")
   @@index([tenant_id, staff_id, version(sort: Desc)], map: "idx_employment_term_versions_staff")
+  @@unique([tenant_id, id], map: "employment_term_versions_tenant_id_id_uq")
   @@schema("public")
 }
 
@@ -8074,6 +8075,7 @@ model work_schedule_versions {
   @@unique([tenant_id, intent_id], map: "work_schedule_versions_intent_uq")
   @@unique([tenant_id, publish_intent_id], map: "work_schedule_versions_publish_intent_uq")
   @@index([tenant_id, staff_id, version(sort: Desc)], map: "idx_work_schedule_versions_staff")
+  @@unique([tenant_id, id], map: "work_schedule_versions_tenant_id_id_uq")
   @@schema("public")
 }
 
@@ -8115,6 +8117,8 @@ model time_observations {
 
   @@unique([tenant_id, staff_id, id], map: "time_observations_staff_id_uq")
   @@unique([tenant_id, intent_id], map: "time_observations_intent_uq")
+  // time_observations_one_correction_uq is a PARTIAL unique index (SQL only;
+  // Prisma cannot express a WHERE predicate): see migration 20261009004500.
   @@index([tenant_id, staff_id, observed_at(sort: Desc)], map: "idx_time_observations_staff_time")
   @@schema("public")
 }
@@ -8134,6 +8138,7 @@ model timesheets {
 
   @@unique([tenant_id, staff_id, period_start, period_end], map: "timesheets_period_uq")
   @@unique([tenant_id, intent_id], map: "timesheets_intent_uq")
+  @@unique([tenant_id, id], map: "timesheets_tenant_id_id_uq")
   @@schema("public")
 }
 
@@ -8159,6 +8164,7 @@ model timesheet_versions {
 
   @@unique([timesheet_id, version], map: "timesheet_versions_version_uq")
   @@unique([tenant_id, intent_id], map: "timesheet_versions_intent_uq")
+  @@unique([tenant_id, id], map: "timesheet_versions_tenant_id_id_uq")
   @@schema("public")
 }
 
@@ -8178,6 +8184,7 @@ model leave_policy_versions {
 
   @@unique([tenant_id, organization_id, version], map: "leave_policy_versions_version_uq")
   @@unique([tenant_id, intent_id], map: "leave_policy_versions_intent_uq")
+  @@unique([tenant_id, id], map: "leave_policy_versions_tenant_id_id_uq")
   @@schema("public")
 }
 
@@ -8203,6 +8210,7 @@ model leave_request_versions {
   @@unique([leave_request_id, version], map: "leave_request_versions_version_uq")
   @@unique([tenant_id, intent_id], map: "leave_request_versions_intent_uq")
   @@index([tenant_id, leave_request_id, version(sort: Desc)], map: "idx_leave_request_versions_request")
+  @@unique([tenant_id, id], map: "leave_request_versions_tenant_id_id_uq")
   @@schema("public")
 }
 
@@ -8226,6 +8234,7 @@ model leave_decisions {
 
   @@unique([tenant_id, intent_id], map: "leave_decisions_intent_uq")
   @@index([tenant_id, leave_request_id], map: "idx_leave_decisions_request")
+  @@unique([tenant_id, id], map: "leave_decisions_tenant_id_id_uq")
   @@schema("public")
 }
 
@@ -8302,6 +8311,7 @@ model performance_criteria_versions {
 
   @@unique([tenant_id, organization_id, version], map: "performance_criteria_version_uq")
   @@unique([tenant_id, intent_id], map: "performance_criteria_intent_uq")
+  @@unique([tenant_id, id], map: "performance_criteria_versions_tenant_id_id_uq")
   @@schema("public")
 }
 
@@ -8314,6 +8324,7 @@ model performance_assessments {
   current_version Int      @default(1)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, id], map: "performance_assessments_tenant_id_id_uq")
   @@schema("public")
 }
 
@@ -8379,5 +8390,6 @@ model payroll_time_inputs {
   created_at                  DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "payroll_time_inputs_intent_uq")
+  @@unique([tenant_id, id], map: "payroll_time_inputs_tenant_id_id_uq")
   @@schema("public")
 }

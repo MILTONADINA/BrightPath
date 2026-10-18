@@ -5,7 +5,11 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { WL_CODES } from '../../common/graph-work-and-leave-policy-helper';
-import { committedTwin, decideLeaveRequestTx } from './leave-cancel.helper';
+import {
+  cancelLeaveRequestTx,
+  committedTwin,
+  decideLeaveRequestTx,
+} from './leave-cancel.helper';
 import {
   CreateLeaveRequestDto,
   LeaveStatus,
@@ -21,6 +25,7 @@ import {
   HOD,
   HOD2,
   O1,
+  O2,
   HQ,
   S1,
   S2,
@@ -1783,6 +1788,82 @@ describe('LeaveService payroll cutoff (policy-only until a profile supplies one)
     expect(ledger(w, 'DEBIT')).toEqual([
       expect.objectContaining({ days: expect.objectContaining({ n: -2 }) }),
     ]);
+  });
+});
+
+describe('leaf compare-and-swap on the decide and cancel writes (round-16)', () => {
+  /** A tx whose head read is followed by the request leaving the authorised leaf. */
+  function movedAfterRead(w: World, id: unknown, tx: never) {
+    const real = (tx as World['prisma']).staff_leave_requests;
+    const heads = new Proxy(real, {
+      get: (target, key) =>
+        key === 'findFirst'
+          ? async (args: unknown) => {
+              const row = await target.findFirst(args);
+              stored(w, id).organization_id = O2;
+              return row;
+            }
+          : target[key as keyof typeof target],
+    });
+    return new Proxy(tx as World['prisma'], {
+      get: (target, key) =>
+        key === 'staff_leave_requests'
+          ? heads
+          : target[key as keyof typeof target],
+    }) as never;
+  }
+
+  it('a decision does not land when the request left the leaf the decider was checked for', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(w)) as Row;
+
+    await refused(
+      () =>
+        w.prisma.$transaction((tx: never) =>
+          decideLeaveRequestTx(movedAfterRead(w, head.id, tx), w.ledger, {
+            tenantId: T,
+            requestId: String(head.id),
+            deciderUserId: HOD,
+            requesterUserId: U1,
+            decision: 'APPROVED',
+            expectedVersion: 1,
+            halfDaysAllowed: false,
+            intentId: intent(),
+            digest: 'd',
+          }),
+        ),
+      409,
+      WL_CODES.LEAVE_STALE_VERSION,
+    );
+
+    expect(stored(w, head.id)).toMatchObject({ status: 'pending', version: 1 });
+    expect(ledger(w, 'DEBIT')).toEqual([]);
+  });
+
+  it('a cancellation does not land when the request left the leaf the actor was checked for', async () => {
+    const w = createWorld();
+    await seed(w);
+    const head = (await file(w)) as Row;
+
+    await refused(
+      () =>
+        w.prisma.$transaction((tx: never) =>
+          cancelLeaveRequestTx(movedAfterRead(w, head.id, tx), w.ledger, {
+            tenantId: T,
+            requestId: String(head.id),
+            actorUserId: HOD,
+            requesterUserId: U1,
+            today: '2026-03-09',
+            intentId: intent(),
+            digest: 'd',
+          }),
+        ),
+      409,
+      WL_CODES.LEAVE_TERMINAL,
+    );
+
+    expect(stored(w, head.id)).toMatchObject({ status: 'pending', version: 1 });
   });
 });
 

@@ -1,7 +1,11 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { DECORATORS } from '@nestjs/swagger';
-import { CreateLeaveRequestDto, LeaveType } from './create-leave-request.dto';
+import {
+  CreateLeaveRequestDto,
+  LeaveEvidenceDto,
+  LeaveType,
+} from './create-leave-request.dto';
 
 const STAFF = 'b2c3d4e5-f6a7-8901-bcde-f12345678901';
 
@@ -198,5 +202,32 @@ describe('CreateLeaveRequestDto', () => {
     expect(
       errors.find((e) => e.property === 'supporting_document_url'),
     ).toBeDefined();
+  });
+
+  // The URL bounds R35-02 put on attachment_url now live on the typed evidence
+  // reference, with the same constraint-specific assertions.
+  describe('evidence.reference bounds (successor of R35-02 attachment_url)', () => {
+    const evidence = (reference: string) =>
+      plainToInstance(LeaveEvidenceDto, { category: 'HEALTH', reference });
+
+    it('accepts a plain paper-form reference', async () => {
+      expect(await validate(evidence('FORM-2026/118'))).toHaveLength(0);
+    });
+
+    it('rejects a URL reference with the matches constraint', async () => {
+      const errors = await validate(
+        evidence('https://storage.example.com/docs/cert.pdf'),
+      );
+      const refError = errors.find((e) => e.property === 'reference');
+      expect(refError).toBeDefined();
+      expect(refError?.constraints).toHaveProperty('matches');
+    });
+
+    it('rejects an over-length reference (>200) with the maxLength constraint', async () => {
+      const errors = await validate(evidence('a'.repeat(201)));
+      const refError = errors.find((e) => e.property === 'reference');
+      expect(refError).toBeDefined();
+      expect(refError?.constraints).toHaveProperty('maxLength');
+    });
   });
 });

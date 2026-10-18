@@ -94,7 +94,7 @@ async function organizationOf(tx: Tx, head: Head): Promise<string> {
  * leaf may stand in when the designated decider cannot act; that is an explicit
  * fallback, audited with the name of who was stood in for. Anyone else is told
  * the request is assigned to another decider. A request that names nobody is
- * open to any manager of the leaf (the interim authority model).
+ * decided by whoever holds the leaf's decision scope (asserted by the caller).
  */
 async function designatedFallback(
   deps: LeaveDeps,
@@ -206,10 +206,18 @@ export async function decideLeaveRequestTx(
     decider_user_id: i.deciderUserId,
     cutoff_passed: i.cutoffPassed ?? NO_CUTOFF_SOURCE,
   });
+  // The write is a compare-and-swap on the leaf too: the caller's authority was
+  // checked for THIS leaf before the transaction opened, so a request that no
+  // longer sits in it matches nothing instead of being written to.
   const now = new Date();
   const granted = plan.request_state !== 'rejected';
   const moved = await tx.staff_leave_requests.updateMany({
-    where: { ...where, version: head.version, status: LeaveStatus.PENDING },
+    where: {
+      ...where,
+      organization_id: head.organization_id,
+      version: head.version,
+      status: LeaveStatus.PENDING,
+    },
     data: {
       status: plan.request_state,
       version: head.version + 1,
@@ -349,7 +357,12 @@ export async function cancelLeaveRequestTx(
     await ledger.lock(tx, i.tenantId, head.staff_id, head.leave_type);
   const now = new Date();
   const moved = await tx.staff_leave_requests.updateMany({
-    where: { ...where, version: head.version, status: head.status },
+    where: {
+      ...where,
+      organization_id: head.organization_id,
+      version: head.version,
+      status: head.status,
+    },
     data: {
       status: plan.request_state,
       version: head.version + 1,

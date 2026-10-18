@@ -44,7 +44,7 @@ export class TimeObservationHelper {
           (
             await this.prisma.staff.findFirst({
               where: {
-                user_id: actor.userId,
+                OR: [{ user_id: actor.userId }, { profile_id: actor.userId }],
                 tenant_id: actor.tenantId,
                 deleted_at: null,
               },

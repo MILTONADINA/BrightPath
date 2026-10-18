@@ -332,6 +332,38 @@ describe('graph-work-and-leave acceptance', () => {
     expect(w.rows('payroll_time_inputs')).toEqual([]);
   });
 
+  it('manual time entry resolves the caller linked only by profile_id, like every other self path', async () => {
+    const w = world();
+    const PROFILE_ONLY = 'f0000000-0000-0000-0000-0000000000f1';
+    await w.wl.capability(
+      'MANUAL',
+      { organization_id: O1, enabled: true },
+      actor(ADMIN),
+    );
+    w.rows('staff').push({
+      id: 'f0000000-0000-0000-0000-0000000000f2',
+      tenant_id: T,
+      organization_id: O1,
+      user_id: null,
+      profile_id: PROFILE_ONLY,
+      deleted_at: null,
+    });
+
+    const entry = await w.wl.manual(
+      {
+        observed_at: '2026-03-09T07:55:00Z',
+        uncertainty_seconds: 300,
+        intent_id: intent(),
+      },
+      actor(PROFILE_ONLY),
+    );
+
+    expect(entry).toMatchObject({
+      staff_id: 'f0000000-0000-0000-0000-0000000000f2',
+      source: 'MANUAL',
+    });
+  });
+
   it('BP-EMPLOYMENT-CLOCK-LOCATION-AC-001 Location is not collected by ordinary attendance', async () => {
     const w = world();
     await w.wl.capability(

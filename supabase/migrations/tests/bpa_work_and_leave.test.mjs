@@ -241,6 +241,55 @@ const base = (extra = {}) => ({
 
 // ── tests ─────────────────────────────────────────────────────────────────────
 
+test("#BPA-43 legacy rows outside the new contract keep their original head row; only the snapshot is normalised", async () => {
+  const database = await legacyDatabase();
+  const ODD = "e1000000-0000-0000-0000-0000000000a1";
+  const ZERO = "e1000000-0000-0000-0000-0000000000a2";
+  const INVERTED = "e1000000-0000-0000-0000-0000000000a3";
+  try {
+    await database.exec(
+      `INSERT INTO public.staff_leave_requests
+         (id, tenant_id, staff_id, leave_type, start_date, end_date, total_days, reason, status)
+       VALUES
+         ('${ODD}', '${T}', '${S1}', 'annual', '2026-08-03', '2026-08-04', 2, 'Odd', 'on_hold'),
+         ('${ZERO}', '${T}', '${S1}', 'annual', '2026-09-01', '2026-09-01', 0, 'Zero', 'pending'),
+         ('${INVERTED}', '${T}', '${S1}', 'annual', '2026-10-09', '2026-10-05', 4, 'Inverted', 'pending')`,
+    );
+    await database.exec(await migrationSql());
+    // the head rows are never rewritten: status, total_days and dates survive as written
+    const heads = (
+      await database.query(
+        `SELECT id, status, total_days, start_date::text AS s, end_date::text AS e
+           FROM public.staff_leave_requests WHERE id IN ('${ODD}', '${ZERO}', '${INVERTED}') ORDER BY id`,
+      )
+    ).rows;
+    assert.deepEqual(
+      heads.map((h) => [h.id, h.status, h.total_days, h.s, h.e]),
+      [
+        [ODD, "on_hold", 2, "2026-08-03", "2026-08-04"],
+        [ZERO, "pending", 0, "2026-09-01", "2026-09-01"],
+        [INVERTED, "pending", 4, "2026-10-09", "2026-10-05"],
+      ],
+    );
+    // the version snapshot normalises an unknown state to pending and a zero count to 1.00
+    const versions = (
+      await database.query(
+        `SELECT leave_request_id AS id, state, requested_days::text AS requested
+           FROM public.leave_request_versions WHERE leave_request_id IN ('${ODD}', '${ZERO}', '${INVERTED}') ORDER BY leave_request_id`,
+      )
+    ).rows;
+    assert.deepEqual(
+      versions.map((v) => [v.id, v.state, v.requested]),
+      [
+        [ODD, "pending", "2.00"],
+        [ZERO, "pending", "1.00"],
+      ],
+    );
+  } finally {
+    await database.close();
+  }
+});
+
 test("#BPA-43 applies twice over legacy data: backfills the leaf, request versions and LEGACY openings, flag OFF", async () => {
   const database = await legacyDatabase();
   try {

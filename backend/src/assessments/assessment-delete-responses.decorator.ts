@@ -16,6 +16,20 @@ export const ApiAssessmentUnavailable = () =>
     description: ASSESSMENT_UNAVAILABLE_DESCRIPTION,
   });
 
+/** The one wording for the missing-or-tombstoned parent 404 on grade writes. */
+export const ASSESSMENT_NOT_FOUND_DESCRIPTION =
+  'Assessment not found - deleted, or not in this tenant';
+
+/**
+ * Grade write routes lock their live assessment parents and answer 404 when a
+ * parent is absent or tombstoned, plus the migration-gate 503.
+ */
+export const ApiGradeWriteErrors = () =>
+  applyDecorators(
+    ApiResponse({ status: 404, description: ASSESSMENT_NOT_FOUND_DESCRIPTION }),
+    ApiAssessmentUnavailable(),
+  );
+
 /**
  * Error responses of the assessment edit and status routes: a concurrent
  * delete or status change, or a duplicate natural key, answers 409.

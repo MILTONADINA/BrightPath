@@ -101,6 +101,34 @@ describe('assessment migration-gate 503 on routes reaching the gate through help
   });
 });
 
+describe('grade write routes document the assessment 404', () => {
+  const documents404 = (target: object): boolean => {
+    const responses: Record<string, unknown> | undefined = Reflect.getMetadata(
+      'swagger/apiResponse',
+      target,
+    );
+    return responses !== undefined && '404' in responses;
+  };
+
+  it('documents 404 on the grades controller write routes', () => {
+    expect(documents404(GradesController)).toBe(true);
+  });
+
+  it.each([
+    ['POST sync/:table', SyncController.prototype.syncTable],
+    [
+      'POST sync/record/:table',
+      SyncRecordController.prototype.syncRecordCreate,
+    ],
+    [
+      'PATCH sync/record/:table/:id',
+      SyncRecordController.prototype.syncRecordUpdate,
+    ],
+  ])('%s documents 404', (_name, handler) => {
+    expect(documents404(handler)).toBe(true);
+  });
+});
+
 describe('assessment edit routes document 409 and 503', () => {
   const descriptionOf = (target: object, status: string): unknown => {
     const responses: Record<string, { description?: string }> | undefined =

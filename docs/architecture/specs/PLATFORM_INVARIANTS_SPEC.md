@@ -3523,7 +3523,8 @@ schema-deps guard
 selftest, which refuses an unwrapped client and a bare unproxied
 `PrismaClient`); and the specs
 `backend/src/assessments/assessment-soft-delete.proxy.spec.ts`,
-`backend/src/assessments/assessment-soft-delete-reads.spec.ts` and
+`backend/src/assessments/assessment-soft-delete-reads.spec.ts`,
+`backend/src/assessments/assessment-soft-delete-index.spec.ts` and
 `backend/src/assessments/assessment-delete-guard.spec.ts`, plus the relation-filter
 case in `backend/src/hod/hod-analytics.service.spec.ts`; and the migration-index
 test `scripts/assessment-soft-delete-migration.test.mjs`, run at gate `[6]` of

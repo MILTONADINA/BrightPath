@@ -37,7 +37,10 @@ SB=(pnpm exec supabase)
 
 # Machine-wide stack lock: `supabase stop --no-backup` destroys ANY running stack with
 # these container names, so only one job may own it. mkdir is atomic.
-LOCK=${BP_STACK_LOCK_DIR:-/private/tmp/bp-supabase-stack.lock}
+# The shared lock lives in /private/tmp (macOS) when that exists; elsewhere (Linux CI) use TMPDIR.
+LOCK_BASE=${BP_STACK_LOCK_BASE:-/private/tmp}
+[ -d "$LOCK_BASE" ] || LOCK_BASE=${TMPDIR:-/tmp}
+LOCK=${BP_STACK_LOCK_DIR:-$LOCK_BASE/bp-supabase-stack.lock}
 OWN_LOCK=0
 cleanup() {
   if [ "$OWN_LOCK" -eq 1 ]; then

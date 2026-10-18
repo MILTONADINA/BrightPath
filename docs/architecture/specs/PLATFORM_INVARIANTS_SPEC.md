@@ -278,7 +278,7 @@ App, secret, ruleset, and branch transitions are configured and observed.
 Source checks and this bootstrap profile do not grant that approval or establish
 production readiness.
 
-### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and match the Prisma schema
+### INV-DATA-001 — Committed migrations MUST rebuild the full schema from an empty database and cover the Prisma schema (forward drift)
 
 **Applies to:** `supabase/migrations/`, `supabase/seed.sql`, `backend/prisma/schema.prisma`,
 and every change that adds or alters a database object
@@ -292,7 +292,11 @@ the entries enumerated in `scripts/migration-replay-known-divergence.txt`. That 
 MUST NOT gain entries to make a change pass, and an entry that no longer diverges MUST
 be removed. A migration MUST NOT reference a Prisma model name as a SQL table name
 (`public_users` is the Prisma model for `public.users`). An unreachable Docker daemon
-MUST fail the check, never pass it.
+MUST fail the check, never pass it. A table in the replayed database with no Prisma model
+MUST fail the check unless listed in `scripts/migration-replay-known-reverse-tables.txt`;
+that list MUST NOT gain entries to make a change pass, and a listed table that gains a
+model MUST be removed (STALE-REVERSE). Extra columns, foreign keys, indexes and enums in
+the replayed database that schema.prisma lacks are NOT checked (reverse drift is tables only).
 
 **Falsified by:** A fresh local Supabase start whose migration or seed replay errors;
 or a table, column, enum, foreign key, or index in `backend/prisma/schema.prisma`
@@ -308,7 +312,8 @@ determined from the repository (the other 5 are decided by a committed migration
 
 **Enforced by:** `scripts/check-migration-replay.sh` (replay from an empty database,
 Prisma introspection, and the structural diff in `scripts/lib/prisma-schema-drift.mjs`
-against `scripts/migration-replay-known-divergence.txt`), its `--selftest` that
+against `scripts/migration-replay-known-divergence.txt`, and the reverse-table ratchet
+`scripts/migration-replay-known-reverse-tables.txt`), its `--selftest` that
 plants five drifts in the replayed database (a missing table, a missing column, a column
 type change, a missing index and a changed foreign key) and requires the diff to report
 every one, wired as

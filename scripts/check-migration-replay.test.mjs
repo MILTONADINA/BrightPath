@@ -124,3 +124,12 @@ test('the script releases the lock it took', () => {
   run({ BP_STACK_LOCK_DIR: lock });
   assert.ok(!existsSync(lock));
 });
+
+test('without /private/tmp the default lock lives under TMPDIR and is honoured', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'replay-tmpdir-'));
+  mkdirSync(join(tmp, 'bp-supabase-stack.lock'));
+  const r = run({ BP_STACK_LOCK_DIR: '', BP_STACK_LOCK_BASE: join(tmp, 'no-such-dir'), TMPDIR: tmp });
+  assert.equal(r.status, 2, r.out);
+  assert.match(r.out, /bp-supabase-stack\.lock is held/);
+  assert.ok(r.out.includes(tmp), r.out);
+});

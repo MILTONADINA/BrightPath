@@ -20,7 +20,7 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
    `REFERENCES public.public_users(id)` for `grade_release_notification_claims.recipient_id`).
    The migration is wrong, not the database. Dev's own references (`20260403000001`,
    `20260404000002`) are guarded/skipped (`-- public_users may not exist ...`).
-2. **dev replays from empty today.** `supabase start` on a fresh volume applied all 166
+2. **dev replays from empty today.** `supabase start` on a fresh volume applied all 165
    dev migrations plus `seed.sql` with no error. The failure exists only in the r124 stack,
    whose first migration newer than dev that breaks is R122.
 3. **Real forward drift after a clean dev replay** (prisma db pull vs schema.prisma):
@@ -107,11 +107,12 @@ constraint; `supabase/seed.sql` is outside this task's editable paths.
 - **CI.** `.github/workflows/code-quality-gates.yml` runs `bash scripts/ci-local-gates.sh`, so
   gate [29] runs in CI. That workflow has no Supabase- or Docker-specific setup step (the
   `supabase` CLI is a root devDependency, installed by `pnpm install --frozen-lockfile`).
+  The lock dir defaults to /private/tmp when it exists, else $TMPDIR (Linux runners).
   Nobody has shown that `supabase start` completes on that runner, so it is UNVERIFIED
   whether gate [29] can pass in CI. If it cannot, the gate fails closed (exit 2 / 1), never green.
 - **seed.sql.** The "Open item" above is about the r124 stack. On THIS base (dev + the
   `20261018010000` index migration) the 2026-10-18 replay on a free local stack applied all 166
-  migrations plus `seed.sql` from empty with no error (`replay ok: 166 migrations applied from
+  migrations (165 dev + the index migration) plus `seed.sql` from empty with no error (`replay ok: 166 migrations applied from
   empty (schema_migrations=166)`), so `seed.sql` passes here.
 - **Allow-list pinning.** Every `*_mismatch` entry in `scripts/migration-replay-known-divergence.txt`
   is pinned (`<kind> <object> expected=[..] actual=[..]`, values copied from a real replay). A bare

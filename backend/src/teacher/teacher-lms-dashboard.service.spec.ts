@@ -143,6 +143,31 @@ describe('TeacherLmsDashboardService', () => {
       expect(mockPrisma.course_materials.findMany).not.toHaveBeenCalled();
     });
 
+    it('INV-STORAGE-006: reports a stored file without returning its key', async () => {
+      withTenant('t1');
+      mockPrisma.course_materials.findMany.mockResolvedValue([
+        {
+          id: 'm3',
+          title: 'Slides',
+          description: null,
+          file_url: 't1/document/2026/0f0e.pdf',
+          external_url: null,
+          material_type: 'document',
+          created_at: null,
+          course_id: null,
+          subjects: null,
+          courses: null,
+        },
+      ]);
+      const [row] = await service.materialsWithCourses('u1');
+      expect(row).toMatchObject({
+        file_url: null,
+        has_file: true,
+        external_url: null,
+      });
+      expect(JSON.stringify(row)).not.toContain('t1/document/2026/0f0e.pdf');
+    });
+
     it('maps material_type->file_type and joins course/subject names', async () => {
       withTenant('t1');
       const created = new Date('2026-01-15T00:00:00.000Z');
@@ -171,11 +196,15 @@ describe('TeacherLmsDashboardService', () => {
         },
       ]);
       const r = await service.materialsWithCourses('u1');
+      // INV-STORAGE-006: a foreign URL stored in file_url is a hyperlink,
+      // never uploaded evidence; no stored key is ever returned.
       expect(r[0]).toEqual({
         id: 'm1',
         title: 'Notes',
         description: 'Chapter 1',
-        file_url: 'https://f/1',
+        file_url: null,
+        has_file: false,
+        external_url: 'https://f/1',
         file_type: 'document',
         created_at: created.toISOString(),
         subjects: { name: 'Math' },
@@ -186,7 +215,9 @@ describe('TeacherLmsDashboardService', () => {
         id: 'm2',
         title: 'Video',
         description: undefined,
-        file_url: undefined,
+        file_url: null,
+        has_file: false,
+        external_url: undefined,
         file_type: 'video',
         created_at: undefined,
         subjects: undefined,

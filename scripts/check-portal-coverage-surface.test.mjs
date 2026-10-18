@@ -30,7 +30,7 @@ test('rejects a nonempty but shrunken coverage denominator', () => {
   assert.equal(result.count, MIN_PORTAL_COVERAGE_FILES - 1);
 });
 
-test('the scheduled workflow blocks on the denominator check', () => {
+test('the main-push workflow blocks on the denominator check', () => {
   const workflow = readFileSync('.github/workflows/portal-coverage.yml', 'utf8');
   assert.match(
     workflow,

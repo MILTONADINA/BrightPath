@@ -1,10 +1,13 @@
 import { Logger } from '@nestjs/common';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesCronController } from './files-cron.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { STORAGE_BUCKET } from './files-storage.service';
 import { purgeExpiredFileObjects } from './files-storage-gc.helper';
+import { FilesScanService } from './files-scan.service';
 
 jest.mock('./files-storage-gc.helper', () => ({
   purgeExpiredFileObjects: jest.fn(),
@@ -27,6 +30,7 @@ const purge = purgeExpiredFileObjects as jest.Mock;
  */
 describe('FilesCronController', () => {
   let controller: FilesCronController;
+  const scanService = { sweep: jest.fn(), reconcileFile: jest.fn() };
   let getClient: jest.Mock;
   let prisma: PrismaService;
   const storageClient = { storage: { from: jest.fn() } };
@@ -42,6 +46,7 @@ describe('FilesCronController', () => {
       providers: [
         { provide: PrismaService, useValue: prisma },
         { provide: SupabaseService, useValue: { getClient } },
+        { provide: FilesScanService, useValue: scanService },
       ],
     }).compile();
 
@@ -85,5 +90,43 @@ describe('FilesCronController', () => {
     const result = await controller.run();
 
     expect(result).toEqual({ ok: true, scanned: 0, purged: 0, failed: 0 });
+  });
+
+  it('GET internal/cron/file-scan runs the bounded inspection sweep and reports its totals', async () => {
+    scanService.sweep.mockResolvedValueOnce({
+      scanned: 3,
+      usable: 1,
+      rejected: 1,
+      inconclusive: 1,
+    });
+    await expect(controller.scan()).resolves.toEqual({
+      ok: true,
+      scanned: 3,
+      usable: 1,
+      rejected: 1,
+      inconclusive: 1,
+    });
+    expect(scanService.sweep).toHaveBeenCalledWith();
+  });
+
+  it('the inspection sweep is scheduled by Vercel Cron alongside the purge (INV-STORAGE-004)', () => {
+    // A sweep endpoint nobody schedules would leave abandoned quarantined
+    // rows to progress only on an authorized read.
+    const vercel = JSON.parse(
+      readFileSync(join(__dirname, '../../vercel.json'), 'utf8'),
+    ) as { crons: Array<{ path: string; schedule: string }> };
+    const paths = vercel.crons.map((c) => c.path);
+    expect(paths).toContain('/api/v1/internal/cron/file-purge');
+    expect(paths).toContain('/api/v1/internal/cron/file-scan');
+    const scan = vercel.crons.find(
+      (c) => c.path === '/api/v1/internal/cron/file-scan',
+    );
+    expect(scan?.schedule).toMatch(/^\*\/\d+ \* \* \* \*$/);
+    // The route the schedule names is the route the controller declares.
+    const route = Reflect.getMetadata(
+      'path',
+      FilesCronController.prototype.scan,
+    ) as string;
+    expect(`/api/v1/internal/cron/${route}`).toBe(scan?.path);
   });
 });

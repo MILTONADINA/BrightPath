@@ -848,6 +848,64 @@ fails, then passes once it is restored.
 **Limits:** The gate proves promises are accounted for, not that a `void` reason
 is true or that the handling shows the user a failure (see `INV-TRUTH-009`).
 
+### INV-TRUTH-028 — A public product claim MUST be supported by the release profile
+
+**Applies to:** marketing site pages: visible and accessible copy, the page
+title and page metadata
+
+**Normative:** Public marketing copy and page metadata MUST NOT present a
+payment or communication provider, a price, plan, free tier or trial, a
+supported country, curriculum or examination body, an institution type, a
+response-time guarantee or a capability as available unless the applicable
+approved release profile enables it. A planned capability MAY be described
+only when it is unmistakably labelled planned and unavailable, without implying
+a date, price, geography or provider (`BP-TRUTH-AC-001`, `BP-PLATFORM-AC-001`).
+While no profile is approved, the draft profile in
+`docs/product/release-profiles/` is the ceiling for every such claim. The
+privacy and terms pages are legal texts that MUST be reconciled by the
+qualified legal owner (`OWNER-LEGAL-001`); until that decision they are a named
+exclusion from the mechanical check, which is not an approval of their content.
+
+**Falsified by:** while no approved profile enables the claim, gate `[21]`
+detects on any checked page or in its metadata: a named payment or
+communication provider (M-Pesa, MTN MoMo, Airtel Money, Orange Money,
+Flutterwave, Paystack, Stripe, Africa's Talking, WhatsApp and the other names
+in the vocabulary); an amount with a listed currency symbol, ISO code, local
+abbreviation or currency word, per-learner or per-period pricing, a price
+lead-in such as "plans start at", or a named plan tier; "free", "no cost", "no
+credit card" or any trial; any of the 54 African states or Western Sahara (the
+portal's country list), or a listed alias or demonym; a listed curriculum or
+examination body (KCSE, WAEC, IGCSE, Cambridge, CBC and others); a response,
+turnaround or uptime promise ("within 24 hours", "24/7", "99.9% uptime", "SLA");
+or a dated teaser ("coming soon", "Q1 2027"). Only review detects a provider,
+examination body or country outside that vocabulary, a non-African country, a
+capability or institution type presented as available, a claim inside an image,
+and wording that avoids the vocabulary; `BP-TRUTH-AC-001` governs those at the
+LB-27 review of the profile.
+
+**Why:** The launch-blocker census (LB-27) found the pricing page advertising
+a free plan, per-student prices, a 30-day trial and mobile-money acceptance, the
+features page naming KCSE, BECE, WASSCE and Africa's Talking, and page keywords
+naming three countries, while no release profile was approved and the draft
+profile enables only manual payments for one school. The first version of this
+check matched a short list of names on four pages and read three meta tags. An
+independent review then rendered four regressions it passed: a 30-day trial on
+the home page, a KES price on the pricing page, two countries on the features
+page and a country in the site-wide title.
+
+**Enforced by:** gate `[21]`, which runs `pnpm --filter marketing test:e2e`.
+Its contract cases (apps/marketing/src/lib/public-claims.test.ts) prove that
+each detected class above is caught, that today's approved copy is not, and
+that the country list mirrors the portal's. Its Playwright case "public pages
+make no claim the draft release profile does not support"
+(apps/marketing/e2e/marketing.spec.ts) applies the closed vocabulary in
+apps/marketing/src/lib/public-claims.ts to every App Router page except the two
+legal pages, and to the not-found page. It reads the title, the visible text,
+every DOM text node, every meta content value, JSON-LD, and the alt,
+aria-label, title and placeholder attributes. The gate's floors (19 contract
+and 19 browser tests) and its exact-title check fail when a case is skipped,
+renamed or deleted. Wording outside the vocabulary passes this gate.
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units
@@ -2610,6 +2668,326 @@ stale deployed Edge artifacts, so this repair is `FIXED_NOT_LIVE` until exact
 deployment and orphan-removal receipts exist. It makes no claim that catalogue/
 profile activation has been implemented.
 
+### INV-AUTHZ-029 — A private file read MUST be authorized by a current resource relationship
+
+**Applies to:** backend file reads (`GET /files/:id` and every other path that
+mints or proxies a private-object read capability)
+
+**Normative:** A file record read, and the short-lived download capability it
+mints, MUST be authorized by a current relationship between the caller and the
+file's resource, evaluated from a closed relationship catalogue: the caller
+uploaded the object; the caller is an active participant of a conversation whose
+message references that exact file id; the caller is the student or a linked
+guardian of the student the file is attached to; or a staff caller holds a role
+row whose school scope covers that student's school. Role rank, a staff
+hierarchy level, an empty role list or tenant membership alone MUST NOT
+authorize the read, and the caller identity MUST be required rather than
+optional. An unrelated file MUST be answered exactly like a missing one so its
+existence is never confirmed. A category or entity type outside the catalogue
+MUST fall to the uploader-only rule, never to an implicit allow.
+
+**Falsified by:** a staff or administrator role short-circuiting the
+relationship check; a read path whose caller argument is optional and skips
+scoping when absent; a chat attachment readable by a non-participant of its
+conversation; a student-linked file readable by staff whose only role rows
+belong to another school; a test that accepts another uploader's unrelated file
+for a staff caller; or a signed download URL minted before the relationship
+resolved.
+
+**Why:** D3-FILE — `files.service.ts` exempted every role below hierarchy level
+80 from object ownership and its spec explicitly accepted another uploader's
+file for a teacher, so any staff account could enumerate UUIDs and read any
+tenant file, including chat attachments of conversations it did not belong to.
+CLAUDE.md rule 8 and `docs/architecture/RBAC.md` require a relationship, not a
+rank.
+
+**Enforced by:** `backend/src/files/file-read-authz.helper.spec.ts` and
+`backend/src/files/files.service.spec.ts`.
+
+### INV-AUTHZ-030 — A message attachment MUST reference a confirmed sender-owned file
+
+**Applies to:** backend message send paths and every attachment reference a
+client may supply
+
+**Normative:** A message attachment MUST be persisted only as a reference to
+one confirmed file record that the sender uploaded in the sender's tenant under
+the chat attachment category, resolved by the opaque file id or by the exact
+signed-storage URL shape the read path minted. A URL that does not resolve to
+such a record MUST be refused before any message row is written; it MUST NOT be
+stored or echoed as uploaded evidence. External hyperlinks are message content,
+not attachments. Read paths MUST mint the attachment capability from the stored
+file id after conversation access is verified, and MAY echo a legacy stored
+link only as stored, never re-resolved into a file.
+
+**Falsified by:** a send path storing a client-supplied URL as an attachment
+without a file lookup; an attachment resolved without the sender, tenant,
+category and non-deleted predicates; a public-object or foreign-bucket URL
+accepted as an attachment; or a test asserting that a non-matching URL is kept
+as a link.
+
+**Why:** D3-FILE — `messages-attachment.helper.ts` accepted any URL that was
+not Supabase's signed shape and stored it as `attachments.url`, so an
+unverified link from any host was delivered to recipients as an attachment.
+
+**Enforced by:** `backend/src/messages/messages-edge-contracts.spec.ts`,
+`backend/src/messages/messages-send.service.spec.ts`,
+`backend/src/messages/messages.service.spec.ts` and
+`apps/flutter/test/core/services/file_upload_reconciler_test.dart` (the native
+client attaches by opaque `attachmentFileId`).
+
+### INV-AUTHZ-031 — Every executable entry point MUST have exactly one catalogue operation entry
+
+**Applies to:** backend controllers, Supabase Edge entrypoints, Vercel crons,
+queue job processors, startup provider effects, the generated operation
+catalogue and release admission
+
+**Normative:** Every executable entry point MUST have exactly one entry, under
+one immutable `catalogue_operation_id`, in the committed generated operation
+catalogue `backend/src/release-authority/operation-catalogue.generated.ts`. An
+executable entry point here means:
+
+- each Nest route handler;
+- each `supabase/functions/*/index.ts` entrypoint;
+- each Vercel cron;
+- each queue job type that a processor dispatches; and
+- each startup hook that mutates an external provider.
+
+The committed catalogue MUST byte-match a fresh generation from source. Every
+identifier ever issued MUST stay in the append-only, hand-maintained ledger
+`backend/src/release-authority/issued-operation-ids.json`. The gate's `--check`
+and `--write` modes MUST both reconcile that ledger with the fresh catalogue and
+with `RETIRED_OPERATION_IDS`. They MUST also compare it, and the retired list,
+against the versions read from git: HEAD, and every commit reachable from HEAD
+that changed either file. A shallow clone sees only the commits it fetched, and
+the gate reports that limit. The following MUST fail the catalogue gate:
+
+- a missing, duplicate, orphan, unparseable or unsupported binding;
+- a cron that does not resolve to exactly one catalogued cron-secret route;
+- a published OpenAPI operation that does not correspond to exactly one
+  catalogued handler with the same method and path, or the reverse;
+- a ledger identifier that is neither in the fresh catalogue nor recorded as
+  retired (a removed identifier that is not recorded as retired);
+- a catalogued identifier missing from the ledger, or a retired identifier
+  that was never issued;
+- a ledger or retired-list entry that HEAD or a committed version has and the
+  working tree lacks, or an identifier in the catalogue committed at HEAD that
+  is missing from the ledger;
+- a missing ledger, or a HEAD that commits the catalogue without the ledger;
+- `--bootstrap` when the catalogue or the ledger exists in the working tree or
+  in any commit reachable from HEAD;
+- a root that is not a readable git repository (fail closed); and
+- a reused retired identifier.
+
+Catalogue membership MUST NOT confer availability. The catalogue's default
+availability is `DISABLED`, and an operation without reviewed classification
+MUST NOT be enableable by any profile. In a release-restricted runtime, a
+handler with no catalogue entry MUST be refused with the unchanged
+`503 RELEASE_AUTHORITY_UNAVAILABLE`.
+
+**Falsified by:**
+
+- adding a controller handler, Edge directory, cron, queue `case` or
+  provider-mutating startup hook without regenerating, and the gate still
+  passes;
+- two entries sharing an identifier;
+- an OpenAPI operation absent from the catalogue, or a catalogued published
+  handler absent from OpenAPI;
+- a cron path with zero or two route bindings;
+- an identifier deleted without retirement, or a retired identifier re-added;
+- a handler renamed, the generated module edited to match and the retired list
+  left unchanged, and `--check` still passing;
+- an identifier deleted from the ledger, or un-retired, relative to HEAD or a
+  committed version, and the gate still passing;
+- `--bootstrap` regenerating over a catalogue that was ever committed;
+- a composite decorator hiding a route or guard from the inventory; or
+- an uncatalogued handler reaching its controller in a restricted runtime.
+
+**Why:** ADR-007 §3 and RELEASE-AUTH-AC-001 require a total operation graph.
+The 2026-10-07 launch census (LB-09) found no `catalogue_operation_id` anywhere
+in `backend/src`. OpenAPI alone is not a total inventory: ten handlers on eight
+controllers (crons, the auth hook and provider settlement) are excluded from
+it. Edge functions, crons, queue jobs and startup effects never appear in it at
+all. Without a generated, freshness-checked catalogue, a new route would be
+invisible to release authority. That is the exact gap a release envelope exists
+to close. A first implementation enforced retirement only under `--write`, so a
+renamed handler with a hand-edited module passed `--check`. An identifier
+reused under a new meaning would let a signed profile enable a different
+operation than the one its signers reviewed.
+
+**Known limit:** CI's default `actions/checkout` is shallow (depth 1), so in CI
+only HEAD anchors the ledger. Comparing against the pull request's base needs a
+full-history fetch or a protected-path status check; that is an owner and
+LANE-MERGE item, not a property this gate claims today.
+
+**Enforced by:** `scripts/release-authority/operation-catalogue.mjs`
+(`--selftest` hostile mutations, and `--check` freshness, totality and ledger
+reconciliation), with mutation proofs in
+`scripts/release-authority/operation-catalogue.test.mjs`, whose gate-path tests
+run `main(['--check'])` and `--write --bootstrap` on a committed scratch copy of
+the real inputs (gate `[59]`); strict runtime parsing and lookup in
+`backend/src/release-authority/operation-catalogue.spec.ts`; and restricted
+refusal of an uncatalogued handler in
+`backend/src/release-authority/release-envelope.service.spec.ts` and
+`backend/src/common/guards/release-admission.guard.spec.ts`.
+
+### INV-AUTHZ-032 — The release envelope MUST admit only operations a verified signed profile enables
+
+**Applies to:** the release admission guard, the release envelope, boot
+policy, profile manifests, activation state, operation classifications and the
+activation lock
+
+**Normative:** A release-restricted runtime is one with `NODE_ENV=production`,
+`VERCEL=1` or any `VERCEL_ENV`. In such a runtime, a non-probe operation MUST be
+admitted only when every one of these holds:
+
+1. it has a catalogue entry;
+2. the reviewed source activation lock is open;
+3. the deployment identity is complete;
+4. a boot policy that carries trusted public verification material verifies;
+5. the control-plane snapshot is readable and uncorrupted;
+6. exactly one manifest is selected from trusted server context by the
+   ADR-007 §6 algorithm, and ambiguity denies;
+7. that manifest's exact bytes are canonical and bound to the deployed
+   environment, project, commit and catalogue digest, and the boot policy's
+   role quorum of unrevoked keys valid at the time signed the fixed-size
+   statement `brightpath.release.profile-manifest-digest.v1\n` followed by
+   `sha256:` and the hex digest of those exact bytes;
+8. the manifest enables the operation;
+9. the durable profile generation is current; and
+10. while the post-authentication stage two does not exist, the operation's
+    reviewed scope kind is `PUBLICATION`. Stage one MUST NOT admit a `TENANT`
+    or `SCHOOL` operation under any manifest, staged cohort or not.
+
+Every other state MUST yield the unchanged `503 RELEASE_AUTHORITY_UNAVAILABLE`.
+That includes a failing or throwing trust-root, clock, identity or
+control-plane source, a malformed control-plane row, and a rejected envelope
+promise; none may surface as a 500. While the lock is closed, that refusal
+MUST be raised before any asynchronous or control-plane work. An open lock
+also requires the stage-two boundary: `ReleaseStageTwoInterceptor` in
+`backend/src/release-authority/release-stage-two.interceptor.ts`, registered as
+`APP_INTERCEPTOR`, with `recheckFenceBeforeFirstByte`.
+
+The activation lock MUST remain `LOCKED_PENDING_ADR_007_ACCEPTANCE` while
+ADR-007 is `Proposed`. Until their accepted implementations exist, the
+production boot-policy source MUST be `NO_TRUST_ROOT` and the production
+control-plane source MUST be unavailable. No environment variable, header,
+query parameter, token claim or payload may open the lock, select a manifest or
+widen authority.
+
+Admission MUST refuse a manifest that enables an operation that is:
+
+- uncatalogued, retired or a control-plane probe;
+- an Edge, queue or startup node;
+- authenticated by any class outside the closed allowlist: `PUBLIC`,
+  `USER_SESSION` or `CRON_SECRET` for an `HTTP_ROUTE`, and `SCHEDULER` for a
+  `SCHEDULE`. This refuses `UNRESOLVED`, `SERVICE_ROLE_BEARER`,
+  `AUTH_HOOK_SECRET` (provider callbacks) and any class added later;
+- unclassified, or carrying an unreviewed classification or operation
+  contract; or
+- missing any dependency, child or parent schedule.
+
+Unrestricted development and test runtimes MUST keep their prior admission
+behavior.
+
+**Falsified by:**
+
+- any change to the restricted-runtime refusal of a non-probe operation while
+  the lock is closed;
+- an admitted manifest with an unknown field, non-canonical or duplicate-key
+  bytes, a self-declared key, an unknown, revoked, expired or role-less
+  signer, a short quorum, a wrong environment, project, commit or catalogue
+  digest, a bad window or sequence, or any refused operation class above;
+- an admitted manifest enabling `http.AuthHookController.recordLoginAttempt`
+  or any operation whose (kind, authentication) pair is outside the allowlist;
+- a signature over the raw manifest bytes, or over a domain prefix and the
+  bytes, verifying;
+- the selector returning a manifest for an ambiguous context, or honoring a
+  caller-supplied selector;
+- an unavailable or corrupt control plane admitting;
+- a `TENANT` or `SCHOOL` operation admitted at stage one, with or without a
+  staged cohort;
+- a throwing source, a malformed row or a rejected envelope producing
+  anything but the registered 503; or
+- the readiness check passing with the lock opened, an environment-driven
+  bypass, or a non-`NO_TRUST_ROOT` production source while ADR-007 is
+  `Proposed`, or with an open lock and no stage-two boundary.
+
+**Why:** The 2026-10-07 launch census (LB-09) found the fail-closed guard to be
+the only release control, and found that it also denies the 2026-11-28 staging
+candidate. That makes the ADR-007 envelope the launch long pole. Building the
+envelope without a source-level lock tied to ADR acceptance would let a
+partially implemented envelope open a deployed runtime through configuration.
+Such an envelope has no durable fence, no post-authentication tenant selection
+and no response-time recheck. INV-AUTHZ-028 forbids exactly that. Review
+of the first implementation found three gaps. A denylist let the provider
+auth hook be enabled. A cohort-free `ENABLED` baseline admitted `TENANT`
+operations with no stage two. A rejected envelope promise became a 500.
+
+**Enforced by:** lock, ordering, selection, corruption, fence, staged-cohort and
+caller-selector cases in
+`backend/src/release-authority/release-envelope.service.spec.ts`; boot-policy and
+quorum verification in `backend/src/release-authority/release-trust.spec.ts`;
+manifest admission in `backend/src/release-authority/profile-manifest.spec.ts`;
+`backend/src/release-authority/profile-selection.spec.ts`;
+`backend/src/release-authority/activation-state.spec.ts`;
+`backend/src/release-authority/canonical-json.spec.ts`;
+`backend/src/release-authority/operation-classifications.spec.ts`;
+`backend/src/release-authority/release-authority-sources.spec.ts`;
+`backend/src/common/guards/release-admission.guard.spec.ts`; and the source-lock
+and no-bypass rules, with hostile mutations, in
+`scripts/check-release-authority-readiness.mjs` (gate `[41]`).
+
+### INV-AUTHZ-033 — Operation discovery MUST project only the selected release profile
+
+**Applies to:** the release discovery endpoint, portal navigation and generated
+clients
+
+**Normative:** Release discovery MUST list only `catalogue_operation_id`
+values that are enabled by the single manifest the release envelope selected
+and admitted for the request, and that the envelope would admit at its current
+enforcement stage. While stage two does not exist, that means `PUBLICATION`
+scope only. It MUST recheck that the same manifest and the
+same profile generation are still current before it answers. It MUST page in
+identifier order with at most 100 entries per page, and it MUST label itself
+`UX_HINT_ONLY`, a projection that confers no authority.
+
+In a release-restricted runtime, discovery MUST NOT answer without an envelope
+admission. It also MUST NOT report a development, unrestricted or
+no-profile state there.
+
+In an unrestricted runtime with no selected profile, discovery MUST return the
+typed state `NO_PROFILE_SELECTED` with no operation list, never an empty or
+full list.
+
+Discovery MUST NOT use any client-supplied identifier to select or widen the
+manifest. Every listed operation remains subject to the authoritative server
+gate.
+
+**Falsified by:**
+
+- discovery listing an operation the admitted manifest does not enable, or
+  one the envelope would refuse at its current stage;
+- discovery answering after the selected manifest or generation changed;
+- a page of more than 100 entries;
+- a non-admitted, development or no-profile answer in a restricted runtime;
+- an empty or complete list standing in for `NO_PROFILE_SELECTED`; or
+- a header, query parameter or token claim changing which manifest is listed.
+
+**Why:** The 2026-10-07 launch census (LB-12) found no catalogue or capability
+discovery endpoint; the only one was `GET hod/capabilities`. Without one, the
+portal cannot hide modules a profile does not enable, yet BP-RELEASE-AC-001
+and UX-NAV-AC-001 require navigation to be a projection of release state. A
+discovery response that drifted from the enforced profile would advertise
+operations the server then refuses, or hide ones it allows. A response
+computed from a stale manifest would outlive a revocation.
+
+**Enforced by:** projection, paging, fence-recheck, restricted-runtime and
+caller-selector cases in
+`backend/src/release-authority/release-discovery.service.spec.ts` and
+`backend/src/release-authority/release-discovery.controller.spec.ts`;
+deterministic OpenAPI regeneration at gates `[25]` and `[26]`; and generated
+Dart contract parity at gate `[27]`.
+
 ---
 
 ## INV-CONTRACT — agreement between two surfaces
@@ -2762,7 +3140,11 @@ mutation, including the catalog-owned currency and timezone, as proved by
 organization and school surfaces consume the same catalog and canonical Nest
 mutations as proved by
 `apps/portal/src/tests/pages/onboarding/GroupOrganization.test.tsx` and
-`apps/portal/src/tests/pages/onboarding/GroupSchools.test.tsx`.
+`apps/portal/src/tests/pages/onboarding/GroupSchools.test.tsx`. The assignment
+upload pickers (student and teacher) share one accept list that
+`apps/portal/src/tests/lib/storage/uploadPolicy.test.ts` checks against the
+backend DTO's own `assignment` MIME allow-list and size ceiling; serving that
+policy from the API would remove the copy.
 
 ### INV-CONTRACT-007 — A validation bound MUST match the column it writes
 
@@ -3507,6 +3889,72 @@ acknowledgement, bootstrap, failure, pause/wake, and single-loop cases in
 message-hint authoritative-refetch cases in
 `apps/flutter/test/features/messaging/providers/conversation_messages_realtime_test.dart`;
 the complete Flutter suite is executed by gate `[40]`.
+
+### INV-CONTRACT-029 — Identifier and error declarations MUST be keyed by the operation catalogue
+
+**Applies to:** backend release-authority registry, idempotency and
+reconciliation contracts, release profile admission, and generated clients
+
+**Normative:** The five identifier namespaces (`catalogue_operation_id`,
+`intent_id`, `request_id`, `idempotency_key` and `effect_id`) MUST be distinct
+typed values. None of them may stand in for another. A client-supplied
+`effect_id` MUST be refused. Every per-operation identifier and effect
+declaration MUST be keyed by an existing `catalogue_operation_id`; an orphan
+key is invalid.
+
+Each declaration MUST state:
+
+- its effect cardinality: `NONE`, `ZERO_OR_ONE`, or a bounded graph with
+  unique stable node identities and a finite maximum;
+- whether `intent_id`, `idempotency_key` and a server-issued `effect_id`
+  apply; a `NONE` declaration MUST NOT require them, and an effectful one MUST
+  require all three; and
+- the registered error codes it may return. An effectful declaration MUST
+  include an indeterminate-outcome code.
+
+Each registered error code MUST bind:
+
+- its HTTP status and outcome class;
+- one retry policy: `NEVER`, `AFTER_REFRESH`, `AFTER_DELAY` or
+  `RECONCILE_BEFORE_RETRY`;
+- its reconciliation requirement;
+- its existence-disclosure policy; and
+- its allowlisted safe-detail keys.
+
+An `INDETERMINATE` outcome MUST require reconciliation and use
+`RECONCILE_BEFORE_RETRY`, never plain retry. Profile admission MUST refuse an
+enabled operation whose declaration is missing, invalid or unreviewed.
+
+**Falsified by:**
+
+- a declaration keyed by an operation absent from the catalogue;
+- a `NONE` declaration that requires an intent, key or effect identity;
+- an effectful declaration without all three, or without an indeterminate code;
+- a bounded graph with no nodes, duplicate nodes or a non-finite maximum;
+- an error code without a status or retry policy, or one whose registered
+  emitter no longer emits it;
+- a `code:` literal in a registered emitter that is not registered;
+- an `INDETERMINATE` code that permits retry without reconciliation;
+- an identifier validator that accepts a caller `effect_id`, a catalogue
+  identifier in another slot, or one value in two slots; or
+- admission accepting an enabled operation with no reviewed declaration.
+
+**Why:** The 2026-10-07 launch census (LB-11) found `intent_id` in 7 backend
+files and `effect_id` in 5, with no typed envelope and no
+`RECONCILE_BEFORE_RETRY` anywhere. PRODUCT_SPEC `BP-IDENTIFIER-CONTRACT-001`
+and `BP-ERROR-CONTRACT-001`, and SECURITY_SPEC §4, require one registry per
+catalogued operation. Without it, retry and reconciliation semantics for money
+and idempotent writes remain prose that a client can contradict. A
+possibly-completed payment or grant could then be repeated on a timeout.
+
+**Enforced by:** namespace, binding-digest and caller-`effect_id` refusal cases
+in `backend/src/release-authority/registry/identifiers.spec.ts`; status, retry,
+reconciliation and emitter agreement in
+`backend/src/release-authority/registry/error-registry.spec.ts`; and
+catalogue-keyed declaration validation, with hostile fixtures, in
+`backend/src/release-authority/registry/operation-contracts.spec.ts`; and
+admission refusal of an undeclared or unreviewed enabled operation in
+`backend/src/release-authority/profile-manifest.spec.ts`.
 
 ---
 
@@ -4565,6 +5013,259 @@ old-object and public-URL probes remain Owner Actions receipts; repository
 evidence alone is `FIXED_NOT_LIVE`, and `BP-FILE-001` remains an activation
 blocker.
 
+### INV-STORAGE-004 — A confirmed upload MUST stay quarantined until an inspection of the exact object promotes it
+
+**Applies to:** backend file confirmation, inspection, read and attachment
+paths; `file_records.ingest_state`; every business reference to a private
+upload
+
+**Normative:** Confirmation MUST register the verified object in
+`quarantined` only, recording the storage eTag and byte count that fix its
+identity, and MUST NOT mark it usable or attach it; a replayed confirmation
+MUST return the one existing row in its current typed state. Only a separately
+executed inspection operation MAY write `usable`, and only after it has
+atomically claimed the row (`quarantined`, or an abandoned `scan_pending`
+claim, to `scan_pending`), re-listed the object and found the recorded eTag
+and size unchanged, read a bounded prefix of the bytes through a server-minted
+capability, and reached a conclusive permitted verdict under the current
+policy version. A substituted, missing, empty, unsupported, signature-
+mismatched or script-bearing object MUST become `rejected` with its bytes
+removed under an observed outcome; a provider outage, timeout or refused
+capability MUST release the row to `quarantined` and count the attempt, and a
+row past the attempt cap MUST wait for review rather than promote. A read MUST
+NOT mint a download capability, and a message MUST NOT attach a file, unless
+the row is `usable`; a read of a row awaiting inspection MAY run one bounded
+attempt only after the caller's relationship is proven. Every settle write
+MUST be predicated on the attempt's own `scan_pending` claim. The `sig-v1`
+policy is byte-signature and script-bearing inspection; it is not the
+malware/content-policy decision reserved to `OWNER-FILE-001`, and this clause
+does not activate `BP-FILE-001`.
+
+**Falsified by:** a confirmation that inserts any state other than
+`quarantined` or omits the eTag; an inspection that promotes without
+re-verifying eTag and size, or that promotes on an inconclusive read; a signed
+download URL minted for a `quarantined` or `rejected` row; an attachment
+lookup without the `usable` predicate; a settle write not predicated on the
+claim; or a rejection whose storage removal result is discarded.
+
+**Why:** D3-FILE — `file-confirmation.helper.ts` created a normal record and
+`file_records` had no ingest state, so confirmed bytes were immediately
+readable and attachable with no inspection of what was actually stored.
+`API-FILE-001` requires confirmation to consume the reservation into
+quarantine and a separate operation to mark the object usable.
+
+**Enforced by:** `backend/src/files/file-scan.helper.spec.ts`,
+`backend/src/files/file-inspection.helper.spec.ts`,
+`backend/src/files/files-scan.service.spec.ts`,
+`backend/src/files/files.service.spec.ts`,
+`backend/src/files/path-safety.helper.spec.ts` and
+`backend/src/messages/messages-edge-contracts.spec.ts`.
+
+### INV-STORAGE-005 — Clients MUST hold opaque reservation and file identifiers; capabilities are transient
+
+**Applies to:** backend upload reservation and confirmation contracts,
+Flutter durable upload queue state, portal upload service
+
+**Normative:** A reservation response MUST return an opaque reservation id
+and the one-purpose transfer capability; it MUST NOT return the provider
+bucket or object path, and no confirmation or file-read response may return
+the object path either — clients hold the opaque file id. Confirmation MUST be addressed by exactly one
+identifier — the reservation id, or, only for rows checkpointed before
+reservation ids existed, the legacy path — and the backend MUST resolve the
+reservation id to the path it chose, bound to the tenant, caller and category,
+before feeding the unchanged verification chain. Durable client state MUST
+carry only server-issued opaque identifiers and acknowledged progress (the
+reservation id, the acknowledged-PUT flag, the confirmed file id); the
+presigned capability MUST remain transient — memory-only for the attempt that
+obtained it and never written to a queue, checkpoint or cache. A replay that
+no longer holds the capability MUST probe the reservation through
+confirmation and, on a typed uncommitted result, obtain a fresh reservation
+rather than reuse or reconstruct a bearer URL. A confirmed upload whose
+file is not yet usable MUST stay queued as retryable with its confirmed file
+id — re-checking readiness, never re-sending bytes and never spending a
+retry in the foreground — and a file the inspection rejected MUST dead-letter.
+Legacy rows MUST remain replayable under their original contract.
+
+**Falsified by:** a reservation, confirmation or file-read response carrying
+`path` or any provider locator; a confirmation accepting both or neither identifier; a reservation
+id resolved without the tenant/caller/category predicates; a durable queue
+row containing `uploadUrl` or a provider path for a row created after this
+clause; a replay that re-PUTs to a persisted capability instead of probing
+the reservation; or a confirmed-but-quarantined upload reported as failed, or a
+rejected one left retrying.
+
+**Why:** D3-FILE — the reservation exposed the provider path and the Flutter
+queue durably checkpointed both the path and the capability URL, so a
+bearer capability outlived the attempt that obtained it and clients depended
+on provider object keys (`API-FILE-001`: clients receive an opaque
+reservation id and never construct, list or persist provider paths).
+
+**Enforced by:** `backend/src/files/dto/confirm-upload.dto.spec.ts`,
+`backend/src/files/file-record-response.helper.spec.ts`,
+`backend/src/files/files-upload.service.spec.ts`,
+`backend/src/files/files.service.spec.ts`,
+`backend/src/files/files.integration.spec.ts`,
+`apps/flutter/test/core/services/file_upload_checkpoint_test.dart`,
+`apps/flutter/test/core/services/file_upload_online_checkpoint_test.dart`,
+`apps/flutter/test/core/services/file_upload_http_coverage_test.dart` and
+`apps/portal/src/tests/lib/storage/storageService.test.ts`.
+
+### INV-STORAGE-006 — Business evidence MUST reference one canonical usable file by opaque id
+
+**Applies to:** backend domain flows that persist uploaded bytes as business
+evidence (assignment and submission attachments, course materials, documents)
+and their reads and deletes; the portal clients of those flows
+
+**Normative:** A domain flow that persists uploaded bytes as business evidence
+MUST obtain them only through the canonical reservation and confirmation
+lifecycle (INV-STORAGE-004, INV-STORAGE-005) and MUST reference them by the
+opaque file id. Every role a binding route admits MUST also be admitted by the
+canonical reservation and confirmation routes (INV-AUTHZ-002), so moving a
+flow onto the lifecycle never strands a role the retired route served. The
+attach or create MUST resolve that id against the tenant,
+the caller as uploader, the flow's upload category and the non-deleted and
+`usable` predicates; the uploader MAY trigger at most one bounded inspection
+attempt for a row still awaiting one, a `rejected` row MUST answer a typed
+terminal error and a row still awaiting inspection a typed retryable error.
+The attach MUST bind the record to exactly one business resource through one
+conditional write that also serializes concurrent attaches of that record, so
+replaying the same attach returns the one existing business row and an attach
+to a second resource is refused. That binding is the attach's idempotency: a
+client retry MUST NOT carry one `Idempotency-Key` across attempts, because the
+global interceptor fixes a keyed attempt that answered the retryable
+not-ready error as indeterminate and refuses every later use of the key
+(INV-CONC-002). No domain path may write uploaded bytes
+itself, mint or persist a public object URL, or accept a client-supplied
+storage path or URL as uploaded evidence. A domain read MUST mint a
+short-lived download capability only after the domain's own resource
+authorization and only from a record that is `usable`, not deleted and bound
+to that resource — or, for a record confirmed before binding existed, unbound
+and uploaded by the business row's own uploader — and MUST NOT return the
+provider path. A stored locator with no canonical record at all MAY be served
+only as legacy, when it is exactly the key shape the retired server writer
+produced for that tenant (and for that resource wherever the writer's shape
+named one), tagged with the legacy policy version;
+any other locator MUST be refused. A byte purge MUST NOT be applied to a
+locator outside that legacy shape, nor to a legacy object another business
+row of the tenant still references — a legacy shape that names no resource
+proves nothing about who else points at it. A domain delete MUST retire the
+bound record in the same transaction that removes the business row.
+Recorded legacy exception, until a backfill binds every pre-binding record to
+the row that references it: the attach predicates require only that a record
+be unbound, so its uploader can still bind such a record to a new resource,
+after which the historical row it served no longer resolves to it. External
+hyperlinks (for example `external_url`, a submission's `file_urls`) are
+content: they MUST NOT be resolved into, minted as, or presented as uploaded
+evidence.
+
+**Falsified by:** a domain route that writes bytes and inserts a business row
+without a canonical record; a role admitted by a binding route but refused by
+`POST /files/upload-url` or `POST /files/confirm`; a create or attach
+accepting a client path or URL as evidence; an attach lookup missing the uploader, tenant, category,
+non-deleted or `usable` predicate; one record bound to two business
+resources, or a replayed attach creating a second business row; a client
+reusing one `Idempotency-Key` across a not-ready retry; a legacy purge while
+another business row of the tenant still references the object; a read minting
+for a `quarantined` or `rejected` record, for a record bound to another
+resource, or for a locator outside the legacy writer's exact shape; a read
+returning a provider path; a `getPublicUrl` call on an uploaded-evidence path;
+a download route signing a client-supplied `filePath`; or a delete purging the
+bytes behind another resource's or another user's locator.
+
+**Why:** D3-FILE — assignment, submission, LMS-material and document uploads
+were multipart routes that wrote bytes themselves, called `getPublicUrl`, and
+inserted business rows with no `file_records` row and no USABLE gate.
+`POST /course-materials` and `POST /lms/materials` stored a client-supplied
+path or URL that `GET /lms/materials/:id/download` (which also accepted a
+`filePath` query) signed after only a tenant-prefix check, so any material
+author could mint a read capability for, or by deleting the material destroy,
+any object in the tenant.
+
+**Enforced by:** `backend/src/files/file-binding.helper.spec.ts`,
+`backend/src/files/file-evidence-links.helper.spec.ts`,
+`backend/src/assignments/assignment-evidence.helper.spec.ts`,
+`backend/src/assignments/assignment-file-uploads.service.spec.ts`,
+`backend/src/assignments/assignment-file-uploads.controller.spec.ts`,
+`backend/src/assignments/assignment-files.service.spec.ts`,
+`backend/src/assignments/assignment-submissions-read.service.spec.ts`,
+`backend/src/lms/material-evidence.helper.spec.ts`,
+`backend/src/lms/lms-materials-create.service.spec.ts`,
+`backend/src/lms/lms-materials-create.controller.spec.ts`,
+`backend/src/lms/lms-materials-write.controller.spec.ts`,
+`backend/src/lms/lms-materials.controller.spec.ts`,
+`backend/src/academic/course-materials.service.spec.ts`,
+`backend/src/academic/course-materials-write.controller.spec.ts`,
+`backend/src/content/documents-upload.service.spec.ts`,
+`backend/src/content/documents-upload.controller.spec.ts`,
+`backend/src/content/documents-manager.service.spec.ts`,
+`backend/src/content/content-documents.service.spec.ts`,
+`apps/portal/src/tests/lib/storage/storageService.test.ts`,
+`apps/portal/src/tests/lib/api/documents.test.ts`,
+`apps/portal/src/tests/lib/api/assignments.test.ts`,
+`apps/portal/src/tests/components/courses/UploadMaterialDialog.test.tsx` (the
+real retry policy against a model of the idempotency interceptor),
+`apps/portal/src/tests/pages/teacher/CreateAssignmentAttachments.test.tsx`
+(the teacher edit form renders the read view and opens only a minted
+capability),
+`backend/src/auth/assignable-role-reachability.spec.ts` (binding routes found
+from their body DTOs; each admitted role must reach both lifecycle routes),
+`backend/src/openapi-request-body-contract.spec.ts` (opaque-id JSON bodies;
+the retired multipart writers stay absent), the real-PostgreSQL
+suite `backend/src/files/file-ingest-lifecycle.postgres.integration.spec.ts`,
+and the `brightpath-no-public-url-for-uploaded-evidence` Semgrep invariant
+executed by `scripts/semgrep-invariants-ratchet.sh`.
+
+### INV-STORAGE-007 — A client file name MUST be display metadata, never a storage or transport token
+
+**Applies to:** backend upload reservation (`POST /files/upload-url`), the
+`file_name` persisted on canonical records and the evidence rows built from
+them, every signed download capability that names a file, and the clients
+that send the name
+
+**Normative:** The reservation MUST accept any file name a real file can
+carry — letters, digits and symbols of any script, spaces and ordinary
+punctuation — up to its length bound, and MAY refuse only what no single file
+name contains: an empty name, a control character or a path separator. The
+server MUST choose the storage key itself; the only part of the key that may
+come from the client name is an extension of 1–16 ASCII letters or digits,
+and any other extension MUST be dropped rather than copied. The persisted
+display name MUST be the client's name normalized for display (Unicode NFC,
+control and invisible bidirectional or zero-width formatting characters
+removed, whitespace runs collapsed, bounded by code point with a valid
+extension kept), never refused or rewritten for its script or punctuation. A
+download disposition derived from a display name MUST contain only characters
+the storage client transports intact (`A-Z`, `a-z`, `0-9`, space, `.`, `_`,
+`-`); a name with no such letter or digit left MUST fall back to `file` with
+its valid extension, or to an unnamed download. Clients MUST send the file's
+own name unaltered.
+
+**Falsified by:** a reservation refusing an everyday name such as
+`Essay (1).pdf`, `John's essay.docx`, `Résumé.pdf`, `Q&A notes.pdf` or a name
+written in a non-Latin script; a storage key containing a client-supplied
+character outside an ASCII-alphanumeric extension; a persisted display name
+keeping a control or bidirectional-override character; a `download`
+disposition containing any other character; or a client that rewrites the
+name before reserving it.
+
+**Why:** D3-FILE review — moving assignment, submission and Document Manager
+uploads from the retired multipart writers (which sanitized any name server
+side) onto `POST /files/upload-url` exposed that route's ASCII-only filename
+rule: everyday names failed with 400 at the first step, before any byte moved,
+and every non-Latin script the platform must serve was refused. The storage key
+only ever used the extension, so the rule was stricter than path safety needs.
+Separately, storage-js 2.111.0 serializes `download` with URLSearchParams and
+then encodeURIs the whole URL, so any other character reaches the provider
+double-encoded and the saved file is named `Essay %281%29.pdf`.
+
+**Enforced by:** `backend/src/files/upload-file-name.helper.spec.ts`
+(admissible names, normalization, key extension, transport round-trip of every
+disposition name), `backend/src/files/dto/upload-url.dto.spec.ts`,
+`backend/src/files/files-upload.service.spec.ts`,
+`backend/src/files/files.integration.spec.ts` (everyday names reserved through
+the real validation pipe) and
+`apps/portal/src/tests/lib/storage/storageService.test.ts` (the portal sends
+the file's own name).
+
 ---
 
 ## INV-STRUCT — the shape of the codebase itself
@@ -5441,6 +6142,331 @@ own effects. The SDK's independent automatic refresh, cross-engine session
 serialization, crash-atomic custody and account-change/clear fencing remain
 open requirements in the native custody review; this repair is not full native
 session conformance.
+
+### INV-SEC-026 — Web session transitions MUST use explicit ceremony paths under server-owned configuration
+
+**Applies to:** backend BFF web session endpoints (ADR-005), their runtime
+configuration, the ordinary cookie intake guard and the browser session DTO
+
+**Normative:** Login, current-principal, CSRF probe, refresh and logout are
+explicitly marked transition routes. Ordinary cookie intake MUST NOT
+authenticate a transition route, so refresh never requires an unexpired
+provider access token and logout uses only the revocation-only historical
+locator; every other route, including `@Public()` routes, keeps ordinary
+intake. Each transition MUST still enforce exact configured Origin, Fetch
+Metadata and, for unsafe requests with a usable cookie, the session-bound
+CSRF header, and MUST refuse any `Authorization` header. Login MUST resolve the
+identity privately before capturing its durable attempt epoch, perform provider
+I/O outside database transactions, match the verified subject to that attempt,
+and never replay ambiguous refresh material. The runtime MUST be built only
+from server-owned, bounded, frozen configuration with no lifetime, origin or
+key default: an unset enable flag yields a disabled runtime that answers 503,
+and an enabled configuration with any invalid value MUST refuse to start.
+Browser responses MUST carry only the allowlisted principal projection, the
+CSRF value and lifetimes; provider tokens, handles, raw claims and provider
+metadata MUST NOT appear in any body or header other than the opaque handle in
+`Set-Cookie`. The projection's email-confirmation instant MUST be read from the
+identity provider's own account row (`auth.users.email_confirmed_at`) at login,
+refresh and the principal read, never inferred from a token or the profile
+mirror, and anything but a valid instant MUST project as null. A denied
+refresh MUST NOT clear the cookie, so a losing
+concurrent refresh cannot evict the winner's rotated cookie.
+
+**Falsified by:** a global intake guard that authenticates the refresh route
+and 401s an expired stored access token; a login that accepts a Bearer
+header; a logout or refresh that succeeds without the session-bound CSRF
+value; a projection that spreads the principal or emits a session id or
+token, or that reports an email confirmed without a valid provider instant;
+a runtime that starts with a default origin or lifetime; or a losing
+concurrent refresh whose response sets `Max-Age=0`.
+
+**Why:** The R124 HTTP boundary checkpoint proved ordinary cookie intake but
+left the transitions unbuilt; mounting that intake globally would have made
+refresh impossible after access-token expiry and logout impossible after
+rotation, while an ad-hoc controller could have forwarded the raw principal or
+started with unreviewed defaults.
+
+**Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts`,
+`backend/src/auth/bff-web-session.service.spec.ts`,
+`backend/src/auth/bff-runtime-config.helper.spec.ts`,
+`backend/src/auth/bff-web-session-projection.helper.spec.ts` and
+`backend/src/auth/bff-request-intake.http.spec.ts`, collected by the backend
+Jest suite and the canonical backend battery of gate `[28]`. The endpoint
+suite composes the real controller, intake guard, global policy guards, JWT
+verification and provider exchange over HTTP with in-memory storage doubles.
+On real PostgreSQL 17, `backend/src/auth/bff-web-session.postgres.integration.spec.ts`
+drives the same endpoints through two independent application instances over
+the canonical applied schema, including both refresh/revocation commit orders,
+and is executed and floored by gate `[17]`. AppModule activation is governed by
+INV-SEC-027; browser and Vercel routing remain separate evidence.
+
+### INV-SEC-027 — Portal cookie intake MUST precede every global policy guard and principal metering
+
+**Applies to:** backend AppModule global guards, the application-wide BFF
+cookie intake (ADR-005) and the global throttle tracker
+
+**Normative:** The application MUST register the BFF cookie intake as a global
+guard immediately after release admission and before the throttler and the
+subscription, forced-password and MFA guards, so each of them evaluates the
+validated cookie principal of a cookie-only request exactly as it evaluates a
+Bearer principal. While the runtime is disabled the intake MUST be inert: a
+presented cookie is neither authenticated nor refused, and native Bearer and
+anonymous public behaviour are unchanged. The throttler MUST key a request on
+its authenticated principal: a cookie principal only through the intake's
+private request/principal bridge for that exact request, otherwise a verified
+Bearer subject, and the client address for every other request. It MUST NOT key
+on an unvalidated cookie value, a caller-influenced `request.user` or any other
+caller-chosen identity, and one principal MUST have one budget across portal
+and native credentials. Because intake precedes the throttler, cookie intake
+and the principal read MUST NOT write: they validate the provider token and
+the account, tenant and revocation state without recording a device session,
+which login and refresh record exactly once each, so a cookie request the
+throttler refuses costs reads only.
+
+**Falsified by:** an intake registered after any of those guards, so that a
+cookie-only request with an inactive subscription, a forced password change or
+missing MFA proof reaches its handler; a disabled runtime that refuses a
+malformed cookie on a public route or authenticates any cookie; or a tracker
+that meters validated cookie principals behind one shared address as one
+budget, keys on a raw cookie or its digest so a forged cookie mints a fresh
+budget, or trusts a `request.user` that the intake did not establish; or a
+cookie request, admitted or refused by the throttler, that opens a transaction
+or writes `user_sessions` (as the per-request device-session record did until
+this clause was amended), or a login or refresh that records nothing.
+
+**Why:** The R124 checkpoints built and proved the intake but left it unmounted.
+The global guards resolve a principal only from `request.user` or a Bearer
+header and otherwise fall through as "unauthenticated, not mine", so a mounted
+but misordered intake would silently bypass subscription, password and MFA
+enforcement for every portal request, while the tracker would meter every
+teacher behind a school's shared NAT as one caller (finding [4]).
+
+**Enforced by:** `backend/src/auth/bff-global-intake.http.spec.ts` (AppModule's
+own APP_GUARD providers, instantiated in declaration order and exercised over
+HTTP with order-sensitive outcomes, including refused excess cookie traffic
+that reads but never writes), `backend/src/auth/bff-global-intake.guard.spec.ts`,
+`backend/src/auth/bff-session-authenticator.spec.ts`,
+`backend/src/auth/supabase.strategy.spec.ts`,
+`backend/src/auth/bff-session-lifecycle.helper.spec.ts`,
+`backend/src/common/guards/app-throttler.guard.spec.ts` and
+`backend/src/app.module.spec.ts`, collected by the backend Jest suite and the
+canonical backend battery of gate `[28]`; with two instances, the shared
+PostgreSQL `rate_limit` limiter and real tables,
+`backend/src/auth/bff-web-session.postgres.integration.spec.ts` (a row
+untouched by admitted and refused cookie traffic, re-recorded by refresh),
+executed and floored by gate `[17]`.
+
+**Limits:** Intake still authenticates before the throttler, so a cookie request
+the principal-keyed throttler refuses costs up to five indexed reads (two
+`bff_read_session` loads, the profile, the tenant and the revocation rows, plus
+a lockout-policy read for a locked profile) and no write; dropping that excess
+before any read needs a pre-intake meter (by client address with a budget sized
+for a school's NAT, or by session) that is not built. `user_sessions.last_active_at`
+for portal sessions therefore reflects login and refresh, not every request. A
+well-formed but unknown handle costs one indexed read before its 401 and is not
+itself metered. The five transition routes are not authenticated by the intake
+and remain metered by client address under their per-route budgets, so their
+budgets are shared behind one NAT; sizing them against measured cohort NAT
+populations is open. Every address-keyed budget assumes the backend sees the
+real client address: the portal's `/api` rewrite proxies to the backend's own
+Vercel deployment, Vercel documents that it overwrites `X-Forwarded-For` and
+does not forward external client addresses unless an Enterprise trusted proxy
+is enabled, and Express trusts one hop, so `req.ip` may become the portal
+proxy's egress address and collapse every address-keyed budget, login at
+5/min included, across all users; client-address preservation and the
+forwarding of exactly one `Cookie` header through the rewrite are unproven and
+must be measured on a non-production preview before any address-keyed budget
+is relied on.
+
+### INV-SEC-028 — The portal web-session transport MUST hold no provider credential and never fall back
+
+**Applies to:** portal web-session mode (ADR-005): the shared cookie transport
+in `@brightpath/shared/api`, the portal backend client, the in-memory web
+session store, auth state, the browser Supabase client and the same-origin API
+rewrite
+
+**Normative:** When the portal's web-session mode is selected (only the exact
+build value `VITE_ENABLE_BFF_WEB_SESSION=true`), every backend request MUST use
+the same-origin `/api` path with the browser-managed HttpOnly cookie, MUST NOT
+carry an `Authorization` header even when a caller supplies one, and every
+unsafe method MUST carry the in-memory session-bound CSRF value. Every
+email/password sign-in the portal ships (the `/auth` screen's
+`loginWithUsernameOrEmail` and `AuthContext.signIn`) MUST exchange the
+credential only through the web-session login route. The browser
+Supabase client MUST NOT acquire, refresh, persist or adopt from the URL any
+provider session: every session-acquiring call MUST be refused locally without
+network I/O, including every member at any depth of the session-bearing
+namespaces (`mfa`, `admin`, `oauth`, `passkey`) and the client's
+TypeScript-private session machinery, and every public method and namespace
+of the installed supabase-js client MUST be classified as refused or as
+reviewed harmless, so an upgrade cannot add an unrefused one silently. Portal
+auth state MUST derive only from the allowlisted
+web-session projection, copying no other field, and nothing session-derived
+may be written to Web Storage, cookies, IndexedDB or caches. Identity reads
+(`getUser()`, the authenticated user id) MUST derive from that server-confirmed
+principal without network or credential, and a token-less roles read MUST bind
+to the current in-memory principal before and after the request. Every identity
+attribute a portal route guard evaluates MUST come from that projection: the
+email-confirmation instant is a required projection field, so a projection
+without it is rejected rather than read as unconfirmed.
+A disabled or unreachable backend MUST surface as unavailable and MUST NOT fall
+back to a browser-persisted provider session, and sign-out MUST be reported
+complete only after the server confirms revocation. The in-memory store MUST
+publish only final outcomes: because listeners flush client data shared by
+every tab and redirect on signed-out, a refused or unauthenticated refresh, a
+lost cross-tab rotation or a reload after access expiry MUST NOT publish
+signed-out before the shared cookie's current session is re-read (and, on
+reload, before the CSRF probe and refresh). Because the server answers 401 for a
+session's whole REFRESHING window while another tab's refresh awaits the
+provider, a 401 on that re-read MUST be re-read on a bounded backoff before it
+is final; a refused principal read is final at once and settles signed-out,
+while an outage keeps the current state. Every
+transition request MUST be same-origin (`credentials: 'same-origin'`),
+uncached (`cache: 'no-store'`) and MUST NOT follow redirects. Both deployment configs
+MUST rewrite `/api` to the backend before the SPA fallback. With the mode
+unselected the legacy transport is unchanged.
+
+**Falsified by:** a web-session request carrying `Authorization` or an unsafe
+request without `X-BP-CSRF`; a base URL that is absolute or cross-origin; a
+sign-in from the `/auth` screen that calls the browser provider client or never
+reaches the login route (as `loginWithUsernameOrEmail` did until this clause was
+amended); a supabase-js call in web-session mode that persists, refreshes or
+adopts a session or reaches the network, or an installed client method that is
+neither refused nor reviewed (as `signInWithPasskey`, `signInWithEthereum`,
+`signInWithSolana`, `registerPasskey`, `linkIdentityIdToken`,
+`linkIdentityOAuth`, the `passkey` namespace and the private `_`-prefixed
+methods were until this clause was amended); a projection field such as a
+token copied into
+portal state; a role fetch or cache for a principal other than the current one;
+a production-build web-session user whose provider row confirms the email but
+who is stopped at the email-verification gate; a lost cross-tab rotation or a
+reload after access expiry that notifies signed-out while the cookie is live
+(which flushed the shared offline queue and read stores until this clause was
+amended), including while another tab's refresh holds the session
+REFRESHING; a transition fetch that may be cached or follows a redirect;
+a 503 that leads to a Supabase sign-in; a local sign-out presented as complete
+while the server session may remain; or an SPA rewrite that precedes `/api`.
+
+**Why:** ADR-005 forbids script-readable provider credentials, yet the portal
+signed in, refreshed and attached Bearer tokens through a persisted browser
+Supabase session. A transport switch alone would leave a stray supabase-js call
+able to place tokens back in memory, a defective projection able to leak a
+token into state, and an offline sign-out able to leave a shared device signed
+in behind an HttpOnly cookie that JavaScript cannot clear.
+
+**Enforced by:** `apps/portal/src/tests/lib/auth/web-session/web-session-transport.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-store.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-supabase-guard.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-backend-client.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-roles.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-identity.test.ts`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-auth-journey.test.tsx`,
+`apps/portal/src/tests/lib/auth/web-session/web-session-auth-ui.test.tsx` (the
+real `/auth` screen inside the real AuthProvider),
+`apps/portal/src/tests/components/ProtectedRoute.test.tsx` (production-build
+verification gate over a parsed web-session projection)
+and `apps/portal/src/tests/runtime/vercel-api-routing.test.ts`, executed by the
+portal suites of gate `[21]`. These are jsdom unit canaries against a fake
+transition backend; real-browser canaries, Vercel proxying and Set-Cookie
+preservation remain separate evidence.
+
+**Limits:** Web-session mode covers email/password sign-in from the `/auth`
+screen and `AuthContext.signIn` (the `/signin` path redirects to `/auth`), the
+principal read, refresh, cross-tab rotation and sign-out. Signup, OAuth,
+password recovery (including the `/auth` screen's reset form), invitation
+acceptance, impersonation, reauthentication (including the settings password
+change, which re-verifies the current password through the provider client, and
+operations gated on a recent reauthentication, since a web-session login records
+none), the email-verification gate's resend, MFA, passkeys, onboarding flows,
+offline replay and the Realtime event stream are refused or unavailable in this
+mode until their own ADR-005 ceremonies exist. The forced-password-change prompt
+posts to the backend over the cookie transport, but its effect on the
+BFF-held provider session is unproven. The REFRESHING re-read backoff is bounded
+at 250, 500, 1000, 2000 and 4000 ms (about 7.75 s): a rotation whose provider
+call outlasts it, or a revoked session, settles signed-out at its end, and a
+peer notice (sent only after a completed rotation or login) is read once.
+
+### INV-SEC-029 — Test and tooling targets MUST NOT default to, or be redirectable to, a live system
+
+**Applies to:** E2E, load, crawl, seed and operator-tool configuration:
+Playwright, k6, Bruno, scripts, workflows and the tracked developer environment
+
+**Normative:** A test, end-to-end, load, crawl, seed or operator-tool
+configuration MUST NOT embed a live Supabase project reference, project URL,
+publishable key or live application host as the default or fallback for an unset
+target. An unset target MUST resolve to a loopback stack or stop with a message
+that names the missing variable, and a blank value MUST count as unset. A crawl
+script MUST take its account credentials from the environment and MUST NOT hold a
+password literal. A Playwright end-to-end run MUST refuse a live identifier even
+when it is supplied explicitly, and it MUST have no override: for the Supabase
+project it judges the URL host, the project identifier and the key (by digest, or
+by the `ref` claim of a JWT-shaped key) so that a custom domain in front of the
+live project is still caught, and for the application and API origins (`APP_URL`
+and `API_URL`) it judges the host. The Supabase project target MUST also require
+HTTPS and an explicit approval variable before the run contacts any non-loopback
+host. A tool that mutates remote state MUST take its target only from explicit
+input. A file that names a live host for a read-only probe or a deployment check
+MUST be listed, with its reason, in the reviewed register that the repository scan
+enforces, and the number of known bad defaults in that register MAY only fall.
+
+**Falsified by:** `process.env.X || 'https://<live-ref>.supabase.co'` in a test
+configuration; a run with no environment that authenticates against the live
+project; a guard that judges only the URL host while the project identifier or key
+reaches the live project through a custom domain; an `APP_URL` or `API_URL` naming
+a live application host that a Playwright run loads without refusing it; a CI job
+that hard-codes the live project for a suite that needs no live service; a script
+with a live API as its default base URL; a crawl script holding a password
+literal; a tracked Supabase CLI link file that pre-links every clone to the live
+project; a new file naming a live identifier that is neither fixed nor registered;
+or a register whose debt count rises without a reviewed reason.
+
+**Why:** `apps/portal/playwright.config.ts` defaulted the webServer's Supabase
+URL, publishable key and project id to the live project, and the main-push CI e2e
+job hard-coded the same project, so a bare `pnpm test:e2e` with a developer's test
+credentials signed into production and drove its flows. Operator scripts carried
+the live project URL beside service-role code paths and one carried a committed
+login; `supabase/.temp/project-ref` was tracked, so every clone was pre-linked to
+the live project for `supabase db push` and `functions deploy`; and a Bruno
+environment named `staging` resolved to the live API. Four crawl scripts held the
+password of the demonstration administrator account that the 2026-07-27
+test-account remediation deliberately left usable in production, although the
+crawler that shares their configuration module already took it from the
+environment. The first version of this clause stated the explicit-refusal rule for
+every target while only the Supabase project target enforced it: `APP_URL` and
+`API_URL`, which the security and tenant-isolation specs probe with auth-bypass
+and cross-tenant requests, accepted a live host.
+
+**Enforced by:** `apps/portal/e2e/supabase-target.check.ts` (resolver, refusals,
+the application and API origin guard, and the Playwright wiring) and
+`apps/portal/e2e/production-identifier-scan.check.ts` (detector, scope and
+reviewed register), both run by gate `[32]`, and
+`apps/portal/scripts/crawl-config.test.mjs` (crawler configuration and the proof
+that no crawl script holds a password literal), run by gate `[9]`.
+
+**Limits:** Explicit refusal is enforced for the targets a Playwright run reads:
+the Supabase project (host, project identifier, key) and `APP_URL` and `API_URL`
+(host). HTTPS and the approval variable are required for the Supabase project
+only; requiring them for `APP_URL` and `API_URL` also needs the CI workflows to
+forward the approval variable, and is a follow-up. A host is refused only when the
+registry names it, so a custom domain in front of a live application host is not
+recognised until it is added; the Supabase project has no such gap because its key
+identifies it. The k6 scenarios (`BASE_URL`, `SUPABASE_URL`), the Bruno
+environments and `scripts/check-e2e-prerequisites.ts` default to loopback or a
+placeholder, or stop, but they do not refuse an explicit live host, and the
+prerequisites check does not require HTTPS or approval for other remote hosts;
+extending the refusal to them is a follow-up for the tooling-target lane. That an
+operator tool stops and names a missing variable was proven by hand when each was
+changed and no gate runs it; the scan proves only that none of them holds a live
+literal. The scan sees a live application host in the tooling trees it lists (the
+E2E tree, workflows, scripts, backend operator scripts, load and API-collection
+folders and the tracked environment) and not in application source, so the Flutter
+app's API and portal base-URL defaults, which are live, are not scanned. The
+register records read-only probes and deployment checks that name the live hosts
+on purpose, and six known bad defaults awaiting a decision: the native build
+defaults and CI compile fallbacks, the tracked root `.env`, and two historical
+sprint scripts. This clause does not decide the native no-default policy, it does
+not rotate any account credential, and it does not remove the shared test-account
+password that fourteen backend and root tooling scripts still commit.
 
 ## INV-VERIFY — the integrity of the checks themselves
 
@@ -7278,13 +8304,25 @@ evidence from that tool lineage.
 and every release promotion
 
 **Normative:** The canonical remote MUST retain `main` as the production branch
-and `dev` as the integration branch. Ordinary work MUST use a short-lived
-`feature/*`, `fix/*`, or `chore/*` branch created from `dev` and return through a
-pull request to `dev`; production promotion MUST use a `dev` to `main` pull
-request. An urgent `hotfix/*` MAY branch from and return to `main`, but the exact
-result MUST then be reconciled through a canonical `main` to `dev` pull request.
+and `dev` as the integration branch. Every human change, including an urgent
+production fix, MUST use a short-lived `feature/*` branch created from `dev` and
+return through a pull request to `dev`; production promotion MUST use a `dev`
+to `main` pull request, and no other head MAY target `main`. The retired
+`fix/*`, `chore/*`, `release/*`, and `hotfix/*` prefixes, and every other
+prefix, MUST be rejected on every base. Every main advance MUST then be
+reconciled through a canonical `main` to `dev` pull request.
 Automated dependency updates MAY use `dependabot/*` targeting `dev` only through
-the authenticated route below. Every ordinary PR head MUST descend from its
+the authenticated route below. Every Dependabot ecosystem entry MUST target
+`dev`, use a `monthly` interval, and set `open-pull-requests-limit: 2`.
+
+Security and scanning workflows (`security.yml`, `security-scan.yml`,
+`gitleaks.yml`, `nuclei-scan.yml`, `zap-scan.yml`, `portal-coverage.yml`, and
+the privileged `branch-protection-check.yml`) MUST trigger only on a push to
+`main` plus a manual trigger: `workflow_dispatch` for ordinary scans and the
+default-branch `branch_governance_verify` repository dispatch for the
+privileged verifier. They MUST NOT have `pull_request`, `pull_request_target`,
+`schedule`, or non-`main` push triggers, and therefore none of their jobs MAY
+be a required status context. Every ordinary PR head MUST descend from its
 current base SHA; `main` to `dev` reconciliation MAY be diverged but MUST contain
 a current `main` commit absent from `dev`. There MUST NOT be a permanent branch
 named `feature`.
@@ -7313,10 +8351,10 @@ every required workflow, and branch-graph reconciliation. That credential MUST
 exist only as `BRANCH_GOVERNANCE_TOKEN` in a `branch-governance` environment
 whose one custom deployment branch policy is exactly `main`; the same secret
 MUST NOT exist at repository scope. The privileged verifier MUST have only
-schedule and default-branch `branch_governance_verify` repository-dispatch
+push-to-`main` and default-branch `branch_governance_verify` repository-dispatch
 triggers, MUST NOT expose selectable-ref or pull-request execution, and MUST
 match the reviewed normalized workflow digest. Every merged
-canonical `dev` or `hotfix/*` main advance MUST have exactly one subsequent
+canonical `dev` main advance MUST have exactly one subsequent
 canonical `main` to `dev` reconciliation whose head contains the main-advance
 merge result before another main advance may merge. For the newest advance this
 MAY be an open PR bound to both current branch-head SHAs; every earlier advance
@@ -7501,7 +8539,7 @@ They MUST instead bind the exact live source-branch SHA, current base SHA,
 canonical repository, allowed event, and pinned governance actor as both PR
 author and event sender; all ordinary required checks MUST still run. The
 change-level lifecycle evidence MUST remain attributable to the source
-work/hotfix PR. A source-branch movement or actor/SHA mismatch MUST fail.
+`feature/*` PR. A source-branch movement or actor/SHA mismatch MUST fail.
 
 The only dependency-update machine route is an untouched Dependabot PR. It MUST be
 authored by GitHub account `dependabot[bot]` ID `49699333`, use a canonical
@@ -7544,7 +8582,12 @@ on a feature/pull-request ref;
 a self-authorizing base/head checkout or mutable privileged action under
 `pull_request_target`; an API read error
 reported as green; an enabled but non-executable fork route; a feature-to-main
-or arbitrary-to-dev pull request; an untracked hotfix reconciliation; a release
+or arbitrary-to-dev pull request; an accepted `fix/*`, `chore/*`,
+`release/*`, `hotfix/*`, or other non-`feature/*` human head; any non-`dev`
+head accepted to `main`; a scan workflow triggered by a pull request,
+schedule, or non-`main` push, or required as a PR status context; a Dependabot
+ecosystem that is not monthly, allows more than two open PRs, or does not
+target `dev`; an untracked main-advance reconciliation; a release
 merged locally around required checks; a human impersonating a Dependabot branch;
 or an implementation merged with a heading-only clause, body-only receipt,
 unrelated/contradictory RED/GREEN claims, wrong PR/check-suite association,
@@ -7559,6 +8602,13 @@ perform the documented integration flow nor prove that pre-production changes
 passed the same specification gates. Requiring linear history plus squash or
 rebase on both permanent branches also made a second promotion/reconciliation
 cycle impossible because the first promotion discarded shared commit identity.
+On 2026-09-29 the owner narrowed the topology to `main`, `dev`, and short-lived
+`feature/*` (plus bot `dependabot/*`): five human prefixes and a second route
+into production multiplied the states the contract and verifier had to prove
+without adding a capability `feature/*` → `dev` → `main` lacks. The owner also
+moved every scan to pushes on `main` and slowed Dependabot to a monthly,
+two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
+Actions budget while production-bound code is still scanned.
 
 **Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
@@ -7572,7 +8622,8 @@ issue-upsert scenarios in
 `scripts/spec-clause-grammar.mjs`; the sanitized REST contract fixture in
 `scripts/fixtures/github-ruleset-response.json`; and the signed CAS maintenance
 transaction hostile scenarios executed by
-`scripts/test-verification-workflow-guards.py`.
+`scripts/test-verification-workflow-guards.py`, which also enforces the exact
+scan-workflow trigger set and the Dependabot cadence with hostile mutations.
 The signed CAS transaction is implemented by `scripts/branch-governance-maintenance.mjs`.
 The bootstrap additionally enforces the source contract through
 `scripts/check-governance-bootstrap-source.mjs`, with hostile cases in
@@ -8571,7 +9622,9 @@ stable-rendering cases in `scripts/masterpiece/test_loop_learning.py` (gate
 
 **Applies to:** `BLUEPRINT.md`, its reconciliation ledger and machine manifest,
 fresh-sweep anchor readiness, frozen anchor evidence, repeat validation, and
-every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim
+every `CODE-CONVERGED`, `RELEASE-READY`, or `PRODUCTION-COMPLETE` claim, except
+the profile-qualified release claim of the single controlled, portal-only
+first-school cohort, which owner direction D6 excludes (scope note below)
 
 **Normative:** The exact `BLUEPRINT.md` bytes MUST be content-addressed and
 partitioned deterministically at top-level chapter boundaries and, where a
@@ -8666,6 +9719,21 @@ integrity. Such a manifest is never anchor-eligible. The exact complete manifest
 and independent-review evidence MUST be copied into frozen anchor evidence and
 revalidated for every repeat. Byte coverage by a general detector is not a
 substitute for requirement extraction and reviewed disposition.
+
+Scope under recorded owner direction D6 of 2026-10-07 (recorded in
+`docs/product/DELIVERY_PLAN.md`): D6 narrows this clause, and the Applies-to
+line above records the exclusion. The complete reconciliation and
+global semantic review required here MUST gate code convergence, general
+availability and every release beyond the single controlled, portal-only
+first-school cohort. This clause does not gate that cohort's release claim,
+which `BP-DONE-AC-001` and the D6 record govern instead: an independently
+reviewed, owner-approved semantic disposition of every requirement row its
+profile enables, with every `PENDING` applicability cell in that subset
+settled (whether the subset includes the control prerequisites those rows
+depend on is open: `OWNER-DOC-001` question 4). This scope note MUST NOT relax
+anchor readiness, freeze, repeat
+validation or any falsifier of this clause; it creates no release state and
+approves no profile.
 
 **Falsified by:** freezing while the human ledger says reconciliation is
 incomplete; accepting a stale blueprint hash; assigning the blueprint to an

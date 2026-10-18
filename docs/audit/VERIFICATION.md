@@ -304,11 +304,15 @@ expensive wall-duty budget is not an aggregate CPU guarantee.
 
 ADR-005 BFF session storage also requires the real PostgreSQL leg owned by
 gate `[17]`: `bash scripts/run-r124-finance-postgres-regression.sh`. Its BFF
-component must pass the declared floor (28 database cases plus one no-network
-admission case). Generic Jest without the owned database checks admission only;
-it is not session-state, concurrency or privilege evidence. See
-`R124_BFF_SESSION_STORE_20260906.md` for component results and still-open browser,
-provider, routing and runtime-activation requirements.
+store component must pass its declared floor (`BFF_JEST_TEST_FLOOR`: 31
+database cases plus one no-network admission case) and its two-instance web
+session HTTP component `src/auth/bff-web-session.postgres.integration.spec.ts`
+must pass `BFF_HTTP_JEST_TEST_FLOOR` (14 HTTP/database cases plus one admission
+case) against the runner's replayed canonical template. Generic Jest without
+the owned database checks admission only; it is not session-state, concurrency
+or privilege evidence. See `R124_BFF_SESSION_STORE_20260906.md`,
+`R124_BFF_ACTIVATION_20261007.md` and `R124_BFF_REVIEW_FIXES_20261007.md` for
+component results and still-open browser, provider and routing requirements.
 
 For the ordinary BFF HTTP request boundary, run the focused
 `src/auth/bff-http-policy.helper.spec.ts` and
@@ -319,6 +323,16 @@ databases. It must not be described as a provider/browser journey, actual
 AppModule activation, or a substitute for B3/B4. See
 `R124_BFF_HTTP_BOUNDARY_20260906.md` for commands, mutations and scope limits.
 
+For application-wide cookie intake and principal metering (INV-SEC-027), run
+`src/auth/bff-global-intake.http.spec.ts`, `src/auth/bff-global-intake.guard.spec.ts`,
+`src/common/guards/app-throttler.guard.spec.ts` and `src/app.module.spec.ts`,
+then B8: the OpenAPI export boots the real AppModule, so it is also the
+dependency-injection proof for the mounted guard. The composed spec reuses
+AppModule's own APP_GUARD providers with doubled storage; the gate `[17]`
+two-instance suite above runs the same provider list against real tables and
+the shared `rate_limit` limiter. Neither is browser, provider or Vercel routing
+evidence.
+
 ## 2. Portal (React/Vite)
 
 | # | Check | Command | Expected |
@@ -328,6 +342,16 @@ AppModule activation, or a substitute for B3/B4. See
 | P3 | Full Vitest ⏱ | `bash scripts/ci-local-gates.sh` | the portal-suite section aggregates every isolated shard's exit status and current test floor, reports `PASS: portal Vitest`, and the script ends `GATES: ALL PASS`; a background loop followed by bare `wait` is not valid aggregate evidence |
 | P4 | Coverage ⏱ | `pnpm --filter @brightpath/portal exec vitest run --coverage --reporter=dot && node scripts/check-portal-coverage-surface.mjs apps/portal/coverage/coverage-final.json` | Vitest thresholds pass and the production coverage denominator contains every source admitted by the current coverage-surface checker |
 | P5 | Build | `pnpm --filter @brightpath/portal build` | exit 0; no missing-export or unresolved-import diagnostic |
+
+For the ADR-005 portal web-session transport (INV-SEC-028), run
+`pnpm --filter @brightpath/portal exec vitest run src/tests/lib/auth/web-session src/tests/runtime/vercel-api-routing.test.ts`.
+These jsdom canaries use a fake transition backend and axios adapters: they
+prove the portal contract (no Authorization, CSRF on unsafe methods, no
+provider session in the browser Supabase client, allowlisted state, principal-
+bound identity, no fallback, confirmed sign-out, `/api` before the SPA
+rewrite). They are not real-browser AUTH-WEB-AC-001 evidence and do not prove
+Vercel proxying or Set-Cookie preservation. See
+`R124_BFF_PORTAL_TRANSPORT_20261007.md`.
 
 ## 3. Flutter (native)
 

@@ -105,6 +105,13 @@ describe('BFF intake through the canonical token/live-account validator', () => 
     expect(prisma.profiles.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: user } }),
     );
+    // INV-SEC-027: intake validates account, tenant and revocation state but
+    // never writes; login and refresh own the device-session record.
+    expect(prisma.user_sessions.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    expect(prisma.user_sessions.updateMany).not.toHaveBeenCalled();
+    expect(prisma.user_sessions.create).not.toHaveBeenCalled();
     expect(JSON.stringify(principal)).not.toContain('refresh-canary');
     expect(JSON.stringify(principal)).not.toContain(
       (await store.load()).credentials.accessToken,

@@ -18,6 +18,8 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService, type CourseMaterial } from "@/lib/api/student-portal";
+import { downloadCourseMaterial } from "@/lib/api/lms";
+import { toast } from "sonner";
 import { StudentMaterialsList } from "./StudentMaterialsList";
 import {
   Select,
@@ -27,7 +29,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { prodConsole } from "@/lib/production-logger";
-import { toast } from "sonner";
 
 
 
@@ -122,20 +123,22 @@ const StudentMaterials = () => {
     });
   }, [materials, searchQuery, courseFilter]);
 
+  // INV-STORAGE-006: a stored file is fetched through the backend, which
+  // authorizes THIS material for the learner (published to an enrolled class
+  // or course) and mints a short-lived capability; a hyperlink opens as-is.
   const handleDownload = async (material: CourseMaterial) => {
-    try {
-      if (material.file_url) {
-        window.open(material.file_url, "_blank");
-      } else if (material.storage_path) {
-        // Get signed URL from Supabase storage
-        const signedUrl = await studentPortalService.getSignedUrl(material.storage_path);
-        if (signedUrl) {
-          window.open(signedUrl, "_blank");
-        }
+    if (material.has_file) {
+      try {
+        const url = await downloadCourseMaterial(material.id);
+        window.open(url, "_blank", "noopener,noreferrer");
+      } catch (error: unknown) {
+        prodConsole.error("[StudentMaterials] Failed to open material:", error);
+        toast.error(
+          `Failed to open material: ${error instanceof Error ? error.message : "unknown error"}`,
+        );
       }
-    } catch (error: unknown) {
-      prodConsole.error("[StudentMaterials] Failed to open material:", error);
-      toast.error("Failed to open material. Please try again.");
+    } else if (material.external_url) {
+      window.open(material.external_url, "_blank", "noopener,noreferrer");
     }
   };
 

@@ -149,9 +149,9 @@ void main() {
         'upload()', () async {
       final ctx = await buildOnlineService(
         bodies: {
-          // Present-but-incomplete payload: path only, no uploadUrl → the R64
-          // contract ({uploadUrl, path}) rejects it.
-          '/files/upload-url': () => {'path': 'uploads/no-url.bin'},
+          // Present-but-incomplete payload: reservation only, no uploadUrl →
+          // the {reservationId, uploadUrl} contract rejects it.
+          '/files/upload-url': () => {'reservationId': 'reservation-no-url'},
         },
       );
       final file = _makeTempFile('fus_cov2_missing_url.bin');
@@ -162,7 +162,7 @@ void main() {
           isA<FileUploadException>().having(
             (e) => e.message,
             'message',
-            contains('missing uploadUrl or path'),
+            contains('missing uploadUrl or reservationId'),
           ),
         ),
       );
@@ -176,9 +176,9 @@ void main() {
       final ctx = await buildOnlineService(
         bodies: {
           '/files/upload-url': () => {
-                // R64 contract: {uploadUrl, path} — fileId no longer exists.
+                // {reservationId, uploadUrl} — no provider path, no fileId.
+                'reservationId': 'reservation-step2-fail',
                 'uploadUrl': 'http://127.0.0.1:1/refused',
-                'path': 'uploads/file-step2-fail.bin',
               },
           '/files/confirm': () =>
               {'fileUrl': 'https://cdn.example.com/should-not-happen.bin'},
@@ -203,9 +203,12 @@ void main() {
       );
       expect(ctx.queue.pending, hasLength(1));
       final data = ctx.queue.pending.single.data;
-      expect(data['uploadedPath'], 'uploads/file-step2-fail.bin');
+      // INV-STORAGE-005: durable state holds the opaque id and progress only;
+      // the presigned capability is never written to the queue.
+      expect(data['uploadReservationId'], 'reservation-step2-fail');
       expect(data['uploadPutAcknowledged'], isFalse);
-      expect(data['uploadUrl'], 'http://127.0.0.1:1/refused');
+      expect(data.containsKey('uploadUrl'), isFalse);
+      expect(data.containsKey('uploadedPath'), isFalse);
     });
   });
 }

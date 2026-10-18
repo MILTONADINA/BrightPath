@@ -18,10 +18,17 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
 const storageMocks = vi.hoisted(() => ({
-  uploadFile: vi.fn().mockResolvedValue({ id: 'file-tagged-009', path: 'mock/path' }),
+  // INV-STORAGE-006: the confirmed record carries no provider path.
+  uploadFile: vi.fn().mockResolvedValue({ id: 'file-tagged-009' }),
   deleteFile: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('@/lib/services/storageService', () => storageMocks);
+// Only the byte transfer and compensation are stubbed: attachWhenReady and
+// isFileNotReadyError are the real retry policy the dialog ships with.
+vi.mock('@/lib/services/storageService', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/storageService')>()),
+  uploadFile: storageMocks.uploadFile,
+  deleteFile: storageMocks.deleteFile,
+}));
 
 // Passthrough resolver so handleSubmit always reaches onSubmit with the current
 // form values — lets us exercise the upload mutation's onSuccess (cache-key
@@ -94,6 +101,57 @@ vi.mock('@/components/ui/button', () => ({
 
 import { UploadMaterialDialog } from '@/components/courses/UploadMaterialDialog';
 import { backendApi } from '@/lib/backend-api';
+import { toast } from 'sonner';
+
+type PostConfig = { headers?: Record<string, string> };
+
+function apiError(status: number, code: string) {
+  return Object.assign(new Error(code), {
+    response: { status, data: { error: { code } } },
+  });
+}
+
+/**
+ * The backend as the dialog meets it, including the global
+ * IdempotencyInterceptor: a keyed request whose handler threw is
+ * INDETERMINATE for 24h, so the key's every later use is refused with 409
+ * IDEMPOTENCY_OUTCOME_INDETERMINATE and the handler never runs again
+ * (INV-CONC-002). `handler` is the course-material create itself.
+ */
+function backendWithInterceptor(handler: (attempt: number) => Promise<unknown>) {
+  const indeterminate = new Set<string>();
+  let handlerCalls = 0;
+  vi.mocked(backendApi.post).mockImplementation((async (
+    url: string,
+    _body?: unknown,
+    config?: PostConfig,
+  ) => {
+    if (url !== '/course-materials') return { data: {} };
+    const headers = config?.headers ?? {};
+    const key = headers['Idempotency-Key'] ?? headers['idempotency-key'];
+    if (key && indeterminate.has(key)) {
+      throw apiError(409, 'IDEMPOTENCY_OUTCOME_INDETERMINATE');
+    }
+    handlerCalls += 1;
+    try {
+      return await handler(handlerCalls);
+    } catch (error) {
+      if (key) indeterminate.add(key);
+      throw error;
+    }
+  }) as never);
+  return { handlerCalls: () => handlerCalls };
+}
+
+function idempotencyHeadersSent(): unknown[] {
+  return vi
+    .mocked(backendApi.post)
+    .mock.calls.filter(([url]) => url === '/course-materials')
+    .map(([, , config]) => config as PostConfig | undefined)
+    .filter((config) =>
+      Object.keys(config?.headers ?? {}).some((name) => /idempotency/i.test(name)),
+    );
+}
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -174,7 +232,7 @@ describe('UploadMaterialDialog', () => {
 
       const postSpy = vi.mocked(backendApi.post);
       await waitFor(() => {
-        expect(postSpy).toHaveBeenCalledWith('/course-materials', expect.any(Object), expect.any(Object));
+        expect(postSpy).toHaveBeenCalledWith('/course-materials', expect.any(Object));
       });
       const body = postSpy.mock.calls.find(([url]) => url === '/course-materials')?.[1] as Record<string, unknown>;
       // Non-whitelisted keys would trip forbidNonWhitelisted (400) — they must be absent.
@@ -186,13 +244,16 @@ describe('UploadMaterialDialog', () => {
         course_id: 'course-1',
         category: expect.anything(),
         file_name: 'note.pdf',
-        file_path: 'mock/path',
+        file_id: 'file-tagged-009',
         file_type: 'application/pdf',
         is_published: expect.anything(),
       });
+      expect(body).not.toHaveProperty('file_path');
+      // Confirm carried no entity binding — the create binds the opaque id.
+      expect(storageMocks.uploadFile).toHaveBeenCalledWith(expect.any(File), 'document');
     });
 
-    it('retries metadata finalize with one idempotency key after a lost response', async () => {
+    it('retries metadata finalize once after a lost response, relying on the file binding instead of an idempotency key', async () => {
       const postSpy = vi.mocked(backendApi.post);
       postSpy.mockRejectedValueOnce(new Error('response lost')).mockResolvedValueOnce({ data: {} });
       const { getByTestId } = render(
@@ -204,9 +265,39 @@ describe('UploadMaterialDialog', () => {
       fireEvent.click(getByTestId('submit-upload'));
 
       await waitFor(() => expect(postSpy).toHaveBeenCalledTimes(2));
-      expect(postSpy.mock.calls[0][2]).toEqual({ headers: { 'Idempotency-Key': 'course-material:file-tagged-009' } });
-      expect(postSpy.mock.calls[1][2]).toEqual(postSpy.mock.calls[0][2]);
+      expect(postSpy.mock.calls[1][1]).toEqual(postSpy.mock.calls[0][1]);
+      expect(idempotencyHeadersSent()).toEqual([]);
       expect(storageMocks.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('attaches after FILE.NOT_READY through the real attachWhenReady without tripping the idempotency interceptor', async () => {
+      vi.useFakeTimers();
+      try {
+        const backend = backendWithInterceptor(async (attempt) => {
+          // The bounded inline inspection was inconclusive on the first try.
+          if (attempt === 1) throw apiError(409, 'FILE.NOT_READY');
+          return { data: { id: 'material-1' } };
+        });
+        const { getByTestId } = render(
+          <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+            <MemoryRouter><UploadMaterialDialog open onOpenChange={vi.fn()} courseId="course-1" /></MemoryRouter>
+          </QueryClientProvider>,
+        );
+        fireEvent.click(getByTestId('pick-file'));
+        fireEvent.click(getByTestId('submit-upload'));
+
+        // The real backoff: the second attempt runs after 1 s.
+        await vi.advanceTimersByTimeAsync(1000);
+        await vi.waitFor(() =>
+          expect(toast.success).toHaveBeenCalledWith('Material uploaded successfully'),
+        );
+        expect(backend.handlerCalls()).toBe(2);
+        expect(idempotencyHeadersSent()).toEqual([]);
+        expect(storageMocks.deleteFile).not.toHaveBeenCalled();
+        expect(toast.error).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('soft-deletes the confirmed file record when metadata cannot be finalized', async () => {

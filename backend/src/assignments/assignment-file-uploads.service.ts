@@ -2,47 +2,32 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
-  Logger,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
-import { safeContentType } from '../common/safe-content-type';
-import {
-  putStorageObject,
-  insertOrCompensate,
-  type StorageBucket,
-} from '../common/storage-object';
+import { FilesScanService } from '../files/files-scan.service';
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
+import {
+  attachAssignmentEvidence,
+  attachSubmissionEvidence,
+  type AttachedEvidenceView,
+} from './assignment-evidence.helper';
 
-const STORAGE_BUCKET = 'uploads';
-/** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
+export type { AttachedEvidenceView } from './assignment-evidence.helper';
 
-export interface UploadedFileLike {
-  originalname: string;
-  mimetype: string;
-  buffer: Buffer;
-  size: number;
-}
-
-export interface UploadedFileDto {
-  id: string;
-  name: string;
-  url: string;
-  type: string;
-  size: number;
-}
-
-/** Tenant-derived, server-side multipart ingestion for assignment evidence. */
+/**
+ * INV-STORAGE-006: assignment and submission evidence is attached by the
+ * opaque id of the caller's own canonical upload (POST /files/upload-url →
+ * PUT → POST /files/confirm), never streamed through here. This service
+ * writes no bytes and mints no public URL: it authorizes the business
+ * resource first, then binds the USABLE upload to it. Tenant is resolved from
+ * the JWT subject, never the client.
+ */
 @Injectable()
 export class AssignmentFileUploadsService {
-  private readonly logger = new Logger(AssignmentFileUploadsService.name);
-
   constructor(
     private readonly prisma: PrismaService,
-    private readonly supabase: SupabaseService,
+    private readonly scan: FilesScanService,
   ) {}
 
   private async tenant(userId: string): Promise<string> {
@@ -58,47 +43,13 @@ export class AssignmentFileUploadsService {
     return u.tenant_id;
   }
 
-  private assertFile(
-    file?: UploadedFileLike,
-  ): asserts file is UploadedFileLike {
-    if (!file?.buffer) throw new BadRequestException('No file provided');
-    if (file.size > MAX_FILE_BYTES || file.buffer.length > MAX_FILE_BYTES) {
-      throw new BadRequestException('File exceeds the 50MB limit');
-    }
-  }
-
-  /** Sanitise a client filename to a safe storage segment. */
-  private safeName(name: string): string {
-    const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200);
-    // Never persist an all-separator filename.
-    return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
-  }
-
-  private bucket(): StorageBucket {
-    return this.supabase.getClient().storage.from(STORAGE_BUCKET);
-  }
-
-  private persist<T>(path: string, insert: () => Promise<T>): Promise<T> {
-    return insertOrCompensate(this.bucket(), path, insert, this.logger);
-  }
-
-  private async putObject(
-    prefix: string,
-    file: UploadedFileLike,
-  ): Promise<{ path: string; url: string }> {
-    const path = `${prefix}/${randomUUID()}-${this.safeName(file.originalname)}`;
-    const url = await putStorageObject(this.bucket(), path, file, this.logger);
-    return { path, url };
-  }
-
-  /** POST /assignments/:assignmentId/files — attach a file to an assignment. */
-  async uploadAssignmentFile(
+  /** POST /assignments/:assignmentId/files — attach an uploaded file. */
+  async attachAssignmentFile(
     userId: string,
     assignmentId: string,
-    file?: UploadedFileLike,
+    fileId: string,
     roles: string[] = [],
-  ): Promise<UploadedFileDto> {
-    this.assertFile(file);
+  ): Promise<AttachedEvidenceView> {
     const tenantId = await this.tenant(userId);
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
@@ -116,50 +67,28 @@ export class AssignmentFileUploadsService {
       userId,
       roles,
     });
-    // Persist the SANITISED type so the DB record + read path match the stored
-    // object's (downgraded) Content-Type — never the raw client mimetype.
-    const type = safeContentType(file.mimetype);
-    const { path, url } = await this.putObject(
-      `${tenantId}/assignments/${assignmentId}`,
-      file,
-    );
-    const created = await this.persist(path, () =>
-      this.prisma.assignment_files.create({
-        data: {
-          tenant_id: tenantId,
-          assignment_id: assignmentId,
-          file_name: this.safeName(file.originalname),
-          file_path: path,
-          file_size: file.buffer.length,
-          mime_type: type,
-          uploaded_by: userId,
-        },
-        select: { id: true, file_name: true, file_size: true, mime_type: true },
-      }),
-    );
-    return {
-      id: created.id,
-      name: created.file_name,
-      url,
-      type: created.mime_type ?? type,
-      size: created.file_size ?? file.buffer.length,
-    };
+    return attachAssignmentEvidence(this.prisma, this.scan, {
+      tenantId,
+      userId,
+      assignmentId,
+      fileId,
+    });
   }
 
   /**
-   * POST /assignments/submissions/:submissionId/files — attach a file to a
-   * submission. IDOR guard: a STUDENT caller may only attach to their OWN
-   * submission (the Prisma role bypasses RLS). A mismatch throws 404 to avoid
-   * enumeration disclosure. Staff use the shared grading authorization, which
-   * binds plain teachers to assignments they own or teach.
+   * POST /assignments/submissions/:submissionId/files — attach an uploaded
+   * file to a submission. IDOR guard: a STUDENT caller may only attach to
+   * their OWN editable submission (the Prisma role bypasses RLS); a mismatch
+   * throws 404 to avoid enumeration disclosure. Staff use the shared grading
+   * authorization, which binds plain teachers to assignments they own or
+   * teach. Authorization runs before the file is even looked up.
    */
-  async uploadSubmissionFile(
+  async attachSubmissionFile(
     userId: string,
     submissionId: string,
-    file?: UploadedFileLike,
+    fileId: string,
     roles: string[] = [],
-  ): Promise<UploadedFileDto> {
-    this.assertFile(file);
+  ): Promise<AttachedEvidenceView> {
     const tenantId = await this.tenant(userId);
     await assertSubmissionFileMutationAllowed(this.prisma, {
       tenantId,
@@ -167,32 +96,11 @@ export class AssignmentFileUploadsService {
       roles,
       submissionId,
     });
-    // Persist the SANITISED type so the DB record + read path match the stored
-    // object's (downgraded) Content-Type — never the raw client mimetype.
-    const type = safeContentType(file.mimetype);
-    const { path, url } = await this.putObject(
-      `${tenantId}/submissions/${submissionId}`,
-      file,
-    );
-    const created = await this.persist(path, () =>
-      this.prisma.submission_files.create({
-        data: {
-          tenant_id: tenantId,
-          submission_id: submissionId,
-          file_name: this.safeName(file.originalname),
-          file_path: path,
-          file_size: file.buffer.length,
-          mime_type: type,
-        },
-        select: { id: true, file_name: true, file_size: true, mime_type: true },
-      }),
-    );
-    return {
-      id: created.id,
-      name: created.file_name,
-      url,
-      type: created.mime_type ?? type,
-      size: created.file_size ?? file.buffer.length,
-    };
+    return attachSubmissionEvidence(this.prisma, this.scan, {
+      tenantId,
+      userId,
+      submissionId,
+      fileId,
+    });
   }
 }

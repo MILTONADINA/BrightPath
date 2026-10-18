@@ -128,8 +128,8 @@ const ALLOWED = new Map([
     'calls the end-user-tier predicate to restrict learner report reads',
   ],
   [
-    'backend/src/files/files.service.ts',
-    'end-user-tier test (>=80): restricts a learner to files on their own records',
+    'backend/src/files/file-read-authz.helper.ts',
+    'end-user-tier test (>=80): selects the relationship a PARENT/STUDENT caller must hold (the student, or a linked guardian) instead of the staff school-scope rule; the read itself is authorized by the relationship (INV-AUTHZ-029), never by the rank',
   ],
   [
     'backend/src/finance/payments-scope.util.ts',

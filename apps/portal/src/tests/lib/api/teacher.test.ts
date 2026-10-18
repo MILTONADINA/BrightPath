@@ -16,7 +16,9 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 vi.mock('@/lib/services/storageService', () => ({
-  uploadCourseMaterial: vi.fn().mockResolvedValue({ filePath: 'tenant/course/test.pdf', fileName: 'test.pdf' }),
+  uploadCourseMaterial: vi.fn().mockResolvedValue({ fileId: 'file-1', fileName: 'test.pdf' }),
+  // INV-STORAGE-006: run the attach once; retry policy is unit tested elsewhere.
+  attachWhenReady: (attach: () => Promise<unknown>) => attach(),
 }));
 
 import { backendApi } from '@/lib/api/backendApi';
@@ -450,7 +452,7 @@ describe('Teacher API', () => {
         class_id: undefined,
         category: 'notes',
         file_name: 'test.pdf',
-        file_path: 'tenant/course/test.pdf',
+        file_id: 'file-1',
         file_type: 'application/pdf',
         file_size: file.size,
         is_published: true,

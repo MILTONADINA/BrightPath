@@ -20,10 +20,14 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { removeMaterialStorageObject } from './lms-material-object-delete.helper';
+import {
+  removeMaterialEvidence,
+  type MaterialFileRow,
+} from './material-evidence.helper';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 import {
   authorizeLmsMaterialTarget,
@@ -36,9 +40,10 @@ import {
  * Split out of LmsController to keep each controller within the project's
  * 150-line ceiling. Tenant is always resolved from the JWT, never the body.
  *
- * Both delete routes destroy the STORAGE OBJECT before dropping the row/pointer
- * — uploads sit in the PUBLIC `uploads` bucket, so removing only the row left
- * the bytes serving forever. See removeMaterialStorageObject for the rationale.
+ * INV-STORAGE-006: both delete routes retire the bound canonical record in
+ * the same transaction as the row/pointer change (the retention reaper owns
+ * its bytes), purge a legacy object fail-closed first, and never purge bytes
+ * another record owns — older rows hold a client-supplied locator.
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
@@ -52,19 +57,21 @@ export class LmsMaterialsController {
     private readonly supabase: SupabaseService,
   ) {}
 
-  /** Purge the stored bytes; throws (row kept) if they could not be removed. */
-  private purgeObject(
-    fileUrl: string | null | undefined,
-    tenantId: string,
-    materialId: string,
+  /** Retire / legacy-purge / keep, then apply the row change — one tx. */
+  private withEvidenceRemoved(
+    material: MaterialFileRow,
+    change: (tx: Prisma.TransactionClient) => Promise<{ count: number }>,
   ): Promise<void> {
-    return removeMaterialStorageObject({
-      client: this.supabase.getClient(),
-      logger: this.logger,
-      fileUrl,
-      tenantId,
-      materialId,
-    });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const deps = { client: this.supabase.getClient(), logger: this.logger };
+        await removeMaterialEvidence(tx, deps, material);
+        if ((await change(tx)).count !== 1) {
+          throw new ConflictException('Course material scope changed');
+        }
+      },
+      { timeout: 15_000 },
+    );
   }
 
   /**
@@ -90,14 +97,11 @@ export class LmsMaterialsController {
       authorizedRoleRows: req.authorizedRoleRows ?? [],
       requireOwner: true,
     });
-    // Bytes first: once the row is gone nothing points at the public object.
-    await this.purgeObject(material.file_url, tenantId, id);
-    const deleted = await this.prisma.course_materials.deleteMany({
-      where: lmsMaterialIdentityWhere(material),
-    });
-    if (deleted.count !== 1) {
-      throw new ConflictException('Course material scope changed');
-    }
+    await this.withEvidenceRemoved(material, (tx) =>
+      tx.course_materials.deleteMany({
+        where: lmsMaterialIdentityWhere(material),
+      }),
+    );
     return { id, deleted: true };
   }
 
@@ -118,8 +122,7 @@ export class LmsMaterialsController {
     @Req() req: RoleScopedRequest,
   ): Promise<{ id: string; file_url: null }> {
     const tenantId = req.user?.tenant_id ?? '';
-    // Clearing file_url without purging is the same leak: pointer erased,
-    // public object still serving.
+    // Clearing file_url must retire the bound record with the pointer.
     const material = await authorizeLmsMaterialTarget(this.prisma, {
       materialId: id,
       tenantId,
@@ -127,17 +130,15 @@ export class LmsMaterialsController {
       authorizedRoleRows: req.authorizedRoleRows ?? [],
       requireOwner: true,
     });
-    await this.purgeObject(material.file_url, tenantId, id);
-    const changed = await this.prisma.course_materials.updateMany({
-      where: {
-        ...lmsMaterialIdentityWhere(material),
-        file_url: material.file_url,
-      },
-      data: { file_url: null, updated_at: new Date() },
-    });
-    if (changed.count !== 1) {
-      throw new ConflictException('Course material scope changed');
-    }
+    await this.withEvidenceRemoved(material, (tx) =>
+      tx.course_materials.updateMany({
+        where: {
+          ...lmsMaterialIdentityWhere(material),
+          file_url: material.file_url,
+        },
+        data: { file_url: null, updated_at: new Date() },
+      }),
+    );
     return { id, file_url: null };
   }
 }

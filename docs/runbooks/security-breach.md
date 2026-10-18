@@ -135,7 +135,7 @@ supabase db dump > breach_evidence_$(date +%Y%m%d_%H%M%S).sql
 # 1. Identify vulnerable endpoint
 # Check Sentry for stack traces
 
-# 2. Deploy hotfix immediately
+# 2. Deploy the urgent fix immediately (feature/* → dev → main promotion)
 # Add parameterized queries
 # Validate all user inputs
 

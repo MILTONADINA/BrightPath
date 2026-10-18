@@ -25,6 +25,8 @@ export const envSchema = z.object({
   VITE_APP_VERSION: z.string().optional(),
   VITE_ENABLE_AXE_AUTO: z.string().optional(),
   VITE_ENABLE_PWA: z.string().optional(),
+  // INV-SEC-028: only the exact value `true` selects the BFF cookie transport.
+  VITE_ENABLE_BFF_WEB_SESSION: z.string().optional(),
   VITE_SANDBOX: z.string().optional(),
   VITE_RECAPTCHA_SITE_KEY: z.string().optional(),
   VITE_ENABLE_WEB_VITALS: z.string().optional(),

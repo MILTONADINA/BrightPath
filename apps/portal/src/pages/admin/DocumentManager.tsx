@@ -86,9 +86,12 @@ export default function DocumentManager() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader title="Document Manager" description="Upload and manage documents" />
+        {/* INV-STORAGE-006: the canonical `document` category admits only
+            these types (each byte-signature verified before use). */}
         <input
           ref={fileInputRef}
           type="file"
+          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
           hidden
           onChange={handleFileSelected}
           aria-hidden="true"

@@ -12,14 +12,14 @@ part 'request_upload_url_dto.g.dart';
 /// RequestUploadUrlDto
 ///
 /// Properties:
-/// * [filename] - Original filename including extension
+/// * [filename] - Original filename including extension, in any script. Display metadata only (INV-STORAGE-007): the server chooses the storage key and keeps at most a 1-16 character ASCII-alphanumeric extension from this name. Control characters and path separators are refused.
 /// * [mimeType] - MIME type of the file
 /// * [fileSize] - File size in bytes
 /// * [category] - Upload category determining size/type constraints
 @BuiltValue()
 abstract class RequestUploadUrlDto
     implements Built<RequestUploadUrlDto, RequestUploadUrlDtoBuilder> {
-  /// Original filename including extension
+  /// Original filename including extension, in any script. Display metadata only (INV-STORAGE-007): the server chooses the storage key and keeps at most a 1-16 character ASCII-alphanumeric extension from this name. Control characters and path separators are refused.
   @BuiltValueField(wireName: r'filename')
   String get filename;
 

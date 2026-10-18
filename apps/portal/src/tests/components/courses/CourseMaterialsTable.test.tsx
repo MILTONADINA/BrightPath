@@ -49,12 +49,13 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-// Uses the real backend field names the component now reads:
-// file_url (path is derived from it), file_size_bytes, material_type, visibility.
+// Uses the real backend field names the component now reads. INV-STORAGE-006:
+// the backend says only whether a file exists (has_file); file_url is null.
 const sampleMaterial = {
   id: 'm1',
   title: 'Algebra Notes',
-  file_url: 'tenant/m1.pdf',
+  file_url: null,
+  has_file: true,
   file_size_bytes: 2048,
   material_type: 'document',
   visibility: 'published',
@@ -84,11 +85,11 @@ describe('CourseMaterialsTable', () => {
     expect(screen.getByText('Course materials unavailable')).toBeInTheDocument();
   });
 
-  it('renders derived file name, formatted size and status from the real fields', () => {
+  it('renders the title as the file label, formatted size and status from the real fields', () => {
     useCourseMaterialsMock.mockReturnValue({ data: [sampleMaterial], isLoading: false, error: null });
-    const { getByText, queryByText } = wrap(<CourseMaterialsTable searchQuery="" />);
-    // File name is the last segment of file_url (no separate file_name field anymore).
-    expect(getByText('m1.pdf')).toBeTruthy();
+    const { getAllByText, getByText, queryByText } = wrap(<CourseMaterialsTable searchQuery="" />);
+    // No storage key reaches the client; the material title labels the file.
+    expect(getAllByText('Algebra Notes').length).toBeGreaterThanOrEqual(1);
     // Size is formatted from file_size_bytes (2048 bytes -> 2.0 KB).
     expect(getByText('2.0 KB')).toBeTruthy();
     // Status derives from visibility !== 'draft'.
@@ -101,12 +102,22 @@ describe('CourseMaterialsTable', () => {
     useCourseMaterialsMock.mockReturnValue({ data: [sampleMaterial], isLoading: false, error: null });
     const { getByLabelText } = wrap(<CourseMaterialsTable searchQuery="" />);
     fireEvent.click(getByLabelText('Download Algebra Notes'));
-    // filePath now comes from file_url; fileName is the last path segment of file_url.
+    // INV-STORAGE-006: download by material id; no path is sent.
     expect(downloadMutate).toHaveBeenCalledWith({
       id: 'm1',
-      filePath: 'tenant/m1.pdf',
-      fileName: 'm1.pdf',
+      fileName: 'Algebra Notes',
     });
+  });
+
+  it('disables View/Download for a material with no stored file', () => {
+    useCourseMaterialsMock.mockReturnValue({
+      data: [{ ...sampleMaterial, has_file: false }],
+      isLoading: false,
+      error: null,
+    });
+    const { getByLabelText } = wrap(<CourseMaterialsTable searchQuery="" />);
+    expect((getByLabelText('Download Algebra Notes') as HTMLButtonElement).disabled).toBe(true);
+    expect((getByLabelText('View Algebra Notes') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('wires the Delete button to useDeleteCourseMaterial after confirm', () => {
@@ -115,7 +126,7 @@ describe('CourseMaterialsTable', () => {
     const { getByLabelText } = wrap(<CourseMaterialsTable searchQuery="" />);
     fireEvent.click(getByLabelText('Delete Algebra Notes'));
     expect(confirmSpy).toHaveBeenCalled();
-    expect(deleteMutate).toHaveBeenCalledWith({ id: 'm1', filePath: 'tenant/m1.pdf' });
+    expect(deleteMutate).toHaveBeenCalledWith({ id: 'm1' });
     confirmSpy.mockRestore();
   });
 
@@ -135,7 +146,7 @@ describe('CourseMaterialsTable', () => {
     const { getByLabelText } = wrap(<CourseMaterialsTable searchQuery="" />);
     fireEvent.click(getByLabelText('View Algebra Notes'));
     await vi.waitFor(() => {
-      expect(downloadCourseMaterialMock).toHaveBeenCalledWith('m1', 'tenant/m1.pdf');
+      expect(downloadCourseMaterialMock).toHaveBeenCalledWith('m1');
       expect(openSpy).toHaveBeenCalledWith('https://signed.example/m1.pdf', '_blank', 'noopener,noreferrer');
     });
     openSpy.mockRestore();

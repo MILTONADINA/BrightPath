@@ -12,6 +12,10 @@
  *    supabase.auth.refreshSession() and retries the request once
  * 7. Profile + roles are set in React state, isLoading becomes false
  * 8. ProtectedRoute renders the dashboard
+ *
+ * Web-session mode (INV-SEC-028, VITE_ENABLE_BFF_WEB_SESSION=true): steps 2-3
+ * and 6 go through /api/v1/auth/web-session/* with the HttpOnly cookie, and no
+ * Supabase session or provider token ever exists in the browser.
  */
 import {
   createContext,
@@ -35,7 +39,10 @@ import { checkHasRole, checkHasAnyRole, checkHasPermission } from "./auth-utils"
 import { useProfileManager } from "./useProfileManager";
 import { clearRolesCache } from "./useProfileManager.roles";
 import { useSessionManager } from "./useSessionManager";
+import { useWebSessionManager } from "./useWebSessionManager";
 import { signUpUser, signInUser, signOutUser } from "./auth-helpers";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
+import { getWebSessionStore } from "@/lib/auth/web-session/store";
 import { trackEvent } from "@/lib/posthog";
 import {
   clearFinanceAuthorityQueries,
@@ -46,6 +53,9 @@ import {
 export type { Profile, UserRole, TenantSetupData, AuthContextType };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+// INV-SEC-028: a build-time constant, so the hook order never changes at runtime.
+const webSessionMode = isBffWebSessionMode();
+const useAuthSessionLifecycle = webSessionMode ? useWebSessionManager : useSessionManager;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -141,7 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [transitionAuthority]);
 
   // Session lifecycle management (extracted)
-  const { createSafetyTimeout } = useSessionManager({
+  const { createSafetyTimeout } = useAuthSessionLifecycle({
     setUser,
     setSession,
     setProfile,
@@ -197,6 +207,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshToken = async () => {
     try {
+      if (webSessionMode) {
+        if (!(await getWebSessionStore().refresh())) throw new Error("Web session refresh failed");
+        return;
+      }
       const { error } = await supabase.auth.refreshSession();
       if (error) throw error;
     } catch (error) {
@@ -209,7 +223,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUserData = async () => {
     let userId = user?.id;
 
-    if (!userId) {
+    if (!userId && webSessionMode) userId = getWebSessionStore().currentUserId() ?? undefined;
+    else if (!userId) {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       userId = sessionData?.session?.user?.id;

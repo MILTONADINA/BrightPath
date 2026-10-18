@@ -421,7 +421,7 @@ node_test_floor 'portal/Stripe static type-contract mutation proof' \
   scripts/portal-stripe-typecheck.test.mjs 2
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal crawl credential and environment boundary' \
-  apps/portal/scripts/crawl-config.test.mjs 8
+  apps/portal/scripts/crawl-config.test.mjs 10
 [ $? -ne 0 ] && fail=1
 bash scripts/portal-typecheck-ratchet.sh
 [ $? -ne 0 ] && fail=1
@@ -1106,8 +1106,12 @@ if [ "$MARKETING_BUILD_STATUS" -ne 0 ]; then
   fail=1
 else
   echo "PASS: marketing production build"
-  MARKETING_CONTRACT_MIN_TESTS=7
-  MARKETING_E2E_MIN_TESTS=18
+  # INV-TRUTH-028: the floors count the public-claims vocabulary controls and
+  # the Playwright public-claims case, and the title check fails the gate when
+  # that case is skipped, renamed or deleted.
+  MARKETING_CONTRACT_MIN_TESTS=19
+  MARKETING_E2E_MIN_TESTS=19
+  MARKETING_PUBLIC_CLAIMS_TITLE='public pages make no claim the draft release profile does not support'
   MARKETING_TEST_OUT=$(env \
     CI=true \
     NEXT_TELEMETRY_DISABLED=1 \
@@ -1123,12 +1127,18 @@ else
     | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
     | awk '/^[[:space:]]*[0-9]+ passed \(/ { print $1 }' \
     | tail -1)
+  MARKETING_PUBLIC_CLAIMS_PASSED=$(printf '%s\n' "$MARKETING_TEST_OUT" \
+    | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+    | grep -E '^[[:space:]]*(✓|ok)[[:space:]]+[0-9]+ ' \
+    | grep -cF -- "$MARKETING_PUBLIC_CLAIMS_TITLE")
   MARKETING_CONTRACT_PASSED=${MARKETING_CONTRACT_PASSED:-0}
   MARKETING_E2E_PASSED=${MARKETING_E2E_PASSED:-0}
+  MARKETING_PUBLIC_CLAIMS_PASSED=${MARKETING_PUBLIC_CLAIMS_PASSED:-0}
   if [ "$MARKETING_TEST_STATUS" -ne 0 ] \
       || [ "$MARKETING_CONTRACT_PASSED" -lt "$MARKETING_CONTRACT_MIN_TESTS" ] \
-      || [ "$MARKETING_E2E_PASSED" -lt "$MARKETING_E2E_MIN_TESTS" ]; then
-    echo "FAIL: marketing suites (exit $MARKETING_TEST_STATUS, contracts $MARKETING_CONTRACT_PASSED/$MARKETING_CONTRACT_MIN_TESTS, E2E $MARKETING_E2E_PASSED/$MARKETING_E2E_MIN_TESTS):"
+      || [ "$MARKETING_E2E_PASSED" -lt "$MARKETING_E2E_MIN_TESTS" ] \
+      || [ "$MARKETING_PUBLIC_CLAIMS_PASSED" -lt 1 ]; then
+    echo "FAIL: marketing suites (exit $MARKETING_TEST_STATUS, contracts $MARKETING_CONTRACT_PASSED/$MARKETING_CONTRACT_MIN_TESTS, E2E $MARKETING_E2E_PASSED/$MARKETING_E2E_MIN_TESTS, public-claims case passed $MARKETING_PUBLIC_CLAIMS_PASSED):"
     printf '%s\n' "$MARKETING_TEST_OUT" | tail -120
     fail=1
   else
@@ -1359,6 +1369,17 @@ hr; echo "[32] Portal full Chromium E2E executes against a fresh production buil
 # and seven live-API skips remain identity-bound inside the full report.
 node_test_floor 'portal security E2E assertion contract' \
   apps/portal/e2e/security-spec-assertions.check.ts 9
+[ $? -ne 0 ] && fail=1
+# INV-SEC-029: the E2E run may never target the live system. The resolver proof
+# (loopback default, explicit loopback, approval for remotes, production refused
+# by host / project id / key digest / JWT ref claim, a live APP_URL or API_URL
+# refused, and the config wiring) and the repository scan against the reviewed
+# register of live identifiers, including files not yet committed.
+node_test_floor 'portal E2E Supabase target resolver (INV-SEC-029)' \
+  apps/portal/e2e/supabase-target.check.ts 28
+[ $? -ne 0 ] && fail=1
+node_test_floor 'live identifiers in test and tooling configuration (INV-SEC-029)' \
+  apps/portal/e2e/production-identifier-scan.check.ts 13
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal full E2E JSON report contract' \
   scripts/verify-portal-security-report.test.mjs 14
@@ -1640,6 +1661,21 @@ node_test_floor 'Flutter transport-trust mutation proof' \
 [ $? -ne 0 ] && fail=1
 node scripts/check-flutter-transport-trust.mjs --selftest \
   && node scripts/check-flutter-transport-trust.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[59] Every executable entry point has exactly one fresh catalogue entry."
+echo "     INV-AUTHZ-031: Nest handlers, Edge entrypoints, Vercel crons, queue"
+echo "     jobs and startup provider effects are inventoried from source and"
+echo "     cross-checked against OpenAPI; a missing, duplicate, orphan, hidden"
+echo "     or stale entry fails closed. --check reconciles the append-only"
+echo "     issued-ID ledger: an identifier that disappears without retirement,"
+echo "     or a ledger/retired entry dropped since HEAD or any committed version,"
+echo "     fails. Membership is never availability."
+node_test_floor 'operation catalogue mutation proofs' \
+  scripts/release-authority/operation-catalogue.test.mjs 36
+[ $? -ne 0 ] && fail=1
+node scripts/release-authority/operation-catalogue.mjs --selftest \
+  && node scripts/release-authority/operation-catalogue.mjs --check
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[41] Spec-driven development: every rule is a clause, every gate"

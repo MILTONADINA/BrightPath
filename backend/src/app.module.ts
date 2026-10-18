@@ -92,7 +92,9 @@ import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
+import { BffGlobalIntakeGuard } from './auth/bff-global-intake.guard';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -159,6 +161,8 @@ import { ImportModule } from './import/import.module';
       }),
     }),
     CommonModule,
+    // INV-AUTHZ-032: the release envelope consulted by the first global guard.
+    ReleaseAuthorityModule,
     SupabaseModule,
     PrismaModule,
     // In-process cache + Postgres-native rate limiter (Render→Vercel Phase 3)
@@ -275,9 +279,15 @@ import { ImportModule } from './import/import.module';
     // guard contains every product route in deployed/production runtimes while
     // retaining only explicitly marked tenant-data-free health probes.
     { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+    // INV-SEC-027 / ADR-005: portal cookie intake runs next, BEFORE the
+    // throttler and the subscription/password/MFA guards, so each of them
+    // evaluates the validated cookie principal. Inert while the BFF runtime
+    // is disabled; native Bearer intake is unchanged either way.
+    { provide: APP_GUARD, useClass: BffGlobalIntakeGuard },
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
-    // authenticated user (JWT sub) instead of per-IP so shared-NAT school
-    // routers don't let devices starve each other's budget (finding [4]).
+    // authenticated principal (validated cookie principal, else verified JWT
+    // sub) instead of per-IP so shared-NAT school routers don't let devices
+    // starve each other's budget (finding [4]).
     { provide: APP_GUARD, useClass: AppThrottlerGuard },
     // Global subscription enforcement guard (SG-3)
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes

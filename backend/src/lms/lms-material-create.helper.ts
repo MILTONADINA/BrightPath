@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CourseMaterialView } from './lms-materials-create.service';
+import { materialFileFields } from './material-evidence.helper';
 
 export async function resolveMaterialOrganizationId(
   prisma: PrismaService,
@@ -41,8 +42,8 @@ export function mapCreatedCourseMaterial(
     title: created.title,
     description: created.description,
     material_type: created.material_type,
-    file_url: created.file_url,
-    external_url: created.external_url,
+    // INV-STORAGE-006: whether a file exists, never the stored key.
+    ...materialFileFields(created),
     file_size_bytes:
       created.file_size_bytes == null ? null : Number(created.file_size_bytes),
     duration_seconds: created.duration_seconds,

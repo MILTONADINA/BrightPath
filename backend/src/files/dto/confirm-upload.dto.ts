@@ -8,7 +8,28 @@ import {
   Max,
   MaxLength,
   Matches,
+  ValidateIf,
+  registerDecorator,
+  ValidationArguments,
 } from 'class-validator';
+
+/** Exactly one of reservationId / path identifies the upload being confirmed. */
+function ExactlyOneIdentifier() {
+  return (target: object, propertyName: string) =>
+    registerDecorator({
+      name: 'exactlyOneUploadIdentifier',
+      target: target.constructor,
+      propertyName,
+      validator: {
+        validate: (_value: unknown, args: ValidationArguments) => {
+          const dto = args.object as ConfirmUploadDto;
+          return (dto.reservationId !== undefined) !== (dto.path !== undefined);
+        },
+        defaultMessage: () =>
+          'send exactly one of reservationId or path (reservationId preferred)',
+      },
+    });
+}
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { FileCategory } from './upload-url.dto';
@@ -19,11 +40,24 @@ import { FileCategory } from './upload-url.dto';
  * it calls this endpoint to register metadata in the database.
  */
 export class ConfirmUploadDto {
-  @ApiProperty({
-    description: 'Storage path returned from the upload-url endpoint',
+  @ApiPropertyOptional({
+    description:
+      'Opaque reservation id returned by POST /files/upload-url. Preferred; ' +
+      'the server resolves the storage path it chose at reservation time.',
+    example: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+  })
+  @ValidateIf((o: ConfirmUploadDto) => o.path === undefined)
+  @IsUUID('4')
+  reservationId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Transitional: storage path returned from the upload-url endpoint. Only ' +
+      'for clients that checkpointed a path before reservation ids existed.',
     example: 'tenant-123/avatar/2026/abc-def.jpg',
     maxLength: 512,
   })
+  @ValidateIf((o: ConfirmUploadDto) => o.reservationId === undefined)
   @IsString()
   @MaxLength(512)
   // SEC (R74): allow-list a safe storage-key shape (no leading slash/backslash)
@@ -31,13 +65,16 @@ export class ConfirmUploadDto {
   // edge. Backend FilesStorageService re-checks (defense in depth).
   @Matches(/^[A-Za-z0-9_][A-Za-z0-9_\-./]*$/, { message: 'invalid path' })
   @Matches(/^(?!.*\.\.).*$/, { message: 'path traversal not allowed' })
-  path!: string;
+  path?: string;
 
   @ApiProperty({
     description: 'File category (must match the original upload request)',
     enum: FileCategory,
     example: FileCategory.AVATAR,
   })
+  // Anchored on the always-validated field: a @ValidateIf on either
+  // identifier would skip the exclusivity check exactly when both are sent.
+  @ExactlyOneIdentifier()
   @IsEnum(FileCategory)
   category!: FileCategory;
 

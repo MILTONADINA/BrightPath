@@ -30,6 +30,25 @@ rules:
               ...
           - pattern: $RESULT.error.errors
 
+  - id: brightpath-no-public-url-for-uploaded-evidence
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-STORAGE-006: uploaded business evidence (assignments, submissions,
+      course materials, documents, chat attachments) is referenced by a
+      canonical file id and read only through a short-lived capability minted
+      after authorization. Never mint or persist a public object URL here.
+    paths:
+      include:
+        - "backend/src/assignments"
+        - "backend/src/lms"
+        - "backend/src/academic"
+        - "backend/src/content"
+        - "backend/src/files"
+        - "backend/src/messages"
+      exclude: ["**/*.spec.ts"]
+    pattern: $BUCKET.getPublicUrl(...)
+
   - id: brightpath-no-supabase-from-in-clients
     languages: [ts]
     severity: ERROR

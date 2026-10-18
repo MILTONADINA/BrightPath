@@ -48,3 +48,17 @@ class FileUploadOfflineException extends FileUploadException {
 class FileUploadNonRetryableException extends FileUploadException {
   const FileUploadNonRetryableException(super.message);
 }
+
+/// The bytes are confirmed but the server's inspection has not concluded yet
+/// (INV-STORAGE-004: the file stays quarantined until an inspection of the
+/// exact object promotes it). Retryable: the durable operation keeps its
+/// confirmed file id and a replay only re-checks readiness — never re-sends.
+class FileUploadNotReadyException extends FileUploadException {
+  const FileUploadNotReadyException(super.message);
+}
+
+/// The server's inspection rejected the confirmed bytes. Terminal: no retry
+/// can make them usable, so the operation dead-letters for the user.
+class FileUploadRejectedException extends FileUploadNonRetryableException {
+  const FileUploadRejectedException(super.message);
+}

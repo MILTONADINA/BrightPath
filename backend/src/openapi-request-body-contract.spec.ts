@@ -9,6 +9,8 @@ import { LmsMaterialsCreateController } from './lms/lms-materials-create.control
 import { LmsMaterialsCreateService } from './lms/lms-materials-create.service';
 import { DocumentsUploadController } from './content/documents-upload.controller';
 import { DocumentsUploadService } from './content/documents-upload.service';
+import { CourseMaterialsWriteController } from './academic/course-materials-write.controller';
+import { CourseMaterialsService } from './academic/course-materials.service';
 import { StorageController } from './storage/storage.controller';
 import { StorageService } from './storage/storage.service';
 import { StorageFilesService } from './storage/storage-files.service';
@@ -23,6 +25,7 @@ describe('OpenAPI request-body contracts', () => {
         AssignmentFileUploadsController,
         LmsMaterialsCreateController,
         DocumentsUploadController,
+        CourseMaterialsWriteController,
         StorageController,
       ],
       providers: [
@@ -30,6 +33,7 @@ describe('OpenAPI request-body contracts', () => {
         { provide: AssignmentFileUploadsService, useValue: {} },
         { provide: LmsMaterialsCreateService, useValue: {} },
         { provide: DocumentsUploadService, useValue: {} },
+        { provide: CourseMaterialsService, useValue: {} },
         { provide: StorageService, useValue: {} },
         { provide: StorageFilesService, useValue: {} },
       ],
@@ -62,26 +66,64 @@ describe('OpenAPI request-body contracts', () => {
     expect(spec.components?.schemas?.UpsertAttendanceEntryDto).toBeDefined();
   });
 
+  // INV-STORAGE-006: evidence is attached by the opaque id POST /files/confirm
+  // returned. No domain route accepts the bytes (or a path or URL) itself.
   it.each([
     '/assignments/{assignmentId}/files',
     '/assignments/submissions/{submissionId}/files',
-    '/lms/materials/upload',
-    '/documents/upload-file',
-  ])('publishes a required binary file for %s', async (path) => {
+  ])('publishes an opaque file-id JSON body for %s', async (path) => {
     const spec = await document();
     const body = spec.paths[path]?.post?.requestBody as any;
 
-    expect(body.content['multipart/form-data'].schema).toEqual({
-      type: 'object',
-      required: ['file'],
-      properties: { file: { type: 'string', format: 'binary' } },
+    expect(Object.keys(body.content)).toEqual(['application/json']);
+    expect(body.content['application/json'].schema).toEqual({
+      $ref: '#/components/schemas/AttachUploadedFileDto',
+    });
+    const dto = spec.components?.schemas?.AttachUploadedFileDto as any;
+    expect(dto.required).toEqual(['fileId']);
+    expect(Object.keys(dto.properties)).toEqual(['fileId']);
+    expect(dto.properties.fileId).toMatchObject({
+      type: 'string',
+      format: 'uuid',
     });
   });
 
   it.each([
-    ['/documents', '#/components/schemas/CreateDocumentDto'],
-    ['/storage/upload', '#/components/schemas/UploadBodyDto'],
+    ['/documents', 'CreateDocumentDto', true],
+    ['/lms/materials', 'CreateCourseMaterialDto', false],
+    ['/course-materials', 'AcademicCreateCourseMaterialDto', false],
   ])(
+    'publishes %s metadata with an opaque file id and no client locator',
+    async (path, name, fileRequired) => {
+      const spec = await document();
+      const body = spec.paths[path]?.post?.requestBody as any;
+
+      expect(Object.keys(body.content)).toEqual(['application/json']);
+      expect(body.content['application/json'].schema).toEqual({
+        $ref: `#/components/schemas/${name}`,
+      });
+      const dto = spec.components?.schemas?.[name] as any;
+      expect(dto.properties.file_id).toMatchObject({
+        type: 'string',
+        format: 'uuid',
+      });
+      expect((dto.required ?? []).includes('file_id')).toBe(fileRequired);
+      for (const locator of ['file_url', 'file_path', 'filePath', 'path']) {
+        expect(dto.properties).not.toHaveProperty(locator);
+      }
+    },
+  );
+
+  it.each(['/lms/materials/upload', '/documents/upload-file'])(
+    'retires the multipart domain writer %s',
+    async (path) => {
+      const spec = await document();
+
+      expect(spec.paths[path]).toBeUndefined();
+    },
+  );
+
+  it.each([['/storage/upload', '#/components/schemas/UploadBodyDto']])(
     'publishes metadata plus a required binary file for %s',
     async (path, ref) => {
       const spec = await document();

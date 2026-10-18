@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, it } from 'node:test';
+import {
+  AFRICAN_COUNTRY_NAMES,
+  findUnsupportedClaims,
+  type ClaimClass,
+} from './public-claims';
+
+// INV-TRUTH-028: each falsifier class must be detected (positive controls),
+// and today's approved copy must not be (negative controls). These are the
+// standing mutation proofs for the vocabulary the Playwright case applies to
+// every public page.
+
+function classesIn(text: string): ClaimClass[] {
+  return findUnsupportedClaims(text).map((claim) => claim.claimClass);
+}
+
+function assertDetects(claimClass: ClaimClass, samples: readonly string[]) {
+  for (const sample of samples) {
+    assert.ok(
+      classesIn(sample).includes(claimClass),
+      `expected a ${claimClass} claim in: ${sample}`,
+    );
+  }
+}
+
+describe('INV-TRUTH-028 public-claim vocabulary', () => {
+  it('detects named payment and communication providers', () => {
+    assertDetects('provider', [
+      'Parents pay fees with M-Pesa.',
+      'Pay with MTN MoMo or Airtel Money.',
+      'Card payments through Flutterwave, Paystack or Stripe.',
+      'SMS alerts are sent through Africa’s Talking.',
+      'Message every parent on WhatsApp.',
+    ]);
+  });
+
+  it('detects prices in any currency, per-unit pricing and price lead-ins', () => {
+    assertDetects('price', [
+      'Plans start at KES 250 per learner per year.',
+      'Only $3 per student.',
+      'R 99 per month for small schools.',
+      '₦5,000 per term.',
+      'GH₵ 20/month.',
+      'From 250 shillings per learner.',
+      'XOF 1 500 par mois.',
+      '10,000 UGX for each school.',
+      'US$2 a month.',
+      '€4 or £3 per pupil.',
+      'Choose the Premium plan.',
+    ]);
+  });
+
+  it('detects free tiers and trials', () => {
+    assertDetects('free-or-trial', [
+      'Start your 30-day trial today.',
+      'Get Started Free',
+      'A free plan for small schools.',
+      'No credit card required.',
+      'Try it at no cost.',
+    ]);
+  });
+
+  it('detects every mirrored country, common aliases and demonyms', () => {
+    assertDetects('country', [
+      'Now live for schools in Zambia and Ethiopia.',
+      'BrightPath — School Management for Kenya',
+      'Built for Kenyan schools.',
+      'Disponible en Cote d’Ivoire.',
+      'Trusted across South Africa.',
+      'Schools in the DRC and Ivory Coast.',
+      ...AFRICAN_COUNTRY_NAMES,
+    ]);
+  });
+
+  it('detects curricula and examination bodies', () => {
+    assertDetects('curriculum-or-exam-body', [
+      'KCSE-ready grade reports.',
+      'WAEC and NECO results.',
+      'Cambridge IGCSE support.',
+      'Aligned with the CBC and 8-4-4.',
+      'A-Level predictions.',
+      'Follows the national curriculum.',
+    ]);
+  });
+
+  it('detects response-time, availability and uptime promises', () => {
+    assertDetects('time-promise', [
+      'We reply within 24 hours.',
+      'Support 24/7.',
+      '99.9% uptime.',
+      'Same-day onboarding.',
+      'Backed by an SLA.',
+    ]);
+  });
+
+  it('detects dated or teased availability', () => {
+    assertDetects('dated-availability', [
+      'Mobile apps coming soon.',
+      'Launching in Q1 2027.',
+      'Available from January.',
+      'Payments arrive in early 2027.',
+    ]);
+  });
+
+  it('accepts the approved early-access copy without a finding', () => {
+    for (const approved of [
+      "Lighting the path for Africa's scholars",
+      'Attendance, grades and school fees in one web portal, designed for African schools. BrightPath is preparing for early access.',
+      'Per-learner statements of invoices and recorded payments.',
+      'Pricing is agreed directly with each participating school; public plans will be published once they are approved.',
+      'Online payments, including mobile money',
+      'Card and mobile-money payments are planned. Fees are recorded manually in the first release.',
+      'Teacher-parent messaging, announcements and SMS are planned.',
+      'Not yet. The first release is for a single school. Support for other institution types, including TVET and universities, is planned.',
+      'Native Android and iOS apps are planned and not yet available. Store download links will be published here when they are.',
+      'Google Play (Planned)',
+      '© 2026 BrightPath. All rights reserved.',
+      'We read every message and reply by email',
+      'Feel free to email us about error-free, hands-free records.',
+      'Designed to grow across countries, institution types and languages; each release states exactly what it supports.',
+      'Set fee items in the school’s currency and issue invoices to learners.',
+      'Up to 100 rows per page; reports are available from the dashboard.',
+    ]) {
+      assert.deepEqual(findUnsupportedClaims(approved), [], approved);
+    }
+  });
+
+  it('mirrors the portal country list exactly', () => {
+    // pnpm runs package scripts from apps/marketing.
+    const portalConstants = resolve(process.cwd(), '../portal/src/lib/constants');
+    const portalNames = ['countries-first-half.ts', 'countries-second-half.ts']
+      .flatMap((file) => [
+        ...readFileSync(resolve(portalConstants, file), 'utf8').matchAll(
+          /\bname:\s*"([^"]+)"/g,
+        ),
+      ])
+      .map((match) => match[1]);
+    assert.ok(portalNames.length >= 54, `parsed only ${portalNames.length} portal names`);
+    assert.deepEqual([...AFRICAN_COUNTRY_NAMES].sort(), [...portalNames].sort());
+  });
+});

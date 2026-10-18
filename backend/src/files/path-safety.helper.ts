@@ -2,13 +2,14 @@ import { Logger } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FileCategory, FILE_SIZE_LIMITS, isMimeTypeAllowed } from './dto';
+import { downloadDispositionName } from './upload-file-name.helper';
 
 const logger = new Logger('PathSafety');
 
 /** Storage object listing entry shape (only the fields we read). */
 interface StorageListEntry {
   name: string;
-  metadata?: { size?: number; mimetype?: string } | null;
+  metadata?: { size?: number; mimetype?: string; eTag?: string } | null;
 }
 
 /**
@@ -41,7 +42,7 @@ export function resolveStoredObjectMeta(
   objectName: string,
   clientMime: string,
   clientSize: number,
-): { resolvedMime: string; resolvedSize: number } {
+): { resolvedMime: string; resolvedSize: number; resolvedEtag: string } {
   const claimed = { claimedMimeType: clientMime, claimedSize: clientSize };
 
   if (!Array.isArray(fileList)) {
@@ -78,8 +79,19 @@ export function resolveStoredObjectMeta(
       { path: objectName, reason: 'storage-metadata-missing', ...claimed },
     );
   }
+  // INV-STORAGE-004: the object's identity is fixed at confirmation. A later
+  // inspection may promote only the object whose eTag and size still match,
+  // so a listing without an eTag cannot be confirmed (fail closed).
+  const eTag = meta?.eTag;
+  if (typeof eTag !== 'string' || eTag.length === 0) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Could not verify the uploaded object in storage. Please retry the confirmation.',
+      { path: objectName, reason: 'storage-etag-missing', ...claimed },
+    );
+  }
 
-  return { resolvedMime: mimetype, resolvedSize: size };
+  return { resolvedMime: mimetype, resolvedSize: size, resolvedEtag: eTag };
 }
 
 /**
@@ -198,15 +210,16 @@ const FORCE_ATTACHMENT_CATEGORIES: ReadonlySet<string> = new Set([
 /**
  * Build the Supabase `createSignedUrl` options for a stored object: for
  * attachment categories returns `{ download }` (forcing a download disposition,
- * suggesting `fileName` when present); otherwise `undefined` (inline). @supabase
- * /supabase-js v2 supports the `download` option on createSignedUrl.
+ * suggesting a transport-safe rendering of `fileName` when one exists — see
+ * downloadDispositionName, INV-STORAGE-007); otherwise `undefined` (inline).
+ * @supabase/supabase-js v2 supports the `download` option on createSignedUrl.
  */
 export function buildSignedUrlOptions(
   fileName?: string,
   category?: string | null,
 ): { download: string | boolean } | undefined {
   if (!category || !FORCE_ATTACHMENT_CATEGORIES.has(category)) return undefined;
-  return { download: fileName || true };
+  return { download: downloadDispositionName(fileName) ?? true };
 }
 
 /**

@@ -2,10 +2,10 @@
 # Initialize tenant/role for the test admin user via the Supabase REST/Admin API.
 set -uo pipefail
 
-# Configuration
-SupabaseUrl="https://goyccjlekcczyyjipcqx.supabase.co"
-# Service role key — override by exporting SUPABASE_SERVICE_ROLE_KEY before running.
-ServiceKey="${SUPABASE_SERVICE_ROLE_KEY:-process.env.SUPABASE_SERVICE_ROLE_KEY}"
+# Configuration: the target comes only from the environment. There is no default
+# project, so this cannot act on production by omission (INV-SEC-029).
+SupabaseUrl="${SUPABASE_URL:?SUPABASE_URL is required (no default target)}"
+ServiceKey="${SUPABASE_SERVICE_ROLE_KEY:?SUPABASE_SERVICE_ROLE_KEY is required}"
 
 auth_header=(-H "apikey: ${ServiceKey}" -H "Authorization: Bearer ${ServiceKey}" -H "Content-Type: application/json")
 

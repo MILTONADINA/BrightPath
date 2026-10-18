@@ -14,8 +14,9 @@ part 'create_message_dto.g.dart';
 /// Properties:
 /// * [conversationId] - Conversation this message belongs to
 /// * [content] - Message content (text body). May be an empty string only when an attachmentUrl is present (e.g. image-only messages); otherwise required.
+/// * [attachmentFileId] - Opaque id of a confirmed chat_attachment file (from POST /files/confirm) uploaded by the sender. Preferred over attachmentUrl.
 /// * [contentType] - Content type of the message
-/// * [attachmentUrl] - URL of an attached file (stored in Supabase Storage)
+/// * [attachmentUrl] - Transitional: the signed read URL returned by GET /files/:id for a chat_attachment the sender confirmed. Any other URL is rejected.
 /// * [clientMessageId] - Client-generated unique ID for idempotent message creation. If a message with this ID already exists, the existing message is returned.
 /// * [replyToId] - ID of the message being replied to
 @BuiltValue()
@@ -29,12 +30,16 @@ abstract class CreateMessageDto
   @BuiltValueField(wireName: r'content')
   String get content;
 
+  /// Opaque id of a confirmed chat_attachment file (from POST /files/confirm) uploaded by the sender. Preferred over attachmentUrl.
+  @BuiltValueField(wireName: r'attachmentFileId')
+  String? get attachmentFileId;
+
   /// Content type of the message
   @BuiltValueField(wireName: r'contentType')
   CreateMessageDtoContentTypeEnum? get contentType;
   // enum contentTypeEnum {  text,  image,  file,  system,  };
 
-  /// URL of an attached file (stored in Supabase Storage)
+  /// Transitional: the signed read URL returned by GET /files/:id for a chat_attachment the sender confirmed. Any other URL is rejected.
   @BuiltValueField(wireName: r'attachmentUrl')
   String? get attachmentUrl;
 
@@ -83,6 +88,13 @@ class _$CreateMessageDtoSerializer
       object.content,
       specifiedType: const FullType(String),
     );
+    if (object.attachmentFileId != null) {
+      yield r'attachmentFileId';
+      yield serializers.serialize(
+        object.attachmentFileId,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.contentType != null) {
       yield r'contentType';
       yield serializers.serialize(
@@ -149,6 +161,15 @@ class _$CreateMessageDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.content = valueDes;
+          break;
+        case r'attachmentFileId':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.attachmentFileId = valueDes;
           break;
         case r'contentType':
           final valueDes = serializers.deserialize(

@@ -4,7 +4,6 @@ import React from 'react';
 import { QueryClient, QueryClientProvider, matchQuery } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/documents', () => ({
-  uploadFileToStorage: vi.fn().mockResolvedValue({}),
   uploadDocument: vi.fn().mockResolvedValue({}),
   updateDocument: vi.fn().mockResolvedValue({}),
   deleteDocument: vi.fn().mockResolvedValue(undefined),

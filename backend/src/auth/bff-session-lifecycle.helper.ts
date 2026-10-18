@@ -82,6 +82,29 @@ export class BffSessionLifecycle {
     }
   }
 
+  /**
+   * INV-SEC-028: the provider's own confirmation instant for the browser
+   * projection, so the portal's verification gate never evaluates a missing
+   * value as "unconfirmed". Read at login, refresh and the principal read only,
+   * never by ordinary cookie intake. Anything but a valid instant is null.
+   */
+  async emailConfirmedAt(userId: string): Promise<Date | null> {
+    let rows: Array<{ email_confirmed_at: unknown }>;
+    try {
+      rows = await this.db.$queryRaw<Array<{ email_confirmed_at: unknown }>>(
+        Prisma.sql`SELECT email_confirmed_at FROM auth.users
+          WHERE id = ${userId}::uuid AND deleted_at IS NULL LIMIT 2`,
+      );
+    } catch {
+      throw new ServiceUnavailableException('Authentication is unavailable');
+    }
+    if (!Array.isArray(rows) || rows.length !== 1) throw denied();
+    const value = rows[0].email_confirmed_at;
+    return value instanceof Date && Number.isFinite(value.getTime())
+      ? value
+      : null;
+  }
+
   async passwordLogin(email: string, password: string) {
     try {
       return await this.completePasswordLogin(email, password);
@@ -102,12 +125,15 @@ export class BffSessionLifecycle {
       new Date(this.now() + this.#policy.loginAttemptMs),
     );
     const credentials = await this.provider.password(email, password);
+    // The one device-session record for this sign-in (INV-SEC-027).
     const principal = await this.strategy.validateProviderAccessToken(
       credentials.accessToken,
+      { recordSession: true },
     );
     if (principal.userId !== userId) throw denied();
     const now = this.now();
     const absoluteExpiresAt = new Date(now + this.#policy.absoluteMs);
+    const idleExpiresAt = new Date(now + this.#policy.idleMs);
     const session = await this.store.create(
       attempt,
       {
@@ -116,13 +142,15 @@ export class BffSessionLifecycle {
         scope: principal.tenant_id === null ? 'identity' : 'tenant',
       },
       credentials,
-      new Date(now + this.#policy.idleMs),
+      idleExpiresAt,
       absoluteExpiresAt,
     );
     try {
       return {
         ...session,
         principal: await this.authenticator.authenticate(session.handle),
+        emailConfirmedAt: await this.emailConfirmedAt(userId),
+        idleExpiresAt,
         absoluteExpiresAt,
       };
     } catch (error) {
@@ -147,8 +175,10 @@ export class BffSessionLifecycle {
       const credentials = await this.provider.refresh(
         claim.credentials.refreshToken,
       );
+      // Refresh re-records the same provider session with its new expiry.
       const principal = await this.strategy.validateProviderAccessToken(
         credentials.accessToken,
+        { recordSession: true },
       );
       if (
         principal.userId !== claim.binding.userId ||
@@ -169,6 +199,8 @@ export class BffSessionLifecycle {
       return {
         ...session,
         principal: await this.authenticator.authenticate(session.handle),
+        emailConfirmedAt: await this.emailConfirmedAt(claim.binding.userId),
+        idleExpiresAt: idleExpiry,
         absoluteExpiresAt: claim.absoluteExpiresAt,
       };
     } catch (error) {

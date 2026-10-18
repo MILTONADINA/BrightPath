@@ -2,8 +2,12 @@
 // request (any host, status>=400) + failed fetches + the crash error, per route.
 import { chromium } from '@playwright/test';
 import fs from 'fs';
+import { resolveCrawlConfig } from './crawl-config.mjs';
 
-const BASE = 'http://localhost:8080';
+// Target and account come from the environment (crawl-config.mjs): BRIGHTPATH_CRAWL_EMAIL and
+// BRIGHTPATH_CRAWL_PASSWORD are required and the target defaults to the loopback portal.
+// A credential never lives in this file (INV-SEC-029).
+const { baseUrl: BASE, email: EMAIL, password: PASSWORD } = resolveCrawlConfig();
 const IDS = {
   student: '74231011-be41-49ba-b58d-4c8cf33378a2',
   class: '4f114e32-0b7a-48c3-baef-b812379914ee',
@@ -23,8 +27,8 @@ const routes = fs.readFileSync('./.broken-routes.txt', 'utf8').split('\n').map((
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
 await page.goto(`${BASE}/auth`, { waitUntil: 'domcontentloaded' });
-await page.getByRole('textbox', { name: 'Email or Username' }).fill('admin@brightpathdemo.school');
-await page.getByRole('textbox', { name: 'Password' }).fill('BrowserQA!2026');
+await page.getByRole('textbox', { name: 'Email or Username' }).fill(EMAIL);
+await page.getByRole('textbox', { name: 'Password' }).fill(PASSWORD);
 await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 await page.waitForURL(/\/(admin|dashboard)/, { timeout: 20000 }).catch(() => {});
 await page.waitForTimeout(1500);

@@ -76,13 +76,21 @@ describe('FilesUploadService', () => {
       );
 
       expect(result.uploadUrl).toBe('https://example.com/upload');
-      expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
+      // INV-STORAGE-005: the provider path is persisted on the intent and
+      // never returned to the client.
+      expect(result).not.toHaveProperty('path');
+      const issuedPath = createIntent.mock.calls[0][0].data.path as string;
+      expect(issuedPath).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
       expect(result.expiresIn).toBe(600);
+      // INV-STORAGE-005: the opaque handle is the created intent's id.
+      expect(result.reservationId).toBe(
+        (await createIntent.mock.results[0].value).id,
+      );
       expect(createIntent).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 'tenant-1',
           requested_by: 'user-issued-1',
-          path: result.path,
+          path: issuedPath,
           file_name: 'photo.jpg',
           category: 'avatar',
           expires_at: expect.any(Date),
@@ -132,9 +140,11 @@ describe('FilesUploadService', () => {
         'user-issued-1',
       );
 
-      expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
+      const issuedPath = createIntent.mock.calls[0][0].data.path as string;
+      expect(issuedPath).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
       // Path should NOT have a trailing dot
-      expect(result.path).not.toMatch(/\.$/);
+      expect(issuedPath).not.toMatch(/\.$/);
+      expect(result).not.toHaveProperty('path');
     });
 
     it('should handle filename ending with a dot (empty extension) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
@@ -149,8 +159,44 @@ describe('FilesUploadService', () => {
         'user-issued-1',
       );
 
-      expect(result.path).not.toMatch(/\.$/);
+      const issuedPath = createIntent.mock.calls[0][0].data.path as string;
+      expect(issuedPath).not.toMatch(/\.$/);
+      expect(result).not.toHaveProperty('path');
     });
+
+    // INV-STORAGE-007: the client name is display metadata; the key is
+    // server-chosen and carries at most an ASCII-alphanumeric extension.
+    it.each([
+      ['Essay (1).pdf', 'Essay (1).pdf', '.pdf'],
+      ["John's essay.DOCX", "John's essay.DOCX", '.docx'],
+      ['ጽሑፍ.pdf', 'ጽሑፍ.pdf', '.pdf'],
+      ['evil\u202Efdp.pdf', 'evilfdp.pdf', '.pdf'],
+      ['notes.p df', 'notes.p df', ''],
+      ['  ...  ', 'file', ''],
+    ])(
+      'records %p as the display name %p with a server-chosen key [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]',
+      async (filename, displayName, extension) => {
+        await service.requestUploadUrl(
+          {
+            filename,
+            mimeType: 'application/pdf',
+            fileSize: 1024,
+            category: 'assignment' as any,
+          },
+          'tenant-1',
+          'user-issued-1',
+        );
+
+        const data = createIntent.mock.calls[0][0].data;
+        expect(data.file_name).toBe(displayName);
+        const ext = extension.replace('.', '\\.');
+        expect(data.path).toMatch(
+          new RegExp(
+            `^tenant-1/assignment/\\d{4}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}${ext}$`,
+          ),
+        );
+      },
+    );
 
     it('should throw when Supabase storage fails', async () => {
       mockSupabaseService.getClient.mockReturnValueOnce({

@@ -10,6 +10,7 @@ import {
 import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { FilesStorageService } from '../files/files-storage.service';
 
 describe('AssignmentsService', () => {
   let service: AssignmentsService;
@@ -53,6 +54,12 @@ describe('AssignmentsService', () => {
     assignment_files: {
       findMany: jest.fn(),
       deleteMany: jest.fn(),
+    },
+    // INV-STORAGE-006: canonical records behind attachment keys.
+    file_records: {
+      findMany: jest.fn(),
+      updateMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     // R10-06: create/update FK-validate course/class/subject against the
     // caller tenant via assertAssignmentRefsInTenant.
@@ -100,6 +107,16 @@ describe('AssignmentsService', () => {
     });
     storageRemove.mockResolvedValue({ error: null });
     storageFrom.mockReturnValue({ remove: storageRemove });
+    // No canonical record claims a key unless a test says so.
+    mockPrismaService.file_records.findMany.mockResolvedValue([]);
+    mockPrismaService.file_records.updateMany.mockResolvedValue({ count: 0 });
+    mockPrismaService.file_records.findFirst.mockResolvedValue(null);
+  };
+
+  const mockFilesStorage = {
+    getSignedDownloadUrl: jest.fn(
+      async (key: string) => `https://signed.example/${key}`,
+    ),
   };
 
   beforeEach(async () => {
@@ -108,6 +125,7 @@ describe('AssignmentsService', () => {
         AssignmentsService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: SupabaseService, useValue: mockSupabaseService },
+        { provide: FilesStorageService, useValue: mockFilesStorage },
       ],
     }).compile();
 
@@ -751,7 +769,7 @@ describe('AssignmentsService', () => {
         {
           id: 'file-1',
           file_name: 'worksheet.pdf',
-          file_path: 'assignments/assign-1/worksheet.pdf',
+          file_path: 'tenant-1/assignments/assign-1/uuid-worksheet.pdf',
           mime_type: 'application/pdf',
           file_size: 1234,
         },
@@ -776,13 +794,17 @@ describe('AssignmentsService', () => {
       expect(
         mockPrismaService.assignment_files.findMany.mock.calls[0][0].select,
       ).not.toHaveProperty('updated_at');
+      // INV-STORAGE-006: a pre-lifecycle object of the retired writer's exact
+      // shape gets a fresh capability tagged legacy — never its stored key.
       expect(result?.files).toEqual([
         {
           id: 'file-1',
+          fileId: null,
           name: 'worksheet.pdf',
-          url: 'assignments/assign-1/worksheet.pdf',
+          url: 'https://signed.example/tenant-1/assignments/assign-1/uuid-worksheet.pdf',
           type: 'application/pdf',
           size: 1234,
+          ingestState: 'legacy-preinspection-unscanned',
         },
       ]);
     });
@@ -1391,18 +1413,18 @@ describe('AssignmentsService', () => {
         );
       });
 
-      it('REGRESSION: refuses a stored key outside the caller tenant and deletes nothing', async () => {
+      it('INV-STORAGE-006: never purges a stored key outside the caller tenant; its bytes are kept and logged', async () => {
         mockPrismaService.assignment_files.findMany.mockResolvedValue([
           { id: 'file-x', file_path: 'tenant-2/assignments/a-1/victim.pdf' },
         ]);
 
-        await expect(service.remove('a-1', 'tenant-1')).rejects.toBeInstanceOf(
-          InternalServerErrorException,
-        );
+        await service.remove('a-1', 'tenant-1');
+
         expect(storageRemove).not.toHaveBeenCalled();
-        expect(
-          mockPrismaService.lms_assignments.deleteMany,
-        ).not.toHaveBeenCalled();
+        expect(warnSpy).toHaveBeenCalledWith(
+          expect.stringContaining('ATTACHMENT_BYTES_KEPT'),
+        );
+        expect(mockPrismaService.lms_assignments.deleteMany).toHaveBeenCalled();
       });
 
       it('404s without purging when the row vanishes between the ownership check and the lock', async () => {

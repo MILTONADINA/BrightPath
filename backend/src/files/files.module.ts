@@ -4,6 +4,7 @@ import { FilesManagementController } from './files-management.controller';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
+import { FilesScanService } from './files-scan.service';
 import { FilesCronController } from './files-cron.controller';
 
 /**
@@ -21,7 +22,12 @@ import { FilesCronController } from './files-cron.controller';
     // Vercel Cron -> storage byte purge (the GC job the delete path promised).
     FilesCronController,
   ],
-  providers: [FilesService, FilesStorageService, FilesUploadService],
-  exports: [FilesService, FilesStorageService],
+  providers: [
+    FilesService,
+    FilesStorageService,
+    FilesUploadService,
+    FilesScanService,
+  ],
+  exports: [FilesService, FilesStorageService, FilesScanService],
 })
 export class FilesModule {}

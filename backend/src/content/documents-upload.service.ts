@@ -1,43 +1,24 @@
-import {
-  Injectable,
-  BadRequestException,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
-import { CreateDocumentDto } from './dto/create-document.dto';
-import { safeContentType } from '../common/safe-content-type';
+import { FilesScanService } from '../files/files-scan.service';
+import { FileCategory } from '../files/dto';
 import {
-  putStorageObject,
-  insertOrCompensate,
-  type StorageBucket,
-} from '../common/storage-object';
+  createWithBoundFile,
+  FileBindingType,
+} from '../files/file-binding.helper';
+import { CreateDocumentDto } from './dto/create-document.dto';
 import {
   DOCUMENT_SELECT,
   toDocumentDto,
   type DocumentDto,
 } from './documents.mapper';
 
-const STORAGE_BUCKET = 'uploads';
-/** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
-/** Signed-URL TTL for the upload-file response (mirrors the /download path). */
-const SIGNED_URL_TTL_SECONDS = 3600;
-
-/** Minimal multipart-file shape (avoids a hard @types/multer dependency). */
-export interface UploadedFileLike {
-  originalname: string;
-  mimetype: string;
-  buffer: Buffer;
-  size: number;
-}
-
 /**
- * DocumentsUploadService — server-side multipart ingestion for the
- * Document-Manager feature. Files are streamed into the tenant-scoped
- * `uploads` storage bucket; metadata is persisted to the `documents` table.
+ * DocumentsUploadService — creates Document-Manager rows (INV-STORAGE-006).
+ * The bytes arrive only through the canonical upload lifecycle; this service
+ * binds the caller's own USABLE `document` upload to the new row in its
+ * create transaction and never writes bytes or mints a public URL. The
+ * stored key and metadata come from the canonical record, never the client.
  * Tenant is ALWAYS resolved from the JWT subject, never the request.
  */
 @Injectable()
@@ -46,7 +27,7 @@ export class DocumentsUploadService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly supabase: SupabaseService,
+    private readonly scan: FilesScanService,
   ) {}
 
   private async tenant(userId: string): Promise<string> {
@@ -62,97 +43,38 @@ export class DocumentsUploadService {
     return u.tenant_id;
   }
 
-  private assertFile(
-    file?: UploadedFileLike,
-  ): asserts file is UploadedFileLike {
-    if (!file?.buffer) throw new BadRequestException('No file provided');
-    if (file.size > MAX_FILE_BYTES || file.buffer.length > MAX_FILE_BYTES) {
-      throw new BadRequestException('File exceeds the 50MB limit');
-    }
-  }
-
-  /** Sanitise a client filename to a safe storage segment. */
-  private safeName(name: string): string {
-    const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200);
-    return cleaned || 'file';
-  }
-
-  private bucket(): StorageBucket {
-    return this.supabase.getClient().storage.from(STORAGE_BUCKET);
-  }
-
-  /** Upload the bytes to storage and return the public URL + object path. */
-  private async putObject(
-    tenantId: string,
-    file: UploadedFileLike,
-  ): Promise<{ url: string; path: string }> {
-    const path = `${tenantId}/documents/${randomUUID()}-${this.safeName(file.originalname)}`;
-    const url = await putStorageObject(this.bucket(), path, file, this.logger);
-    return { url, path };
-  }
-
-  /**
-   * POST /documents/upload-file — store bytes, return a SHORT-LIVED SIGNED URL
-   * (+ the object path). R76: the `uploads` bucket holds sensitive medical/ID/HR
-   * bytes, so the read path (documents.mapper) deliberately never surfaces the
-   * permanent world-readable getPublicUrl. This endpoint previously returned
-   * exactly that permanent URL — re-exposing what the read path was hardened to
-   * hide. Return a 1-hour signed URL instead; the caller re-signs via the object
-   * path if it needs longer-lived access.
-   */
-  async uploadFile(
-    userId: string,
-    file?: UploadedFileLike,
-  ): Promise<{ url: string; path: string }> {
-    this.assertFile(file);
+  /** POST /documents — bind the uploaded file and persist the metadata row. */
+  async create(userId: string, dto: CreateDocumentDto): Promise<DocumentDto> {
     const tenantId = await this.tenant(userId);
-    const { path } = await this.putObject(tenantId, file);
-    const signedUrl = await insertOrCompensate(
-      this.bucket(),
-      path,
-      async () => {
-        const { data, error } = await this.bucket().createSignedUrl(
-          path,
-          SIGNED_URL_TTL_SECONDS,
-        );
-        if (error || !data?.signedUrl) {
-          throw new InternalServerErrorException(
-            'Failed to create a document download URL',
-          );
-        }
-        return data.signedUrl;
+    const created = await createWithBoundFile(this.prisma, this.scan, {
+      req: {
+        fileId: dto.file_id,
+        tenantId,
+        callerId: userId,
+        category: FileCategory.DOCUMENT,
       },
-      this.logger,
-    );
-    return { url: signedUrl, path };
-  }
-
-  /** POST /documents — store bytes and persist the document metadata row. */
-  async create(
-    userId: string,
-    dto: CreateDocumentDto,
-    file?: UploadedFileLike,
-  ): Promise<DocumentDto> {
-    this.assertFile(file);
-    const tenantId = await this.tenant(userId);
-    const { url, path } = await this.putObject(tenantId, file);
-
-    // Compensate on insert failure so a failed metadata write never orphans the
-    // just-uploaded blob in the public bucket.
-    const created = await insertOrCompensate(
-      this.bucket(),
-      path,
-      () =>
-        this.prisma.documents.create({
+      entityType: FileBindingType.DOCUMENT,
+      // A create whose response was lost replays onto the bound document.
+      findReplay: (documentId) =>
+        this.prisma.documents.findFirst({
+          where: {
+            id: documentId,
+            tenant_id: tenantId,
+            uploaded_by: userId,
+            deleted_at: null,
+          },
+          select: DOCUMENT_SELECT,
+        }),
+      create: (tx, file) =>
+        tx.documents.create({
           data: {
             tenant_id: tenantId,
             title: dto.title,
             description: dto.description ?? null,
-            file_name: this.safeName(file.originalname),
-            file_url: url,
-            file_size: BigInt(file.buffer.length),
-            // Persist the SANITISED type so the DB record matches the object.
-            file_type: safeContentType(file.mimetype),
+            file_name: file.file_name,
+            file_url: file.path,
+            file_size: file.size_bytes,
+            file_type: file.mime_type,
             category: dto.document_type,
             uploaded_by: userId,
             access_level:
@@ -163,8 +85,7 @@ export class DocumentsUploadService {
           },
           select: DOCUMENT_SELECT,
         }),
-      this.logger,
-    );
+    });
     this.logger.log(`Document created: ${created.id} in tenant ${tenantId}`);
     return toDocumentDto(created);
   }

@@ -17,7 +17,7 @@ import { Request } from 'express';
 import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import {
   RequestUploadUrlDto,
@@ -25,6 +25,7 @@ import {
   ConfirmUploadDto,
   FileResponseDto,
 } from './dto';
+import { FILE_UPLOAD_ROLES } from './files-upload-roles';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
@@ -40,20 +41,7 @@ export class FilesController {
   @Post('upload-url')
   @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.OK)
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.STUDENT,
-    UserRole.PARENT,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.BURSAR,
-    UserRole.LIBRARIAN,
-    UserRole.NURSE,
-    UserRole.COUNSELOR,
-    UserRole.HOD,
-    UserRole.LECTURER,
-  )
+  @Roles(...FILE_UPLOAD_ROLES)
   @ApiOperation({
     summary: 'Request a presigned upload URL',
     description:
@@ -83,20 +71,7 @@ export class FilesController {
   @Post('confirm')
   @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.CREATED)
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.STUDENT,
-    UserRole.PARENT,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.BURSAR,
-    UserRole.LIBRARIAN,
-    UserRole.NURSE,
-    UserRole.COUNSELOR,
-    UserRole.HOD,
-    UserRole.LECTURER,
-  )
+  @Roles(...FILE_UPLOAD_ROLES)
   @ApiOperation({
     summary: 'Confirm a completed file upload',
     description:
@@ -123,8 +98,7 @@ export class FilesController {
     // The client sends the real file name / MIME / size in ConfirmUploadDto;
     // fall back to deriving the name from the path. The service additionally
     // reconciles MIME/size against the actual storage object metadata.
-    const pathParts = dto.path.split('/');
-    const filenameFromPath = pathParts[pathParts.length - 1] ?? 'unknown';
+    const filenameFromPath = dto.path?.split('/').pop() ?? 'unknown';
 
     return this.filesService.confirmUpload(
       dto,

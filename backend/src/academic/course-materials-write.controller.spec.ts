@@ -4,6 +4,7 @@ import { CourseMaterialsWriteController } from './course-materials-write.control
 import { CourseMaterialsService } from './course-materials.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { FilesScanService } from '../files/files-scan.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
@@ -13,6 +14,28 @@ const storageRemove = jest.fn().mockResolvedValue({ data: [{}], error: null });
 const mockSupabase = {
   getClient: () => ({ storage: { from: () => ({ remove: storageRemove }) } }),
 };
+const D = new Date('2026-01-01T00:00:00.000Z');
+const createdRow = (over: Record<string, unknown> = {}) => ({
+  id: 'mat-1',
+  tenant_id: 'tenant-1',
+  organization_id: 'org-1',
+  course_id: null,
+  subject_id: null,
+  class_id: null,
+  title: 't',
+  description: null,
+  material_type: 'document',
+  file_url: null,
+  external_url: null,
+  file_size_bytes: null,
+  duration_seconds: null,
+  uploaded_by: 'user-1',
+  visibility: 'private',
+  display_order: null,
+  created_at: D,
+  updated_at: D,
+  ...over,
+});
 
 describe('CourseMaterialsWriteController + Service', () => {
   let controller: CourseMaterialsWriteController;
@@ -29,7 +52,15 @@ describe('CourseMaterialsWriteController + Service', () => {
       findFirst: jest.fn(),
       deleteMany: jest.fn(),
     },
+    file_records: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    $transaction: jest.fn(),
   };
+  mockPrisma.$transaction.mockImplementation(
+    (fn: (tx: unknown) => unknown, _opts?: unknown) => fn(mockPrisma),
+  );
 
   beforeEach(async () => {
     mockPrisma.user_roles.findMany.mockResolvedValue([
@@ -44,6 +75,7 @@ describe('CourseMaterialsWriteController + Service', () => {
         // service now needs a storage client. SupabaseModule is @Global() in
         // the app; an isolated TestingModule must provide it explicitly.
         { provide: SupabaseService, useValue: mockSupabase },
+        { provide: FilesScanService, useValue: { reconcileFile: jest.fn() } },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -70,19 +102,20 @@ describe('CourseMaterialsWriteController + Service', () => {
   it('creates a material deriving tenant+uploader from JWT and mapping fields', async () => {
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
     mockPrisma.courses.findFirst.mockResolvedValue({ id: 'course-1' });
-    mockPrisma.course_materials.create.mockResolvedValue({ id: 'mat-1' });
+    mockPrisma.course_materials.create.mockResolvedValue(createdRow());
 
-    await controller.create(
+    const out = await controller.create(
       {
         title: 'Algebra notes',
         category: 'document',
-        file_path: 'path/to/file.pdf',
         file_size: 2048,
         is_published: true,
         course_id: '11111111-1111-1111-1111-111111111111',
       },
       req,
     );
+    // INV-STORAGE-006: a link/metadata-only material carries no stored key.
+    expect(out).toMatchObject({ id: 'mat-1', file_url: null, has_file: false });
 
     expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith({
       where: { id: 'org-1', tenant_id: 'tenant-1' },
@@ -95,7 +128,7 @@ describe('CourseMaterialsWriteController + Service', () => {
           organization_id: 'org-1',
           uploaded_by: 'user-1',
           material_type: 'document',
-          file_url: 'path/to/file.pdf',
+          file_url: null,
           file_size_bytes: BigInt(2048),
           visibility: 'students_only',
         }),
@@ -105,7 +138,9 @@ describe('CourseMaterialsWriteController + Service', () => {
 
   it('applies null/default fallbacks when optional fields are omitted', async () => {
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
-    mockPrisma.course_materials.create.mockResolvedValue({ id: 'mat-2' });
+    mockPrisma.course_materials.create.mockResolvedValue(
+      createdRow({ id: 'mat-2' }),
+    );
 
     await service.create({ title: 'Bare material' }, 'tenant-1', 'user-1');
 
@@ -229,5 +264,47 @@ describe('CourseMaterialsWriteController + Service', () => {
       'Your role is not scoped to the material school',
     );
     expect(mockPrisma.course_materials.deleteMany).not.toHaveBeenCalled();
+  });
+
+  describe('AcademicCreateCourseMaterialDto (INV-STORAGE-006)', () => {
+    const { ValidationPipe } = require('@nestjs/common');
+    const {
+      AcademicCreateCourseMaterialDto,
+    } = require('./dto/course-material.dto');
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const validate = (body: unknown) =>
+      pipe.transform(body, {
+        type: 'body',
+        metatype: AcademicCreateCourseMaterialDto,
+      });
+
+    it('accepts a v4 file_id', async () => {
+      await expect(
+        validate({
+          title: 't',
+          file_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+        }),
+      ).resolves.toMatchObject({
+        file_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+      });
+    });
+
+    it.each([
+      [
+        'a client storage path (file_path)',
+        { file_path: 'tenant-1/documents/victim.pdf' },
+      ],
+      [
+        'a path smuggled as file_id',
+        { file_id: 'tenant-1/document/2026/x.pdf' },
+      ],
+      ['a malformed file_id', { file_id: '123' }],
+    ])('rejects %s', async (_label, extra) => {
+      await expect(validate({ title: 't', ...extra })).rejects.toThrow();
+    });
   });
 });

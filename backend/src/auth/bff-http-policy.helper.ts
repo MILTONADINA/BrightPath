@@ -105,8 +105,7 @@ export class BffHttpPolicy {
     return handle;
   }
 
-  assertRequest(request: HttpRequest, handle: string): void {
-    if (this.sessionHandle(request) !== handle) deny();
+  private assertBrowserRequest(request: HttpRequest): boolean {
     const headers = request.headers;
     if (
       headers['sec-fetch-site'] !== 'same-origin' ||
@@ -121,6 +120,39 @@ export class BffHttpPolicy {
     )
       deny();
     if (request.method === 'OPTIONS') deny();
+    return safe;
+  }
+
+  /**
+   * Ceremony/transition intake for login, logout and the CSRF probe: exact
+   * Origin, Fetch Metadata, no Authorization header at all, and JSON bodies on
+   * writes. A presented cookie is never authority here. A cookie that no longer
+   * parses (for example a retired key version) is reported as absent so the
+   * ceremony can replace or clear it; ordinary requests keep denying it.
+   */
+  assertCeremonyRequest(request: HttpRequest): string | null {
+    this.singleHeaders(request);
+    if (request.headers.authorization !== undefined) deny();
+    const safe = this.assertBrowserRequest(request);
+    const type = request.headers['content-type'];
+    // A form submission always declares its type; a body-less fetch may omit it.
+    if (
+      !safe &&
+      type !== undefined &&
+      String(type).split(';')[0].trim().toLowerCase() !== 'application/json'
+    )
+      deny();
+    try {
+      return this.sessionHandle(request);
+    } catch {
+      return null;
+    }
+  }
+
+  assertRequest(request: HttpRequest, handle: string): void {
+    if (this.sessionHandle(request) !== handle) deny();
+    const headers = request.headers;
+    const safe = this.assertBrowserRequest(request);
     if (!safe) {
       const supplied = headers['x-bp-csrf'];
       if (typeof supplied !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(supplied))

@@ -19,6 +19,8 @@ const CLIENT_MIME = 'image/gif';
 const CLIENT_SIZE = 7;
 const STORED_MIME = 'application/pdf';
 const STORED_SIZE = 4242;
+/** Storage eTag of the exact confirmed object (INV-STORAGE-004). */
+const STORED_ETAG = '"0123abcd"';
 
 const call = (list: unknown) =>
   resolveStoredObjectMeta(list as never, 'uuid.pdf', CLIENT_MIME, CLIENT_SIZE);
@@ -95,11 +97,28 @@ describe('resolveStoredObjectMeta (F0787 fail-closed verification)', () => {
       const err = captured([
         {
           name: 'not-the-uuid.pdf',
-          metadata: { mimetype: STORED_MIME, size: STORED_SIZE },
+          metadata: {
+            mimetype: STORED_MIME,
+            size: STORED_SIZE,
+            eTag: STORED_ETAG,
+          },
         },
       ]);
       expect(err.code).toBe(ErrorCode.FILE_NOT_FOUND);
       expect(err.getStatus()).toBe(404);
+    });
+  });
+
+  describe('INV-STORAGE-004 — object identity is fixed at confirmation', () => {
+    it('refuses a listing whose entry carries no eTag (nothing to re-verify later)', () => {
+      const err = captured([
+        {
+          name: 'uuid.pdf',
+          metadata: { mimetype: STORED_MIME, size: STORED_SIZE },
+        },
+      ]);
+      expect(err.code).toBe(ErrorCode.INTERNAL_ERROR);
+      expect(err.details).toMatchObject({ reason: 'storage-etag-missing' });
     });
   });
 
@@ -108,12 +127,17 @@ describe('resolveStoredObjectMeta (F0787 fail-closed verification)', () => {
       const resolved = call([
         {
           name: 'uuid.pdf',
-          metadata: { mimetype: STORED_MIME, size: STORED_SIZE },
+          metadata: {
+            mimetype: STORED_MIME,
+            size: STORED_SIZE,
+            eTag: STORED_ETAG,
+          },
         },
       ]);
       expect(resolved).toEqual({
         resolvedMime: STORED_MIME,
         resolvedSize: STORED_SIZE,
+        resolvedEtag: STORED_ETAG,
       });
       // Tagged fixtures: the client values must not appear anywhere.
       expect(resolved.resolvedMime).not.toBe(CLIENT_MIME);
@@ -123,26 +147,38 @@ describe('resolveStoredObjectMeta (F0787 fail-closed verification)', () => {
     it('preserves a genuinely zero-byte stored object (0 is a real size, not "missing")', () => {
       expect(
         call([
-          { name: 'uuid.pdf', metadata: { mimetype: STORED_MIME, size: 0 } },
+          {
+            name: 'uuid.pdf',
+            metadata: { mimetype: STORED_MIME, size: 0, eTag: STORED_ETAG },
+          },
         ]),
-      ).toEqual({ resolvedMime: STORED_MIME, resolvedSize: 0 });
+      ).toEqual({
+        resolvedMime: STORED_MIME,
+        resolvedSize: 0,
+        resolvedEtag: STORED_ETAG,
+      });
     });
 
     it('preserves an exact match found among several listed objects', () => {
       const list = [
         {
           name: 'other-uuid.pdf',
-          metadata: { mimetype: 'text/html', size: 1 },
+          metadata: { mimetype: 'text/html', size: 1, eTag: 'other' },
         },
         {
           name: 'uuid.pdf',
-          metadata: { mimetype: STORED_MIME, size: STORED_SIZE },
+          metadata: {
+            mimetype: STORED_MIME,
+            size: STORED_SIZE,
+            eTag: STORED_ETAG,
+          },
         },
       ];
       expect(list.length).toBeGreaterThan(1);
       expect(call(list)).toEqual({
         resolvedMime: STORED_MIME,
         resolvedSize: STORED_SIZE,
+        resolvedEtag: STORED_ETAG,
       });
     });
 

@@ -400,13 +400,23 @@ describe('LMS old coverage gap contracts', () => {
         uploaded_by: 'admin-a',
         file_url: null,
       };
-      const prisma = {
+      const prismaMock: Record<string, unknown> = {
         course_materials: {
           findFirst: jest.fn().mockResolvedValue(material),
           deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
           updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         },
-      } as unknown as PrismaService;
+        // INV-STORAGE-006: the delete/detach run their evidence policy and
+        // the row CAS in one transaction.
+        file_records: {
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+      };
+      prismaMock.$transaction = jest.fn((fn: (tx: unknown) => unknown) =>
+        fn(prismaMock),
+      );
+      const prisma = prismaMock as unknown as PrismaService;
       const request = {
         user: { sub: 'admin-a', tenant_id: 'tenant-a' },
         authorizedRoleRows: ADMIN_ROWS,

@@ -1,8 +1,16 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = 'https://goyccjlekcczyyjipcqx.supabase.co';
-const SUPABASE_KEY = 'process.env.SUPABASE_SERVICE_ROLE_KEY';
+// The target comes only from the environment. This calls an RPC that creates a
+// tenant, so it has no default project and can never act on production by
+// omission (INV-SEC-029).
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!SUPABASE_URL || !SUPABASE_KEY) {
+  console.error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both required (no default target).');
+  process.exit(1);
+}
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 

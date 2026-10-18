@@ -2718,6 +2718,15 @@ model file_records {
   uploaded_by String?   @db.Uuid
   deleted_at  DateTime? @db.Timestamptz(6)
   created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  /// INV-STORAGE-004 lifecycle (20260929120000_file_ingest_lifecycle.sql):
+  /// quarantined | scan_pending | usable | rejected — CHECK vocabulary.
+  ingest_state        String    @default("quarantined")
+  object_etag         String?
+  scan_policy_version String?
+  scan_started_at     DateTime? @db.Timestamptz(6)
+  scanned_at          DateTime? @db.Timestamptz(6)
+  scan_attempts       Int       @default(0)
+  rejection_reason    String?
 
   @@unique([tenant_id, path], map: "file_records_tenant_path_uniq")
   @@index([tenant_id], map: "idx_file_records_tenant")

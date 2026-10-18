@@ -9,6 +9,14 @@ const mockPost = vi.fn();
 const mockPatch = vi.fn();
 const mockDelete = vi.fn();
 
+// INV-STORAGE-006: the canonical upload lifecycle is stubbed at its seam.
+const mockUploadFile = vi.fn();
+const mockAttachWhenReady = vi.fn((attach: () => Promise<unknown>) => attach());
+vi.mock('@/lib/storage/storageService', () => ({
+  uploadFile: (...args: unknown[]) => mockUploadFile(...args),
+  attachWhenReady: (attach: () => Promise<unknown>) => mockAttachWhenReady(attach),
+}));
+
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
@@ -19,7 +27,6 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 import {
-  uploadFileToStorage,
   uploadDocument,
   updateDocument,
   deleteDocument,
@@ -76,25 +83,8 @@ describe('api/documents', () => {
 
   // ---- Upload ----
 
-  it('uploadFileToStorage calls POST /documents/upload-file and returns url', async () => {
-    mockPost.mockResolvedValue({ data: { url: 'https://example.com/uploaded.pdf' } });
-    const result = await uploadFileToStorage(makeFile());
-    expect(mockPost).toHaveBeenCalledWith('/documents/upload-file', expect.any(FormData), {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    expect(result.url).toBe('https://example.com/uploaded.pdf');
-    expect(result.error).toBeNull();
-  });
-
-  it('uploadFileToStorage returns error on failure', async () => {
-    mockPost.mockRejectedValue(new Error('Upload failed'));
-    const result = await uploadFileToStorage(makeFile());
-    expect(result.url).toBe('');
-    expect(result.error).toBeInstanceOf(Error);
-    expect(result.error!.message).toBe('Upload failed');
-  });
-
-  it('uploadDocument calls POST /documents with FormData', async () => {
+  it('uploadDocument uploads through the canonical lifecycle then POSTs the opaque file id as JSON', async () => {
+    mockUploadFile.mockResolvedValue({ id: 'file-1', ingestState: 'quarantined' });
     mockPost.mockResolvedValue({ data: sampleDocument });
     const result = await uploadDocument({
       title: 'School Report',
@@ -102,12 +92,34 @@ describe('api/documents', () => {
       file: makeFile('report.pdf'),
       is_public: false,
       access_level: 'staff',
+      tags: ['term-1'],
     });
-    expect(mockPost).toHaveBeenCalledWith('/documents', expect.any(FormData), {
-      headers: { 'Content-Type': 'multipart/form-data' },
+    expect(mockUploadFile).toHaveBeenCalledWith(expect.any(File), 'document');
+    expect(mockAttachWhenReady).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith('/documents', {
+      file_id: 'file-1',
+      title: 'School Report',
+      description: undefined,
+      document_type: 'academic',
+      folder: undefined,
+      tags: '["term-1"]',
+      is_public: 'false',
+      access_level: 'staff',
+      related_entity_type: undefined,
+      related_entity_id: undefined,
+      organization_id: undefined,
     });
+    expect(mockPost.mock.calls.some(([, body]) => body instanceof FormData)).toBe(false);
     expect(result.id).toBe('doc1');
     expect(result.title).toBe('School Report');
+  });
+
+  it('uploadDocument never creates a row when the upload itself fails', async () => {
+    mockUploadFile.mockRejectedValue(new Error('Presigned PUT failed: 403'));
+    await expect(
+      uploadDocument({ title: 'x', document_type: 'other', file: makeFile() }),
+    ).rejects.toThrow('Presigned PUT failed');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- Update / Delete ----

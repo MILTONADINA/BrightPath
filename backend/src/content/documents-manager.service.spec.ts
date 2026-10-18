@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadGatewayException, NotFoundException } from '@nestjs/common';
 import { DocumentsManagerService } from './documents-manager.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
+import { FilesStorageService } from '../files/files-storage.service';
 import { APP_ROLES } from '../auth/app-roles';
 
 const ROW = {
@@ -35,7 +35,6 @@ describe('DocumentsManagerService', () => {
   let service: DocumentsManagerService;
   let prisma: any;
   let createSignedUrl: jest.Mock;
-  let supabase: { getClient: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -46,26 +45,26 @@ describe('DocumentsManagerService', () => {
         count: jest.fn(),
         updateMany: jest.fn(),
       },
+      // INV-STORAGE-006: canonical records behind document keys.
+      file_records: { findMany: jest.fn().mockResolvedValue([]) },
       $executeRaw: jest.fn().mockResolvedValue(1),
       $queryRaw: jest.fn().mockResolvedValue([]),
       $transaction: jest.fn((operation: (tx: unknown) => unknown) =>
         operation(prisma),
       ),
     };
-    createSignedUrl = jest.fn().mockResolvedValue({
-      data: { signedUrl: 'http://127.0.0.1:54321/signed?token=xyz' },
-      error: null,
-    });
-    supabase = {
-      getClient: jest.fn().mockReturnValue({
-        storage: { from: jest.fn().mockReturnValue({ createSignedUrl }) },
-      }),
-    };
+    // FilesStorageService.getSignedDownloadUrl(key, fileName, category).
+    createSignedUrl = jest
+      .fn()
+      .mockResolvedValue('http://127.0.0.1:54321/signed?token=xyz');
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DocumentsManagerService,
         { provide: PrismaService, useValue: prisma },
-        { provide: SupabaseService, useValue: supabase },
+        {
+          provide: FilesStorageService,
+          useValue: { getSignedDownloadUrl: createSignedUrl },
+        },
       ],
     }).compile();
     service = module.get(DocumentsManagerService);
@@ -232,7 +231,7 @@ describe('DocumentsManagerService', () => {
   });
 
   describe('downloadUrl', () => {
-    it('mints a short-lived signed URL from the object path (never the stored public link)', async () => {
+    it('mints a short-lived signed URL for a legacy object of the retired writer (never the stored public link)', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.documents.findFirst.mockResolvedValue(ROW);
 
@@ -241,11 +240,12 @@ describe('DocumentsManagerService', () => {
       // The permanent world-readable /object/public/ link must NOT be returned.
       expect(result.url).not.toContain('/object/public/');
       expect(result.url).toBe('http://127.0.0.1:54321/signed?token=xyz');
-      // Signed from the bucket + object path derived from the stored URL, 1h TTL.
-      expect(supabase.getClient().storage.from).toHaveBeenCalledWith('uploads');
+      // INV-STORAGE-006: the key derived from the stored URL, under the
+      // guarded signer (uploads bucket, download disposition, 1h TTL).
       expect(createSignedUrl).toHaveBeenCalledWith(
         't1/documents/abc-p.pdf',
-        3600,
+        'p.pdf',
+        'document',
       );
       expect(prisma.$executeRaw.mock.calls[0][0].values).toEqual([
         't1',
@@ -258,10 +258,7 @@ describe('DocumentsManagerService', () => {
     it('returns a dependency error when signing is unavailable', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.documents.findFirst.mockResolvedValue(ROW);
-      createSignedUrl.mockResolvedValue({
-        data: null,
-        error: { message: 'x' },
-      });
+      createSignedUrl.mockResolvedValue(undefined);
       await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
         BadGatewayException,
       );
@@ -271,8 +268,11 @@ describe('DocumentsManagerService', () => {
     it.each([
       'not-a-storage-url',
       'https://x/storage/v1/object/public/uploads/%E0%A4%A',
+      'https://x/storage/v1/object/public/other-bucket/t1/documents/abc-p.pdf',
+      'http://127.0.0.1:54321/storage/v1/object/public/uploads/t2/documents/abc-p.pdf',
+      't1/chat_attachment/2026/someone-else.pdf',
     ])(
-      'returns a dependency error for invalid storage reference %s',
+      'INV-STORAGE-006: never signs a stored reference outside the legacy shape (%s)',
       async (fileUrl) => {
         prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
         prisma.documents.findFirst.mockResolvedValue({
@@ -280,8 +280,78 @@ describe('DocumentsManagerService', () => {
           file_url: fileUrl,
         });
         await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
-          BadGatewayException,
+          NotFoundException,
         );
+        expect(createSignedUrl).not.toHaveBeenCalled();
+      },
+    );
+
+    it('INV-STORAGE-006: mints for the usable canonical record bound to this document', async () => {
+      const key = 't1/document/2026/0f0e.pdf';
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue({ ...ROW, file_url: key });
+      prisma.file_records.findMany.mockResolvedValue([
+        {
+          id: 'file-1',
+          path: key,
+          file_name: 'policy.pdf',
+          category: 'document',
+          ingest_state: 'usable',
+          entity_type: 'document',
+          entity_id: 'd1',
+          uploaded_by: 'u9',
+          deleted_at: null,
+        },
+      ]);
+      await expect(service.downloadUrl('u1', 'd1')).resolves.toEqual({
+        url: 'http://127.0.0.1:54321/signed?token=xyz',
+      });
+      expect(createSignedUrl).toHaveBeenCalledWith(
+        key,
+        'policy.pdf',
+        'document',
+      );
+    });
+
+    it.each([
+      [
+        'bound to another document',
+        { entity_id: 'd-other' },
+        NotFoundException,
+      ],
+      ['still quarantined', { ingest_state: 'quarantined' }, 'FILE.NOT_READY'],
+      [
+        'rejected by inspection',
+        { ingest_state: 'rejected' },
+        NotFoundException,
+      ],
+    ])(
+      'INV-STORAGE-006: never mints for a canonical record %s',
+      async (_label, over, expected) => {
+        const key = 't1/document/2026/0f0e.pdf';
+        prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+        prisma.documents.findFirst.mockResolvedValue({ ...ROW, file_url: key });
+        prisma.file_records.findMany.mockResolvedValue([
+          {
+            id: 'file-1',
+            path: key,
+            file_name: 'policy.pdf',
+            category: 'document',
+            ingest_state: 'usable',
+            entity_type: 'document',
+            entity_id: 'd1',
+            uploaded_by: 'u9',
+            deleted_at: null,
+            ...over,
+          },
+        ]);
+        const outcome = service.downloadUrl('u1', 'd1');
+        if (typeof expected === 'string') {
+          await expect(outcome).rejects.toMatchObject({ code: expected });
+        } else {
+          await expect(outcome).rejects.toBeInstanceOf(expected);
+        }
+        expect(createSignedUrl).not.toHaveBeenCalled();
       },
     );
 

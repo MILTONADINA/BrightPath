@@ -7,6 +7,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertDocumentAccess } from './documents-access';
 import type { AppRole } from '../auth/app-roles';
 import { recordDocumentAccess } from './document-access-log.helper';
+import { retireBoundEvidence } from '../files/file-binding.helper';
+import { uploadsObjectKey } from '../files/file-evidence-links.helper';
+import { documentBinding } from './document-download.helper';
 
 /**
  * ContentDocumentsService — backs the document-management endpoints.
@@ -52,6 +55,7 @@ export class ContentDocumentsService {
           access_level: true,
           uploaded_by: true,
           updated_at: true,
+          file_url: true,
         },
       });
       if (!doc) throw new NotFoundException('Document not found');
@@ -70,6 +74,14 @@ export class ContentDocumentsService {
       if (changed.count !== 1) {
         throw new NotFoundException('Document changed; retry the request');
       }
+      // INV-STORAGE-006: retire the bound canonical record with the row, so
+      // no new capability can be minted and the reaper owns the bytes. A
+      // pre-lifecycle object keeps its existing (unpurged) soft-delete path.
+      await retireBoundEvidence(tx, {
+        tenantId,
+        key: uploadsObjectKey(doc.file_url),
+        binding: documentBinding(id),
+      });
       await recordDocumentAccess(tx, tenantId, id, userId, 'deleted');
       return { id, deleted: true };
     });

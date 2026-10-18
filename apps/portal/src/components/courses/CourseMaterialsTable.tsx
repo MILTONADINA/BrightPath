@@ -37,9 +37,11 @@ export function CourseMaterialsTable({
   const del = useDeleteCourseMaterial();
   const dl = useDownloadCourseMaterial();
 
-  const handleView = async (id: string, filePath: string) => {
+  // INV-STORAGE-006: the backend mints a capability for THIS material; the
+  // client never sees or sends a storage path.
+  const handleView = async (id: string) => {
     try {
-      const url = await downloadCourseMaterial(id, filePath || undefined);
+      const url = await downloadCourseMaterial(id);
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (error) {
       toast.error(
@@ -124,7 +126,7 @@ export function CourseMaterialsTable({
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   {getFileIcon(material.material_type)}
                   <Box component="span" sx={{ fontSize: '0.875rem' }}>
-                    {material.file_url?.split("/").pop() || material.title}
+                    {material.title}
                   </Box>
                 </Box>
               </TableCell>
@@ -144,7 +146,8 @@ export function CourseMaterialsTable({
                     variant="ghost"
                     size="sm"
                     aria-label={`View ${material.title}`}
-                    onClick={() => { void handleView(material.id, material.file_url ?? ''); }}
+                    disabled={!material.has_file}
+                    onClick={() => { void handleView(material.id); }}
                   >
                     <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
@@ -152,13 +155,9 @@ export function CourseMaterialsTable({
                     variant="ghost"
                     size="sm"
                     aria-label={`Download ${material.title}`}
-                    disabled={dl.isPending}
+                    disabled={dl.isPending || !material.has_file}
                     onClick={() =>
-                      dl.mutate({
-                        id: material.id,
-                        filePath: material.file_url ?? '',
-                        fileName: material.file_url?.split("/").pop() || material.title,
-                      })
+                      dl.mutate({ id: material.id, fileName: material.title })
                     }
                   >
                     <DownloadIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
@@ -170,7 +169,7 @@ export function CourseMaterialsTable({
                     disabled={del.isPending}
                     onClick={() => {
                       if (window.confirm(`Delete "${material.title}"?`)) {
-                        del.mutate({ id: material.id, filePath: material.file_url ?? '' });
+                        del.mutate({ id: material.id });
                       }
                     }}
                   >

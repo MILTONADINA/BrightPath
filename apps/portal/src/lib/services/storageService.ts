@@ -9,6 +9,8 @@
 
 export {
   uploadFile,
+  attachWhenReady,
+  isFileNotReadyError,
   requestUploadUrl,
   putFileToPresignedUrl,
   confirmUpload,
@@ -26,14 +28,15 @@ export {
 import { uploadFile } from '@/lib/storage/storageService';
 
 /**
- * Upload a course material file via the backend files API.
- * Returns the storage path and the original filename, matching the
- * shape previously returned by the Supabase direct-upload version.
+ * Upload a course material file through the canonical lifecycle (reserve →
+ * PUT → confirm). Returns the opaque file id the material create attaches
+ * (INV-STORAGE-006) — never a provider path. The material create may answer
+ * FILE.NOT_READY while the backend inspects the bytes; see attachWhenReady.
  */
 export async function uploadCourseMaterial(
   _tenantId: string, // tenantId is now enforced server-side; kept for API compat
   file: File,
-): Promise<{ filePath: string; fileName: string }> {
-  const record = await uploadFile(file, 'document', 'course', undefined);
-  return { filePath: record.path, fileName: record.fileName };
+): Promise<{ fileId: string; fileName: string }> {
+  const record = await uploadFile(file, 'document');
+  return { fileId: record.id, fileName: record.fileName };
 }

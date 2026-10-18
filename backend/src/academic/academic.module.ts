@@ -30,8 +30,11 @@ import { AcademicEnrollmentCreateController } from './academic-enrollment-create
 import { AcademicEnrollmentCreateService } from './academic-enrollment-create.service';
 import { ProgramPagesController } from './program-pages.controller';
 import { ProgramPagesService } from './program-pages.service';
+import { FilesModule } from '../files/files.module';
 
 @Module({
+  // FilesModule: INV-STORAGE-006 course-material attach (FilesScanService).
+  imports: [FilesModule],
   controllers: [
     AcademicController,
     AcademicTermsController,

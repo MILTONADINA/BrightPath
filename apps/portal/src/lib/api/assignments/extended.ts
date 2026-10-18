@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import { fetchCompleteAssignments } from './pages';
+import { attachWhenReady, uploadFile } from '@/lib/storage/storageService';
 
 import type {
   Assignment,
@@ -26,8 +27,8 @@ import {
   gradeSubmission,
   returnSubmission,
   submitAssignment,
-  uploadAssignmentFile,
-  uploadSubmissionFile,
+  attachAssignmentFile,
+  attachSubmissionFile,
   deleteAssignmentFile,
   deleteSubmissionFile,
   normalizeAssignment,
@@ -175,16 +176,20 @@ export async function saveAssignmentDraft(
 }
 
 export interface FileUploadResult {
+  /** assignment_files / submission_files row id (used by the delete routes). */
   id: string;
-  url: string;
+  /** The bound canonical file id. */
+  fileId: string;
   fileName: string;
   fileSize: number;
 }
 
 /**
- * Upload an attachment through the domain multipart route. These endpoints
- * persist the metadata in assignment_files/submission_files, which are the
- * tables used by assignment reads and delete operations.
+ * Upload assignment/submission evidence through the canonical lifecycle
+ * (INV-STORAGE-006): reserve → PUT → confirm (QUARANTINED, no entity
+ * binding), then attach the opaque file id to the assignment or submission
+ * once the backend inspection made it usable. No bytes go through a domain
+ * route and no public or provider URL is ever returned to the client.
  *
  * @param file        the binary to upload
  * @param entityType  'assignment' | 'submission' — what the file belongs to
@@ -195,13 +200,15 @@ export async function uploadFileToStorage(
   entityType: 'assignment' | 'submission',
   entityId: string
 ): Promise<FileUploadResult> {
-  const record =
+  const uploaded = await uploadFile(file, 'assignment');
+  const record = await attachWhenReady(() =>
     entityType === 'assignment'
-      ? await uploadAssignmentFile(entityId, file)
-      : await uploadSubmissionFile(entityId, file);
+      ? attachAssignmentFile(entityId, uploaded.id)
+      : attachSubmissionFile(entityId, uploaded.id)
+  );
   return {
     id: record.id,
-    url: record.url,
+    fileId: record.fileId,
     fileName: record.name,
     fileSize: record.size,
   };

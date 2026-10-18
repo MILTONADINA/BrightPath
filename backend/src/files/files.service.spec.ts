@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
+import { FilesScanService } from './files-scan.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -19,10 +20,18 @@ interface FileRow {
   uploaded_by: string | null;
   deleted_at: Date | null;
   created_at: Date;
+  ingest_state: string;
+  object_etag: string | null;
+  scan_attempts: number;
+  scan_started_at: Date | null;
 }
 
 /**
  * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.ingest_state @ 20260929120000_file_ingest_lifecycle.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.object_etag @ 20260929120000_file_ingest_lifecycle.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.scan_attempts @ 20260929120000_file_ingest_lifecycle.sql
+ * PENDING-MIGRATION-COVERAGE: file_records.scan_started_at @ 20260929120000_file_ingest_lifecycle.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: this stateful fixture models the desired
  * post-migration contract; it does not prove confirmation works in production.
  */
@@ -50,6 +59,11 @@ describe('FilesService', () => {
           uploaded_by: data.uploaded_by ?? null,
           deleted_at: null,
           created_at: new Date(),
+          // INV-STORAGE-004: confirmation lands QUARANTINED with the eTag.
+          ingest_state: data.ingest_state ?? 'quarantined',
+          object_etag: data.object_etag ?? null,
+          scan_attempts: 0,
+          scan_started_at: null,
         };
         rows.set(row.id, row);
         return Promise.resolve(row);
@@ -85,13 +99,27 @@ describe('FilesService', () => {
       create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
         Promise.resolve({ id: 'intent-created', ...data }),
       ),
-      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
-        Promise.resolve({
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) => {
+        // Lookup by reservation id (INV-STORAGE-005): only the issued id,
+        // bound to its tenant/caller/category, resolves to the chosen path.
+        if (where.id !== undefined) {
+          // An UNBOUND lookup (no tenant/caller predicate) would find the
+          // row: the negative tests below fail if the binding is dropped.
+          const issued =
+            where.id === 'intent-active' &&
+            (where.tenant_id === undefined || where.tenant_id === 'tenant-1') &&
+            (where.requested_by === undefined ||
+              where.requested_by === 'uploader-1');
+          return Promise.resolve(
+            issued ? { path: 'tenant-1/doc/2026/uuid.pdf' } : null,
+          );
+        }
+        return Promise.resolve({
           id: 'intent-active',
           file_name: 'issued-file.pdf',
           category: where.category,
-        }),
-      ),
+        });
+      }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     $transaction: jest.fn(
@@ -106,6 +134,25 @@ describe('FilesService', () => {
     guardians: {
       findFirst: jest.fn().mockResolvedValue(null),
     },
+    // Used by callerMayReadFile (INV-AUTHZ-029 relationship catalogue).
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    conversation_messages: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+  };
+
+  // Stand-in for the separately executed inspection (files-scan.service):
+  // an authorized read of a QUARANTINED row runs one attempt, which here
+  // promotes the row exactly like a clean sig-v1 verdict would.
+  const mockScanService = {
+    reconcileFile: jest.fn(async (id: string) => {
+      const row = rows.get(id);
+      if (row) row.ingest_state = 'usable';
+      return 'usable';
+    }),
+    sweep: jest.fn(),
   };
 
   const mockSupabaseService = {
@@ -134,6 +181,7 @@ describe('FilesService', () => {
         FilesService,
         FilesStorageService,
         FilesUploadService,
+        { provide: FilesScanService, useValue: mockScanService },
         { provide: SupabaseService, useValue: mockSupabaseService },
         { provide: PrismaService, useValue: mockPrismaService },
       ],
@@ -168,7 +216,12 @@ describe('FilesService', () => {
       );
 
       expect(result.uploadUrl).toBe('https://example.com/upload');
-      expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
+      // INV-STORAGE-005: the path stays on the reservation; the client gets an id.
+      expect(result).not.toHaveProperty('path');
+      expect(result.reservationId).toBe('intent-created');
+      const issuedPath = mockPrismaService.file_upload_intents.create.mock
+        .calls[0][0].data.path as string;
+      expect(issuedPath).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
       expect(result.expiresIn).toBe(600);
     });
 
@@ -214,9 +267,12 @@ describe('FilesService', () => {
         'user-issued-1',
       );
 
-      expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
+      expect(result).not.toHaveProperty('path');
+      const issuedPath = mockPrismaService.file_upload_intents.create.mock
+        .calls[0][0].data.path as string;
+      expect(issuedPath).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
       // Path should NOT have a trailing dot
-      expect(result.path).not.toMatch(/\.$/);
+      expect(issuedPath).not.toMatch(/\.$/);
     });
 
     it('should throw when Supabase storage fails', async () => {
@@ -260,7 +316,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.jpg',
-                  metadata: { mimetype: 'image/jpeg', size: 1024 },
+                  metadata: {
+                    mimetype: 'image/jpeg',
+                    size: 1024,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -300,7 +360,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.jpg',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -417,7 +481,7 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'evil.jpg',
-                  metadata: { mimetype: 'text/html', size: 64 },
+                  metadata: { mimetype: 'text/html', size: 64, eTag: 'etag-1' },
                 },
               ],
               error: null,
@@ -459,7 +523,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'big.jpg',
-                  metadata: { mimetype: 'image/jpeg', size: sixMB },
+                  metadata: {
+                    mimetype: 'image/jpeg',
+                    size: sixMB,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -496,7 +564,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'ok.jpg',
-                  metadata: { mimetype: 'image/jpeg', size: 2048 },
+                  metadata: {
+                    mimetype: 'image/jpeg',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -536,7 +608,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -557,7 +633,10 @@ describe('FilesService', () => {
         2048,
       );
 
-      const result = await service.getFile(confirmed.id, 'tenant-1');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'user-1',
+        roles: ['teacher'],
+      });
       expect(result.id).toBe(confirmed.id);
       expect(result.filename).toBe('issued-file.pdf');
     });
@@ -576,7 +655,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -598,7 +681,10 @@ describe('FilesService', () => {
         2048,
       );
 
-      const result = await service.getFile(confirmed.id, 'tenant-1');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'user-1',
+        roles: ['teacher'],
+      });
       expect(result.signedUrl).toBe('https://signed/dl?t=abc');
       // 1h TTL, signed against the stored path. Document is an attachment
       // category → forced download disposition (SEC: defense-in-depth vs XSS).
@@ -617,7 +703,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -641,15 +731,21 @@ describe('FilesService', () => {
         2048,
       );
 
-      const result = await service.getFile(confirmed.id, 'tenant-1');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'user-1',
+        roles: ['teacher'],
+      });
       expect(result.id).toBe(confirmed.id);
       expect(result.signedUrl).toBeUndefined();
     });
 
     it('should throw for non-existent file', async () => {
-      await expect(service.getFile('non-existent', 'tenant-1')).rejects.toThrow(
-        /not found/i,
-      );
+      await expect(
+        service.getFile('non-existent', 'tenant-1', {
+          userId: 'user-1',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(/not found/i);
     });
 
     it('should throw when tenant does not match [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
@@ -660,7 +756,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -682,7 +782,10 @@ describe('FilesService', () => {
       );
 
       await expect(
-        service.getFile(confirmed.id, 'other-tenant'),
+        service.getFile(confirmed.id, 'other-tenant', {
+          userId: 'user-1',
+          roles: ['admin'],
+        }),
       ).rejects.toThrow(/not found/i);
     });
   });
@@ -694,7 +797,7 @@ describe('FilesService', () => {
   describe('getFile — ownership scoping (IDOR) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', () => {
     const seedFile = async (
       uploadedBy: string,
-      opts: { entityType?: string; entityId?: string } = {},
+      opts: { entityType?: string; entityId?: string; category?: string } = {},
     ) => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
@@ -703,7 +806,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -730,16 +837,21 @@ describe('FilesService', () => {
       const row = rows.get(confirmed.id)!;
       if (opts.entityType !== undefined) row.entity_type = opts.entityType;
       if (opts.entityId !== undefined) row.entity_id = opts.entityId;
+      if (opts.category !== undefined) row.category = opts.category;
       return confirmed;
     };
 
-    it('lets a STAFF caller read any file (hierarchy short-circuit)', async () => {
+    it("denies a STAFF caller another uploader's unrelated file — no hierarchy short-circuit (INV-AUTHZ-029)", async () => {
       const confirmed = await seedFile('uploader-1');
-      const result = await service.getFile(confirmed.id, 'tenant-1', {
-        userId: 'teacher-9',
-        roles: ['teacher'],
-      });
-      expect(result.id).toBe(confirmed.id);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'teacher-9',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(/not found/i);
+      expect(
+        mockSupabaseService.getClient().storage.from().createSignedUrl,
+      ).not.toHaveBeenCalled();
     });
 
     it('lets a non-staff caller read a file they uploaded', async () => {
@@ -749,6 +861,7 @@ describe('FilesService', () => {
         roles: ['parent'],
       });
       expect(result.uploadedBy).toBe('parent-7');
+      expect(result.signedUrl).toBe('https://signed/dl');
     });
 
     it('404s when a non-staff caller did not upload and owns no linked student', async () => {
@@ -771,7 +884,6 @@ describe('FilesService', () => {
         entityType: 'student',
         entityId: 'stu-1',
       });
-      // isStudentSelf: students.findFirst resolves the self row.
       mockPrismaService.students.findFirst.mockResolvedValueOnce({
         id: 'stu-1',
       });
@@ -798,6 +910,56 @@ describe('FilesService', () => {
       expect(result.id).toBe(confirmed.id);
     });
 
+    it('lets staff read a student file only through a role row covering that school', async () => {
+      const confirmed = await seedFile('nurse-3', {
+        entityType: 'student',
+        entityId: 'stu-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        organization_id: 'school-A',
+      });
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'teacher', organization_id: 'school-B' },
+      ]);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'teacher-B',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(/not found/i);
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'teacher', organization_id: 'school-A' },
+      ]);
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'teacher-A',
+        roles: ['teacher'],
+      });
+      expect(result.id).toBe(confirmed.id);
+    });
+
+    it('lets a conversation participant read a chat attachment and denies a non-participant', async () => {
+      const confirmed = await seedFile('sender-1', {
+        category: 'chat_attachment',
+      });
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValueOnce({
+        id: 'm1',
+      });
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'recipient-2',
+        roles: ['parent'],
+      });
+      expect(result.id).toBe(confirmed.id);
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValueOnce(
+        null,
+      );
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'principal-1',
+          roles: ['principal'],
+        }),
+      ).rejects.toThrow(/not found/i);
+    });
+
     it('404s for a non-student entity_type even when non-staff', async () => {
       const confirmed = await seedFile('other-user', {
         entityType: 'staff',
@@ -811,19 +973,195 @@ describe('FilesService', () => {
       ).rejects.toThrow(/not found/i);
     });
 
-    it('does not scope when no caller is provided (staff controller path)', async () => {
+    it('404s when the caller identity is empty (fail closed, no unscoped read)', async () => {
       const confirmed = await seedFile('someone-else');
-      const result = await service.getFile(confirmed.id, 'tenant-1');
-      expect(result.id).toBe(confirmed.id);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', { userId: '', roles: [] }),
+      ).rejects.toThrow(/not found/i);
     });
 
-    it('does not scope when caller has no roles (empty roles array)', async () => {
-      const confirmed = await seedFile('someone-else');
-      const result = await service.getFile(confirmed.id, 'tenant-1', {
-        userId: 'x',
-        roles: [],
+    it('confirms by opaque reservationId, resolving the server-chosen path (INV-STORAGE-005)', async () => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
+                },
+              ],
+              error: null,
+            }),
+            remove: jest.fn(),
+          }),
+        },
       });
-      expect(result.id).toBe(confirmed.id);
+      const confirmed = await service.confirmUpload(
+        { reservationId: 'intent-active', category: 'document' as any },
+        'tenant-1',
+        'uploader-1',
+        'unknown',
+        'application/octet-stream',
+        0,
+      );
+      // The server-chosen path is stored, never returned (INV-STORAGE-005).
+      expect(rows.get(confirmed.id)!.path).toBe('tenant-1/doc/2026/uuid.pdf');
+      expect(confirmed).not.toHaveProperty('path');
+      expect(confirmed.ingestState).toBe('quarantined');
+      // A replay by the same id returns the same row, not a second one.
+      const replay = await service.confirmUpload(
+        { reservationId: 'intent-active', category: 'document' as any },
+        'tenant-1',
+        'uploader-1',
+        'unknown',
+        'application/octet-stream',
+        0,
+      );
+      expect(replay.id).toBe(confirmed.id);
+      expect(rows.size).toBe(1);
+    });
+
+    it('refuses a reservationId that was not issued to this caller or tenant', async () => {
+      for (const [tenantId, userId] of [
+        ['tenant-1', 'someone-else'],
+        ['tenant-2', 'uploader-1'],
+      ]) {
+        await expect(
+          service.confirmUpload(
+            { reservationId: 'intent-active', category: 'document' as any },
+            tenantId,
+            userId,
+            'unknown',
+            'application/octet-stream',
+            0,
+          ),
+        ).rejects.toMatchObject({ code: 'OPERATION.NOT_PERMITTED' });
+      }
+      expect(rows.size).toBe(0);
+    });
+
+    it('confirms into QUARANTINED with the object eTag and no signed URL (INV-STORAGE-004)', async () => {
+      const confirmed = await seedFile('uploader-1');
+      expect(confirmed.ingestState).toBe('quarantined');
+      expect(confirmed.signedUrl).toBeUndefined();
+      expect(rows.get(confirmed.id)!.object_etag).toBe('etag-1');
+      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
+    });
+
+    it('replays confirmation to the one existing row in its current typed state', async () => {
+      const confirmed = await seedFile('uploader-1');
+      rows.get(confirmed.id)!.ingest_state = 'usable';
+      const replay = await service.confirmUpload(
+        { path: rows.get(confirmed.id)!.path, category: 'document' as any },
+        'tenant-1',
+        'uploader-1',
+        'report.pdf',
+        'application/pdf',
+        2048,
+      );
+      expect(replay.id).toBe(confirmed.id);
+      expect(replay.ingestState).toBe('usable');
+      expect(rows.size).toBe(1);
+    });
+
+    it('runs one bounded inspection on an authorized read and mints the URL only once USABLE', async () => {
+      const confirmed = await seedFile('uploader-1');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'uploader-1',
+        roles: ['teacher'],
+      });
+      expect(mockScanService.reconcileFile).toHaveBeenCalledWith(
+        confirmed.id,
+        'tenant-1',
+      );
+      expect(result.ingestState).toBe('usable');
+      expect(result.signedUrl).toBe('https://signed/dl');
+    });
+
+    it('returns QUARANTINED without a signed URL when the inspection is inconclusive', async () => {
+      const confirmed = await seedFile('uploader-1');
+      mockScanService.reconcileFile.mockResolvedValueOnce('quarantined');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'uploader-1',
+        roles: ['teacher'],
+      });
+      expect(result.ingestState).toBe('quarantined');
+      expect(result.signedUrl).toBeUndefined();
+      expect(
+        mockSupabaseService.getClient().storage.from().createSignedUrl,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('never inspects or signs a REJECTED object', async () => {
+      const rejected = await seedFile('uploader-1');
+      rows.get(rejected.id)!.ingest_state = 'rejected';
+      const result = await service.getFile(rejected.id, 'tenant-1', {
+        userId: 'uploader-1',
+        roles: ['teacher'],
+      });
+      expect(result.ingestState).toBe('rejected');
+      expect(result.signedUrl).toBeUndefined();
+      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
+      expect(
+        mockSupabaseService.getClient().storage.from().createSignedUrl,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('never re-inspects a row past the attempt cap; it stays QUARANTINED for review', async () => {
+      const capped = await seedFile('uploader-1');
+      rows.get(capped.id)!.scan_attempts = 5;
+      const result = await service.getFile(capped.id, 'tenant-1', {
+        userId: 'uploader-1',
+        roles: ['teacher'],
+      });
+      expect(result.ingestState).toBe('quarantined');
+      expect(result.signedUrl).toBeUndefined();
+      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
+    });
+
+    it('does not re-run the inspection for a USABLE row', async () => {
+      const confirmed = await seedFile('uploader-1');
+      rows.get(confirmed.id)!.ingest_state = 'usable';
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'uploader-1',
+        roles: ['teacher'],
+      });
+      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
+      expect(result.signedUrl).toBe('https://signed/dl');
+    });
+
+    it('does not run the inspection for an unrelated caller (404 first)', async () => {
+      const confirmed = await seedFile('uploader-1');
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'stranger',
+          roles: ['owner'],
+        }),
+      ).rejects.toThrow(/not found/i);
+      expect(mockScanService.reconcileFile).not.toHaveBeenCalled();
+    });
+
+    it('fails closed with a 503 naming the lifecycle migration when its columns are absent', async () => {
+      mockPrismaService.file_records.findFirst.mockRejectedValueOnce(
+        Object.assign(new Error('column does not exist'), { code: 'P2022' }),
+      );
+      await expect(
+        service.getFile('any', 'tenant-1', { userId: 'u', roles: ['teacher'] }),
+      ).rejects.toMatchObject({
+        migration: '20260929120000_file_ingest_lifecycle.sql',
+      });
+    });
+
+    it('404s when caller has no roles and did not upload the file', async () => {
+      const confirmed = await seedFile('someone-else');
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', { userId: 'x', roles: [] }),
+      ).rejects.toThrow(/not found/i);
     });
   });
 
@@ -840,7 +1178,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -864,9 +1206,12 @@ describe('FilesService', () => {
       await service.deleteFile(confirmed.id, 'tenant-1', 'user-1');
 
       // File should no longer be accessible
-      await expect(service.getFile(confirmed.id, 'tenant-1')).rejects.toThrow(
-        /not found/i,
-      );
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'user-1',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(/not found/i);
     });
 
     it('should throw when deleting non-existent file', async () => {
@@ -883,7 +1228,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -1101,7 +1450,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { size: 9999, mimetype: 'application/pdf' },
+                  metadata: {
+                    size: 9999,
+                    mimetype: 'application/pdf',
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -1134,7 +1487,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 2048,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -1175,7 +1532,11 @@ describe('FilesService', () => {
               data: [
                 {
                   name: 'some-other-uuid.pdf',
-                  metadata: { mimetype: 'application/pdf', size: 11 },
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: 11,
+                    eTag: 'etag-1',
+                  },
                 },
               ],
               error: null,
@@ -1257,7 +1618,10 @@ describe('FilesService', () => {
         uploaded_by: null, // ?? ''
         created_at: new Date('2026-01-01T00:00:00.000Z'),
         deleted_at: null, // ?. ... ?? null
+        ingest_state: 'quarantined',
       });
+      expect(dto.ingestState).toBe('quarantined');
+      expect(dto.signedUrl).toBeUndefined();
       expect(dto.category).toBe('document');
       expect(dto.url).toBe('');
       expect(dto.entityType).toBeUndefined();
@@ -1284,7 +1648,9 @@ describe('FilesService', () => {
         uploaded_by: 'user-9',
         created_at: new Date('2026-01-01T00:00:00.000Z'),
         deleted_at: new Date('2026-02-01T00:00:00.000Z'),
+        ingest_state: 'usable',
       });
+      expect(dto.ingestState).toBe('usable');
       expect(dto.deletedAt).toBe('2026-02-01T00:00:00.000Z');
       expect(dto.entityType).toBe('student');
       expect(dto.entityId).toBe('stu-1');

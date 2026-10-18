@@ -115,8 +115,10 @@ class SyncRateLimitBuckets {
   static String _operationOnly(SyncOperation operation) =>
       'operation:${operation.id}';
 
+  // INV-STORAGE-005: new rows carry an opaque reservation id; legacy rows a path.
   static bool _hasUploadCheckpoint(Map<String, dynamic> data) =>
-      data['uploadedPath'] is String &&
+      (data['uploadReservationId'] is String ||
+          data['uploadedPath'] is String) &&
       data['uploadCategory'] is String &&
       data['uploadFileName'] is String &&
       data['uploadMimeType'] is String &&

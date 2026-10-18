@@ -10,7 +10,9 @@ extension _FileUploadServiceTransfer on FileUploadService {
   }) async {
     var fileId = operation.data['confirmedFileId'] as String?;
     if (fileId == null) {
-      var checkpoint = FileUploadCheckpoint.fromData(operation.data);
+      // The live capability (this process only) or the durable projection.
+      var checkpoint = _liveCapabilities[operation.id] ??
+          FileUploadCheckpoint.fromData(operation.data);
       if (checkpoint == null) {
         final file = _outbox.replaySource(operation);
         checkpoint = await _reserveAndPersist(
@@ -62,7 +64,7 @@ extension _FileUploadServiceTransfer on FileUploadService {
       preserveDioException: preserveDioException,
     );
     if (fileUrl.trim().isEmpty) {
-      throw const FileUploadException(
+      throw const FileUploadNotReadyException(
         'File uploaded, but its download link is not ready. Retrying safely.',
       );
     }
@@ -79,7 +81,10 @@ extension _FileUploadServiceTransfer on FileUploadService {
       preserveDioException: true,
     );
     // This durable write happens before any bytes leave the device. A crash or
-    // lost PUT response can therefore probe this exact path on replay.
+    // lost PUT response can therefore probe this exact reservation on replay.
+    // Only the opaque id and metadata are persisted; the capability stays in
+    // memory for this attempt (INV-STORAGE-005).
+    _liveCapabilities[operation.id] = checkpoint;
     await _syncQueue.patchData(
       operation.id,
       checkpoint.toReservationPatch(),
@@ -131,69 +136,5 @@ extension _FileUploadServiceTransfer on FileUploadService {
       );
       return renewed;
     }
-  }
-
-  Future<void> _replayQueued(SyncOperation operation) async {
-    final result = await _runQueuedOperation(
-      operation,
-      preserveDioException: true,
-    );
-    await _reconcile(operation.data, result);
-    await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
-  }
-
-  Future<void> _discardQueued(SyncOperation operation) async {
-    await _syncQueue.markCompleted(operation.id);
-    await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
-  }
-
-  /// Queue an upload; [reconcile] carries ids needed for replay write-back.
-  Future<SyncOperation> _stageAndEnqueue(
-    File file, {
-    required bool claimed,
-    String? context,
-    Map<String, dynamic>? reconcile,
-  }) async {
-    final owner = SyncOwnerScope.require(
-      tenantId: _currentTenantId?.call(),
-      userId: _currentUserId?.call(),
-    );
-    final staged = await _outbox.stage(file);
-    final operation = FileUploadQueueOperation.build(
-      filePath: staged.path,
-      tenantId: owner.tenantId,
-      userId: owner.userId,
-      context: context,
-      reconcile: reconcile,
-    );
-    var deferred = false;
-    try {
-      if (claimed) {
-        deferred = !await _syncQueue.enqueueClaimed(operation);
-      } else {
-        await _syncQueue.enqueue(operation);
-      }
-    } catch (_) {
-      await _outbox.deleteIfOwned(staged.path);
-      rethrow;
-    }
-    if (deferred) {
-      throw const FileUploadOfflineException(
-        'Upload paused by a server rate limit — queued for automatic retry.',
-      );
-    }
-    return operation;
-  }
-
-  String _friendlyDioMessage(DioException error) {
-    final path = error.requestOptions.path;
-    final prefix = path == '/files/upload-url'
-        ? 'Failed to get upload URL'
-        : path == '/files/confirm'
-            ? 'Failed to confirm upload'
-            : path.startsWith('/files/')
-                ? 'Failed to fetch file url'
-                : 'Failed to upload file to storage';
-    return '$prefix: ${error.message ?? error.type.name}';
   }
 }

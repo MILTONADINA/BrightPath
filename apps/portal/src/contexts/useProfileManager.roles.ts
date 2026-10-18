@@ -1,6 +1,8 @@
 import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
+import { isBffWebSessionMode } from "@/lib/auth/web-session/mode";
+import { getWebSessionStore } from "@/lib/auth/web-session/store";
 import { normalizeRoles } from "./auth-utils";
 import type { UserRole } from "./auth-types";
 
@@ -108,7 +110,11 @@ export async function fetchRolesWithRetry(
   // event re-fetches with the correct token rather than poisoning the cache.
   let resolvedToken: string | undefined = accessToken;
   let sessionLookupError: Error | null = null;
-  if (!resolvedToken) {
+  // INV-SEC-028: in web-session mode there is no token; the cookie transport
+  // carries the session and the in-memory principal must be this user.
+  const webSession = isBffWebSessionMode();
+  const sessionIsUser = () => getWebSessionStore().currentUserId() === userId;
+  if (!resolvedToken && !webSession) {
     try {
       const { data: sess, error } = await supabase.auth.getSession();
       if (error) throw error;
@@ -119,7 +125,7 @@ export async function fetchRolesWithRetry(
       sessionLookupError = error instanceof Error ? error : new Error(String(error));
     }
   }
-  if (!resolvedToken) {
+  if (webSession ? !sessionIsUser() : !resolvedToken) {
     prodConsole.warn(
       '[AuthContext] No session token matching user; skipping role fetch to avoid cross-user cache poisoning:',
       userId,
@@ -143,13 +149,15 @@ export async function fetchRolesWithRetry(
       // which would resolve against the portal origin and hit the SPA
       // index.html rewrite instead of the API (audit F-013).
       const apiBase = (backendApi.defaults.baseURL ?? '/api/v1').replace(/\/$/, '');
-      const rolePromise = fetch(`${apiBase}/auth/roles`, {
-        headers: { Authorization: `Bearer ${resolvedToken}` },
-      }).then(async (r) => {
-        if (!r.ok) throw new Error(`/auth/roles ${r.status}`);
-        const body = (await r.json()) as { data?: { roles: string[] } };
-        return { data: body.data ?? body };
-      });
+      const rolePromise = webSession
+        ? backendApi.get('/auth/roles').then((r) => ({ data: r.data as unknown }))
+        : fetch(`${apiBase}/auth/roles`, {
+            headers: { Authorization: `Bearer ${resolvedToken}` },
+          }).then(async (r) => {
+            if (!r.ok) throw new Error(`/auth/roles ${r.status}`);
+            const body = (await r.json()) as { data?: { roles: string[] } };
+            return { data: body.data ?? body };
+          });
       const result = await Promise.race([
         rolePromise,
         new Promise<never>((_, reject) =>
@@ -200,6 +208,11 @@ export async function fetchRolesWithRetry(
 
   if (rolesError) {
     return { data: [], error: rolesError, authorityVersion: null };
+  }
+  // The shared cookie changed identity mid-flight: never cache another
+  // principal's roles under this user.
+  if (webSession && !sessionIsUser()) {
+    return { data: [], error: null, authorityVersion: null };
   }
 
   const normalized = normalizeRoles(rolesData || []);

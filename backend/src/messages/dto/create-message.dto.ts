@@ -36,10 +36,20 @@ export class CreateMessageDto {
   // Non-emptiness is required only when there is no attachment. Image/file
   // messages legitimately carry an empty caption + an attachmentUrl, so the
   // @IsNotEmpty() check is skipped once attachmentUrl is set.
-  @ValidateIf((o: CreateMessageDto) => !o.attachmentUrl)
+  @ValidateIf((o: CreateMessageDto) => !o.attachmentUrl && !o.attachmentFileId)
   @IsNotEmpty()
   @MaxLength(10000)
   content!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Opaque id of a confirmed chat_attachment file (from POST /files/confirm) ' +
+      'uploaded by the sender. Preferred over attachmentUrl.',
+    example: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  attachmentFileId?: string;
 
   @ApiPropertyOptional({
     description: 'Content type of the message',
@@ -51,8 +61,10 @@ export class CreateMessageDto {
   contentType?: ContentType;
 
   @ApiPropertyOptional({
-    description: 'URL of an attached file (stored in Supabase Storage)',
-    example: 'https://storage.example.com/messages/file.pdf',
+    description:
+      'Transitional: the signed read URL returned by GET /files/:id for a ' +
+      'chat_attachment the sender confirmed. Any other URL is rejected.',
+    example: 'https://xyz.supabase.co/storage/v1/object/sign/uploads/...',
   })
   @IsOptional()
   @IsUrl()

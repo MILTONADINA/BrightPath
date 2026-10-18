@@ -28,6 +28,7 @@ import { FilesController } from './files.controller';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
+import { FilesScanService } from './files-scan.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
@@ -77,6 +78,12 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
     remove: jest.Mock;
   };
 
+  // Hoisted so reservation-id cases can shape/inspect the intent (INV-STORAGE-005).
+  const intentFindFirst = jest.fn();
+  const mockPrismaCreateIntent = jest
+    .fn()
+    .mockResolvedValue({ id: 'intent-created' });
+
   beforeAll(async () => {
     mockSupabaseStorage = {
       createSignedUploadUrl: jest.fn().mockResolvedValue({
@@ -89,7 +96,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         data: [
           {
             name: 'mock.jpg',
-            metadata: { mimetype: 'image/jpeg', size: 1024 },
+            metadata: { mimetype: 'image/jpeg', size: 1024, eTag: 'etag-1' },
           },
         ],
         error: null,
@@ -136,8 +143,8 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         update: jest.fn().mockResolvedValue({}),
       },
       file_upload_intents: {
-        create: jest.fn().mockResolvedValue({ id: 'intent-created' }),
-        findFirst: jest.fn().mockResolvedValue({
+        create: mockPrismaCreateIntent,
+        findFirst: intentFindFirst.mockResolvedValue({
           id: 'intent-confirm',
           file_name: 'mock.jpg',
           category: FileCategory.AVATAR,
@@ -165,6 +172,10 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         FilesService,
         FilesStorageService,
         FilesUploadService,
+        {
+          provide: FilesScanService,
+          useValue: { reconcileFile: jest.fn(), sweep: jest.fn() },
+        },
         { provide: SupabaseService, useValue: mockSupabaseService },
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
@@ -210,7 +221,10 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
     });
     mockSupabaseStorage.list.mockResolvedValue({
       data: [
-        { name: 'mock.jpg', metadata: { mimetype: 'image/jpeg', size: 1024 } },
+        {
+          name: 'mock.jpg',
+          metadata: { mimetype: 'image/jpeg', size: 1024, eTag: 'etag-1' },
+        },
       ],
       error: null,
     });
@@ -239,7 +253,8 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
 
         expect(res.body.success).toBe(true);
         expect(res.body.data).toHaveProperty('uploadUrl');
-        expect(res.body.data).toHaveProperty('path');
+        expect(res.body.data).toHaveProperty('reservationId');
+        expect(res.body.data).not.toHaveProperty('path');
         expect(res.body.data).toHaveProperty('expiresIn');
       }
     });
@@ -465,7 +480,90 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
     });
   });
 
+  // ── 3b. Filename is display metadata (INV-STORAGE-007) ───────────────────
+
+  describe('POST /api/v1/files/upload-url — everyday filenames (INV-STORAGE-007)', () => {
+    it.each(['Essay (1).pdf', "John's essay.pdf", 'Résumé.pdf', 'ጽሑፍ.pdf'])(
+      'reserves %p through the real validation pipe and keeps it for display [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]',
+      async (filename) => {
+        const res = await request(app.getHttpServer())
+          .post('/api/v1/files/upload-url')
+          .send(
+            buildUploadUrlPayload({
+              filename,
+              category: FileCategory.ASSIGNMENT,
+              mimeType: 'application/pdf',
+            }),
+          )
+          .expect(200);
+
+        expect(res.body.data).toHaveProperty('reservationId');
+        const data = mockPrismaCreateIntent.mock.calls[0][0].data;
+        expect(data.file_name).toBe(filename);
+        expect(data.path).toMatch(
+          new RegExp(
+            `^${TEST_TENANT_ID}/assignment/\\d{4}/[0-9a-f-]{36}\\.pdf$`,
+          ),
+        );
+      },
+    );
+
+    it.each(['folder/essay.pdf', 'essay\n.pdf'])(
+      'refuses %p before any reservation exists',
+      async (filename) => {
+        const res = await request(app.getHttpServer())
+          .post('/api/v1/files/upload-url')
+          .send(buildUploadUrlPayload({ filename }))
+          .expect(400);
+
+        expect(res.body.success).toBe(false);
+        expect(mockPrismaCreateIntent).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   // ── 4. Upload confirm — non-existent path rejection ───────────────────────
+
+  describe('POST /api/v1/files/confirm — opaque reservation id (INV-STORAGE-005)', () => {
+    it('rejects a body carrying both reservationId and path', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/files/confirm')
+        .send({
+          reservationId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+          path: `${TEST_TENANT_ID}/avatar/2026/x.jpg`,
+          category: FileCategory.AVATAR,
+        });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects a body carrying neither identifier', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/files/confirm')
+        .send({ category: FileCategory.AVATAR });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects a reservationId that was never issued to this caller (403, not 404)', async () => {
+      intentFindFirst.mockResolvedValueOnce(null);
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/files/confirm')
+        .send({
+          reservationId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+          category: FileCategory.AVATAR,
+        });
+      expect(res.status).toBe(403);
+      expect(intentFindFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+            tenant_id: TEST_TENANT_ID,
+            requested_by: TEST_USER_ID,
+            category: FileCategory.AVATAR,
+          }),
+        }),
+      );
+    });
+  });
 
   describe('POST /api/v1/files/confirm — path validation', () => {
     it('returns 403 when the path does not start with the tenant ID', async () => {
@@ -510,7 +608,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         data: [
           {
             name: 'valid-file.jpg',
-            metadata: { mimetype: 'image/jpeg', size: 1024 },
+            metadata: { mimetype: 'image/jpeg', size: 1024, eTag: 'etag-1' },
           },
         ],
         error: null,
@@ -526,7 +624,9 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
 
       expect(res.body.success).toBe(true);
       expect(res.body.data).toHaveProperty('id');
-      expect(res.body.data).toHaveProperty('path', validPath);
+      // INV-STORAGE-005: the provider path never leaves the backend.
+      expect(res.body.data).not.toHaveProperty('path');
+      expect(JSON.stringify(res.body)).not.toContain(validPath);
       expect(res.body.data).toHaveProperty('category', FileCategory.AVATAR);
       expect(res.body.data).toHaveProperty('tenantId', TEST_TENANT_ID);
       expect(res.body.data).toHaveProperty('uploadedBy', TEST_USER_ID);
@@ -559,28 +659,33 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
   // ── 5. Successful upload URL response shape ───────────────────────────────
 
   describe('upload URL response shape contract', () => {
-    it('response includes uploadUrl, path, and expiresIn fields [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
+    it('response includes reservationId, uploadUrl and expiresIn — and no provider path (INV-STORAGE-005) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/files/upload-url')
         .send(buildUploadUrlPayload())
         .expect(200);
 
       const data = res.body.data;
+      expect(data.reservationId).toBe('intent-created');
       expect(typeof data.uploadUrl).toBe('string');
       expect(data.uploadUrl.length).toBeGreaterThan(0);
-      expect(typeof data.path).toBe('string');
       expect(typeof data.expiresIn).toBe('number');
       expect(data.expiresIn).toBeGreaterThan(0);
+      expect(data).not.toHaveProperty('path');
     });
 
-    it('returned path includes the tenant ID as prefix (tenant isolation) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
-      const res = await request(app.getHttpServer())
+    it('the server-chosen path stays on the reservation and carries the tenant prefix [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
+      await request(app.getHttpServer())
         .post('/api/v1/files/upload-url')
         .send(buildUploadUrlPayload())
         .expect(200);
 
-      // Path must start with tenant ID so client can always verify ownership
-      expect(res.body.data.path).toMatch(new RegExp(`^${TEST_TENANT_ID}/`));
+      const issued = (
+        mockPrismaCreateIntent.mock.calls.at(-1)?.[0] as {
+          data: { path: string };
+        }
+      ).data.path;
+      expect(issued).toMatch(new RegExp(`^${TEST_TENANT_ID}/`));
     });
   });
 });

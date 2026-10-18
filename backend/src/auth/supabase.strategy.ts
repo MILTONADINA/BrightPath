@@ -45,9 +45,22 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
     this.#tokenSettings = settings;
   }
 
-  /** BFF credentials must be verified before reaching the shared live-account boundary. */
-  async validateProviderAccessToken(token: string) {
-    return this.validate(verifyBffProviderToken(token, this.#tokenSettings));
+  /**
+   * BFF credentials must be verified before reaching the shared live-account
+   * boundary. INV-SEC-027: the caller states whether this validation records
+   * the device session. Login and refresh record it once; ordinary cookie
+   * intake and the principal read validate (account, tenant, revocation) but
+   * never write, so a request the throttler refuses costs reads only.
+   */
+  async validateProviderAccessToken(
+    token: string,
+    options: { recordSession: boolean },
+  ) {
+    return this.validatePayload(
+      verifyBffProviderToken(token, this.#tokenSettings),
+      undefined,
+      options.recordSession,
+    );
   }
 
   /**
@@ -66,6 +79,15 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
     const request = maybePayload ? (requestOrPayload as Request) : undefined;
     const payload =
       maybePayload ?? (requestOrPayload as Record<string, unknown>);
+    // Native Bearer requests keep recording their device session per request.
+    return this.validatePayload(payload, request, true);
+  }
+
+  private async validatePayload(
+    payload: Record<string, unknown>,
+    request: Request | undefined,
+    recordSession: boolean,
+  ) {
     // Ensure the token has a subject (user ID)
     if (!payload.sub) {
       this.logger.warn('JWT validation failed: token missing sub claim');
@@ -188,13 +210,15 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       // Flutter, OAuth and invitation flows that never call the optional portal
       // login hook. Best-effort recording must not turn a telemetry outage into
       // an authentication outage; the revocation check above remains fail-closed.
-      await recordUserSession(this.prisma, this.logger, {
-        userId,
-        tenantId: tenant_id,
-        payload,
-        ip: null,
-        userAgent: null,
-      });
+      // BFF cookie intake skips it (INV-SEC-027): its login/refresh recorded it.
+      if (recordSession)
+        await recordUserSession(this.prisma, this.logger, {
+          userId,
+          tenantId: tenant_id,
+          payload,
+          ip: null,
+          userAgent: null,
+        });
     } catch (error) {
       // Re-throw UnauthorizedException (account locked / suspended / archived)
       if (error instanceof UnauthorizedException) {

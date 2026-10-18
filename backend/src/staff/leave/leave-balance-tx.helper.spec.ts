@@ -501,6 +501,34 @@ describe('postLeaveEntry', () => {
     expect(w.rows('audit_logs')).toHaveLength(1);
   });
 
+  it('binds the policy version reference to the intent: a changed reference is a conflict, the stored one is untouched', async () => {
+    const w = createWorld();
+    await publishLeavePolicy(deps(w), T, ADMIN, policyDto());
+    const named = w.rows('leave_policy_versions')[0];
+    const adjust = entry({
+      entry_type: 'ADJUSTMENT',
+      days: '2.50',
+      reason: 'Correction',
+      policy_version_id: String(named.id),
+    });
+
+    await postLeaveEntry(deps(w), T, S1, ADMIN, adjust);
+    await expect(
+      postLeaveEntry(deps(w), T, S1, ADMIN, adjust),
+    ).resolves.toMatchObject({ replayed: true });
+    await expect(
+      postLeaveEntry(deps(w), T, S1, ADMIN, {
+        ...adjust,
+        policy_version_id: undefined,
+      }),
+    ).rejects.toMatchObject({ code: WL_CODES.INTENT_CONFLICT });
+
+    expect(w.rows('leave_balance_ledger')).toHaveLength(1);
+    expect(w.rows('leave_balance_ledger')[0]).toMatchObject({
+      policy_version_id: named.id,
+    });
+  });
+
   it('answers a missing staff member and a manager of another school with not found', async () => {
     const w = createWorld();
 

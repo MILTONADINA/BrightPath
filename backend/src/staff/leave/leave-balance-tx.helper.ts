@@ -506,7 +506,12 @@ export async function postLeaveEntry(
       committed.entry_type === plan.entry_type &&
       committed.days.toFixed(2) === plan.days &&
       fromDbDate(committed.effective_on) === dto.effective_on &&
-      (committed.reason ?? null) === (dto.reason ?? null);
+      (committed.reason ?? null) === (dto.reason ?? null) &&
+      // A POLICY accrual derives its version server-side (the named one is not
+      // stored); a MANUAL entry stores exactly the reference it was given.
+      (plan.provenance === 'POLICY' ||
+        (committed.policy_version_id ?? null) ===
+          (dto.policy_version_id ?? null));
     if (!same) {
       throw new WorkLeaveException(
         WL_CODES.INTENT_CONFLICT,

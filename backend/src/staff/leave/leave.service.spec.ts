@@ -1281,6 +1281,79 @@ describe('LeaveService', () => {
       );
     });
 
+    it('returns the committed decision when an identical twin commits between the replay lookup and the write, and refuses a changed one', async () => {
+      const w = createWorld();
+      await seed(w);
+      const head = (await file(w)) as Row;
+      const dto = verdict();
+      const first = await w.leaveService.decide(
+        actor(HOD),
+        String(head.id),
+        dto,
+      );
+      // the retry's in-transaction replay lookup runs before the twin commits
+      const missTwin = () => {
+        let lookups = 0;
+        w.db.intercept = (call) =>
+          call.table === 'leave_decisions' &&
+          call.op === 'findFirst' &&
+          call.inTxn &&
+          lookups++ === 0
+            ? null
+            : undefined;
+      };
+
+      missTwin();
+      await expect(
+        w.leaveService.decide(actor(HOD), String(head.id), dto),
+      ).resolves.toMatchObject({ id: first!.id, status: 'approved' });
+      expect(ledger(w, 'DEBIT')).toHaveLength(1);
+
+      missTwin();
+      await refused(
+        () =>
+          w.leaveService.decide(actor(HOD), String(head.id), {
+            ...dto,
+            reason: 'Changed',
+          }),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
+    });
+
+    it('returns the committed cancellation when an identical twin commits between the replay lookup and the write, and refuses a changed one', async () => {
+      const w = createWorld();
+      await seed(w);
+      const head = (await file(w)) as Row;
+      await w.leaveService.decide(actor(HOD), String(head.id), verdict());
+      const cancelIntent = intent();
+      await w.leaveService.cancel(actor(U1), String(head.id), cancelIntent);
+      const missTwin = () => {
+        let lookups = 0;
+        w.db.intercept = (call) =>
+          call.table === 'leave_decisions' &&
+          call.op === 'findFirst' &&
+          call.inTxn &&
+          lookups++ === 0
+            ? null
+            : undefined;
+      };
+
+      missTwin();
+      await expect(
+        w.leaveService.cancel(actor(U1), String(head.id), cancelIntent),
+      ).resolves.toMatchObject({ id: head.id, status: 'cancelled' });
+      expect(ledger(w, 'REFUND')).toHaveLength(1);
+
+      missTwin();
+      const other = (await file(w, U1)) as Row;
+      await refused(
+        () => w.leaveService.cancel(actor(U1), String(other.id), cancelIntent),
+        409,
+        WL_CODES.INTENT_CONFLICT,
+      );
+    });
+
     it('answers a request that vanishes while it is being decided or cancelled with not found', async () => {
       const w = createWorld();
       await seed(w);

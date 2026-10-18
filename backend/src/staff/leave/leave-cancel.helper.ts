@@ -433,6 +433,32 @@ export async function cancelLeaveRequestTx(
   return tx.staff_leave_requests.findFirst({ where });
 }
 
+/**
+ * After a failed transaction: a twin carrying the SAME intent may have
+ * committed between our replay lookup and our write. In Postgres the loser
+ * blocks on the head row's lock (the compare-and-swap UPDATE) until the winner
+ * commits, re-checks (version, status) and matches nothing; the winner's
+ * decision row is then committed and visible to a fresh read. That committed
+ * intent is the answer (same digest) or a conflict (different digest), never
+ * the stale-version/terminal error the lost race produced.
+ */
+async function committedTwin(
+  deps: LeaveDeps,
+  tenantId: string,
+  requestId: string,
+  intentId: string,
+  digest: string,
+) {
+  const twin = await deps.prisma.leave_decisions.findFirst({
+    where: { tenant_id: tenantId, intent_id: intentId },
+  });
+  if (!twin) return null;
+  classifyReplay(twin.request_digest, digest);
+  return deps.prisma.staff_leave_requests.findFirst({
+    where: { id: requestId, tenant_id: tenantId },
+  });
+}
+
 /** What a decision needs; LeaveDecisionDto satisfies it, the one-click routes omit most. */
 export interface DecideRequest {
   decision: 'APPROVED' | 'PARTIAL' | 'REJECTED';
@@ -513,6 +539,14 @@ export async function decideLeaveRequest(
       }),
     );
   } catch (error) {
+    const raced = await committedTwin(
+      deps,
+      tenantId,
+      id,
+      dto.intent_id,
+      digest,
+    );
+    if (raced) return raced;
     throw translateWorkLeaveError(error);
   }
 }
@@ -557,6 +591,7 @@ export async function cancelLeaveRequest(
     tenantId,
   );
   const today = await resolveTenantLocalDate(deps.prisma, tenantId);
+  const digest = requestDigest({ op: 'leave.cancel', id });
   try {
     return await deps.prisma.$transaction((tx) =>
       cancelLeaveRequestTx(tx, deps.ledger, {
@@ -567,10 +602,12 @@ export async function cancelLeaveRequest(
         today,
         fallbackFor,
         intentId,
-        digest: requestDigest({ op: 'leave.cancel', id }),
+        digest,
       }),
     );
   } catch (error) {
+    const raced = await committedTwin(deps, tenantId, id, intentId, digest);
+    if (raced) return raced;
     throw translateWorkLeaveError(error);
   }
 }

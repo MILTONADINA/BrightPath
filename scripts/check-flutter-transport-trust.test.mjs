@@ -154,3 +154,24 @@ test("a symbolic link git does not ignore is still refused", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// Floors for the real source trees: walk() returns [] for a missing directory,
+// so a renamed tree must fail here instead of passing on an empty corpus.
+const MIN_FLUTTER_LIB_FILES = 380;
+const MIN_FLUTTER_ANDROID_FILES = 20;
+const MIN_FLUTTER_IOS_FILES = 40;
+
+test("the real Flutter trees walk a non-empty corpus", () => {
+  const floors = [
+    ["apps/flutter/lib", MIN_FLUTTER_LIB_FILES],
+    ["apps/flutter/android", MIN_FLUTTER_ANDROID_FILES],
+    ["apps/flutter/ios", MIN_FLUTTER_IOS_FILES],
+  ];
+  for (const [directory, minimum] of floors) {
+    const files = walk(directory);
+    assert.ok(
+      files.length >= minimum,
+      `${directory}: walked ${files.length} files; floor is ${minimum}`,
+    );
+  }
+});

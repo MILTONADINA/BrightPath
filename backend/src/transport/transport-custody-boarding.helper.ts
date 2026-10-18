@@ -93,6 +93,13 @@ export function boardOnce(
     if (verdict.outcome === 'refused') throw refusalException(verdict.reason);
     if (verdict.outcome === 'duplicate') {
       recordTransportSignal('transport_board_duplicate_total');
+      // Deliberate semantics (FR-005/FR-006/FR-007, reconcileBoardingCapture):
+      // a second scan of an already-boarded learner under a NEW event id is a
+      // duplicate capture, answered with the RECORDED boarding (duplicate:true)
+      // and never a second event. Unlike a handover, boarding carries no
+      // recipient whose identity could contradict the record; captured_at,
+      // location and stop label are telemetry of the later scan, so the
+      // response shows the stored values and the client sees any difference.
       // A boarded event exists whenever the state is past `assigned`: the
       // transition trigger refuses every later event without one.
       const recorded = custody.events.find((event) => event.kind === 'boarded');

@@ -1977,6 +1977,26 @@ describe('BPA-TRANSPORT D3', () => {
     expect(db.transport_handover_authorities.findMany).not.toHaveBeenCalled();
   });
 
+  it('answers a new-id boarding of a boarded learner with the recorded event, whatever the later scan captured', async () => {
+    const db = makeDb();
+    const service = serviceFor(db);
+    const first = await service.recordBoarding('u-officer', TRIP_ID, dto());
+    const later = await service.recordBoarding(
+      'u-officer',
+      TRIP_ID,
+      dto({
+        event_id: uid(63),
+        captured_at: '2026-10-12T07:15:00.000Z',
+        stop_label: 'Another stop',
+      }),
+    );
+    expect(later).toMatchObject({
+      duplicate: true,
+      event: { id: first.event.id },
+    });
+    expect(db.transport_custody_events.create).toHaveBeenCalledTimes(1);
+  });
+
   it('reads the manifest assignments, learners and events in one RepeatableRead snapshot', async () => {
     const db = makeDb();
     db.$transaction.mockClear();

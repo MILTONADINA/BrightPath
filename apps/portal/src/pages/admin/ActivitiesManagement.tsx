@@ -32,7 +32,6 @@ import Box from "@mui/material/Box";
 import { ActivitiesTable, ParticipantsPanel } from './ActivitiesTable';
 import { ActivityRegisterControls } from './ActivityRegisterControls';
 import { ErrorState } from '@/components/shared/ErrorState';
-import { toast } from "sonner";
 
 export default function ActivitiesManagementPage() {
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -113,8 +112,8 @@ export default function ActivitiesManagementPage() {
     const confirmRemoveParticipant = async () => {
       try {
         if (participantToRemove) { await unenrollMutation.mutateAsync(participantToRemove.id); setParticipantToRemove(null); }
-      } catch (error) {
-        toast.error(`Could not remove participant: ${error instanceof Error ? error.message : String(error)}`);
+      } catch {
+        // useUnenrollFromActivity onError already toasts the failure; keep the dialog open
       }
     };
 

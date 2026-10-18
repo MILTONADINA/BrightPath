@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -16,6 +16,9 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
+
+const toastSpy = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useToast', () => ({ toast: toastSpy }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
@@ -93,5 +96,17 @@ describe('ConfirmationDialog', () => {
   it('does not show warning icon for default variant', () => {
     wrap(<ConfirmationDialog {...defaultProps} open={true} variant="default" />);
     expect(screen.getByText('Delete Item')).toBeTruthy();
+  });
+
+  it('toasts the error and keeps the dialog open when onConfirm rejects', async () => {
+    toastSpy.mockClear();
+    const onConfirm = vi.fn().mockRejectedValue(new Error('delete failed'));
+    const onOpenChange = vi.fn();
+    wrap(<ConfirmationDialog {...defaultProps} open={true} onConfirm={onConfirm} onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByText('Confirm'));
+    await waitFor(() => expect(toastSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'delete failed', variant: 'destructive' }),
+    ));
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

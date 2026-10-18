@@ -161,17 +161,37 @@ const MIN_FLUTTER_LIB_FILES = 380;
 const MIN_FLUTTER_ANDROID_FILES = 20;
 const MIN_FLUTTER_IOS_FILES = 40;
 
-test("the real Flutter trees walk a non-empty corpus", () => {
-  const floors = [
-    ["apps/flutter/lib", MIN_FLUTTER_LIB_FILES],
-    ["apps/flutter/android", MIN_FLUTTER_ANDROID_FILES],
-    ["apps/flutter/ios", MIN_FLUTTER_IOS_FILES],
-  ];
+function floorProblems(floors, root) {
+  const problems = [];
   for (const [directory, minimum] of floors) {
-    const files = walk(directory);
-    assert.ok(
-      files.length >= minimum,
-      `${directory}: walked ${files.length} files; floor is ${minimum}`,
-    );
+    const files = walk(directory, [], root);
+    if (files.length < minimum) {
+      problems.push(`${directory}: walked ${files.length} files; floor is ${minimum}`);
+    }
+  }
+  return problems;
+}
+
+const FLUTTER_FLOORS = [
+  ["apps/flutter/lib", MIN_FLUTTER_LIB_FILES],
+  ["apps/flutter/android", MIN_FLUTTER_ANDROID_FILES],
+  ["apps/flutter/ios", MIN_FLUTTER_IOS_FILES],
+];
+
+test("the real Flutter trees walk a non-empty corpus", () => {
+  assert.deepEqual(floorProblems(FLUTTER_FLOORS, undefined), []);
+});
+
+test("the floor check reports an empty or missing tree with the floor message", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "bp-flutter-floor-"));
+  try {
+    mkdirSync(path.join(root, "apps/flutter/lib"), { recursive: true });
+    assert.deepEqual(floorProblems(FLUTTER_FLOORS, root), [
+      `apps/flutter/lib: walked 0 files; floor is ${MIN_FLUTTER_LIB_FILES}`,
+      `apps/flutter/android: walked 0 files; floor is ${MIN_FLUTTER_ANDROID_FILES}`,
+      `apps/flutter/ios: walked 0 files; floor is ${MIN_FLUTTER_IOS_FILES}`,
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

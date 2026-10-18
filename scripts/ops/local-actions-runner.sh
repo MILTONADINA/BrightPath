@@ -89,7 +89,7 @@ vm_mkdir() { vm_sh "mkdir -p \"\$1\"" "$1"; }
 # is the smallest walked set (the directory itself) we accept.
 MIN_VM_RMDIR_ENTRIES=1
 vm_rmdir() {
-  vm_sh "n=\$(find \"\$1\" 2>/dev/null | wc -l); if [ \"\$n\" -lt \"\$2\" ]; then echo \"vm_rmdir: walked \$n entries under \$1; floor is \$2\" >&2; exit 1; fi; find \"\$1\" -delete" "$1" "$MIN_VM_RMDIR_ENTRIES"
+  vm_sh "n=\$(find \"\$1\" 2>/dev/null | wc -l | tr -d ' '); if [ \"\$n\" -lt \"\$2\" ]; then echo \"vm_rmdir: walked \$n entries under \$1; floor is \$2\" >&2; exit 1; fi; find \"\$1\" -delete" "$1" "$MIN_VM_RMDIR_ENTRIES"
 }
 
 # Prints the leading comment block (stops at the first non-comment line).

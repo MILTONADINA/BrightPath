@@ -345,3 +345,31 @@ test('INV-VERIFY-050 names the supervisor spec job, its test and the script', ()
     assert.ok(clause.includes(needle), `INV-VERIFY-050 does not name ${needle}`);
   }
 });
+
+test('vm_rmdir refuses a directory the VM cannot see (walked-entries floor)', () => {
+  const sb = sandbox({ docker: 'exit 0', gh: 'exit 0' });
+  const missing = join(sb.dir, 'no-such-dir');
+  const r = bash(`vm_rmdir "${missing}" || echo "rc=$?"`, sb.env);
+  assert.match(r.stdout, /rc=1/);
+  assert.match(r.stderr, /vm_rmdir: walked 0 entries under .*no-such-dir; floor is 1/);
+});
+
+test('vm_rmdir removes an existing directory and its contents', () => {
+  const sb = sandbox({ docker: 'exit 0', gh: 'exit 0' });
+  const dir = join(sb.dir, 'job');
+  spawnSync('mkdir', ['-p', join(dir, 'sub')]);
+  writeFileSync(join(dir, 'sub', 'artifact'), 'x');
+  const r = bash(`vm_rmdir "${dir}"; echo "rc=$?"`, sb.env);
+  assert.match(r.stdout, /rc=0/);
+  assert.equal(existsSync(dir), false);
+});
+
+test('stop removes a stale supervisor pid file with rm -f semantics', () => {
+  const sb = sandbox({ docker: 'exit 1', gh: 'exit 0' });
+  const pidfile = join(sb.state, 'supervisor-7.pid');
+  writeFileSync(pidfile, '999999\n');
+  const r = spawnSync('bash', [SCRIPT, 'stop'], { env: sb.env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(existsSync(pidfile), false);
+  assert.match(readFileSync(SCRIPT, 'utf8'), /^\s+rm -f "\$f"$/m);
+});

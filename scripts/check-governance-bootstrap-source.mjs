@@ -111,7 +111,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
       steps[3]?.run !== "pnpm install --frozen-lockfile" ||
       steps[4]?.run !== "node scripts/scan-edge-unchecked-writes.mjs" ||
       steps[5]?.run !== "node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs" ||
-      createHash('sha256').update(steps[6]?.run ?? '').digest('hex') !== 'e8e982713c728249c0150dd644160a8d710a471fc10f2388b1e4af1968b8bb78' ||
+      createHash('sha256').update(steps[6]?.run ?? '').digest('hex') !== '22649a958b6ec3c81902d4c01505317eafd4c55e0504207bce51a1a4f9e0cb5b' ||
       createHash('sha256').update(steps[7]?.run ?? '').digest('hex') !== '6c53da89fa6af8e30240515e133ebf67123d370a9499d3c6f34b2d4345d6455a' ||
       steps[8]?.run !== "python3 scripts/check-flutter-money-scale.py" ||
       steps[9]?.run !== "node scripts/check-governance-bootstrap-source.mjs" ||

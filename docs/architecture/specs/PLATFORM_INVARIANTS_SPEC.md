@@ -7348,7 +7348,9 @@ MUST back off (doubling, capped at 300 seconds) and leave no workdir behind;
 MUST NOT expose any host share and MUST be refused when its mount table is
 unreadable. Only PR runs MAY share a concurrency group on that runner; every
 push, schedule or dispatch run MUST get its own group so none is dropped from
-the pending slot (`scripts/workflow-concurrency-policy.test.mjs`).
+the pending slot, with one disclosed exception: `backend-deploy.yml` keeps a
+per-ref group so deploys stay serialised per ref
+(`scripts/workflow-concurrency-policy.test.mjs`, `EXCEPTIONS`).
 
 An ordinary PR head MUST NOT change any Actions workflow or the default-owned
 governance/checker executables, because that would let the subject replace a

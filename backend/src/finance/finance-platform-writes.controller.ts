@@ -27,6 +27,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -54,7 +55,11 @@ export class FinancePlatformWritesController {
     @Req() req: Request,
     @Param('planId', ParseUUIDPipe) planId: string,
   ) {
-    return this.writes.deleteSubscriptionPlan(this.sub(req), planId);
+    return this.writes.deleteSubscriptionPlan(
+      this.sub(req),
+      requireTenantId((req.user as { tenant_id?: string })?.tenant_id),
+      planId,
+    );
   }
 
   @Post('tenants/:tenantId/invoices')

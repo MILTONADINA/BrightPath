@@ -62,19 +62,19 @@ export class FinancePlatformWritesService {
   }
 
   /** Platform admin: delete a global subscription plan (audited). */
-  async deleteSubscriptionPlan(userId: string, planId: string) {
+  async deleteSubscriptionPlan(userId: string, tenantId: string, id: string) {
     // Snapshot the plan before deleting so the audit trail records what was lost.
     const plan = await this.prisma.subscription_plans.findUnique({
-      where: { id: planId },
+      where: { id },
     });
     if (!plan) throw new NotFoundException('Plan not found');
-    await this.prisma.subscription_plans.deleteMany({ where: { id: planId } });
+    await this.prisma.subscription_plans.deleteMany({ where: { id } });
     this.audit.log({
-      tenantId: null,
+      tenantId,
       userId,
       action: 'DELETE',
       resourceType: 'SubscriptionPlan',
-      resourceId: planId,
+      resourceId: id,
       changes: { name: (plan as { name?: string }).name },
     });
     return { success: true };

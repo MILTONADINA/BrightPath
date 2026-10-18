@@ -91,17 +91,19 @@ describe('FinancePlatformWritesService', () => {
   });
 
   it('deleteSubscriptionPlan deletes + audits, 404s when absent', async () => {
-    expect(await service.deleteSubscriptionPlan('admin-1', 'p-1')).toEqual({
+    expect(
+      await service.deleteSubscriptionPlan('admin-1', 't-1', 'p-1'),
+    ).toEqual({
       success: true,
     });
     expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
       where: { id: 'p-1' },
     });
-    // subscription_plans is a global catalogue (no tenant column): the audit
-    // row is platform-level (null tenant), never a fabricated '' tenant.
+    // audit_logs.tenant_id is NOT NULL: the row is attributed to the acting
+    // admin's tenant, never null or a fabricated '' tenant.
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
-        tenantId: null,
+        tenantId: 't-1',
         userId: 'admin-1',
         resourceType: 'SubscriptionPlan',
         resourceId: 'p-1',
@@ -109,7 +111,7 @@ describe('FinancePlatformWritesService', () => {
     );
     prisma.subscription_plans.findUnique.mockResolvedValueOnce(null);
     await expect(
-      service.deleteSubscriptionPlan('admin-1', 'p-x'),
+      service.deleteSubscriptionPlan('admin-1', 't-1', 'p-x'),
     ).rejects.toThrow(NotFoundException);
   });
 

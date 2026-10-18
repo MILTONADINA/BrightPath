@@ -6,6 +6,7 @@ import { CreateAuditLogDto } from './dto/create-audit-log.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 
 /**
@@ -35,7 +36,7 @@ export class AuditController {
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
     return this.auditService.record({
       tenantId: requireTenantId(caller?.tenant_id),
-      userId: caller?.sub,
+      userId: requireActorId(caller?.sub),
       action: dto.action,
       resourceType: dto.entity_type,
       resourceId: dto.entity_id,

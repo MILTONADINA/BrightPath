@@ -105,6 +105,18 @@ describe('AuditService', () => {
       await expect(service.logAwait(params)).resolves.toBeUndefined();
     });
 
+    it('refuses to persist an audit row that has no tenant (column is NOT NULL)', async () => {
+      await expect(
+        service.logAwait({
+          tenantId: null as unknown as string,
+          userId: 'user-1',
+          action: 'DELETE',
+          resourceType: 'SubscriptionPlan',
+        }),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.audit_logs.create).not.toHaveBeenCalled();
+    });
+
     it('should handle all action types', () => {
       for (const action of ['CREATE', 'UPDATE', 'DELETE'] as const) {
         jest.clearAllMocks();

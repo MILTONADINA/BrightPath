@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Request } from 'express';
 import { FinancePlatformWritesController } from './finance-platform-writes.controller';
@@ -5,7 +6,9 @@ import { FinancePlatformWritesService } from './finance-platform-writes.service'
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const req = {
+  user: { sub: 'u-1', tenant_id: 't-1' },
+} as unknown as Request;
 
 describe('FinancePlatformWritesController', () => {
   let controller: FinancePlatformWritesController;
@@ -42,7 +45,19 @@ describe('FinancePlatformWritesController', () => {
 
   it('deletePlan delegates with the actor + id', async () => {
     await controller.deletePlan(req, 'plan-1');
-    expect(writes.deleteSubscriptionPlan).toHaveBeenCalledWith('u-1', 'plan-1');
+    expect(writes.deleteSubscriptionPlan).toHaveBeenCalledWith(
+      'u-1',
+      't-1',
+      'plan-1',
+    );
+  });
+
+  it('deletePlan refuses (403) when the admin JWT has no tenant', () => {
+    const noTenant = { user: { sub: 'u-1' } } as unknown as Request;
+    expect(() => controller.deletePlan(noTenant, 'plan-1')).toThrow(
+      ForbiddenException,
+    );
+    expect(writes.deleteSubscriptionPlan).not.toHaveBeenCalled();
   });
 
   it('createTenantInvoice delegates with a numeric stamp', async () => {

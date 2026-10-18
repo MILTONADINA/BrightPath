@@ -462,12 +462,24 @@ describe('OwnerController', () => {
     it('should fallback to userId when sub is missing', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
 
-      await controller.getOwnerContext({ user: { userId: 'uid-2' } } as any);
+      await controller.getOwnerContext({
+        user: { userId: 'uid-2', tenant_id: 'tenant-1' },
+      } as any);
 
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'uid-2',
-        undefined,
+        'tenant-1',
       );
+    });
+
+    it('should reject with 403 (not an empty envelope) when the JWT has no tenant', async () => {
+      getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
+
+      await expect(async () =>
+        controller.getOwnerContext({ user: { sub: 'user-1' } } as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(getMockOwnerService().getOwnerContext).not.toHaveBeenCalled();
     });
 
     it('should reject with 401 when both sub and userId are missing', async () => {
@@ -660,10 +672,12 @@ describe('OwnerController', () => {
 
     it('should use userId when sub is undefined', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
-      await controller.getOwnerContext({ user: { userId: 'uid1' } } as any);
+      await controller.getOwnerContext({
+        user: { userId: 'uid1', tenant_id: 'tenant-1' },
+      } as any);
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'uid1',
-        undefined,
+        'tenant-1',
       );
     });
 

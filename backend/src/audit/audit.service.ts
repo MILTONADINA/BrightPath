@@ -3,8 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
 export interface AuditLogParams {
-  /** null only for platform-level rows (e.g. global catalogue changes). */
-  tenantId: string | null;
+  /** audit_logs.tenant_id is NOT NULL + FK (20260324000001); never null. */
+  tenantId: string;
   /** null only when the acting user is genuinely absent (system/platform writes). */
   userId: string | null;
   // READ supports access auditing for sensitive PII (e.g. medical records),
@@ -40,6 +40,14 @@ export class AuditService {
    * breaks the request.
    */
   async logAwait(params: AuditLogParams): Promise<void> {
+    // Runtime guard: the column is NOT NULL, so a tenant-less row can only be
+    // rejected by the DB. Refuse it loudly instead of coercing or dropping.
+    if (!params.tenantId) {
+      this.logger.error(
+        `Audit log refused: no tenant (${params.action} ${params.resourceType})`,
+      );
+      return;
+    }
     // Structured log for Loki/Grafana visibility (synchronous).
     this.logger.log(
       JSON.stringify({

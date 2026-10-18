@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import {
   deleteDriverLocked,
   deleteRouteLocked,
@@ -145,5 +149,26 @@ describe('locked transport delete callbacks', () => {
     await expect(
       deleteDriverLocked(missing(), 'driver-a', 'tenant-a'),
     ).rejects.toEqual(new NotFoundException('Driver not found'));
+  });
+
+  it('answers 503, not a raw error, when route versions are not migrated', async () => {
+    const tx = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 'route-a' }])
+        .mockResolvedValueOnce([{ n: 0n }]),
+      transport_assignments: { count: jest.fn().mockResolvedValue(0) },
+      transport_route_versions: {
+        count: jest.fn().mockRejectedValue({
+          code: 'P2021',
+          message: 'The table `public.transport_route_versions` does not exist',
+        }),
+      },
+      transport_routes: { deleteMany: jest.fn() },
+    };
+    await expect(
+      deleteRouteLocked(lockedPrisma(tx) as never, 'route-a', 'tenant-a'),
+    ).rejects.toThrow(ServiceUnavailableException);
+    expect(tx.transport_routes.deleteMany).not.toHaveBeenCalled();
   });
 });

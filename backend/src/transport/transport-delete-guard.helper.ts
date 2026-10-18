@@ -1,5 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
+import { TRANSPORT_SCHEMA } from './transport-core.helper';
 
 /** Delegate surface the driver guard needs — satisfied by PrismaService or a tx. */
 type TransportGuardClient = Pick<
@@ -94,9 +96,12 @@ export async function assertVehicleHasNoHistory(
     // Safety evidence (insurance, inspection, ...). Its FK is NO ACTION since
     // 20261018120000_transport_vehicle_evidence_no_cascade.sql, so an uncounted
     // row would surface as a raw FK error instead of this typed 409.
-    prisma.transport_vehicle_evidence.count({
-      where: { vehicle_id: vehicleId, tenant_id: tenantId },
-    }),
+    // The table exists only after the transport migration: 503, not 500.
+    requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+      prisma.transport_vehicle_evidence.count({
+        where: { vehicle_id: vehicleId, tenant_id: tenantId },
+      }),
+    ),
   ]);
 
   if (fuelLogs + trips + evidence > 0) {

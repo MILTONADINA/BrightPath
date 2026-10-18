@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertVehicleHasNoHistory,
@@ -55,6 +55,18 @@ describe('transport-delete-guard.helper', () => {
       expect(prisma.transport_vehicle_evidence.count).toHaveBeenCalledWith({
         where: { vehicle_id: 'v1', tenant_id: 't1' },
       });
+    });
+
+    it('answers 503 when the evidence table is not migrated yet', async () => {
+      prisma.fuel_logs.count.mockResolvedValue(0);
+      prisma.transport_trips.count.mockResolvedValue(0);
+      prisma.transport_vehicle_evidence.count.mockRejectedValueOnce({
+        code: 'P2021',
+        message: 'The table `public.transport_vehicle_evidence` does not exist',
+      });
+      await expect(assertVehicleHasNoHistory(db, 'v1', 't1')).rejects.toThrow(
+        ServiceUnavailableException,
+      );
     });
 
     it('names the retire-instead route in the message', async () => {

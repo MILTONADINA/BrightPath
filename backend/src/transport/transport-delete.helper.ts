@@ -1,6 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
+import { TRANSPORT_SCHEMA } from './transport-core.helper';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import {
   assertVehicleHasNoHistory,
@@ -72,9 +74,11 @@ async function assertRouteHasNoPublishedVersions(
   routeId: string,
   tenantId: string,
 ): Promise<void> {
-  const versions = await tx.transport_route_versions.count({
-    where: { route_id: routeId, tenant_id: tenantId },
-  });
+  const versions = await requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+    tx.transport_route_versions.count({
+      where: { route_id: routeId, tenant_id: tenantId },
+    }),
+  );
   if (versions > 0) {
     throw new ConflictException(
       `Cannot delete route: ${versions} published version(s) are immutable ` +

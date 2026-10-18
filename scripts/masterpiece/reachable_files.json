@@ -4996,6 +4996,7 @@
 "backend/src/timetable/timetable.service.ts",
 "backend/src/transport/dto/list-transport-drivers-query.dto.ts",
 "backend/src/transport/dto/list-transport-vehicles-query.dto.ts",
+"backend/src/transport/dto/transport-delete-response.dto.ts",
 "backend/src/transport/dto/transport-driver-response.dto.ts",
 "backend/src/transport/dto/transport-fleet-response.dto.ts",
 "backend/src/transport/dto/transport-money-response.dto.ts",

@@ -102,7 +102,7 @@ describe('ExamTimetableSlotsController', () => {
     expect(guards).toContain(ParentChildGuard);
   });
 
-  it('falls back to an empty subject when the JWT user is absent', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     slots.list.mockResolvedValue([]);
     await expect(
       Promise.resolve().then(() =>

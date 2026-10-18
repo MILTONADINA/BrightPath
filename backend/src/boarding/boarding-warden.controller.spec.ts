@@ -125,7 +125,7 @@ describe('BoardingWardenController', () => {
     expect(service.getStats).toHaveBeenCalledWith('tenant-1', schoolAScope);
   });
 
-  it('getStats falls back to empty tenant when the JWT carries none', async () => {
+  it('getStats refuses with 403 when the JWT has no tenant_id', async () => {
     await expect(
       (async () => controller.getStats({ user: {} } as never))(),
     ).rejects.toThrow(ForbiddenException);

@@ -59,7 +59,7 @@ describe('TransportStudentAssignmentsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(async () =>
         controller.assignStudent(
           Object.assign(new AssignStudentDto(), { routeId: 'r1' }),
@@ -122,7 +122,7 @@ describe('TransportStudentAssignmentsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(async () =>
         controller.getStats(requestFixture({})),
       ).rejects.toThrow(ForbiddenException);

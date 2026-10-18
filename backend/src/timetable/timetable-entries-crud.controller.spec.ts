@@ -72,7 +72,7 @@ describe('TimetableEntriesCrudController', () => {
       expect(result).toEqual({ success: true, deleted: 4 });
     });
 
-    it('falls back to empty tenant when JWT has none', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       getEntriesSvc().clearByClass = jest.fn().mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>

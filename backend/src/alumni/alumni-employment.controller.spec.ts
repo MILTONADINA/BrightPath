@@ -48,7 +48,7 @@ describe('AlumniEmploymentController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockAlumniService.addEmployment.mockResolvedValue({ id: 'e1' });
       await expect(
         (async () =>
@@ -75,7 +75,7 @@ describe('AlumniEmploymentController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockAlumniService.updateEmployment.mockResolvedValue({ id: 'e1' });
       await expect(
         (async () =>
@@ -97,7 +97,7 @@ describe('AlumniEmploymentController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockAlumniService.deleteEmployment.mockResolvedValue({ id: 'e1' });
       await expect(
         (async () => controller.deleteEmployment('e1', {} as never))(),

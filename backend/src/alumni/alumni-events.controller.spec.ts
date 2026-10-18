@@ -173,7 +173,7 @@ describe('AlumniEventsController', () => {
       expect(fn).not.toHaveBeenCalled(),
     );
   });
-  it('findAllEvents with no tenant_id falls back to empty string', async () => {
+  it('findAllEvents refuses with 403 when the JWT has no tenant_id', async () => {
     mockAlumniService.findAllEvents.mockResolvedValue([]);
     await expect(
       (async () => controller.findAllEvents(noTenantReq()))(),

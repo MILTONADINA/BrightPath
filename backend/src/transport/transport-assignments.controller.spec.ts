@@ -58,7 +58,7 @@ describe('TransportAssignmentsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(async () =>
         controller.assignDriverToVehicle(
           'd1',
@@ -69,7 +69,7 @@ describe('TransportAssignmentsController', () => {
       expect(mockTransportService.assignDriverToVehicle).not.toHaveBeenCalled();
     });
 
-    it('should use empty tenantId when user present but tenant_id nullish', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const req = { user: { sub: 'u1' } } as unknown as Request;
       await expect(async () =>
         controller.assignDriverToVehicle(
@@ -92,14 +92,14 @@ describe('TransportAssignmentsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(async () =>
         controller.endDriverAssignment('a1', requestFixture({})),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTransportService.endDriverAssignment).not.toHaveBeenCalled();
     });
 
-    it('should use empty tenantId when user present but tenant_id nullish', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const req = { user: { sub: 'u1' } } as unknown as Request;
       await expect(async () =>
         controller.endDriverAssignment('a1', req),

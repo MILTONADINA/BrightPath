@@ -211,7 +211,7 @@ describe('PlatformController', () => {
       );
     });
 
-    it('should default to empty string when tenant_id missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockPlatformService.getPolicies.mockResolvedValue([]);
       const req = { user: {} } as any;
       await expect(async () =>
@@ -239,7 +239,7 @@ describe('PlatformController', () => {
       );
     });
 
-    it('should default to empty strings when user fields missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockPlatformService.createPolicy.mockResolvedValue({ id: 'pol-2' });
       const req = { user: {} } as any;
       await expect(async () =>

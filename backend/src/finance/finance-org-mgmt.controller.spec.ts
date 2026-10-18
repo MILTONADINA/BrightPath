@@ -97,7 +97,7 @@ describe('FinanceOrgMgmtController', () => {
     expect(svc.addInstitution).toHaveBeenCalledWith('o-1', { tenantId: 't-2' });
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     await expect(async () =>
       controller.getBillingContact(requestFixture({ user: {} }), 'o-1'),
     ).rejects.toBeInstanceOf(UnauthorizedException);

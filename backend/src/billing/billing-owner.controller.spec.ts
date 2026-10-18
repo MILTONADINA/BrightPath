@@ -66,7 +66,7 @@ describe('BillingOwnerController', () => {
     expect(customerOrgs.update).toHaveBeenCalledWith('u1', 'org1', dto, 't1');
   });
 
-  it('falls back to an empty subject when the JWT user is absent', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     usage.history.mockReturnValue([]);
     await expect(async () =>
       controller.usageHistory(requestFixture({})),

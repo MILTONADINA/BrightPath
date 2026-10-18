@@ -775,7 +775,7 @@ describe('ActivitiesController', () => {
       organizationScope: tenantWideScope,
     } as any;
 
-    // findAllActivities — tenant_id ?? '' + query.page ?? 1, query.limit ?? 25
+    // findAllActivities — missing tenant_id is refused + query.page ?? 1, query.limit ?? 25
     it('findAllActivities with missing tenant_id and no pagination defaults', async () => {
       mockActivitiesService.findAllActivities.mockReturnValue([]);
       await expect(
@@ -797,7 +797,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // findActivity — tenant_id ?? ''
+    // findActivity — missing tenant_id is refused
     it('findActivity with missing tenant_id', async () => {
       await expect(
         (async () => controller.findActivity('id1', reqNoTenant))(),
@@ -807,7 +807,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // updateActivity — tenant_id ?? ''
+    // updateActivity — missing tenant_id is refused
     it('updateActivity with missing tenant_id', async () => {
       await expect(
         (async () =>
@@ -818,7 +818,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // deleteActivity — tenant_id ?? ''
+    // deleteActivity — missing tenant_id is refused
     it('deleteActivity with missing tenant_id', async () => {
       await expect(
         (async () => controller.deleteActivity('id1', reqNoTenant))(),
@@ -828,7 +828,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // enrollStudent — tenant_id ?? ''
+    // enrollStudent — missing tenant_id is refused
     it('enrollStudent with missing tenant_id', async () => {
       await expect(
         (async () =>
@@ -843,7 +843,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // unenrollStudent — tenant_id ?? ''
+    // unenrollStudent — missing tenant_id is refused
     it('unenrollStudent with missing tenant_id', async () => {
       await expect(
         (async () => controller.unenrollStudent('id1', reqNoTenant))(),
@@ -853,7 +853,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // updateParticipation — tenant_id ?? ''
+    // updateParticipation — missing tenant_id is refused
     it('updateParticipation with missing tenant_id', async () => {
       await expect(
         (async () =>
@@ -864,7 +864,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // findParticipation — tenant_id ?? ''
+    // findParticipation — missing tenant_id is refused
     it('findParticipation with missing tenant_id', async () => {
       await expect(
         (async () => controller.findParticipation(reqNoTenant, {} as never))(),
@@ -874,7 +874,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // createSession — tenant_id ?? '' → throws
+    // createSession — missing tenant_id is refused → throws
     it('createSession with missing tenant_id should throw', () => {
       expect(() =>
         controller.createSession('act1', {} as any, reqNoTenant),
@@ -884,7 +884,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // findSessions — tenant_id ?? '' + ternaries on fromDate/toDate/upcoming
+    // findSessions — missing tenant_id is refused + ternaries on fromDate/toDate/upcoming
     it('findSessions with missing tenant_id and no dates', async () => {
       await expect(
         (async () => controller.findSessions(reqNoTenant, {} as never))(),
@@ -910,7 +910,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // updateSession — tenant_id ?? ''
+    // updateSession — missing tenant_id is refused
     it('updateSession with missing tenant_id', async () => {
       await expect(
         (async () =>
@@ -921,7 +921,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // cancelSession — tenant_id ?? ''
+    // cancelSession — missing tenant_id is refused
     it('cancelSession with missing tenant_id', async () => {
       await expect(
         (async () =>
@@ -936,7 +936,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // recordSessionAttendance — tenant_id ?? ''
+    // recordSessionAttendance — missing tenant_id is refused
     it('recordSessionAttendance with missing tenant_id', async () => {
       await expect(
         (async () =>
@@ -951,7 +951,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // findHouses — tenant_id ?? ''
+    // findHouses — missing tenant_id is refused
     it('findHouses with missing tenant_id', async () => {
       await expect(
         (async () => controller.findHouses(reqNoTenant))(),
@@ -961,7 +961,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // updateHouse — tenant_id ?? ''
+    // updateHouse — missing tenant_id is refused
     it('updateHouse with missing tenant_id', async () => {
       await expect(
         (async () => controller.updateHouse('id1', {} as never, reqNoTenant))(),
@@ -971,7 +971,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // assignStudentToHouse — tenant_id ?? ''
+    // assignStudentToHouse — missing tenant_id is refused
     it('assignStudentToHouse with missing tenant_id', async () => {
       await expect(
         (async () =>
@@ -985,7 +985,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // awardHousePoints — tenant_id ?? '' AND sub ?? '' → throws
+    // awardHousePoints — missing tenant_id is refused AND missing sub is refused → throws
     it('awardHousePoints with missing tenant_id should throw', () => {
       expect(() =>
         controller.awardHousePoints(
@@ -999,7 +999,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // awardHousePoints — sub ?? '' (has tenant but no sub)
+    // awardHousePoints — missing sub is refused (has tenant but no sub)
     it('awardHousePoints with missing sub', async () => {
       mockActivitiesService.awardHousePoints.mockReturnValue({});
       await expect(
@@ -1015,7 +1015,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // getLeaderboard — tenant_id ?? '' + optional academicYearId
+    // getLeaderboard — missing tenant_id is refused + optional academicYearId
     it('getLeaderboard with missing tenant_id', async () => {
       await expect(
         (async () => controller.getLeaderboard(reqNoTenant))(),
@@ -1032,7 +1032,7 @@ describe('ActivitiesController', () => {
       ).toHaveBeenCalledWith('tenant-1', 'user-1', 'ay1');
     });
 
-    // getPointsHistory — tenant_id ?? ''
+    // getPointsHistory — missing tenant_id is refused
     it('getPointsHistory with missing tenant_id', async () => {
       await expect(
         (async () => controller.getPointsHistory('h1', reqNoTenant))(),
@@ -1042,7 +1042,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // getStudentActivities — tenant_id ?? ''
+    // getStudentActivities — missing tenant_id is refused
     it('getStudentActivities with missing tenant_id', async () => {
       await expect(
         (async () => controller.getStudentActivities('s1', reqNoTenant))(),
@@ -1052,7 +1052,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // getStats — tenant_id ?? ''
+    // getStats — missing tenant_id is refused
     it('getStats with missing tenant_id', async () => {
       await expect(
         (async () => controller.getStats(reqNoTenant))(),
@@ -1062,7 +1062,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // getSportsStats — tenant_id ?? ''
+    // getSportsStats — missing tenant_id is refused
     it('getSportsStats with missing tenant_id', async () => {
       await expect(
         (async () => controller.getSportsStats(reqNoTenant))(),
@@ -1072,7 +1072,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // getSportsTeams — tenant_id ?? ''
+    // getSportsTeams — missing tenant_id is refused
     it('getSportsTeams with missing tenant_id', async () => {
       await expect(
         (async () => controller.getSportsTeams(reqNoTenant))(),
@@ -1082,7 +1082,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // createSportsTeam — tenant_id ?? ''
+    // createSportsTeam — missing tenant_id is refused
     it('createSportsTeam with missing tenant_id', async () => {
       await expect(
         (async () => controller.createSportsTeam({} as never, reqNoTenant))(),
@@ -1092,7 +1092,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // getSportsEvents — tenant_id ?? '' + ternaries on upcoming and limit
+    // getSportsEvents — missing tenant_id is refused + ternaries on upcoming and limit
     it('getSportsEvents with missing tenant_id and no query params', async () => {
       await expect(
         (async () => controller.getSportsEvents(reqNoTenant, {} as never))(),
@@ -1113,7 +1113,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // createSportsEvent — tenant_id ?? ''
+    // createSportsEvent — missing tenant_id is refused
     it('createSportsEvent with missing tenant_id', async () => {
       await expect(
         (async () => controller.createSportsEvent({} as never, reqNoTenant))(),
@@ -1123,7 +1123,7 @@ describe('ActivitiesController', () => {
       );
     });
 
-    // updateSportsEvent — tenant_id ?? ''
+    // updateSportsEvent — missing tenant_id is refused
     it('updateSportsEvent with missing tenant_id', async () => {
       await expect(
         (async () =>

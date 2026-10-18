@@ -65,7 +65,7 @@ describe('TransportRouteStopsController', () => {
       );
     });
 
-    it('should pass empty tenant_id when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const data = { stop_name: 'Stop 1', stop_order: 1 } as any;
       await expect(async () =>
         controller.addRouteStop(

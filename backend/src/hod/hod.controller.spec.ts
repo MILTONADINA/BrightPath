@@ -88,7 +88,7 @@ describe('HodController', () => {
       );
     });
 
-    it('should default tenant_id and sub to empty strings when missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findHodDepartment.mockReturnValue(null);
       await expect(
         Promise.resolve().then(() =>
@@ -329,12 +329,12 @@ describe('HodController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id and sub (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id and sub (refusal paths)
   // =========================================================================
   const noTenantReq = () => ({ user: {} }) as any;
 
   describe('branch: findMyDepartment with no tenant_id/sub', () => {
-    it('should fall back to empty strings', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findHodDepartment.mockResolvedValue(null);
       await expect(
         Promise.resolve().then(() =>
@@ -346,7 +346,7 @@ describe('HodController', () => {
   });
 
   describe('branch: findDepartment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findDepartmentById.mockResolvedValue(null);
       await expect(
         Promise.resolve().then(() =>
@@ -358,7 +358,7 @@ describe('HodController', () => {
   });
 
   describe('branch: getStats with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.getStats.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() => controller.getStats('d1', noTenantReq())),
@@ -368,7 +368,7 @@ describe('HodController', () => {
   });
 
   describe('branch: findDepartmentStaff with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findDepartmentStaff.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
@@ -380,7 +380,7 @@ describe('HodController', () => {
   });
 
   describe('branch: countDepartmentStaff with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.countDepartmentStaff.mockResolvedValue(0);
       await expect(
         Promise.resolve().then(() =>
@@ -392,7 +392,7 @@ describe('HodController', () => {
   });
 
   describe('branch: findDepartmentSubjects with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findDepartmentSubjects.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
@@ -404,7 +404,7 @@ describe('HodController', () => {
   });
 
   describe('branch: findDelegations with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findDelegations.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
@@ -416,7 +416,7 @@ describe('HodController', () => {
   });
 
   describe('branch: findActiveDelegations with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findActiveDelegations.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
@@ -428,7 +428,7 @@ describe('HodController', () => {
   });
 
   describe('branch: createDelegation with no tenant_id/sub', () => {
-    it('should fall back to empty strings', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.createDelegation.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
@@ -472,7 +472,7 @@ describe('HodController', () => {
   });
 
   describe('branch: revokeDelegation with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.revokeDelegation.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
@@ -484,7 +484,7 @@ describe('HodController', () => {
   });
 
   describe('branch: findPendingGrades with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findPendingGrades.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
@@ -511,7 +511,7 @@ describe('HodController', () => {
   });
 
   describe('branch: findAnnouncements with no tenant_id/sub', () => {
-    it('should fall back to empty strings', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.findDepartmentAnnouncements.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
@@ -523,7 +523,7 @@ describe('HodController', () => {
   });
 
   describe('branch: createAnnouncement with no tenant_id/sub', () => {
-    it('should fall back to empty strings', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockHodService.createAnnouncement.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>

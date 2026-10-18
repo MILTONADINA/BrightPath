@@ -79,7 +79,7 @@ describe('FinancialFeeStructuresController', () => {
       expect(result).toEqual({ id: 'fs1' });
     });
 
-    it('should fail closed with empty tenant when tenant_id is absent', async () => {
+    it('should refuse with 403 when tenant_id is absent', async () => {
       mockFinancialService.createFeeStructure.mockResolvedValue({});
       const reqNoTenant = { user: { sub: USER_ID } } as any;
       await expect(async () =>

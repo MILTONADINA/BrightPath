@@ -68,7 +68,7 @@ describe('FinanceReconciliationController', () => {
       );
     });
 
-    it('falls back to an empty tenant when the JWT carries none', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(async () =>
         controller.getReconciliationHistory(reqNoTenant, 10),
       ).rejects.toBeInstanceOf(ForbiddenException);
@@ -90,7 +90,7 @@ describe('FinanceReconciliationController', () => {
       );
     });
 
-    it('falls back to an empty tenant when the JWT carries none', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(async () =>
         controller.reconcilePaymentManual(reqNoTenant, dto),
       ).rejects.toBeInstanceOf(ForbiddenException);
@@ -107,7 +107,7 @@ describe('FinanceReconciliationController', () => {
       );
     });
 
-    it('falls back to an empty tenant when the JWT carries none', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(async () =>
         controller.autoMatchPayments(reqNoTenant),
       ).rejects.toBeInstanceOf(ForbiddenException);

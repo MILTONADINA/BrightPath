@@ -58,7 +58,7 @@ describe('FinanceHouseholdsController', () => {
     );
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     await expect(async () =>
       controller.list(requestFixture({ user: {} }), {}),
     ).rejects.toBeInstanceOf(UnauthorizedException);

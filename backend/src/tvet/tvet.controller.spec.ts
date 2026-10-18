@@ -905,14 +905,14 @@ describe('TvetController', () => {
       ({ user: { tenant_id: 't1' } }) as unknown as Request;
     const reqEmpty = () => ({ user: {} }) as unknown as Request;
 
-    // createCompetencyUnit — tenant_id ?? '' → throws ForbiddenException
+    // createCompetencyUnit — missing tenant_id is refused → throws ForbiddenException
     it('createCompetencyUnit with missing tenant_id should throw', () => {
       expect(() =>
         controller.createCompetencyUnit({ name: 'U' } as any, reqNoTenant()),
       ).toThrow(ForbiddenException);
     });
 
-    // findAllCompetencyUnits — tenant_id ?? '' → passes ''
+    // findAllCompetencyUnits — missing tenant_id is refused → throws ForbiddenException
     it('findAllCompetencyUnits with missing tenant_id', async () => {
       await expect(async () =>
         controller.findAllCompetencyUnits(reqNoTenant(), {}),
@@ -920,7 +920,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findAllCompetencyUnits).not.toHaveBeenCalled();
     });
 
-    // findCompetencyUnit — tenant_id ?? ''
+    // findCompetencyUnit — missing tenant_id is refused
     it('findCompetencyUnit with missing tenant_id', async () => {
       await expect(async () =>
         controller.findCompetencyUnit('id1', reqNoTenant()),
@@ -928,7 +928,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findCompetencyUnitById).not.toHaveBeenCalled();
     });
 
-    // updateCompetencyUnit — tenant_id ?? ''
+    // updateCompetencyUnit — missing tenant_id is refused
     it('updateCompetencyUnit with missing tenant_id', async () => {
       await expect(async () =>
         controller.updateCompetencyUnit('id1', {}, reqNoTenant()),
@@ -936,7 +936,7 @@ describe('TvetController', () => {
       expect(mockTvetService.updateCompetencyUnit).not.toHaveBeenCalled();
     });
 
-    // deleteCompetencyUnit — tenant_id ?? ''
+    // deleteCompetencyUnit — missing tenant_id is refused
     it('deleteCompetencyUnit with missing tenant_id', async () => {
       await expect(async () =>
         controller.deleteCompetencyUnit('id1', reqNoTenant()),
@@ -944,7 +944,7 @@ describe('TvetController', () => {
       expect(mockTvetService.deleteCompetencyUnit).not.toHaveBeenCalled();
     });
 
-    // createAssessment — tenant_id ?? '' → throws ForbiddenException
+    // createAssessment — missing tenant_id is refused → throws ForbiddenException
     it('createAssessment with missing tenant_id should throw', async () => {
       await expect(
         controller.createAssessment({} as any, reqNoTenant()),
@@ -961,7 +961,7 @@ describe('TvetController', () => {
       expect(mockTvetService.createCompetencyAssessment).not.toHaveBeenCalled();
     });
 
-    // findAssessments — tenant_id ?? '' + ternaries on fromDate/toDate
+    // findAssessments — missing tenant_id is refused + ternaries on fromDate/toDate
     it('findAssessments with missing tenant_id', async () => {
       await expect(async () =>
         controller.findAssessments(reqNoTenant(), {}),
@@ -984,7 +984,7 @@ describe('TvetController', () => {
       );
     });
 
-    // updateAssessment — tenant_id ?? '' (staff resolves to the default row)
+    // updateAssessment — missing tenant_id is refused (staff resolves to the default row)
     it('updateAssessment with missing tenant_id', async () => {
       await expect(async () =>
         controller.updateAssessment('id1', {}, reqNoTenant()),
@@ -992,7 +992,7 @@ describe('TvetController', () => {
       expect(mockTvetService.updateCompetencyAssessment).not.toHaveBeenCalled();
     });
 
-    // deleteAssessment — tenant_id ?? ''
+    // deleteAssessment — missing tenant_id is refused
     it('deleteAssessment with missing tenant_id', async () => {
       await expect(async () =>
         controller.deleteAssessment('id1', reqNoTenant()),
@@ -1000,14 +1000,14 @@ describe('TvetController', () => {
       expect(mockTvetService.deleteCompetencyAssessment).not.toHaveBeenCalled();
     });
 
-    // createAttachment — tenant_id ?? '' → throws
+    // createAttachment — missing tenant_id is refused → throws
     it('createAttachment with missing tenant_id should throw', () => {
       expect(() =>
         controller.createAttachment({} as any, reqNoTenant()),
       ).toThrow(ForbiddenException);
     });
 
-    // findAttachments — tenant_id ?? '' + ternaries on upcoming/ongoing
+    // findAttachments — missing tenant_id is refused + ternaries on upcoming/ongoing
     it('findAttachments with missing tenant_id', async () => {
       await expect(async () =>
         controller.findAttachments(reqNoTenant(), {}),
@@ -1027,7 +1027,7 @@ describe('TvetController', () => {
       );
     });
 
-    // findAttachment — tenant_id ?? ''
+    // findAttachment — missing tenant_id is refused
     it('findAttachment with missing tenant_id', async () => {
       await expect(async () =>
         controller.findAttachment('id1', reqNoTenant()),
@@ -1035,7 +1035,7 @@ describe('TvetController', () => {
       expect(mockTvetService.findAttachmentById).not.toHaveBeenCalled();
     });
 
-    // updateAttachment — tenant_id ?? ''
+    // updateAttachment — missing tenant_id is refused
     it('updateAttachment with missing tenant_id', async () => {
       await expect(async () =>
         controller.updateAttachment('id1', {}, reqNoTenant()),
@@ -1043,7 +1043,7 @@ describe('TvetController', () => {
       expect(mockTvetService.updateAttachment).not.toHaveBeenCalled();
     });
 
-    // approveAttachment — tenant_id ?? '' AND sub ?? ''
+    // approveAttachment — missing tenant_id is refused AND missing sub is refused
     it('approveAttachment with missing tenant_id and sub', async () => {
       await expect(async () =>
         controller.approveAttachment('id1', reqEmpty()),
@@ -1051,7 +1051,7 @@ describe('TvetController', () => {
       expect(mockTvetService.approveAttachment).not.toHaveBeenCalled();
     });
 
-    // startAttachment — tenant_id ?? ''
+    // startAttachment — missing tenant_id is refused
     it('startAttachment with missing tenant_id', async () => {
       await expect(async () =>
         controller.startAttachment('id1', reqNoTenant()),
@@ -1059,7 +1059,7 @@ describe('TvetController', () => {
       expect(mockTvetService.startAttachment).not.toHaveBeenCalled();
     });
 
-    // completeAttachment — tenant_id ?? ''
+    // completeAttachment — missing tenant_id is refused
     it('completeAttachment with missing tenant_id', async () => {
       await expect(async () =>
         controller.completeAttachment(
@@ -1071,7 +1071,7 @@ describe('TvetController', () => {
       expect(mockTvetService.completeAttachment).not.toHaveBeenCalled();
     });
 
-    // gradeAttachment — tenant_id ?? ''
+    // gradeAttachment — missing tenant_id is refused
     it('gradeAttachment with missing tenant_id', async () => {
       const dto = { supervisorScore: 70, assessorScore: 75 } as any;
       await expect(async () =>
@@ -1080,14 +1080,14 @@ describe('TvetController', () => {
       expect(mockTvetService.gradeAttachment).not.toHaveBeenCalled();
     });
 
-    // addLogbookEntry — tenant_id ?? '' → throws
+    // addLogbookEntry — missing tenant_id is refused → throws
     it('addLogbookEntry with missing tenant_id should throw', () => {
       expect(() =>
         controller.addLogbookEntry('att1', {} as any, reqNoTenant()),
       ).toThrow(ForbiddenException);
     });
 
-    // updateLogbookEntry — tenant_id ?? '' (owner context carries empty tenant)
+    // updateLogbookEntry — missing tenant_id is refused (owner context carries empty tenant)
     it('updateLogbookEntry with missing tenant_id', async () => {
       await expect(async () =>
         controller.updateLogbookEntry('id1', {}, reqNoTenant()),
@@ -1095,7 +1095,7 @@ describe('TvetController', () => {
       expect(mockTvetService.updateLogbookEntry).not.toHaveBeenCalled();
     });
 
-    // approveLogbookEntry — sub ?? '' AND tenant_id ?? ''
+    // approveLogbookEntry — missing sub is refused AND missing tenant_id is refused
     it('approveLogbookEntry with missing sub and tenant_id', async () => {
       await expect(async () =>
         controller.approveLogbookEntry('id1', reqEmpty()),
@@ -1103,7 +1103,7 @@ describe('TvetController', () => {
       expect(mockTvetService.approveLogbookEntry).not.toHaveBeenCalled();
     });
 
-    // getStudentProgress — tenant_id ?? ''
+    // getStudentProgress — missing tenant_id is refused
     it('getStudentProgress with missing tenant_id', async () => {
       await expect(async () =>
         controller.getStudentProgress('s1', 'p1', reqNoTenant()),
@@ -1113,7 +1113,7 @@ describe('TvetController', () => {
       ).not.toHaveBeenCalled();
     });
 
-    // Stats endpoints — tenant_id ?? ''
+    // Stats endpoints — missing tenant_id is refused
     it('getStats with missing tenant_id', async () => {
       await expect(async () =>
         controller.getStats(reqNoTenant()),
@@ -1156,7 +1156,7 @@ describe('TvetController', () => {
       expect(mockIndustryFacade.getCompetencyPassRates).not.toHaveBeenCalled();
     });
 
-    // Instructor endpoints — tenant_id ?? '' AND sub ?? ''
+    // Instructor endpoints — missing tenant_id is refused AND missing sub is refused
     it('getInstructorUnits with missing tenant_id and sub', async () => {
       await expect(async () =>
         controller.getInstructorUnits(reqEmpty()),
@@ -1191,7 +1191,7 @@ describe('TvetController', () => {
       expect(mockIndustryFacade.getPendingLogbooksCount).not.toHaveBeenCalled();
     });
 
-    // Trades — tenant_id ?? ''
+    // Trades — missing tenant_id is refused
     it('getTrades with missing tenant_id', async () => {
       await expect(async () =>
         controller.getTrades(reqNoTenant()),
@@ -1227,7 +1227,7 @@ describe('TvetController', () => {
       expect(mockIndustryFacade.deleteTrade).not.toHaveBeenCalled();
     });
 
-    // Partners — tenant_id ?? ''
+    // Partners — missing tenant_id is refused
     it('getPartners with missing tenant_id', async () => {
       await expect(async () =>
         controller.getPartners(reqNoTenant()),

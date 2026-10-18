@@ -262,7 +262,7 @@ describe('StaffController', () => {
     });
   });
 
-  // ===== BRANCH: req.user with null tenant_id/sub (?? '' fallback) =====
+  // ===== BRANCH: req.user with null tenant_id/sub (refused) =====
   describe('staff controller — null tenant_id ?? fallback', () => {
     const reqNullTenant = { user: { sub: null, tenant_id: null } } as any;
 

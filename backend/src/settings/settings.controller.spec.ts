@@ -89,7 +89,7 @@ describe('SettingsController', () => {
       );
     });
 
-    it('should default to empty string when tenant_id is missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const mockReq = { user: {} } as any;
       mockSettingsService.findAISettings.mockResolvedValue([]);
       await expect(
@@ -130,7 +130,7 @@ describe('SettingsController', () => {
       );
     });
 
-    it('defaults to empty tenant when user absent', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const mockReq = { user: {} } as any;
       mockSettingsService.findAISettingsDetailed.mockResolvedValue(null);
       await expect(
@@ -154,7 +154,7 @@ describe('SettingsController', () => {
       );
     });
 
-    it('defaults to empty tenant when user absent (?? branch)', async () => {
+    it('refuses with 403 when the JWT has no tenant_id (?? branch)', async () => {
       const mockReq = { user: {} } as any;
       mockSettingsService.updateAISettingsDetailed.mockResolvedValue({});
       await expect(
@@ -167,7 +167,7 @@ describe('SettingsController', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('defaults to empty tenant when req.user is undefined (?. branch)', async () => {
+    it('refuses with 403 when the JWT has no tenant_id (?. branch)', async () => {
       const mockReq = {} as any;
       mockSettingsService.updateAISettingsDetailed.mockResolvedValue({});
       await expect(
@@ -182,7 +182,7 @@ describe('SettingsController', () => {
   });
 
   describe('findAISettingsDetailed — req.user undefined (?. branch)', () => {
-    it('defaults to empty tenant when req.user is undefined', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const mockReq = {} as any;
       mockSettingsService.findAISettingsDetailed.mockResolvedValue(null);
       await expect(
@@ -360,12 +360,12 @@ describe('SettingsController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 
   describe('branch: findAISettings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findAISettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() => controller.findAISettings(noTenantReq())),
@@ -375,7 +375,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: upsertAISettings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.upsertAISettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
@@ -390,7 +390,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: findAdmissionNumberSettings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findAdmissionNumberSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
@@ -404,7 +404,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: upsertAdmissionNumberSettings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.upsertAdmissionNumberSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
@@ -418,7 +418,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: getNextAdmissionNumber with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.getNextAdmissionNumber.mockResolvedValue('001');
       await expect(
         Promise.resolve().then(() =>
@@ -430,7 +430,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: findSecurityLogs with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findSecurityAuditLogs.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
@@ -453,7 +453,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: findAuditLogs with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findAuditLogs.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() => controller.findAuditLogs(noTenantReq())),
@@ -475,7 +475,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: findAcademicYears with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findAcademicYears.mockResolvedValue([]);
       await expect(
         Promise.resolve().then(() =>
@@ -487,7 +487,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: findSmsSettings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findSmsSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() => controller.findSmsSettings(noTenantReq())),
@@ -497,7 +497,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: upsertSmsSettings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.upsertSmsSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
@@ -509,7 +509,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: findMpesaSettings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findMpesaSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
@@ -521,7 +521,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: upsertMpesaSettings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.upsertMpesaSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
@@ -533,7 +533,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: findWhatsappSettings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findWhatsappSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>
@@ -545,7 +545,7 @@ describe('SettingsController', () => {
   });
 
   describe('branch: upsertWhatsappSettings with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.upsertWhatsappSettings.mockResolvedValue({});
       await expect(
         Promise.resolve().then(() =>

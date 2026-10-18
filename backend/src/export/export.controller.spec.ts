@@ -644,7 +644,7 @@ describe('ExportController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (|| '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
   describe('branch: getStudentsJson with no tenant_id', () => {
     it('should refuse with a 403 and not query', async () => {

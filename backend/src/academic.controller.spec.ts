@@ -546,14 +546,14 @@ describe('AcademicController', () => {
     });
   });
 
-  // ========== Branch coverage: || '' falsy paths (missing tenant_id) ==========
+  // ========== Branch coverage: refusal paths (missing tenant_id) ==========
   describe('branch coverage — missing tenant_id triggers || falsy path', () => {
     const reqNoTenant = {
       user: { sub: 'u1' },
       organizationScope: { tenantWide: true, organizationIds: [] },
     } as any;
 
-    // findOneYear — tenant_id || ''
+    // findOneYear — missing tenant_id is refused
     it('findOneYear with missing tenant_id', () => {
       mockYearsService.findOne.mockResolvedValue({});
       expect(() => controller.findOneYear('ay1', reqNoTenant)).toThrow(
@@ -562,7 +562,7 @@ describe('AcademicController', () => {
       expect(mockYearsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateYear — tenant_id || ''
+    // updateYear — missing tenant_id is refused
     it('updateYear with missing tenant_id', () => {
       mockYearsService.update.mockResolvedValue({});
       expect(() =>
@@ -571,7 +571,7 @@ describe('AcademicController', () => {
       expect(mockYearsService.update).not.toHaveBeenCalled();
     });
 
-    // removeYear — tenant_id || ''
+    // removeYear — missing tenant_id is refused
     it('removeYear with missing tenant_id', () => {
       mockYearsService.remove.mockResolvedValue({});
       expect(() => controller.removeYear('ay1', reqNoTenant)).toThrow(
@@ -580,7 +580,7 @@ describe('AcademicController', () => {
       expect(mockYearsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneTerm — tenant_id || ''
+    // findOneTerm — missing tenant_id is refused
     it('findOneTerm with missing tenant_id', () => {
       mockTermsService.findOne.mockResolvedValue({});
       expect(() => controller.findOneTerm('t1', reqNoTenant)).toThrow(
@@ -589,7 +589,7 @@ describe('AcademicController', () => {
       expect(mockTermsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateTerm — tenant_id || ''
+    // updateTerm — missing tenant_id is refused
     it('updateTerm with missing tenant_id', () => {
       mockTermsService.update.mockResolvedValue({});
       expect(() =>
@@ -598,7 +598,7 @@ describe('AcademicController', () => {
       expect(mockTermsService.update).not.toHaveBeenCalled();
     });
 
-    // removeTerm — tenant_id || ''
+    // removeTerm — missing tenant_id is refused
     it('removeTerm with missing tenant_id', () => {
       mockTermsService.remove.mockResolvedValue({});
       expect(() => controller.removeTerm('t1', reqNoTenant)).toThrow(
@@ -607,7 +607,7 @@ describe('AcademicController', () => {
       expect(mockTermsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneGradeLevel — tenant_id || ''
+    // findOneGradeLevel — missing tenant_id is refused
     it('findOneGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.findOne.mockResolvedValue({});
       expect(() => controller.findOneGradeLevel('gl1', reqNoTenant)).toThrow(
@@ -616,7 +616,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateGradeLevel — tenant_id || ''
+    // updateGradeLevel — missing tenant_id is refused
     it('updateGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.update.mockResolvedValue({});
       expect(() =>
@@ -629,7 +629,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.update).not.toHaveBeenCalled();
     });
 
-    // removeGradeLevel — tenant_id || ''
+    // removeGradeLevel — missing tenant_id is refused
     it('removeGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.remove.mockResolvedValue({});
       expect(() => controller.removeGradeLevel('gl1', reqNoTenant)).toThrow(
@@ -638,7 +638,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneProgram — tenant_id || ''
+    // findOneProgram — missing tenant_id is refused
     it('findOneProgram with missing tenant_id', () => {
       mockProgramsService.findOne.mockResolvedValue({});
       expect(() => controller.findOneProgram('p1', reqNoTenant)).toThrow(
@@ -647,7 +647,7 @@ describe('AcademicController', () => {
       expect(mockProgramsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateProgram — tenant_id || ''
+    // updateProgram — missing tenant_id is refused
     it('updateProgram with missing tenant_id', () => {
       mockProgramsService.update.mockResolvedValue({});
       expect(() =>
@@ -656,7 +656,7 @@ describe('AcademicController', () => {
       expect(mockProgramsService.update).not.toHaveBeenCalled();
     });
 
-    // removeProgram — tenant_id || ''
+    // removeProgram — missing tenant_id is refused
     it('removeProgram with missing tenant_id', () => {
       mockProgramsService.remove.mockResolvedValue({});
       expect(() => controller.removeProgram('p1', reqNoTenant)).toThrow(
@@ -665,7 +665,7 @@ describe('AcademicController', () => {
       expect(mockProgramsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneCourse — tenant_id || ''
+    // findOneCourse — missing tenant_id is refused
     it('findOneCourse with missing tenant_id', () => {
       mockCoursesService.findOne.mockResolvedValue({});
       expect(() => controller.findOneCourse('c1', reqNoTenant)).toThrow(
@@ -674,7 +674,7 @@ describe('AcademicController', () => {
       expect(mockCoursesService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateCourse — tenant_id || ''
+    // updateCourse — missing tenant_id is refused
     it('updateCourse with missing tenant_id', () => {
       mockCoursesService.update.mockResolvedValue({});
       expect(() =>
@@ -683,7 +683,7 @@ describe('AcademicController', () => {
       expect(mockCoursesService.update).not.toHaveBeenCalled();
     });
 
-    // removeCourse — tenant_id || ''
+    // removeCourse — missing tenant_id is refused
     it('removeCourse with missing tenant_id', () => {
       mockCoursesService.remove.mockResolvedValue({});
       expect(() => controller.removeCourse('c1', reqNoTenant)).toThrow(

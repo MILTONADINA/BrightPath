@@ -1065,7 +1065,7 @@ describe('FinanceController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — undefined tenant_id (refusal paths)
   // =========================================================================
   const noTenantReqObj = { user: { sub: 'u1' } } as any;
 
@@ -1265,7 +1265,7 @@ describe('FinanceController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — tenant_id ?? '' across methods
+  // Branch coverage — missing tenant_id is refused across methods
   // =========================================================================
   describe('branch coverage — tenant_id ?? "" fallback', () => {
     it('getReconciliationHistory with empty tenant_id is refused with 403', async () => {

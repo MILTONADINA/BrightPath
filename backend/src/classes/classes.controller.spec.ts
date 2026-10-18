@@ -219,7 +219,7 @@ describe('ClassesController', () => {
     });
   });
 
-  // ===== BRANCH: req.user with null tenant_id (?? '' fallback) =====
+  // ===== BRANCH: req.user with null tenant_id (refused) =====
   describe('classes controller — null tenant_id is refused', () => {
     const reqNullTenant = { user: { sub: 'u1', tenant_id: null } } as any;
 

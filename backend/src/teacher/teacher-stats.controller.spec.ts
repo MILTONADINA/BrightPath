@@ -131,7 +131,7 @@ describe('TeacherStatsController', () => {
     expect(mockResolver.assertCrossTeacherScope).not.toHaveBeenCalled();
   });
 
-  it('falls back to JWT tenant_id then empty tenant when none on request', async () => {
+  it('refuses with 403 when the JWT carries no tenant_id', async () => {
     mockResolver.isSameStaff.mockResolvedValue(true);
     mockService.getAssignmentStats.mockResolvedValue({});
 

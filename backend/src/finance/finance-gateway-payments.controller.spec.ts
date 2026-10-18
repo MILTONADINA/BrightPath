@@ -216,14 +216,14 @@ describe('FinanceGatewayPaymentsController', () => {
     expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'chk-1', ['parent']);
   });
 
-  it('mpesaStatus falls back to empty sub when req.user is undefined (?. branch)', async () => {
+  it('mpesaStatus refuses with 401 when the JWT has no sub (?. branch)', async () => {
     await expect(async () =>
       controller.mpesaStatus(requestFixture({}), 'chk-2'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(pay.mpesaStatus).not.toHaveBeenCalled();
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     await expect(async () =>
       controller.stripe(requestFixture({ user: {} }), {
         invoiceId: 'i',

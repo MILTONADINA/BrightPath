@@ -42,7 +42,7 @@ describe('BillingPaymentMethodsController', () => {
     expect(svc.setDefault).toHaveBeenCalledWith('u1', 'pm1', 't1');
   });
 
-  it('falls back to an empty subject when the JWT user is absent', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     svc.remove.mockReturnValue({});
     await expect(async () =>
       controller.remove(

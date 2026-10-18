@@ -112,7 +112,7 @@ describe('FinanceStudentsController', () => {
     );
   });
 
-  it('falls back to an empty sub when the JWT has none', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     await expect(async () =>
       controller.listBasic(
         requestFixture({ user: {} }),

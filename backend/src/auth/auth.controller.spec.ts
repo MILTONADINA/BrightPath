@@ -1321,7 +1321,7 @@ describe('AuthController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — updateSessionSettings tenant_id || ''
+  // Branch coverage — updateSessionSettings missing tenant_id is refused
   // =========================================================================
   describe('branch coverage — updateSessionSettings tenant_id fallback', () => {
     it('should refuse with a 403 when tenant_id is missing', async () => {
@@ -1340,7 +1340,7 @@ describe('AuthController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — startImpersonation tenant_id || ''
+  // Branch coverage — startImpersonation missing tenant_id is refused
   // =========================================================================
   describe('branch coverage — startImpersonation tenant_id fallback', () => {
     it('fails closed when tenant_id is missing', async () => {

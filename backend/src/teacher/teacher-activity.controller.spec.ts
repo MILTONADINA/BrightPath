@@ -56,7 +56,7 @@ describe('TeacherActivityController', () => {
     expect(result).toBe(feed);
   });
 
-  it('falls back to empty tenant and default paging', async () => {
+  it('refuses with 403 when the JWT carries no tenant_id', async () => {
     mockService.getFeed.mockResolvedValue([]);
     await expect(
       Promise.resolve().then(() =>

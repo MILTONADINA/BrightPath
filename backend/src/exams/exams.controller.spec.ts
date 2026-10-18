@@ -276,7 +276,7 @@ describe('ExamsController', () => {
       expect(mockExamsService.generateSeating).not.toHaveBeenCalled();
     });
 
-    it('passes empty tenant when the JWT carries none (service fails closed)', async () => {
+    it('refuses with 403 when the JWT carries no tenant_id', async () => {
       mockSeatingService.generateSeating.mockResolvedValue({ seats: [] });
       await expect(
         Promise.resolve().then(() =>
@@ -520,7 +520,7 @@ describe('ExamsController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 

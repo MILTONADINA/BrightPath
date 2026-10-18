@@ -137,8 +137,8 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    // ?? '' tenant fallback on the portal-shape read endpoints.
-    it('getStatistics falls back to an empty tenant when the JWT carries none', async () => {
+    // missing-tenant refusal on the portal-shape read endpoints.
+    it('getStatistics refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(
         (async () => controller.getStatistics(noTenantReq()))(),
       ).rejects.toThrow(ForbiddenException);
@@ -147,7 +147,7 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('findDonations falls back to an empty tenant when the JWT carries none', async () => {
+    it('findDonations refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(
         (async () => controller.findDonations(noTenantReq(), 'al-9', '2030'))(),
       ).rejects.toThrow(ForbiddenException);
@@ -156,7 +156,7 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('getDonationStats falls back to an empty tenant when the JWT carries none', async () => {
+    it('getDonationStats refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(
         (async () => controller.getDonationStats(noTenantReq(), '2024'))(),
       ).rejects.toThrow(ForbiddenException);
@@ -261,7 +261,7 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('should fall back to empty tenant when missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockAlumniService.findContributions.mockResolvedValue([]);
       await expect(
         (async () => controller.findContributions(noTenantReq()))(),
@@ -292,7 +292,7 @@ describe('AlumniContributionsController', () => {
       expect(mockAlumniService.getAlumniStats).toHaveBeenCalledWith('tenant-1');
     });
 
-    it('should fall back to empty tenant when missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockAlumniService.getAlumniStats.mockResolvedValue({});
       await expect(
         (async () => controller.getStats(noTenantReq()))(),

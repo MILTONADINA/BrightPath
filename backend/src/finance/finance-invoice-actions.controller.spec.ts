@@ -103,7 +103,7 @@ describe('FinanceInvoiceActionsController', () => {
     );
   });
 
-  it('falls back to an empty sub on every handler when the JWT has none', async () => {
+  it('refuses with 401 when the JWT has no sub on every handler', async () => {
     await expect(async () =>
       controller.cancel(reqNoSub, 'inv-1'),
     ).rejects.toBeInstanceOf(UnauthorizedException);

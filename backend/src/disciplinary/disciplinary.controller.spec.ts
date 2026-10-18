@@ -667,7 +667,7 @@ describe('DisciplinaryController', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
     const _reqEmpty = () => ({ user: {} }) as unknown as Request;
 
-    // createIncident — tenant_id ?? '' AND sub ?? '' → throws
+    // createIncident — missing tenant_id is refused AND missing sub is refused → throws
     it('createIncident with missing tenant_id should throw', () => {
       expect(() => controller.createIncident({} as any, reqNoTenant())).toThrow(
         ForbiddenException,
@@ -684,7 +684,7 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.createIncident).not.toHaveBeenCalled();
     });
 
-    // findAllIncidents — tenant_id ?? '' + ternaries on fromDate/toDate
+    // findAllIncidents — missing tenant_id is refused + ternaries on fromDate/toDate
     it('findAllIncidents with missing tenant_id and no dates', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -708,7 +708,7 @@ describe('DisciplinaryController', () => {
       );
     });
 
-    // findIncident — tenant_id ?? ''
+    // findIncident — missing tenant_id is refused
     it('findIncident with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -718,7 +718,7 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.findIncidentById).not.toHaveBeenCalled();
     });
 
-    // updateIncident — tenant_id ?? ''
+    // updateIncident — missing tenant_id is refused
     it('updateIncident with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -728,7 +728,7 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.updateIncident).not.toHaveBeenCalled();
     });
 
-    // deleteIncident — tenant_id ?? ''
+    // deleteIncident — missing tenant_id is refused
     it('deleteIncident with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -738,14 +738,14 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.deleteIncident).not.toHaveBeenCalled();
     });
 
-    // createAction — tenant_id ?? '' AND sub ?? '' → throws
+    // createAction — missing tenant_id is refused AND missing sub is refused → throws
     it('createAction with missing tenant_id should throw', () => {
       expect(() => controller.createAction({} as any, reqNoTenant())).toThrow(
         ForbiddenException,
       );
     });
 
-    // updateAction — tenant_id ?? ''
+    // updateAction — missing tenant_id is refused
     it('updateAction with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -755,7 +755,7 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.updateAction).not.toHaveBeenCalled();
     });
 
-    // completeAction — tenant_id ?? ''
+    // completeAction — missing tenant_id is refused
     it('completeAction with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -765,14 +765,14 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.completeAction).not.toHaveBeenCalled();
     });
 
-    // scheduleHearing — tenant_id ?? '' → throws
+    // scheduleHearing — missing tenant_id is refused → throws
     it('scheduleHearing with missing tenant_id should throw', () => {
       expect(() =>
         controller.scheduleHearing({} as any, reqNoTenant()),
       ).toThrow(ForbiddenException);
     });
 
-    // findHearings — tenant_id ?? '' + ternary on upcoming
+    // findHearings — missing tenant_id is refused + ternary on upcoming
     it('findHearings with missing tenant_id and upcoming not set', async () => {
       await expect(
         Promise.resolve().then(() => controller.findHearings(reqNoTenant())),
@@ -788,7 +788,7 @@ describe('DisciplinaryController', () => {
       );
     });
 
-    // updateHearing — tenant_id ?? ''
+    // updateHearing — missing tenant_id is refused
     it('updateHearing with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -798,7 +798,7 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.updateHearing).not.toHaveBeenCalled();
     });
 
-    // recordHearingOutcome — tenant_id ?? ''
+    // recordHearingOutcome — missing tenant_id is refused
     it('recordHearingOutcome with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -810,14 +810,14 @@ describe('DisciplinaryController', () => {
       ).not.toHaveBeenCalled();
     });
 
-    // createSanction — tenant_id ?? '' AND sub ?? '' → throws
+    // createSanction — missing tenant_id is refused AND missing sub is refused → throws
     it('createSanction with missing tenant_id should throw', () => {
       expect(() => controller.createSanction({} as any, reqNoTenant())).toThrow(
         ForbiddenException,
       );
     });
 
-    // findSanctions — tenant_id ?? '' + ternary on active
+    // findSanctions — missing tenant_id is refused + ternary on active
     it('findSanctions with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() => controller.findSanctions(reqNoTenant())),
@@ -833,7 +833,7 @@ describe('DisciplinaryController', () => {
       );
     });
 
-    // updateSanction — tenant_id ?? ''
+    // updateSanction — missing tenant_id is refused
     it('updateSanction with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -843,7 +843,7 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.updateSanction).not.toHaveBeenCalled();
     });
 
-    // completeSanction — tenant_id ?? ''
+    // completeSanction — missing tenant_id is refused
     it('completeSanction with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -853,14 +853,14 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.completeSanction).not.toHaveBeenCalled();
     });
 
-    // createCounselingSession — tenant_id ?? '' → throws before any staff lookup
+    // createCounselingSession — missing tenant_id is refused → throws before any staff lookup
     it('createCounselingSession with missing tenant_id should throw', async () => {
       await expect(
         controller.createCounselingSession({} as any, reqNoTenant()),
       ).rejects.toThrow(ForbiddenException);
     });
 
-    // findCounselingSessions — tenant_id ?? '' + ternaries on fromDate/toDate
+    // findCounselingSessions — missing tenant_id is refused + ternaries on fromDate/toDate
     it('findCounselingSessions with missing tenant_id and no dates', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -892,7 +892,7 @@ describe('DisciplinaryController', () => {
       );
     });
 
-    // updateCounselingSession — tenant_id ?? ''
+    // updateCounselingSession — missing tenant_id is refused
     it('updateCounselingSession with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -904,7 +904,7 @@ describe('DisciplinaryController', () => {
       ).not.toHaveBeenCalled();
     });
 
-    // getStudentBehaviorSummary — tenant_id ?? ''
+    // getStudentBehaviorSummary — missing tenant_id is refused
     it('getStudentBehaviorSummary with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() =>
@@ -916,7 +916,7 @@ describe('DisciplinaryController', () => {
       ).not.toHaveBeenCalled();
     });
 
-    // getStats — tenant_id ?? '' + ternary on date range
+    // getStats — missing tenant_id is refused + ternary on date range
     it('getStats with missing tenant_id', async () => {
       await expect(
         Promise.resolve().then(() => controller.getStats(reqNoTenant())),

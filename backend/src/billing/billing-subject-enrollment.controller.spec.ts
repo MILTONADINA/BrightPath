@@ -43,7 +43,7 @@ describe('BillingSubjectEnrollmentController', () => {
     );
   });
 
-  it('falls back to an empty subject when the JWT user is absent', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     svc.autoEnrollCore.mockReturnValue({ enrolled: 0 });
     await expect(async () =>
       controller.autoEnrollCore(

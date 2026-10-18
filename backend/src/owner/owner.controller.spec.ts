@@ -652,7 +652,7 @@ describe('OwnerController', () => {
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 
   describe('branch: findOrganizations with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       getMockOwnerService().findOrganizations = jest.fn().mockResolvedValue([]);
       await expect(async () =>
         controller.findOrganizations(noTenantReq()),
@@ -662,7 +662,7 @@ describe('OwnerController', () => {
   });
 
   describe('branch: getNetworkStats with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       getMockOwnerService().getNetworkStats = jest.fn().mockResolvedValue({});
       await expect(async () =>
         controller.getNetworkStats(noTenantReq()),
@@ -770,7 +770,7 @@ describe('OwnerController', () => {
   });
 
   // ===========================================================================
-  // Branch coverage: exercise the `req?.user?.tenant_id ?? ''` fallback path
+  // Branch coverage: exercise the missing-tenant refusal path
   // for every OwnerSchoolsController method that uses it (closes ~30 binary
   // expression branches in this file).
   // ===========================================================================
@@ -811,7 +811,7 @@ describe('OwnerController', () => {
     it('exercises every controller method with no tenant_id', async () => {
       // Iterate over every method on the controller's prototype and call
       // it with a no-tenant request. Each invocation hits the
-      // `req?.user?.tenant_id ?? ''` fallback (binary-expr arm=1).
+      // missing-tenant refusal (binary-expr arm=1).
       const methods = Object.getOwnPropertyNames(
         Object.getPrototypeOf(schoolsController),
       ).filter(

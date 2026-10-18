@@ -77,7 +77,7 @@ describe('BoardingAllocationsController', () => {
       });
     });
 
-    it('should use empty tenantId when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const data = {
         student_id: 's1',
         room_id: 'r1',
@@ -136,7 +136,7 @@ describe('BoardingAllocationsController', () => {
       ).toHaveBeenCalledWith('a1', 'tenant-1', 'rejected', schoolAScope);
     });
 
-    it('should use empty tenantId when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(
         (async () =>
           controller.updateAllocationStatus(
@@ -184,7 +184,7 @@ describe('BoardingAllocationsController', () => {
       );
     });
 
-    it('should use empty tenantId when user missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(
         (async () => controller.findAllocations({} as never))(),
       ).rejects.toThrow(ForbiddenException);

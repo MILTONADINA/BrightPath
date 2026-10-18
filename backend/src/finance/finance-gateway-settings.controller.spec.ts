@@ -106,7 +106,7 @@ describe('FinanceGatewaySettingsController', () => {
     expect(rows.toggle).toHaveBeenCalledWith('u-1', 'g-1', false);
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     await expect(async () =>
       controller.getMpesa(
         requestFixture({

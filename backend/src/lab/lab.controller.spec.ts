@@ -264,13 +264,13 @@ describe('LabController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
   const noTenantReq = () =>
     ({ user: { sub: 'u1' }, organizationScope: tenantWideScope }) as any;
 
   describe('branch: createEquipment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.createEquipment.mockResolvedValue({});
       await expect(
         (async () =>
@@ -286,7 +286,7 @@ describe('LabController', () => {
   });
 
   describe('branch: findAllEquipment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.findAllEquipment.mockResolvedValue([]);
       await expect(
         (async () => controller.findAllEquipment(noTenantReq()))(),
@@ -370,7 +370,7 @@ describe('LabController', () => {
   });
 
   describe('branch: findEquipment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.findEquipmentById.mockResolvedValue(null);
       await expect(
         (async () => controller.findEquipment('e1', noTenantReq()))(),
@@ -382,7 +382,7 @@ describe('LabController', () => {
   });
 
   describe('branch: updateEquipment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.updateEquipment.mockResolvedValue({});
       await expect(
         (async () =>
@@ -395,7 +395,7 @@ describe('LabController', () => {
   });
 
   describe('branch: updateEquipmentStatus with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.updateEquipmentStatus.mockResolvedValue({});
       await expect(
         (async () =>
@@ -412,7 +412,7 @@ describe('LabController', () => {
   });
 
   describe('branch: deleteEquipment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.deleteEquipment.mockResolvedValue({});
       await expect(
         (async () => controller.deleteEquipment('e1', noTenantReq()))(),
@@ -424,7 +424,7 @@ describe('LabController', () => {
   });
 
   describe('branch: createMaintenance with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.createMaintenance.mockResolvedValue({});
       await expect(
         (async () =>
@@ -440,7 +440,7 @@ describe('LabController', () => {
   });
 
   describe('branch: findAllMaintenance with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.findAllMaintenance.mockResolvedValue([]);
       await expect(
         (async () => controller.findAllMaintenance(noTenantReq()))(),
@@ -472,7 +472,7 @@ describe('LabController', () => {
   });
 
   describe('branch: completeMaintenance with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.completeMaintenance.mockResolvedValue({});
       await expect(
         (async () => controller.completeMaintenance('m1', noTenantReq()))(),
@@ -484,7 +484,7 @@ describe('LabController', () => {
   });
 
   describe('branch: createChemical with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.createChemical.mockResolvedValue({});
       await expect(
         (async () =>
@@ -497,7 +497,7 @@ describe('LabController', () => {
   });
 
   describe('branch: findAllChemicals with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.findAllChemicals.mockResolvedValue([]);
       await expect(
         (async () => controller.findAllChemicals(noTenantReq()))(),
@@ -545,7 +545,7 @@ describe('LabController', () => {
   });
 
   describe('branch: updateChemical with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.updateChemical.mockResolvedValue({});
       await expect(
         (async () =>
@@ -558,7 +558,7 @@ describe('LabController', () => {
   });
 
   describe('branch: getStats with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.getStats.mockResolvedValue({});
       await expect(
         (async () => controller.getStats(noTenantReq()))(),

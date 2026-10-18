@@ -182,7 +182,7 @@ describe('UniversityController', () => {
       expect(result).toEqual({ totalStudents: 100 });
     });
 
-    it('should default tenant_id to empty string when missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       const req = { user: {} } as unknown as Request;
       await expect(async () => controller.getVCStats(req)).rejects.toThrow(
         ForbiddenException,
@@ -785,7 +785,7 @@ describe('UniversityController', () => {
       ).not.toHaveBeenCalled();
     });
 
-    // getLecturerStats — tenant_id ?? '' AND sub || ''
+    // getLecturerStats — missing tenant_id is refused AND missing sub is refused
     it('getLecturerStats with missing tenant_id and sub', async () => {
       mockUniversityService.getLecturerStats.mockResolvedValue({});
       const reqEmpty = () => ({ user: {} }) as unknown as Request;
@@ -893,7 +893,7 @@ describe('UniversityController', () => {
       ({ user: { tenant_id: 't1' } }) as unknown as Request;
     const _reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
 
-    // ── getLecturerStats: sub || '' — truthy and falsy paths ──
+    // ── getLecturerStats: missing sub is refused — truthy and falsy paths ──
     it('getLecturerStats with sub present', async () => {
       mockUniversityService.getLecturerStats.mockResolvedValue({});
       await controller.getLecturerStats(mockReq());
@@ -903,7 +903,7 @@ describe('UniversityController', () => {
       );
     });
 
-    it('getLecturerStats with sub missing falls back to empty string', async () => {
+    it('getLecturerStats refuses with 401 when the JWT has no sub', async () => {
       mockUniversityService.getLecturerStats.mockResolvedValue({});
       await expect(async () =>
         controller.getLecturerStats(reqNoSub()),
@@ -911,7 +911,7 @@ describe('UniversityController', () => {
       expect(mockUniversityService.getLecturerStats).not.toHaveBeenCalled();
     });
 
-    // ── getLecturerCourses: sub || '' — truthy and falsy paths ──
+    // ── getLecturerCourses: missing sub is refused — truthy and falsy paths ──
     it('getLecturerCourses with sub present', async () => {
       mockUniversityService.getLecturerCourses.mockResolvedValue([]);
       await controller.getLecturerCourses(mockReq());
@@ -921,7 +921,7 @@ describe('UniversityController', () => {
       );
     });
 
-    it('getLecturerCourses with sub missing falls back to empty string', async () => {
+    it('getLecturerCourses refuses with 401 when the JWT has no sub', async () => {
       mockUniversityService.getLecturerCourses.mockResolvedValue([]);
       await expect(async () =>
         controller.getLecturerCourses(reqNoSub()),

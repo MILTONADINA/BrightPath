@@ -118,7 +118,7 @@ describe('BillingBankTransfersController', () => {
     expect(svc.logPaymentEvent).toHaveBeenCalledWith('u1', dto, 't1');
   });
 
-  it('falls back to an empty subject when the JWT user is absent', async () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     svc.logPaymentEvent.mockReturnValue({});
     await expect(async () =>
       controller.logPaymentEvent(

@@ -439,7 +439,7 @@ describe('AttendanceController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
   const getSvc = () => controller['attendanceService'] as any;
@@ -644,7 +644,7 @@ describe('AttendanceController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — req.user?.tenant_id ?? '' with undefined user
+  // Branch coverage — a missing tenant_id is refused with undefined user
   // =========================================================================
   const reqNoUser = () => ({}) as any;
 

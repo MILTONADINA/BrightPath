@@ -1,0 +1,35 @@
+import type { PrismaService } from '../prisma/prisma.service';
+import {
+  findScheduledJobTenantId,
+  findSupportTicketTenantId,
+} from './platform-audit-tenant.helper';
+
+const prismaWith = (queryRaw: jest.Mock) =>
+  ({ $queryRaw: queryRaw }) as unknown as PrismaService;
+
+describe.each([
+  ['support ticket', findSupportTicketTenantId],
+  ['scheduled job', findScheduledJobTenantId],
+])('%s tenant lookup', (_name, find) => {
+  it('returns the row tenant', async () => {
+    const q = jest.fn().mockResolvedValue([{ tenant_id: 't-1' }]);
+    await expect(find(prismaWith(q), 'id-1')).resolves.toBe('t-1');
+  });
+
+  it('returns null, never an empty string, for a missing row or tenant', async () => {
+    await expect(
+      find(prismaWith(jest.fn().mockResolvedValue([])), 'id-1'),
+    ).resolves.toBeNull();
+    await expect(
+      find(
+        prismaWith(jest.fn().mockResolvedValue([{ tenant_id: null }])),
+        'id-1',
+      ),
+    ).resolves.toBeNull();
+  });
+
+  it('returns null when the optional table is absent', async () => {
+    const q = jest.fn().mockRejectedValue(new Error('relation does not exist'));
+    await expect(find(prismaWith(q), 'id-1')).resolves.toBeNull();
+  });
+});

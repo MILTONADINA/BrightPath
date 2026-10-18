@@ -1143,7 +1143,12 @@ export function positive(user: { tenant_id?: string; tenantId?: string; sub?: st
   const m = args.userId || "";
   const n = actorId ?? '';
   const o = req.user!.sub ?? '';
-  return [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o];
+  const p = { tenantId: '' };
+  const q = { userId: "" };
+  const r = { name: 'x', tenant_id: '' };
+  const s = options ?? { userId: '' };
+  const t = { actorId: `` };
+  return [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t];
 }
 TS
   cat >"$IDENT_DIR/backend/src/demo/negative.ts" <<'TS'
@@ -1153,7 +1158,8 @@ export function negative(q?: string, name?: string) {
   const mail = user.email ?? '';
   const subj = row.subject_id ?? '';
   const who = user.sub ? user.sub : 'anonymous';
-  return [filter, label, mail, subj, who];
+  const body = { name: '', note: '', tenantId: tenantId, userId: null };
+  return [filter, label, mail, subj, who, body];
 }
 TS
   cat >"$IDENT_DIR/backend/src/demo/positive.spec.ts" <<'TS'
@@ -1169,8 +1175,8 @@ hits = [r for r in json.load(open(sys.argv[1]))["results"]
 print(",".join(sorted("%s:%d" % (r["path"].split("/")[-1], r["start"]["line"]) for r in hits)))
 PY
 )
-  if [ "$IDENT_PATHS" = "positive.ts:10,positive.ts:11,positive.ts:12,positive.ts:13,positive.ts:14,positive.ts:15,positive.ts:16,positive.ts:2,positive.ts:3,positive.ts:4,positive.ts:5,positive.ts:6,positive.ts:7,positive.ts:8,positive.ts:9" ]; then
-    pass "empty-identity rule fires on every positive spelling and ignores q ?? '' and spec files"
+  if [ "$IDENT_PATHS" = "positive.ts:10,positive.ts:11,positive.ts:12,positive.ts:13,positive.ts:14,positive.ts:15,positive.ts:16,positive.ts:17,positive.ts:18,positive.ts:19,positive.ts:2,positive.ts:20,positive.ts:21,positive.ts:3,positive.ts:4,positive.ts:5,positive.ts:6,positive.ts:7,positive.ts:8,positive.ts:9" ]; then
+    pass "empty-identity rule fires on every positive spelling (including object literals) and ignores q ?? '' and spec files"
   else
     fail "empty-identity rule fixture mismatch: $IDENT_PATHS"
   fi

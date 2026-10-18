@@ -1,4 +1,7 @@
+import { Logger } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
+
+const logger = new Logger('PlatformAudit');
 
 export function logPlatformUpdate(
   audit: AuditService,
@@ -20,6 +23,23 @@ export function logPlatformUpdate(
   });
 }
 
+/**
+ * audit_logs.tenant_id is NOT NULL, so a tenant-less (platform-wide) row has no
+ * audit sink. Say so loudly instead of coercing the tenant to ''. Narrows to
+ * true when a tenant exists.
+ */
+function skipWithoutTenant(
+  tenantId: string | null,
+  resourceType: string,
+  resourceId: string,
+): tenantId is string {
+  if (tenantId) return true;
+  logger.warn(
+    `Audit skipped: ${resourceType} ${resourceId} has no tenant; audit_logs.tenant_id is NOT NULL`,
+  );
+  return false;
+}
+
 export function logTenantUpdate(
   audit: AuditService,
   tenantId: string,
@@ -37,12 +57,14 @@ export function logTenantUpdate(
 
 export function logSupportTicketUpdate(
   audit: AuditService,
+  tenantId: string | null,
   ticketId: string,
   changes: Record<string, unknown>,
   userId?: string,
 ): void {
+  if (!skipWithoutTenant(tenantId, 'SupportTicket', ticketId)) return;
   logPlatformUpdate(audit, {
-    tenantId: '',
+    tenantId,
     userId,
     resourceType: 'SupportTicket',
     resourceId: ticketId,
@@ -53,13 +75,15 @@ export function logSupportTicketUpdate(
 export function logSuccessfulScheduledJobUpdate(
   audit: AuditService,
   success: boolean | undefined,
+  tenantId: string | null,
   jobId: string,
   changes: Record<string, unknown>,
   userId?: string,
 ): void {
   if (!success) return;
+  if (!skipWithoutTenant(tenantId, 'ScheduledJob', jobId)) return;
   logPlatformUpdate(audit, {
-    tenantId: '',
+    tenantId,
     userId,
     resourceType: 'ScheduledJob',
     resourceId: jobId,

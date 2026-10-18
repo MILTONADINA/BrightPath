@@ -733,7 +733,7 @@ describe('countLiveCascadeChildren', () => {
     }
   });
 
-  it('counts a child WITHOUT a tenant_id column by the parent foreign key alone', async () => {
+  it('counts a child WITHOUT a tenant_id column through a parent of the caller tenant', async () => {
     // No LIVE table lacks tenant_id any more (20260321000002 closed the last
     // three), so this branch is exercised through a synthetic parent rather
     // than by claiming a real table has no tenant_id — which is exactly the
@@ -769,8 +769,14 @@ describe('countLiveCascadeChildren', () => {
         .split('UNION ALL')
         .find((seg) => seg.includes('public.legacy_tenantless_child'))!;
       expect(segment).toBeDefined();
-      expect(segment).not.toContain('tenant_id');
+      // The child has no tenant_id column, so it is never filtered on one ...
+      expect(segment).not.toContain('FILTER (WHERE tenant_id');
       expect(segment).toContain('NULL::bigint');
+      // ... but the query itself scopes it to a parent row of the caller's
+      // tenant, without relying on the caller having locked the parent first.
+      expect(segment).toContain(
+        `parent_id IN (SELECT id FROM public.${PARENT} WHERE tenant_id =`,
+      );
       const row = result.perTable.find(
         (c) => c.table === 'legacy_tenantless_child',
       )!;

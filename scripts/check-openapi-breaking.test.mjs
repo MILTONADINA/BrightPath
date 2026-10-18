@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { compareSpecs, evaluate, selftest } from './check-openapi-breaking.mjs';
+import { readFileSync } from 'node:fs';
+
+import { RELEASED_SHA256, compareSpecs, evaluate, releasedPinProblems, selftest } from './check-openapi-breaking.mjs';
 
 const schema = (body) => ({
   openapi: '3.0.0',
@@ -89,4 +91,16 @@ test('an exception covers only the exact break it was reviewed for', () => {
   };
   assert.equal(evaluate(released, first, doc).blocked.length, 0);
   assert.equal(evaluate(released, second, doc).blocked.length, 1);
+});
+
+test('the committed released snapshot matches its pinned hash', () => {
+  const bytes = readFileSync(new URL('../backend/openapi.released.json', import.meta.url));
+  assert.deepEqual(releasedPinProblems(bytes), []);
+  assert.equal(RELEASED_SHA256.length, 64);
+});
+
+test('a shrunken snapshot is refused by the pin even above the count floors', () => {
+  const doc = JSON.parse(readFileSync(new URL('../backend/openapi.released.json', import.meta.url), 'utf8'));
+  delete doc.paths[Object.keys(doc.paths)[0]];
+  assert.equal(releasedPinProblems(JSON.stringify(doc, null, 2) + '\n').length, 1);
 });

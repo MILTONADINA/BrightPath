@@ -22,6 +22,7 @@
  *   node scripts/check-openapi-breaking.mjs --selftest
  *   node scripts/check-openapi-breaking.mjs --current <spec> [--released <spec>]
  */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,6 +35,11 @@ const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "tr
 // A truncated or empty snapshot would trivially "contain" nothing to break.
 const MIN_RELEASED_PATHS = 1_300;
 const MIN_RELEASED_OPERATIONS = 1_600;
+// The count floors only catch gross truncation. The snapshot itself is pinned by
+// content hash, so shrinking it (and openapi.json with it) cannot go unreviewed.
+// Refreshing the snapshot at a release means updating this hash in the same,
+// reviewed change: `shasum -a 256 backend/openapi.released.json`.
+export const RELEASED_SHA256 = "77950437ad749c3a02b27d0eb4216b34dbcc0d07671b7ffd4e4062ef300d1cf9";
 const CLAUSE_ID = /^INV-[A-Z]+-\d{3}$/;
 
 function resolveRef(doc, node) {
@@ -474,6 +480,17 @@ function countOperations(doc) {
   return n;
 }
 
+/** Problems with the released snapshot's bytes against the pinned hash. Pure. */
+export function releasedPinProblems(bytes, pin = RELEASED_SHA256) {
+  const actual = createHash("sha256").update(bytes).digest("hex");
+  return actual === pin
+    ? []
+    : [
+        `released snapshot hash ${actual} does not match the pinned ${pin}; ` +
+          `a deliberate release refresh must update RELEASED_SHA256 in the same reviewed change`,
+      ];
+}
+
 function readJson(rel) {
   const file = resolve(ROOT, rel); // absolute paths (scratch proofs) win
   if (!existsSync(file)) throw new Error(`${rel} is missing`);
@@ -486,7 +503,15 @@ function argValue(flag, fallback) {
 }
 
 function main() {
-  const released = readJson(argValue("--released", RELEASED_PATH));
+  const releasedArg = argValue("--released", RELEASED_PATH);
+  const released = readJson(releasedArg);
+  // Scratch proofs may pass --released; the committed snapshot is always pinned.
+  const pinProblems =
+    releasedArg === RELEASED_PATH ? releasedPinProblems(readFileSync(resolve(ROOT, RELEASED_PATH))) : [];
+  if (pinProblems.length) {
+    for (const p of pinProblems) console.error(`FAIL: ${p}`);
+    return 1;
+  }
   const current = readJson(argValue("--current", CURRENT_PATH));
   const exceptions = readJson(EXCEPTIONS_PATH);
   const paths = Object.keys(released.paths ?? {}).length;
@@ -599,6 +624,8 @@ export function selftest() {
   const S = (n) => n.components.schemas;
 
   check("identical spec passes", compareSpecs(baseSpec(), baseSpec()).length === 0);
+  check("snapshot bytes matching the pin pass", releasedPinProblems("abc", createHash("sha256").update("abc").digest("hex")).length === 0);
+  check("snapshot bytes differing from the pin are refused", releasedPinProblems("abd", createHash("sha256").update("abc").digest("hex")).length === 1);
 
   refused("removed path", "removed-path", (n) => delete n.paths["/items/{id}"]);
   refused("removed operation", "removed-operation", (n) => delete n.paths["/items"].post);

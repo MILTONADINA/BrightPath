@@ -47,7 +47,12 @@ function scopedOrganizationSql(
       qualified: true,
     }),
   );
-  const ids = Prisma.join(scope.organizationIds);
+  // A scoped actor with no schools sees and mutates nothing; an empty IN ()
+  // list must not reach Prisma.join (it throws, turning a denial into a 500).
+  if (scope.organizationIds.length === 0) return Prisma.sql`AND FALSE`;
+  const ids = Prisma.join(
+    scope.organizationIds.map((id) => Prisma.sql`${id}::uuid`),
+  );
   return Prisma.sql`AND ${identifier} IN (${ids})`;
 }
 

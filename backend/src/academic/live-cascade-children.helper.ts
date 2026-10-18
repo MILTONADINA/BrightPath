@@ -634,15 +634,18 @@ interface CountRow {
  * Tables WITH a `tenant_id` column carry the caller's tenant explicitly —
  * Prisma is service_role and bypasses RLS, so nothing else scopes the query.
  * Tables WITHOUT a `tenant_id` column (`course_prerequisites`,
- * `program_courses`, `student_scholarships`) are counted BY THE PARENT FK
- * ALONE: there is no tenant column to filter on, and inventing one would make
- * the query error and the guard refuse every delete. That is still tenant-safe,
- * because the caller has already proven the PARENT row belongs to its tenant
- * (`lockAcademicParent` does `WHERE id = $id AND tenant_id = $tenant FOR
- * UPDATE`) and these rows are selected by that parent's id.
+ * `program_courses`, `student_scholarships`) have no tenant column to filter
+ * on, and inventing one would make the query error and the guard refuse every
+ * delete. They are tenant-scoped through the PARENT instead: the count only
+ * sees a row whose parent id is a parent row of the caller's tenant
+ * (`parent_id IN (SELECT id FROM <parent> WHERE tenant_id = $tenant)`), so the
+ * query itself enforces the tenant predicate and does not depend on the caller
+ * having locked the parent first. Locking the parent (`lockAcademicParent`)
+ * is still required, but only to close the race with a concurrent insert.
  */
 function childCountQuery(
   child: LiveCascadeChild,
+  parentTable: string,
   parentId: string,
   tenantId: string,
 ): Prisma.Sql {
@@ -658,6 +661,16 @@ function childCountQuery(
       allowed: liveCascadeNames((c) => c.fkColumn),
     }),
   );
+  const parent = Prisma.raw(
+    `public.${assertSafeIdentifier(parentTable, 'parent table', {
+      ...LIVE_CASCADE_GUARD,
+      allowed: Object.keys(LIVE_CASCADE_CHILDREN),
+    })}`,
+  );
+  // A child without tenant_id is visible only through a parent of this tenant.
+  const parentScope = child.hasTenantId
+    ? Prisma.empty
+    : Prisma.sql` AND ${fk} IN (SELECT id FROM ${parent} WHERE tenant_id = ${tenantId}::uuid)`;
   const inTenant = child.hasTenantId
     ? Prisma.sql`count(*) FILTER (WHERE tenant_id = ${tenantId}::uuid)::bigint`
     : Prisma.sql`NULL::bigint`;
@@ -667,7 +680,7 @@ function childCountQuery(
            count(*)::bigint AS total,
            ${inTenant} AS in_tenant
     FROM ${table}
-    WHERE ${fk} = ${parentId}::uuid`;
+    WHERE ${fk} = ${parentId}::uuid${parentScope}`;
 }
 
 /**
@@ -728,7 +741,9 @@ export async function countLiveCascadeChildren(
   }
 
   const sql = Prisma.sql`${Prisma.join(
-    children.map((child) => childCountQuery(child, parentId, tenantId)),
+    children.map((child) =>
+      childCountQuery(child, parentTable, parentId, tenantId),
+    ),
     ' UNION ALL ',
   )}`;
 

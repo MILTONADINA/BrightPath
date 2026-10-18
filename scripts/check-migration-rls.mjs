@@ -8,9 +8,15 @@
  * The chain is replayed statement by statement in filename order, so a table
  * created in one migration may be covered by a later one, and a dropped or
  * renamed table follows the replay. Only statically visible DDL counts: a
- * `DO` block ($tag$ or single-quoted) is scanned for literal statements. A
- * dynamically built `EXECUTE ... CREATE TABLE`, or a CREATE TABLE inside a
- * function body, cannot be replayed, so it is refused (fail closed).
+ * `DO` block ($tag$ or single-quoted) is scanned for literal statements, with
+ * `'a'||'b'` literal concatenation folded first. A dynamically built
+ * `EXECUTE ... CREATE TABLE`, or a CREATE TABLE inside a function body, cannot
+ * be replayed, so it is refused (fail closed). So is a dynamic (`format()`
+ * placeholder or `||` built) or function-body DROP POLICY / DISABLE ROW LEVEL
+ * SECURITY / ALTER POLICY / RENAME / SET SCHEMA / open CREATE POLICY: only the
+ * files named in DYNAMIC_DDL_LEGACY (frozen history) may still contain one.
+ * Policy predicates are evaluated as constant expressions (`true OR false`,
+ * `NOT false`, `'1'='1'`, casts), and ALTER POLICY re-evaluates them.
  *
  * Existing violations live in scripts/migration-rls-baseline.json. The gate
  * has no write mode: entries can only be deleted by hand once fixed, a stale
@@ -33,6 +39,19 @@ const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.
 const BASELINE_CEILING = 0;
+// Migrations that predate the dynamic-DDL refusal and already contain a
+// dynamic or function-body policy/RLS removal. Frozen: a new file can never be
+// added, and an entry whose file no longer needs it is reported stale.
+export const DYNAMIC_DDL_LEGACY = Object.freeze([
+  '20260117000008_comprehensive_rls.sql',
+  '20260119000009_fix_rls_policy_overlap.sql',
+  '20260504210000_consolidate_redundant_per_command_policies.sql',
+  '20260504230000_consolidate_dual_named_tenant_policies.sql',
+  '20260504280000_split_for_all_write_policies.sql',
+  '20260604180000_rls_role_gate_sensitive_tables.sql',
+  '20260822132000_enforce_postgrest_privilege_boundaries.sql',
+  '20260904220000_emergency_supabase_boundary_containment.sql',
+]);
 const CLASSES = Object.freeze([
   'GLOBAL_REFERENCE',
   'IDENTITY_CONTROL_PLANE',
@@ -193,22 +212,195 @@ function columnNames(body) {
   return names;
 }
 
+
+// ------------------------------------------------- constant predicate logic
+
+/** Same-length copy with quoted contents blanked, so keyword searches skip them. */
+function maskQuoted(text) {
+  return text.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/g, (m) => m[0] + '_'.repeat(m.length - 2) + m[m.length - 1]);
+}
+
+/** Index of the first top-level (paren depth 0, unquoted) keyword in `alternation`, else -1. */
+function topLevelIndex(text, alternation) {
+  const re = new RegExp(`^(?:${alternation})\\b`, 'i');
+  let depth = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
+    if (c === "'" || c === '"') {
+      const q = c;
+      i += 1;
+      while (i < text.length && !(text[i] === q && text[i + 1] !== q)) i += text[i] === q ? 2 : 1;
+    } else if (c === '(') depth += 1;
+    else if (c === ')') depth -= 1;
+    else if (depth === 0 && /[A-Za-z]/.test(c) && !/[\w$.]/.test(text[i - 1] ?? ' ') && re.test(text.slice(i))) return i;
+  }
+  return -1;
+}
+
+function splitTopLevel(text, word) {
+  const parts = [];
+  let rest = text;
+  for (;;) {
+    const i = topLevelIndex(rest, word);
+    if (i === -1) break;
+    parts.push(rest.slice(0, i));
+    rest = rest.slice(i + word.length);
+  }
+  parts.push(rest);
+  return parts;
+}
+
+function stripOuter(text) {
+  let e = text.trim();
+  while (e.startsWith('(') && balancedBody(e, 0).length === e.length - 2) e = e.slice(1, -1).trim();
+  return e;
+}
+
+function stripCasts(text) {
+  let e = stripOuter(text);
+  for (;;) {
+    const before = e;
+    e = e.replace(/\s*::\s*[A-Za-z_][\w ]*(?:\(\s*\d+\s*\))?(?:\[\])?\s*$/, '').trim();
+    const cast = /^cast\s*\(([\s\S]*)\s+as\s+[\w ]+(?:\(\s*\d+\s*\))?\)$/i.exec(e);
+    if (cast) e = cast[1].trim();
+    e = stripOuter(e);
+    if (e === before) return e;
+  }
+}
+
+function literalOf(text) {
+  const e = stripCasts(text);
+  if (/^true$/i.test(e)) return { kind: 'bool', value: true };
+  if (/^false$/i.test(e)) return { kind: 'bool', value: false };
+  const quoted = /^'((?:[^']|'')*)'$/.exec(e);
+  if (quoted) return { kind: 'str', value: quoted[1].replace(/''/g, "'") };
+  if (/^-?\d+(?:\.\d+)?$/.test(e)) return { kind: 'num', value: Number(e) };
+  return null;
+}
+
+const TRUE_WORDS = new Set(['true', 't', 'yes', 'y', 'on', '1']);
+const FALSE_WORDS = new Set(['false', 'f', 'no', 'n', 'off', '0']);
+const numeric = (lit) => (lit.kind === 'num' ? lit.value
+  : lit.kind === 'str' && /^-?\d+(?:\.\d+)?$/.test(lit.value.trim()) ? Number(lit.value) : null);
+const textOf = (lit) => (lit.kind === 'bool' ? String(lit.value) : String(lit.value));
+
+function compareLiterals(left, op, right) {
+  const a = literalOf(left);
+  const b = literalOf(right);
+  if (!a || !b) return null;
+  const na = numeric(a);
+  const nb = numeric(b);
+  if (na !== null && nb !== null) {
+    return { '=': na === nb, '<>': na !== nb, '!=': na !== nb, '<': na < nb, '>': na > nb, '<=': na <= nb, '>=': na >= nb }[op];
+  }
+  if (op === '=') return textOf(a) === textOf(b);
+  if (op === '<>' || op === '!=') return textOf(a) !== textOf(b);
+  return null;
+}
+
+/**
+ * Truth value of a predicate that does not read any column: true, false, or
+ * null when it depends on data (or cannot be folded). Handles OR/AND/NOT,
+ * parentheses, casts, `(SELECT x)`, and literal comparisons.
+ */
+export function constTruth(raw) {
+  const e = stripOuter(raw);
+  const ors = splitTopLevel(e, 'or');
+  if (ors.length > 1) {
+    const r = ors.map(constTruth);
+    return r.includes(true) ? true : r.every((x) => x === false) ? false : null;
+  }
+  const ands = splitTopLevel(e, 'and');
+  if (ands.length > 1) {
+    const r = ands.map(constTruth);
+    return r.includes(false) ? false : r.every((x) => x === true) ? true : null;
+  }
+  const negated = /^not\b([\s\S]*)$/i.exec(e);
+  if (negated) {
+    const r = constTruth(negated[1]);
+    return r === null ? null : !r;
+  }
+  const s = stripCasts(e);
+  if (s !== e) return constTruth(s);
+  const sub = /^select\s+([\s\S]+)$/i.exec(e);
+  if (sub) return constTruth(sub[1]);
+  const masked = maskQuoted(e);
+  const op = /<>|!=|<=|>=|=|<|>/.exec(masked);
+  if (op) return compareLiterals(e.slice(0, op.index), op[0], e.slice(op.index + op[0].length));
+  const lit = literalOf(e);
+  if (!lit) return null;
+  if (lit.kind === 'bool') return lit.value;
+  if (lit.kind === 'str') {
+    const word = lit.value.trim().toLowerCase();
+    return TRUE_WORDS.has(word) ? true : FALSE_WORDS.has(word) ? false : null;
+  }
+  return null;
+}
+
+/** USING / WITH CHECK / TO / AS RESTRICTIVE of a policy tail (text after `ON table`). */
+function policyClauses(text) {
+  const masked = maskQuoted(text);
+  const out = {};
+  if (/\bas\s+restrictive\b/i.test(masked)) out.restrictive = true;
+  const using = /\busing\s*\(/i.exec(masked);
+  if (using) out.using = balancedBody(text, using.index + using[0].length - 1);
+  const check = /\bwith\s+check\s*\(/i.exec(masked);
+  if (check) out.check = balancedBody(text, check.index + check[0].length - 1);
+  const headEnd = Math.min(...[using?.index, check?.index].filter((x) => x !== undefined), text.length);
+  const head = text.slice(0, headEnd);
+  const to = /\bto\s+([\s\S]*)$/i.exec(maskQuoted(head));
+  if (to) out.roles = head.slice(to.index + to[0].length - to[1].length);
+  return out;
+}
+
+/** A permissive policy whose USING/CHECK folds to true, for any role but service_role. */
+function definitionIsOpen(def) {
+  if (def.restrictive) return false;
+  if (!(constTruth(def.using ?? '') === true || constTruth(def.check ?? '') === true)) return false;
+  if (def.roles === undefined) return true;
+  return def.roles.split(',').some((r) => unquote(r.trim()).toLowerCase() !== 'service_role');
+}
+
+
+/**
+ * Does a `SELECT list [INTO x] FROM ...` produce a `tenant_id` column? Only the
+ * select list counts: a `WHERE tenant_id = 1` filter creates no column. `*`
+ * counts when a FROM/JOIN source is a known tenant table.
+ */
+function selectYieldsTenant(text, isTenantSource) {
+  const masked = maskQuoted(text);
+  const start = topLevelIndex(masked, 'select');
+  if (start === -1) return false;
+  const afterSelect = text.slice(start + 'select'.length);
+  const end = topLevelIndex(maskQuoted(afterSelect), 'from|into');
+  const list = (end === -1 ? afterSelect : afterSelect.slice(0, end)).replace(/^\s*(?:distinct(?:\s+on\s*\([^)]*\))?|all)\b/i, '');
+  const sources = end === -1 ? [] : [...afterSelect.slice(end).matchAll(new RegExp(`\\b(?:from|join)\\s+(${QNAME})`, 'gi'))].map((m) => m[1]);
+  for (const item of topLevelItems(list)) {
+    if (new RegExp(`^(?:${IDENT}\\s*\\.\\s*)?\\*$`).test(item)) {
+      if (sources.some((source) => isTenantSource(parseQName(source)))) return true;
+      continue;
+    }
+    const alias = new RegExp(`\\bas\\s+(${IDENT})\\s*$`, 'i').exec(item);
+    const bare = new RegExp(`^(?:${IDENT}\\s*\\.\\s*)*(${IDENT})$`).exec(item);
+    const name = alias ? alias[1] : bare ? bare[1] : null;
+    if (name !== null && unquote(name) === 'tenant_id') return true;
+  }
+  return false;
+}
+
 // ------------------------------------------------------------ chain replay
 
 const CREATE_TABLE = new RegExp(
-  `^create\\s+(?:unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s*(?=\\(|partition\\s+of|of\\b|as\\b|inherits\\b)`, 'i');
+  `^create\\s+(?:unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s*(?=\\(|partition\\s+of|of\\b|as\\b|inherits\\b|with\\b|using\\b|tablespace\\b|on\\s+commit\\b)`, 'i');
 const CREATE_TEMP = /^create\s+(?:global\s+|local\s+)?(?:temp|temporary)\s+table\b/i;
 const SELECT_INTO = new RegExp(
   `^select\\b[\\s\\S]*?\\binto\\s+(?:(temp|temporary)\\s+)?(?:unlogged\\s+)?(?:table\\s+)?(${QNAME})(?![\\w$.])`, 'i');
 const ALTER_TABLE = new RegExp(
   `^alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?(${QNAME})\\s+([\\s\\S]*)$`, 'i');
 const CREATE_POLICY = new RegExp(`^create\\s+policy\\s+(${IDENT})\\s+on\\s+(?:only\\s+)?(${QNAME})`, 'i');
-const POLICY_ROLES = /\bto\s+([\s\S]*?)(?=\s+(?:using|with\s+check)\b|$)/i;
-const POLICY_RESTRICTIVE = /\bas\s+restrictive\b/i;
-const OPEN_PREDICATE = /\b(?:using|with\s+check)\s*\(\s*\(*\s*(?:true|1\s*=\s*1)\s*\)*\s*\)/i;
 const DROP_POLICY = new RegExp(`^drop\\s+policy\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(?:only\\s+)?(${QNAME})`, 'i');
-const RENAME_POLICY = new RegExp(
-  `^alter\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})\\s+rename\\s+to\\s+(${IDENT})`, 'i');
+const ALTER_POLICY = new RegExp(
+  `^alter\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})\\s+([\\s\\S]*)$`, 'i');
 const DROP_TABLE = /^drop\s+table\s+(?:if\s+exists\s+)?([\s\S]*?)(?:\s+(?:cascade|restrict))?$/i;
 const DO_BLOCK = /^do\s+(?:language\s+\w+\s+)?(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)([\s\S]*)$/i;
 const DDL_START = /\b(?:create\s+(?:unlogged\s+|(?:global\s+|local\s+)?temp(?:orary)?\s+)?(?:table|policy)|alter\s+(?:table|policy)|drop\s+(?:table|policy))\b/i;
@@ -250,14 +442,27 @@ function doBodyOf(statement) {
   return quoted ? stripComments(quoted[1].replace(/''/g, "'")) : null;
 }
 
+/** `'CREA'||'TE TABLE x'` is one literal; fold it so the replay sees the statement. */
+const foldConcat = (text) => text.replace(/'\s*\|\|\s*'/g, '');
+
 function statementsOf(sql) {
   const out = [];
   for (const statement of splitStatements(stripComments(sql))) {
     const body = doBodyOf(statement);
-    if (body !== null) out.push(...doBlockStatements(body));
+    if (body !== null) out.push(...doBlockStatements(foldConcat(body)));
     else out.push(statement);
   }
   return out;
+}
+
+/**
+ * A body that runs EXECUTE and mentions CREATE TABLE only inside a string
+ * (`v := 'CREATE TABLE ...'; EXECUTE v;`) or in the same piece as the EXECUTE.
+ */
+function holdsCreateTableText(body) {
+  const all = new RegExp(ANY_CREATE_TABLE.source, 'gi');
+  const inStrings = (body.match(all) ?? []).length > (maskQuoted(body).match(all) ?? []).length;
+  return inStrings || splitStatements(body).some((piece) => /\bexecute\b/i.test(piece) && ANY_CREATE_TABLE.test(piece));
 }
 
 /**
@@ -275,11 +480,53 @@ export function opaqueDdl(sql) {
       found.push('CREATE TABLE nested inside CREATE SCHEMA');
     }
     const body = doBodyOf(statement);
-    if (body !== null && splitStatements(body).some((piece) => /\bexecute\b/i.test(piece) && ANY_CREATE_TABLE.test(piece))) {
+    if (body !== null && /\bexecute\b/i.test(body) && holdsCreateTableText(foldConcat(body))) {
       found.push('dynamic CREATE TABLE (EXECUTE) inside a DO block');
     }
   }
   return found;
+}
+
+// DDL whose effect is to remove or loosen protection. If it cannot be replayed
+// the lint would keep trusting a policy or RLS flag that no longer holds.
+const PROTECTION_DDL = [
+  ['DROP POLICY', /\bdrop\s+policy\b/i],
+  ['DISABLE ROW LEVEL SECURITY', /\bdisable\s+row\s+level\s+security\b/i],
+  ['ALTER POLICY', /\balter\s+policy\b/i],
+  ['RENAME', /\balter\s+table\b[\s\S]*?\brename\b/i],
+  ['SET SCHEMA', /\bset\s+schema\b/i],
+  ['DROP TABLE', /\bdrop\s+table\b/i],
+  ['DROP COLUMN tenant_id', /\bdrop\s+column\b[\s\S]*?\btenant_id\b/i],
+];
+const PLACEHOLDER = /%(?:\d+\$)?[ILs]|\|\|/;
+
+/**
+ * Protection-removing DDL the replay cannot follow: any such statement inside a
+ * function/procedure body (never replayed), or built dynamically inside a DO
+ * block (`format()` placeholders or non-literal `||` concatenation), and a
+ * dynamic CREATE POLICY that is open. Literal DDL in a DO block is replayed and
+ * is not reported here.
+ */
+export function dynamicProtectionDdl(sql) {
+  const found = [];
+  for (const statement of splitStatements(stripComments(sql))) {
+    const isFunction = FUNCTION_DDL.test(statement);
+    const body = isFunction ? statement : doBodyOf(statement);
+    if (body === null || (!isFunction && !/\bexecute\b/i.test(body))) continue;
+    for (const piece of splitStatements(foldConcat(body))) {
+      for (const [label, re] of PROTECTION_DDL) {
+        const at = piece.search(re);
+        if (at !== -1 && (isFunction || PLACEHOLDER.test(piece))) {
+          found.push(`${isFunction ? 'function-body' : 'dynamic'} ${label}`);
+        }
+      }
+      const policy = /\bcreate\s+policy\b/i.exec(piece);
+      if (policy && (isFunction || PLACEHOLDER.test(piece)) && definitionIsOpen(policyClauses(piece.slice(policy.index)))) {
+        found.push(`${isFunction ? 'function-body' : 'dynamic'} open CREATE POLICY`);
+      }
+    }
+  }
+  return [...new Set(found)];
 }
 
 /**
@@ -288,10 +535,8 @@ export function opaqueDdl(sql) {
  * not count; everything else, including an omitted TO clause (PUBLIC), does.
  */
 export function isOpenPolicy(statement) {
-  if (POLICY_RESTRICTIVE.test(statement) || !OPEN_PREDICATE.test(statement)) return false;
-  const roles = POLICY_ROLES.exec(statement);
-  if (!roles) return true;
-  return roles[1].split(',').some((r) => unquote(r.trim()).toLowerCase() !== 'service_role');
+  const head = CREATE_POLICY.exec(statement);
+  return definitionIsOpen(policyClauses(head ? statement.slice(head[0].length) : statement));
 }
 
 const blankStrings = (text) => text.replace(/'(?:[^']|'')*'/g, "''");
@@ -309,7 +554,7 @@ export function replayChain(files) {
   };
   const create = (q, file, tenant) => {
     if (all.has(keyOf(q))) return; // IF NOT EXISTS re-create is a no-op
-    all.set(keyOf(q), { createdIn: file, tenant, rls: false, policies: new Set(), open: new Set() });
+    all.set(keyOf(q), { createdIn: file, tenant, rls: false, defs: new Map() });
   };
   for (const { name: file, sql } of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
     for (const statement of statementsOf(sql)) {
@@ -325,8 +570,10 @@ export function replayChain(files) {
         if (inherits) parentNames.push(...inherits[1].split(','));
         const parentTenant = parentNames.some((p) => lookup(parseQName(p.trim()))?.tenant === true);
         let tenant = parentTenant;
-        if (/^as\b/i.test(rest)) tenant = /\btenant_id\b/i.test(rest);
-        else if (!partition) {
+        const asAt = rest.trim().startsWith('(') || partition ? -1 : topLevelIndex(maskQuoted(rest), 'as');
+        if (asAt !== -1) {
+          tenant = parentTenant || selectYieldsTenant(rest.slice(asAt + 2), (src) => lookup(src)?.tenant === true);
+        } else if (!partition) {
           const open = statement.indexOf('(', m[0].length);
           const items = open === -1 ? [] : topLevelItems(balancedBody(statement, open));
           // `LIKE public.src` copies src's columns, including tenant_id.
@@ -342,7 +589,7 @@ export function replayChain(files) {
       }
       m = SELECT_INTO.exec(blankStrings(statement));
       if (m) {
-        if (!m[1]) create(parseQName(m[2]), file, /\btenant_id\b/i.test(statement));
+        if (!m[1]) create(parseQName(m[2]), file, selectYieldsTenant(statement, (src) => lookup(src)?.tenant === true));
         continue;
       }
       m = ALTER_TABLE.exec(statement);
@@ -355,6 +602,12 @@ export function replayChain(files) {
         const moved = new RegExp(`^set\\s+schema\\s+(${IDENT})\\s*$`, 'i').exec(actions.trim());
         if (moved) { move(q, { schema: unquote(moved[1]), name: q.name }); continue; }
         if (!state) continue;
+        const column = new RegExp(`^rename\\s+(?:column\\s+)?(?!constraint\\b)(${IDENT})\\s+to\\s+(${IDENT})\\s*$`, 'i').exec(actions.trim());
+        if (column) {
+          if (unquote(column[1]) === 'tenant_id') state.tenant = false;
+          if (unquote(column[2]) === 'tenant_id') state.tenant = true;
+          continue;
+        }
         if (/\benable\s+row\s+level\s+security\b/i.test(actions)) state.rls = true;
         if (/\bdisable\s+row\s+level\s+security\b/i.test(actions)) state.rls = false;
         if (new RegExp(`\\badd\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?"?tenant_id"?\\b`, 'i').test(actions)) {
@@ -365,24 +618,26 @@ export function replayChain(files) {
       }
       m = CREATE_POLICY.exec(statement);
       if (m) {
-        const target = lookup(parseQName(m[2]));
-        target?.policies.add(unquote(m[1]));
-        if (target && isOpenPolicy(statement)) target.open.add(unquote(m[1]));
-        else target?.open.delete(unquote(m[1]));
+        lookup(parseQName(m[2]))?.defs.set(unquote(m[1]), policyClauses(statement.slice(m[0].length)));
         continue;
       }
       m = DROP_POLICY.exec(statement);
       if (m) {
-        lookup(parseQName(m[2]))?.policies.delete(unquote(m[1]));
-        lookup(parseQName(m[2]))?.open.delete(unquote(m[1]));
+        lookup(parseQName(m[2]))?.defs.delete(unquote(m[1]));
         continue;
       }
-      m = RENAME_POLICY.exec(statement);
+      m = ALTER_POLICY.exec(statement);
       if (m) {
-        const policies = lookup(parseQName(m[2]))?.policies;
-        const state = lookup(parseQName(m[2]));
-        if (policies?.delete(unquote(m[1]))) policies.add(unquote(m[3]));
-        if (state?.open.delete(unquote(m[1]))) state.open.add(unquote(m[3]));
+        const defs = lookup(parseQName(m[2]))?.defs;
+        const name = unquote(m[1]);
+        const renamed = new RegExp(`^rename\\s+to\\s+(${IDENT})\\s*$`, 'i').exec(m[3].trim());
+        if (renamed) {
+          const def = defs?.get(name);
+          if (def && defs.delete(name)) defs.set(unquote(renamed[1]), def);
+        } else if (defs?.has(name)) {
+          // ALTER POLICY may change TO / USING / WITH CHECK; keep the rest.
+          defs.set(name, { ...defs.get(name), ...policyClauses(m[3]) });
+        }
         continue;
       }
       m = DROP_TABLE.exec(statement);
@@ -404,8 +659,8 @@ export function findViolations(tables, allowlist) {
   const violations = [];
   for (const [table, state] of tables) {
     if (!state.rls) violations.push({ table, problem: 'no-rls' });
-    else if (state.policies.size === 0) violations.push({ table, problem: 'no-policy' });
-    if (state.tenant && state.open.size > 0) violations.push({ table, problem: 'open-policy' });
+    else if (state.defs.size === 0) violations.push({ table, problem: 'no-policy' });
+    if (state.tenant && [...state.defs.values()].some(definitionIsOpen)) violations.push({ table, problem: 'open-policy' });
     if (!state.tenant && !allowed.has(table)) {
       violations.push({ table, problem: 'unclassified-no-tenant-id' });
     }
@@ -715,7 +970,7 @@ export function selftest() {
  * Floors, allowlist, baseline and ceiling checks over a replayed chain. Pure
  * so the selftest can drive the same code path the real run uses.
  */
-export function evaluateChain(files, allowlist, baseline) {
+export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_LEGACY) {
   const problems = [];
   if (files.length < MIN_MIGRATIONS) {
     problems.push(`scanned only ${files.length} migrations (expected >= ${MIN_MIGRATIONS})`);
@@ -726,6 +981,15 @@ export function evaluateChain(files, allowlist, baseline) {
   }
   for (const { name, sql } of files) {
     for (const kind of opaqueDdl(sql)) problems.push(`${name}: ${kind} cannot be replayed; use literal DDL`);
+    if (!legacy.includes(name)) {
+      for (const kind of dynamicProtectionDdl(sql)) problems.push(`${name}: ${kind} cannot be replayed; use literal DDL`);
+    }
+  }
+  for (const name of legacy) {
+    const file = files.find((f) => f.name === name);
+    if (!file || dynamicProtectionDdl(file.sql).length === 0) {
+      problems.push(`stale DYNAMIC_DDL_LEGACY entry ${name} (no dynamic protection DDL left; delete it)`);
+    }
   }
   problems.push(...allowlistProblems(allowlist, tables));
   const violations = findViolations(tables, allowlist);

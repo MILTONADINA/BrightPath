@@ -1,4 +1,7 @@
-import { deleteParentWithLockedGuard } from './locked-parent-delete.helper';
+import {
+  deleteParentWithLockedGuard,
+  LOCKED_PARENT_TABLES,
+} from './locked-parent-delete.helper';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const TENANT = '22222222-2222-4222-8222-222222222222';
@@ -39,13 +42,49 @@ describe('deleteParentWithLockedGuard', () => {
     expect(guard).not.toHaveBeenCalled();
   });
 
+  it.each(['profiles', 'terms', 'tenants', 'user_roles', 'Subjects'])(
+    'refuses the well-formed but unlisted table %p before any query runs',
+    async (table) => {
+      const { prisma, queryRaw, transaction } = makePrisma([{ id: ID }]);
+      await expect(
+        deleteParentWithLockedGuard(
+          prisma as never,
+          table,
+          ID,
+          TENANT,
+          () => new Error('not found'),
+          jest.fn(),
+        ),
+      ).rejects.toThrow(/refusing to build SQL with an unsafe/);
+      expect(transaction).not.toHaveBeenCalled();
+      expect(queryRaw).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([...LOCKED_PARENT_TABLES])(
+    'accepts the listed table %p',
+    async (table) => {
+      const { prisma, queryRaw } = makePrisma([{ id: ID }]);
+      await deleteParentWithLockedGuard(
+        prisma as never,
+        table,
+        ID,
+        TENANT,
+        () => new Error('not found'),
+        jest.fn().mockResolvedValue(undefined),
+      );
+      const sql = queryRaw.mock.calls[0][0] as { sql: string };
+      expect(sql.sql).toContain(`FROM public.${table}`);
+    },
+  );
+
   it('locks the row and runs the guard for a safe table', async () => {
     const { prisma, queryRaw, transaction } = makePrisma([{ id: ID }]);
     const guard = jest.fn().mockResolvedValue('deleted');
     await expect(
       deleteParentWithLockedGuard(
         prisma as never,
-        'terms',
+        'subjects',
         ID,
         TENANT,
         () => new Error('not found'),
@@ -56,7 +95,7 @@ describe('deleteParentWithLockedGuard', () => {
     expect(transaction).toHaveBeenCalledTimes(1);
     expect(queryRaw).toHaveBeenCalledTimes(1);
     const sql = queryRaw.mock.calls[0][0] as { sql: string; values: unknown[] };
-    expect(sql.sql).toContain('FROM public.terms');
+    expect(sql.sql).toContain('FROM public.subjects');
     expect(sql.sql).toContain('FOR UPDATE');
     expect(sql.values).toEqual([ID, TENANT]);
     expect(guard).toHaveBeenCalledTimes(1);
@@ -68,7 +107,7 @@ describe('deleteParentWithLockedGuard', () => {
     await expect(
       deleteParentWithLockedGuard(
         prisma as never,
-        'terms',
+        'subjects',
         ID,
         TENANT,
         () => new Error('not found'),

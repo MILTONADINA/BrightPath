@@ -1,4 +1,4 @@
-// One case per Prisma attribute the drift diff compares (INV-DATA-001, gate [29], INV-VERIFY-013).
+// One case per Prisma attribute the drift diff compares (INV-DATA-001, gate [29]; class-sweep directive recorded in ADR-008).
 // The attribute list is enumerated in docs/architecture/ADR/ADR-008-MIGRATION-REPLAY-PARITY.md
 // ("Attribute coverage"). Each case: expected carries the attribute, actual differs -> FORWARD.
 import test from 'node:test';
@@ -53,6 +53,16 @@ test('field-level @id(length:) is drift', () =>
 test('an unknown model-level attribute is kept, not dropped', () =>
   drifts(schema({ model: '  @@fancy([x], flavour: "a")\n' }), schema()));
 
+// ---- multiplicity: identical definitions under different names are separate indexes
+test('a duplicate index (same definition, other name) missing from actual is drift', () =>
+  drifts(schema({ idx: '  @@index([x], map: "a")\n  @@index([x], map: "b")\n' }), schema({ idx: '  @@index([x], map: "a")\n' })));
+test('duplicate unique constraints: a missing copy is drift', () =>
+  drifts(schema({ idx: '  @@unique([x], map: "a")\n  @@unique([x], map: "b")\n' }), schema({ idx: '  @@unique([x], map: "a")\n' })));
+test('field-level @unique plus @@unique on one column: a missing copy is drift', () =>
+  drifts(schema({ idx: '  @@unique([z])\n', fields: '  z String @unique\n' }), schema({ idx: '', fields: '  z String @unique\n' })));
+test('the same duplicated indexes on both sides do not drift', () =>
+  same(schema({ idx: '  @@index([x], map: "a")\n  @@index([x], map: "b")\n' }), schema({ idx: '  @@index([x], map: "c")\n  @@index([x], map: "d")\n' })));
+
 // ---- false failures: equal indexes spelled differently must not drift
 test('named fields: argument equals positional list', () => same(withIdx('@@index(fields: [x])'), withIdx('@@index([x])')));
 test('nested-paren opclass is parsed (same index, same result)', () =>
@@ -83,6 +93,15 @@ test('FK references are drift', () => {
   const a = schema();
   drifts(a, a.replace('references: [id]', 'references: [id, id2]'));
 });
+test('FK target table is drift', () => {
+  const a = schema();
+  const other = a.replace('model k {', 'model q {\n  id String @id @db.Uuid\n  k  k[]\n}\n\nmodel k {').replace('p  p @relation', 'p  q @relation');
+  drifts(a, other);
+});
+test('FK onDelete NoAction equals Restrict (both block the delete)', () =>
+  same(schema({ rel: 'onDelete: NoAction' }), schema({ rel: 'onDelete: Restrict' })));
+test('FK onDelete omitted equals Restrict for a required relation', () => same(schema({ rel: 'onUpdate: Cascade' }), schema({ rel: 'onDelete: Restrict, onUpdate: Cascade' })));
+test('FK onDelete Cascade is not folded into Restrict', () => drifts(schema({ rel: 'onDelete: Cascade' }), schema({ rel: 'onDelete: NoAction' })));
 test('FK constraint name (map:) is deliberately not compared', () =>
   same(schema({ rel: 'onDelete: Cascade, map: "fk_a"' }), schema({ rel: 'onDelete: Cascade, map: "fk_b"' })));
 

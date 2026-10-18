@@ -93,8 +93,16 @@ function fkKey(model, f, side) {
   return { key: `${tableName(model)}(${fields})->${target}(${refs})`, act: `del=${del} upd=${upd}` };
 }
 
+// Index identity is the definition (names are not compared), so N indexes with one
+// definition are N entries: the first keeps the plain key, copy k>=2 is `<key> (copy k)`.
+function addIdx(out, key) {
+  const n = (out.idxCount.get(key) ?? 0) + 1;
+  out.idxCount.set(key, n);
+  out.idx.add(n === 1 ? key : `${key} (copy ${n})`);
+}
+
 function facts(side) {
-  const out = { ignored: new Map(), models: new Set(), cols: new Map(), fks: new Map(), idx: new Set(), enums: new Map() };
+  const out = { ignored: new Map(), models: new Set(), cols: new Map(), fks: new Map(), idx: new Set(), idxCount: new Map(), enums: new Map() };
   for (const [n, m] of side.models) {
     const t = tableName(m);
     out.models.add(t);
@@ -113,14 +121,14 @@ function facts(side) {
       for (const a of extractAttrs(f.attrs)) {
         if (a.name !== 'id' && a.name !== 'unique') continue;
         const o = normOpts(a.args);
-        out.idx.add(`${t} @@${a.name === 'id' ? 'id' : 'unique'}([${fn}${o ? `(${o})` : ''}])`);
+        addIdx(out, `${t} @@${a.name === 'id' ? 'id' : 'unique'}([${fn}${o ? `(${o})` : ''}])`);
       }
     }
     for (const i of m.idx) {
       if (/^@@(map|schema|ignore)\b/.test(i)) continue;
       const a = extractAttrs(i)[0];
       // every model-level attribute with arguments is keyed; an unknown one is kept verbatim
-      out.idx.add(`${t} ${a && /^@@/.test(a.raw) ? indexKey(a.name, a.args) : i}`);
+      addIdx(out, `${t} ${a && /^@@/.test(a.raw) ? indexKey(a.name, a.args) : i}`);
     }
   }
   for (const [n, e] of side.enums) {

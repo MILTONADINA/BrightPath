@@ -71,7 +71,7 @@ stack at `20260822010000_r122_org_scope_and_grade_release_claims.sql`:
   nullability, index, enum, FK, `@ignore`, `@@ignore`) are `scripts/check-migration-replay.test.mjs`
   and `scripts/prisma-schema-drift.test.mjs`, run first inside gate [29].
 
-## Attribute coverage (INV-VERIFY-013: the whole class, not one attribute)
+## Attribute coverage (class sweep directive: the whole class, not one attribute)
 
 `scripts/lib/prisma-schema-drift.mjs` (argument parsing in `scripts/lib/prisma-attr-parse.mjs`
 is quote- and bracket-aware, so nested parens and `fields:` named arguments parse like their
@@ -94,7 +94,7 @@ Compared:
 
 Deliberately NOT compared:
 - Index and FK constraint names (`map:`/`name:`): hosted and migration-built constraint names
-  differ for the same definition; the definition is what behaves. Index identity is the definition.
+  differ for the same definition; the definition is what behaves. Index identity is the definition, but multiplicity IS compared: N indexes with one definition are N entries (`<key> (copy k)`), so a replay that builds one where hosted has two is `missing_index`.
 - `@@unique`/`@@id` client `name:` and relation names (`@relation("X")`): Prisma-client-only.
 - Enum value ORDER: sorted before comparison (introspection order depends on ADD VALUE history).
 - Back-relation fields (not columns); `@@fulltext`/`type` composite blocks (not PostgreSQL).
@@ -103,6 +103,11 @@ Running the full class sweep on this base surfaced two index divergences the old
 (sort order and a partial predicate); they are in Section 1 of the known-divergence list,
 because committed migrations state both definitions (`20260612120000` partial index,
 `20260714091000:63` `trip_date DESC`) and `schema.prisma` disagrees.
+
+Known-divergence caps: `scripts/migration-replay-known-lists.test.mjs` (run in gate [29]) pins
+the entry counts of both lists (82 divergence lines, 184 reverse tables). Widening a list fails that
+spec until the cap is raised in a reviewed diff; shrinking is always allowed (and the ratchet in the
+drift script forces it).
 
 Gate number: the gate is `[29]` in `scripts/ci-local-gates.sh` because the base ends at `[28]`
 (AGENTS.md/CLAUDE.md say "29 gates"). No registry in the repo assigns this gate any other number.

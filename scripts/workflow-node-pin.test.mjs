@@ -101,3 +101,9 @@ test('allow-list entries are still needed', () => {
     assert.ok(setupNodeSteps(src).some((s) => s.value === a.value), `stale allow-list entry ${a.file}`);
   }
 });
+
+test('accessibility.yml matrix node-version is exactly [20.x] (the disclosed exception)', () => {
+  const src = all.find((x) => x.f === 'accessibility.yml')?.src ?? '';
+  const lists = [...src.matchAll(/^\s*node-version:\s*\[(.*?)\]\s*$/gm)].map((m) => m[1].split(',').map((s) => s.trim().replace(/^(['"])(.*)\1$/, '$2')));
+  assert.deepEqual(lists, [['20.x']]);
+});

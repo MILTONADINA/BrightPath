@@ -18,6 +18,9 @@ const ALLOWED = [
   { file: 'accessibility.yml', value: '${{ matrix.node-version }}', why: 'matrix expression resolved from node-version: [20.x]' },
 ];
 
+// GitHub runs both .yml and .yaml workflow files.
+export const isWorkflowFile = (f) => /\.ya?ml$/.test(f);
+
 const indentOf = (l) => l.match(/^\s*/)[0].length;
 
 // Returns [{ line, value }] for each actions/setup-node step; value is null when absent.
@@ -72,8 +75,13 @@ test('fixture: a setup-node step without node-version is rejected', () => {
 test('fixture: allow-list is per file and exact value', () => {
   assert.equal(violations('other.yml', step('${{ matrix.node-version }}')).length, 1);
 });
+test('fixture: both .yml and .yaml are scanned as workflows', () => {
+  const names = ['a.yml', 'b.yaml', 'c.txt', 'd.yml.bak', 'e.yamlx'];
+  assert.deepEqual(names.filter(isWorkflowFile), ['a.yml', 'b.yaml']);
+  assert.equal(violations('foo.yaml', step('24')).length, 1);
+});
 
-const files = readdirSync(dir).filter((f) => f.endsWith('.yml'));
+const files = readdirSync(dir).filter(isWorkflowFile);
 const all = files.map((f) => ({ f, src: readFileSync(join(dir, f), 'utf8') }));
 
 test('floor: scanned workflows and setup-node steps are non-trivial', () => {

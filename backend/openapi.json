@@ -82634,7 +82634,8 @@
           },
           "reason": {
             "type": "string",
-            "description": "Reason for rejecting the leave request"
+            "description": "Reason for rejecting the leave request",
+            "maxLength": 500
           }
         },
         "required": [
@@ -82652,7 +82653,8 @@
           },
           "reason": {
             "type": "string",
-            "description": "Optional reason for denying the request"
+            "description": "Optional reason for denying the request",
+            "maxLength": 500
           }
         },
         "required": [

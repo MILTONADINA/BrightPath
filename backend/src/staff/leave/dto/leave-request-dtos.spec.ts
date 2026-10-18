@@ -59,3 +59,17 @@ describe.each([
     expect(errors).toHaveLength(0);
   });
 });
+
+describe.each([
+  ['RejectLeaveRequestDto', RejectLeaveRequestDto],
+  ['DenyLeaveRequestDto', DenyLeaveRequestDto],
+])('%s OpenAPI metadata', (_name, Dto) => {
+  it('publishes the enforced reason maxLength', () => {
+    const meta = Reflect.getMetadata(
+      'swagger/apiModelProperties',
+      Dto.prototype,
+      'reason',
+    ) as { maxLength?: number };
+    expect(meta.maxLength).toBe(500);
+  });
+});

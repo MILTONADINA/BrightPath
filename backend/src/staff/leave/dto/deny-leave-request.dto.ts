@@ -11,6 +11,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 export class DenyLeaveRequestDto extends ReconcileDto {
   @ApiPropertyOptional({
     description: 'Optional reason for denying the request',
+    maxLength: 500,
   })
   @IsOptional()
   @IsString()

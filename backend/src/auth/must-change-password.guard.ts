@@ -11,7 +11,10 @@ import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { ALLOW_PASSWORD_CHANGE_KEY } from './allow-password-change.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthenticatedUserId } from '../common/guards/subscription-tenant-resolver';
+import {
+  resolveAuthenticatedPrincipal,
+  unverifiable,
+} from '../common/guards/subscription-tenant-resolver';
 
 /**
  * MustChangePasswordGuard — enforces the forced-password-change flag
@@ -70,13 +73,12 @@ export class MustChangePasswordGuard implements CanActivate {
     }
 
     // Global-guard path: verify the bearer JWT ourselves and read the flag.
-    const authHeader = request.headers?.authorization;
-    const userId = resolveAuthenticatedUserId(
-      typeof authHeader === 'string' ? authHeader : undefined,
-    );
-    // No / invalid token → let the request fall through to SupabaseGuard, which
-    // fails closed on unauthenticated access.
-    if (!userId) return true;
+    const bearer = await resolveAuthenticatedPrincipal(request);
+    // No bearer → SupabaseGuard fails closed. A bearer that cannot be verified
+    // (bad token or JWKS outage) is refused here, never skipped.
+    if (bearer.status === 'absent') return true;
+    if (bearer.status === 'unverifiable') throw unverifiable();
+    const userId = bearer.userId;
 
     let profile: { must_change_password: boolean | null } | null;
     try {

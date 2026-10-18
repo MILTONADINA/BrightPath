@@ -18,6 +18,8 @@ EXPECTED_BRANCH_CHECK_SOURCES = (
     ('OpenAPI spec freshness', '.github/workflows/code-quality-gates.yml', 'openapi-freshness', 'OpenAPI spec freshness'),
     ('God-file line limits', '.github/workflows/code-quality-gates.yml', 'god-files', 'God-file line limits'),
     ('No unbounded Prisma queries', '.github/workflows/code-quality-gates.yml', 'unbounded-queries', 'No unbounded Prisma queries'),
+    ('Secret & Credential Scanning', '.github/workflows/security-scan.yml', 'secret-scan', 'Secret & Credential Scanning'),
+    ('Scan for secrets', '.github/workflows/gitleaks.yml', 'gitleaks', 'Scan for secrets'),
     ('Enforcement machinery', '.github/workflows/gate-integrity.yml', 'gate-integrity', 'Enforcement machinery'),
     ('PR specification contract', '.github/workflows/pr-spec-contract.yml', 'pr-spec-contract', 'PR specification contract executor'),
 )

@@ -2,7 +2,14 @@ name: Security Scanning
 
 on:
   # Owner decision 2026-09-29: scans run only on pushes to main (plus manual
-  # dispatch); no PR, schedule or other-branch triggers. See INV-VERIFY-050.
+  # dispatch); no schedule or other-branch triggers. Disclosed exception
+  # (INV-VERIFY-050): job "Secret & Credential Scanning" is a required context
+  # of ruleset 23949090, so this workflow keeps `pull_request` on main and dev
+  # until the owner edits the ruleset. It runs on the free local self-hosted
+  # runner (vars.BP_LINUX_RUNNER), so the Actions-minutes reason no longer
+  # applies. scripts/test-verification-workflow-guards.py pins this exception.
+  pull_request:
+    branches: [main, dev]
   push:
     branches: [main]
   workflow_dispatch:

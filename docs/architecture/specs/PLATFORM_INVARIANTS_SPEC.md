@@ -7361,12 +7361,24 @@ defined in `.github/dependabot.yml`.
 
 Security and scanning workflows (`security.yml`, `security-scan.yml`,
 `gitleaks.yml`, `nuclei-scan.yml`, `zap-scan.yml`, and `portal-coverage.yml`) MUST
-trigger only on a push to `main` plus `workflow_dispatch`. The privileged
+trigger only on a push to `main` plus `workflow_dispatch`, with one disclosed,
+closed exception: `gitleaks.yml` (job `Scan for secrets`) and `security-scan.yml`
+(job `Secret & Credential Scanning`) produce contexts that ruleset 23949090
+requires on every PR to `dev`, so until the owner edits that ruleset they MUST
+also keep exactly `pull_request` (no filter) and `pull_request` with
+`branches: [main, dev]` respectively. The exception is closed: it names those
+two files and values only, and `scripts/test-verification-workflow-guards.py`
+(`SCAN_PR_TRIGGER_EXCEPTIONS`) fails on a stale entry or any deviation. Both run
+on the local self-hosted runner, so the 2026-09-29 Actions-minutes reason does
+not apply to them. The privileged
 `branch-protection-check.yml` is a governance drift verifier, not a scan: it MUST
 keep its weekly `schedule` in addition to push to `main` and the default-branch
-`branch_governance_verify` repository dispatch. Scan workflows MUST NOT have `pull_request`, `pull_request_target`,
-`schedule`, or non-`main` push triggers, and therefore none of their jobs MAY
-be a required status context. Every ordinary PR head MUST descend from its
+`branch_governance_verify` repository dispatch. Scan workflows MUST NOT have
+`pull_request_target`, `schedule`, or non-`main` push triggers; every scan
+workflow other than the two above MUST NOT have a `pull_request` trigger and
+therefore none of its jobs MAY be a required status context, while the two
+above MUST remain required contexts of the ruleset and of the verifier's
+declared required-check sources. Every ordinary PR head MUST descend from its
 current base SHA; `main` to `dev` reconciliation MAY be diverged but MUST contain
 a current `main` commit absent from `dev`. There MUST NOT be a permanent branch
 named `feature`.
@@ -7628,8 +7640,11 @@ a self-authorizing base/head checkout or mutable privileged action under
 reported as green; an enabled but non-executable fork route; a feature-to-main
 or arbitrary-to-dev pull request; an accepted `fix/*`, `chore/*`,
 `release/*`, `hotfix/*`, or other non-`feature/*` human head; any non-`dev`
-head accepted to `main`; a scan workflow triggered by a pull request,
-schedule, or non-`main` push, or a governance verifier that lost its weekly schedule, or required as a PR status context; a Dependabot
+head accepted to `main`; a scan workflow triggered by a schedule or non-`main` push; a scan workflow
+other than the two excepted above that has a pull request trigger or is required
+as a PR status context; either excepted workflow whose `pull_request` trigger
+differs from its listed value or has been removed while its context is still
+required (a stale exception); a governance verifier that lost its weekly schedule; a Dependabot
 ecosystem that is not monthly, allows more than two open PRs, or does not
 target `dev`; an untracked main-advance reconciliation; a release
 merged locally around required checks; a human impersonating a Dependabot branch;

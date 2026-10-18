@@ -192,6 +192,13 @@ EXPECTED_BRANCH_CHECK_SOURCES = (
         "No unbounded Prisma queries",
     ),
     (
+        "Secret & Credential Scanning",
+        ".github/workflows/security-scan.yml",
+        "secret-scan",
+        "Secret & Credential Scanning",
+    ),
+    ("Scan for secrets", ".github/workflows/gitleaks.yml", "gitleaks", "Scan for secrets"),
+    (
         "Enforcement machinery",
         ".github/workflows/gate-integrity.yml",
         "gate-integrity",
@@ -236,7 +243,7 @@ TRUSTED_PR_WORKFLOW_DIGEST = (
     "e366cd48345607e4dddf3979c445ab1efc8c848ba2094155f05489d3c568c261"
 )
 TRUSTED_BRANCH_WORKFLOW_DIGEST = (
-    "225be672c8e5fa54dec24f3104d0a68b742381b0e8dccce3f15493f400e2cea3"
+    "dd0f893045b2cbc19762e6bb17530188ce201771a1cb45cd2bed5bc22ddd5496"
 )
 APPROVED_PRIVILEGED_ACTIONS = {
     "actions/checkout": "11d5960a326750d5838078e36cf38b85af677262",
@@ -1451,7 +1458,7 @@ def dependabot_cadence_errors(dependabot: str) -> list[str]:
 
 
 # INV-VERIFY-050: security scans run only on pushes to main plus manual
-# dispatch. The privileged governance verifier's exact trigger contract is
+# dispatch, except the closed SCAN_PR_TRIGGER_EXCEPTIONS below. The privileged governance verifier's exact trigger contract is
 # checked separately (push-to-main plus default-root repository_dispatch).
 SCAN_WORKFLOWS = (
     "security.yml",
@@ -1463,7 +1470,19 @@ SCAN_WORKFLOWS = (
 )
 
 
-def scan_trigger_errors(workflow: str) -> list[str]:
+# Disclosed, closed exception to the push-to-main-only rule (INV-VERIFY-050):
+# these two workflows produce contexts that ruleset 23949090 requires on every
+# PR to dev ("Scan for secrets" and "Secret & Credential Scanning"), so each
+# keeps one exact `pull_request` trigger until the owner edits the ruleset. The
+# value is the exact allowed `pull_request` trigger; adding a file here is a
+# governance decision, not a convenience. Stale entries fail the guard.
+SCAN_PR_TRIGGER_EXCEPTIONS: dict[str, object] = {
+    "gitleaks.yml": None,
+    "security-scan.yml": {"branches": ["main", "dev"]},
+}
+
+
+def scan_trigger_errors(workflow: str, name: str | None = None) -> list[str]:
     try:
         parsed = parse_workflow_yaml(workflow)
     except (ValueError, json.JSONDecodeError) as error:
@@ -1472,13 +1491,27 @@ def scan_trigger_errors(workflow: str) -> list[str]:
     if not isinstance(triggers, dict):
         return ["triggers are not a mapping"]
     errors: list[str] = []
-    if set(triggers) != {"push", "workflow_dispatch"}:
+    excepted = name is not None and name in SCAN_PR_TRIGGER_EXCEPTIONS
+    expected = {"push", "workflow_dispatch"} | ({"pull_request"} if excepted else set())
+    if set(triggers) != expected:
         errors.append(
-            "scan triggers must be exactly push-to-main and workflow_dispatch; "
-            f"found {sorted(triggers)}"
+            "scan triggers must be exactly push-to-main and workflow_dispatch"
+            + (" plus the allow-listed pull_request" if excepted else "")
+            + f"; found {sorted(triggers)}"
         )
     if triggers.get("push") != {"branches": ["main"]}:
         errors.append("scan push trigger must be exactly branches: [main]")
+    if excepted:
+        if "pull_request" not in triggers:
+            errors.append(
+                f"stale allow-list entry: {name} no longer has the pull_request "
+                "trigger that produces its ruleset-required context"
+            )
+        elif triggers["pull_request"] != SCAN_PR_TRIGGER_EXCEPTIONS[name]:
+            errors.append(
+                f"{name} pull_request trigger must be exactly "
+                f"{SCAN_PR_TRIGGER_EXCEPTIONS[name]!r}"
+            )
     return errors
 
 
@@ -1578,7 +1611,7 @@ def check_marketing_claims_gate() -> None:
 
 def check_scan_workflow_triggers() -> None:
     for name in SCAN_WORKFLOWS:
-        for error in scan_trigger_errors(read(f".github/workflows/{name}")):
+        for error in scan_trigger_errors(read(f".github/workflows/{name}"), name):
             failures.append(f"{name}: {error}")
     fixture = read(".github/workflows/gitleaks.yml")
     for error in gitleaks_job_integrity_errors(fixture):
@@ -1606,20 +1639,53 @@ def check_scan_workflow_triggers() -> None:
     }.items():
         if mutation == fixture or not gitleaks_job_integrity_errors(mutation):
             failures.append(f"gitleaks.yml: hostile job {label} mutation passed")
-    for label, mutation in {
-        "pull_request": fixture.replace("  push:\n", "  pull_request:\n  push:\n", 1),
-        "schedule": fixture.replace(
-            "  push:\n", "  schedule:\n    - cron: '0 4 * * 1'\n  push:\n", 1
-        ),
-        "non-main push": fixture.replace(
-            "    branches: [main]\n", "    branches: [main, dev]\n", 1
-        ),
-        "pull_request_target": fixture.replace(
-            "  push:\n", "  pull_request_target:\n  push:\n", 1
-        ),
-    }.items():
-        if mutation == fixture or not scan_trigger_errors(mutation):
-            failures.append(f"gitleaks.yml: hostile scan {label} trigger mutation passed")
+    scan_fixtures = {
+        name: read(f".github/workflows/{name}") for name in SCAN_PR_TRIGGER_EXCEPTIONS
+    }
+    nuclei = read(".github/workflows/nuclei-scan.yml")
+    hostile_scan_mutations: list[tuple[str, str, str]] = []  # (file, label, workflow)
+    for name, text in scan_fixtures.items():
+        hostile_scan_mutations += [
+            (name, "schedule", text.replace(
+                "  push:\n", "  schedule:\n    - cron: '0 4 * * 1'\n  push:\n", 1
+            )),
+            (name, "non-main push", text.replace(
+                "    branches: [main]\n", "    branches: [main, dev]\n", 1
+            )),
+            (name, "pull_request_target", text.replace(
+                "  push:\n", "  pull_request_target:\n  push:\n", 1
+            )),
+            (name, "workflow_dispatch removed", text.replace(
+                "  workflow_dispatch:\n", "", 1
+            )),
+        ]
+    hostile_scan_mutations += [
+        ("gitleaks.yml", "pull_request branch filter added", scan_fixtures["gitleaks.yml"].replace(
+            "  pull_request:\n", "  pull_request:\n    branches: [main]\n", 1
+        )),
+        ("gitleaks.yml", "stale allow-list entry (pull_request removed)", scan_fixtures[
+            "gitleaks.yml"
+        ].replace("  pull_request:\n", "", 1)),
+        ("security-scan.yml", "pull_request narrowed to main", scan_fixtures[
+            "security-scan.yml"
+        ].replace("    branches: [main, dev]\n", "    branches: [main]\n", 1)),
+        ("security-scan.yml", "pull_request branch filter removed", scan_fixtures[
+            "security-scan.yml"
+        ].replace("  pull_request:\n    branches: [main, dev]\n", "  pull_request:\n", 1)),
+        ("security-scan.yml", "stale allow-list entry (pull_request removed)", scan_fixtures[
+            "security-scan.yml"
+        ].replace("  pull_request:\n    branches: [main, dev]\n", "", 1)),
+        ("nuclei-scan.yml", "pull_request added to non-listed scan", nuclei.replace(
+            "  push:\n", "  pull_request:\n  push:\n", 1
+        )),
+        ("nuclei-scan.yml", "listed gitleaks PR shape on non-listed scan", nuclei.replace(
+            "  push:\n", "  pull_request:\n    branches: [main, dev]\n  push:\n", 1
+        )),
+    ]
+    originals = {**scan_fixtures, "nuclei-scan.yml": nuclei}
+    for name, label, mutation in hostile_scan_mutations:
+        if mutation == originals[name] or not scan_trigger_errors(mutation, name):
+            failures.append(f"{name}: hostile scan {label} trigger mutation passed")
 
 
 def check_branch_topology_wiring() -> None:
